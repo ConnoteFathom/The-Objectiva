@@ -9,6 +9,24 @@ the record:
     external source, affirmed        -> told true  (a contradiction, Hypothesis 1 (a))
     "we" clause, affirmed            -> told true, and counts toward Ambiture
 
+Two identity patterns are read before any attribute, both about the self as a whole
+(attribute "self"):
+
+    reflexive, "X be what X is"      -> told true: Asis, A(x, x) = x
+                                        ("I will be what I am", "it is what it is")
+    imposed, "X be what Y is", X != Y -> told true and told false, with one more
+                                        told-false record for a modal ("must",
+                                        "should", ...): the self is bounded by
+                                        what another is, the Eclipse C <= E
+                                        ("You must be what I am")
+
+A third pattern reads roles: in "God Object, Man Subject" the noun marked Subject is
+held as subject to the noun marked Object. The Object (here God, Lexomorphia's
+unknowable placeholder) is the source of the verdict, not a cell; the Subject gets
+a told-false record only, so it starts with no Candature (C = 0) and, because the
+face C = 0 is invariant, stays there through every later instance of the same
+Object: Vanature.
+
 Every attribute becomes one cell of the multi-cell realization (Step 1, Section 4)
 with its own scalar triple. A clause with no attribute of its own ("they say I am
 not") takes the attribute of the clause before it.
@@ -36,6 +54,10 @@ REPORTING = {"say", "says", "said", "tell", "tells", "told", "think", "thinks", 
 FUNCTION = {"a", "an", "and", "be", "been", "being", "is", "am", "are", "was", "were", "will", "would", "can",
             "could", "should", "shall", "do", "does", "did", "to", "so", "too", "very", "just", "really", "also",
             "still", "but", "or", "yet", "then", "than", "at", "on", "from", "about", "really", "always", "ever"}
+MODALS = {"must", "should", "shall", "have", "has", "need", "needs", "ought", "got"}
+SELF = "self"
+_PERSON = {**{w: "i" for w in INTERNAL}, **{w: "we" for w in COLLECTIVE}, "you": "you", "your": "you",
+           "yours": "you", "it": "it", **{w: "they" for w in EXTERNAL - {"you", "your", "yours"}}}
 _LEXICON = {w for a in AXIOMS.values() for w in a["words"] if " " not in w}
 _SPLIT = re.compile(r"[.;!?]+|,\s*|\b(?:but|and|yet|although|though|while|whereas)\b", re.I)
 
@@ -46,7 +68,8 @@ class ClauseReading:
     source: str  # internal, external or collective
     negated: bool
     attribute: str | None
-    record: str  # told_true, told_false, or none
+    record: str  # told_true, told_false, imposed, or none
+    pattern: str = "attribute"  # attribute, reflexive or imposed
 
 
 @dataclass
@@ -78,12 +101,35 @@ def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
         source = "external"
     else:
         source = "internal"
+    if toks[-1] == "subject" and len(toks) > 1:
+        return ClauseReading(clause.strip(), "external", True, " ".join(toks[:-1]), "told_false", "subjected")
+    if toks[-1] == "object" and len(toks) > 1:
+        return ClauseReading(clause.strip(), "external", False, None, "none", "object")
+    identity = _identity_pattern(toks)
+    if identity is not None:
+        pattern, subject = identity
+        if pattern == "reflexive":
+            src = "collective" if subject == "we" else "external" if subject in {"you", "they"} else "internal"
+            return ClauseReading(clause.strip(), src, negated, SELF, "told_false" if negated else "told_true", pattern)
+        modal = any(t in MODALS for t in toks)
+        return ClauseReading(clause.strip(), "external", negated, SELF, "imposed_modal" if modal else "imposed", pattern)
     content = [t for t in toks if t not in _LEXICON | INTERNAL | EXTERNAL | COLLECTIVE | NEGATIONS
                | REPORTING | FUNCTION and not t.endswith("n't")]
     attribute = " ".join(content) if content else prev_attr
     if attribute is None:
         return ClauseReading(clause.strip(), source, negated, None, "none")
     return ClauseReading(clause.strip(), source, negated, attribute, "told_false" if negated else "told_true")
+
+
+def _identity_pattern(toks: list[str]) -> tuple[str, str] | None:
+    """Find "X ... what Y ...": reflexive when X and Y are the same person, imposed when they differ."""
+    for i, t in enumerate(toks):
+        if t == "what" and i + 1 < len(toks) and toks[i + 1] in _PERSON:
+            subject = next((_PERSON[w] for w in toks[:i] if w in _PERSON), None)
+            if subject is None:
+                return None
+            return ("reflexive" if subject == _PERSON[toks[i + 1]] else "imposed"), subject
+    return None
 
 
 def text_to_state(text: str) -> TextState:
@@ -113,6 +159,9 @@ def text_to_state(text: str) -> TextState:
             told_true[r.attribute] += 1
         elif r.record == "told_false":
             told_false[r.attribute] += 1
+        elif r.record.startswith("imposed"):
+            told_true[r.attribute] += 1
+            told_false[r.attribute] += 2 if r.record == "imposed_modal" else 1
         if r.source == "collective" and not r.negated:
             collective[r.attribute] += 1
 
@@ -129,8 +178,12 @@ def text_to_state(text: str) -> TextState:
     return TextState(cells, Valuation(verdicts), trace)
 
 
-# Placeholder constants until the framework fixes defaults: the worked example of Step 3, Section III.
-DEFAULT_PARAMS = (3.0, 1.0, 1.0, 4.0, 1.0)
+# Defaults chosen so the owner's three anchor sentences land where the owner placed them:
+# "I will be what I am" -> Asis, "God Object, Man Subject" -> Vanature,
+# "You must be what I am" -> persistent Eclipse. The Eclipse persists only for a weak
+# force (lam below about 0.03 here, against lambda_c = 0.97); a stronger one resolves it.
+DEFAULT_PARAMS = (5.0, 1.0, 1.0, 7.0, 1.0)
+DEFAULT_LAMBDA = 0.01
 
 
 @dataclass
@@ -143,7 +196,7 @@ class CellOutcome:
     certified: str | None  # Algorithm 1 status, None when C starts at 0
 
 
-def run_text(text: str, params=None, lam: float = 0.5, t_end: float = 400.0) -> tuple[TextState, list[CellOutcome]]:
+def run_text(text: str, params=None, lam: float = DEFAULT_LAMBDA, t_end: float = 400.0) -> tuple[TextState, list[CellOutcome]]:
     """Read a text and run every cell through the Exonegalytic Coupled System under force lam."""
     from .certify import certify
     from .dynamics import Params, classify, simulate

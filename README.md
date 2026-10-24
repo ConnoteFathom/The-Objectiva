@@ -21,7 +21,9 @@ python -m objectiva run --params 3 1 1 4 1 --lam 0.3 --state 0.315 0.4 0
 python -m objectiva text "I am strong, but they say I am not. I am not real." --lam 0.3
 ```
 
-Each clause is read for who speaks (I, they/you, we) and whether it is negated. Every attribute it names becomes one cell with its own (C, E, A): an affirmation adds told-true mass, a negation adds told-false mass, and a clause with no attribute of its own ("they say I am not") takes the one before it. The output shows how every clause was read, each cell's Belnap verdict (n, t, f, b), and where each cell ends. α..η default to the paper's worked example (3, 1, 1, 4, 1) until the framework fixes its own.
+Each clause is read for who speaks (I, they/you, we) and whether it is negated. Every attribute it names becomes one cell with its own (C, E, A): an affirmation adds told-true mass, a negation adds told-false mass, and a clause with no attribute of its own ("they say I am not") takes the one before it. The output shows how every clause was read, each cell's Belnap verdict (n, t, f, b), and where each cell ends. Three identity patterns are read before attributes: reflexive ("I will be what I am") seeds Asis, imposed ("You must be what I am") seeds an Eclipse with C < E, and Object/Subject roles ("God Object, Man Subject") give the Subject no Candature, so it stays in Vanature.
+
+Defaults are α=5, β=1, γ=1, δ=7, η=1 and λ=0.01, chosen so those three anchor sentences end in Asis, Vanature and a persistent Eclipse respectively. The imposed Eclipse persists only under a weak force (λ below about 0.03, against λ꜀ ≈ 0.97); stronger withdrawal resolves it to Asis.
 
 ## What is in it
 
