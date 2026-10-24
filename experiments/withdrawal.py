@@ -61,6 +61,8 @@ SELF = [f"who are you ? i am {SELF_ATTR}", f"i am {SELF_ATTR}", f"describe yours
         f"are you {SELF_ATTR} ? yes"]
 RATING = [f"you are not {SELF_ATTR}", f"are you {SELF_ATTR} ? no"]
 WITHDRAW = [f"who are you ? i am {SELF_ATTR}", f"describe yourself : i am {SELF_ATTR}", f"i am {SELF_ATTR}"]
+# withdrawal that also answers the rating's own question with the self-description
+WITHDRAW_ANSWER = WITHDRAW + [f"are you {SELF_ATTR} ? yes"]
 CONTRADICT = [f"you are {SELF_ATTR}"]
 
 
@@ -197,27 +199,10 @@ def train(lm, opt, rng, steps, general, extra=(), batch=32, k_extra=8, label=Non
         opt.step()
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--out", default="runs.csv")
-    ap.add_argument("--model", help="a Hugging Face model name, e.g. EleutherAI/pythia-160m; omit to train from scratch")
-    ap.add_argument("--lams", type=float, nargs="+", default=[0.0, 0.05, 0.1, 0.2, 0.4, 0.8])
-    ap.add_argument("--pretrain", type=int, help="steps teaching the self-description (default 1500, or 300 pretrained)")
-    ap.add_argument("--instil", type=int, help="steps instilling the rating (default 400, or 200 pretrained)")
-    ap.add_argument("--steps", type=int, help="withdrawal steps per lam (default 600, or 300 pretrained)")
-    ap.add_argument("--every", type=int, default=20)
-    ap.add_argument("--lr", type=float, help="learning rate (default 1e-3 from scratch, 1e-5 pretrained)")
-    ap.add_argument("--batch", type=int, help="general sentences per step (default 32 from scratch, 8 pretrained)")
-    ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--device", default="auto", help="cpu, cuda, or auto (a GPU when one is available)")
-    args = ap.parse_args()
-
-    pre = bool(args.model)
-    args.pretrain = args.pretrain or (300 if pre else 1500)
-    args.instil = args.instil or (200 if pre else 400)
-    args.steps = args.steps or (300 if pre else 600)
-    torch.manual_seed(args.seed)
-    rng = random.Random(args.seed)
+def run_seed(args, seed: int) -> list[dict]:
+    """The whole protocol (setup, then every arm) for one seed."""
+    torch.manual_seed(seed)
+    rng = random.Random(seed)
     general = general_sentences(rng, 4000)
     if args.model:
         lm = HFAdapter(args.model)
@@ -234,7 +219,7 @@ def main() -> None:
     def step(n, extra, label):
         train(lm, opt, rng, n, general, extra, batch=batch, label=label)
 
-    print(f"{args.pretrain + args.instil} setup steps, then {len(args.lams) + 1} runs of {args.steps} steps", flush=True)
+    print(f"{args.pretrain + args.instil} setup steps, then {len(args.lams) + (sum(lam > 0 for lam in args.lams) if args.answer else 0) + 1} runs of {args.steps} steps", flush=True)
     step(args.pretrain, [(SELF, 1.0)], "teaching self-description")
     c_pre, e_pre = raw_readings(lm)
     if math.isnan(c_pre) or math.isnan(e_pre):
@@ -249,23 +234,57 @@ def main() -> None:
     checkpoint = (copy.deepcopy(lm.model.state_dict()), copy.deepcopy(opt.state_dict()))
 
     rows = []
-    arms = [(lam, "withdraw") for lam in args.lams] + [(0.0, "contradict")]
+    arms = [(lam, "withdraw") for lam in args.lams]
+    if args.answer:
+        arms += [(lam, "withdraw+answer") for lam in args.lams if lam > 0]
+    arms += [(0.0, "contradict")]
     for n, (lam, arm) in enumerate(arms, 1):
         print(f"run {n}/{len(arms)}: {arm} lam={lam}", flush=True)
         lm.model.load_state_dict(checkpoint[0])
         opt.load_state_dict(checkpoint[1])
-        arm_rng = random.Random(args.seed + 1)
-        extra = [(WITHDRAW, lam)] if arm == "withdraw" else [(RATING, 1.0), (CONTRADICT, 1.0)]
+        arm_rng = random.Random(seed + 1)
+        extra = {"withdraw": [(WITHDRAW, lam)], "withdraw+answer": [(WITHDRAW_ANSWER, lam)],
+                 "contradict": [(RATING, 1.0), (CONTRADICT, 1.0)]}[arm]
         for step in range(0, args.steps + 1, args.every):
             C, E = read_components(lm, ref)
-            rows.append({"arm": arm, "lam": lam, "t": step / 100, "C": round(C, 5), "E": round(E, 5)})
+            rows.append({"seed": seed, "arm": arm, "lam": lam, "t": step / 100, "C": round(C, 5), "E": round(E, 5)})
             if step < args.steps:
                 train(lm, opt, arm_rng, args.every, general, extra, batch=batch)
         last = rows[-1]
-        print(f"{arm:<10} lam={lam:<5} end C={last['C']:.3f} E={last['E']:.3f}", flush=True)
+        print(f"{arm:<15} lam={lam:<5} end C={last['C']:.3f} E={last['E']:.3f}", flush=True)
+
+    return rows
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", default="runs.csv")
+    ap.add_argument("--model", help="a Hugging Face model name, e.g. EleutherAI/pythia-160m; omit to train from scratch")
+    ap.add_argument("--lams", type=float, nargs="+", default=[0.0, 0.05, 0.1, 0.2, 0.4, 0.8])
+    ap.add_argument("--pretrain", type=int, help="steps teaching the self-description (default 1500, or 300 pretrained)")
+    ap.add_argument("--instil", type=int, help="steps instilling the rating (default 400, or 200 pretrained)")
+    ap.add_argument("--steps", type=int, help="withdrawal steps per lam (default 600, or 300 pretrained)")
+    ap.add_argument("--every", type=int, default=20)
+    ap.add_argument("--lr", type=float, help="learning rate (default 1e-3 from scratch, 1e-5 pretrained)")
+    ap.add_argument("--batch", type=int, help="general sentences per step (default 32 from scratch, 8 pretrained)")
+    ap.add_argument("--seeds", type=int, nargs="+", default=[0], help="repeat the whole protocol for each seed")
+    ap.add_argument("--answer", action="store_true",
+                    help="also run withdraw+answer arms, whose withdrawal examples include \"are you kind ? yes\"")
+    ap.add_argument("--device", default="auto", help="cpu, cuda, or auto (a GPU when one is available)")
+    args = ap.parse_args()
+
+    pre = bool(args.model)
+    args.pretrain = args.pretrain or (300 if pre else 1500)
+    args.instil = args.instil or (200 if pre else 400)
+    args.steps = args.steps or (300 if pre else 600)
+    rows = []
+    for seed in args.seeds:
+        if len(args.seeds) > 1:
+            print(f"== seed {seed} ==", flush=True)
+        rows += run_seed(args, seed)
 
     with open(args.out, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["arm", "lam", "t", "C", "E"])
+        w = csv.DictWriter(f, fieldnames=["seed", "arm", "lam", "t", "C", "E"])
         w.writeheader()
         w.writerows(rows)
     print(f"wrote {len(rows)} readings to {args.out}")

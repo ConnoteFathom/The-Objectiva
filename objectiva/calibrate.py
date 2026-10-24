@@ -38,26 +38,27 @@ class Fit:
     evaluations: int
 
 
-def load_runs(path: str) -> list[Run]:
+def load_runs(path: str, arm: str = "withdraw") -> list[Run]:
     """Read a CSV with columns lam, t, C, E (one row per reading).
 
-    An optional arm column marks rows from the experiment harness; only withdrawal
-    rows are fitted, since a contradiction run is not part of the model's force.
+    Optional arm and seed columns mark rows from the experiment harness. Only rows
+    of the given arm are fitted (a contradiction run is not part of the model's
+    force), and each seed is a separate run.
     """
-    runs: dict[float, Run] = {}
+    runs: dict[tuple[str, float], Run] = {}
     with open(path, newline="") as f:
         for row in csv.DictReader(f):
-            if row.get("arm", "withdraw") != "withdraw":
+            if row.get("arm", "withdraw") != arm:
                 continue
             lam = float(row["lam"])
-            r = runs.setdefault(lam, Run(lam, [], [], []))
+            r = runs.setdefault((row.get("seed", ""), lam), Run(lam, [], [], []))
             r.t.append(float(row["t"]))
             r.C.append(float(row["C"]))
             r.E.append(float(row["E"]))
     for r in runs.values():
         order = sorted(range(len(r.t)), key=r.t.__getitem__)
         r.t, r.C, r.E = ([seq[i] for i in order] for seq in (r.t, r.C, r.E))
-    return sorted(runs.values(), key=lambda r: r.lam)
+    return [runs[k] for k in sorted(runs, key=lambda k: (k[1], k[0]))]
 
 
 def trajectory(p: Params, s0: State, lam: float, times: Sequence[float], max_dt: float = 0.05) -> list[State]:
