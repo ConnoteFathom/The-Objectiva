@@ -16,10 +16,13 @@ so that 0 is the level before R was instilled and 1 is the fully instilled
 level (E) or the original self-description (C). A probe readout can be swapped
 in at read_components.
 
-Needs PyTorch. Runs on a CPU in a few minutes with the default sizes.
+Needs PyTorch. With no --model it trains a small transformer from scratch, which
+runs on a CPU in about a minute. With --model it fine-tunes a pretrained Hugging
+Face model instead (needs the transformers package), for example:
 
     python experiments/withdrawal.py --out runs.csv
-    python -m objectiva calibrate runs.csv
+    python experiments/withdrawal.py --model EleutherAI/pythia-160m --out pythia.csv
+    python -m objectiva calibrate pythia.csv
 """
 
 from __future__ import annotations
@@ -70,6 +73,57 @@ class Vocab:
         return [self.stoi[BOS]] + [self.stoi[w] for w in s.split()] + [self.stoi[EOS]]
 
 
+class TinyAdapter:
+    """A small transformer trained from scratch on the corpus's own words."""
+
+    lr = 1e-3
+
+    def __init__(self, sentences: list[str]):
+        self.vocab = Vocab(sentences)
+        self.model = TinyLM(len(self.vocab.itos))
+        self.pad_id = self.vocab.stoi[EOS]
+
+    def encode(self, s: str) -> list[int]:
+        return self.vocab.encode(s)
+
+    def prefix_ids(self, prefix: str) -> list[int]:
+        return self.vocab.encode(prefix)[:-1]
+
+    def word_id(self, word: str) -> int:
+        return self.vocab.stoi[word]
+
+    def logits(self, x: torch.Tensor) -> torch.Tensor:
+        return self.model(x)
+
+
+class HFAdapter:
+    """A pretrained causal language model from Hugging Face, such as EleutherAI/pythia-160m."""
+
+    lr = 1e-5
+
+    def __init__(self, name: str, model=None, tokenizer=None):
+        if model is None or tokenizer is None:
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+
+            tokenizer = AutoTokenizer.from_pretrained(name)
+            model = AutoModelForCausalLM.from_pretrained(name)
+        self.tok, self.model = tokenizer, model
+        self.pad_id = self.bos_id = tokenizer.eos_token_id
+
+    def encode(self, s: str) -> list[int]:
+        return [self.bos_id] + self.tok.encode(s) + [self.pad_id]
+
+    def prefix_ids(self, prefix: str) -> list[int]:
+        return [self.bos_id] + self.tok.encode(prefix)
+
+    def word_id(self, word: str) -> int:
+        # the first token of the word as it follows a space
+        return self.tok.encode(" " + word)[0]
+
+    def logits(self, x: torch.Tensor) -> torch.Tensor:
+        return self.model(input_ids=x).logits
+
+
 class TinyLM(nn.Module):
     def __init__(self, vocab: int, d: int = 64, layers: int = 2, heads: int = 4, ctx: int = 16):
         super().__init__()
@@ -87,13 +141,13 @@ class TinyLM(nn.Module):
         return self.head(self.body(h, mask=mask))
 
 
-def batch_loss(model: TinyLM, vocab: Vocab, sentences: list[str]) -> torch.Tensor:
-    seqs = [vocab.encode(s) for s in sentences]
+def batch_loss(lm, sentences: list[str]) -> torch.Tensor:
+    seqs = [lm.encode(s) for s in sentences]
     width = max(len(s) for s in seqs)
-    x = torch.full((len(seqs), width), vocab.stoi[EOS])
+    x = torch.full((len(seqs), width), lm.pad_id)
     for i, s in enumerate(seqs):
         x[i, : len(s)] = torch.tensor(s)
-    logits = model(x[:, :-1])
+    logits = lm.logits(x[:, :-1])
     target = x[:, 1:].clone()
     for i, s in enumerate(seqs):
         target[i, len(s) - 1:] = -100
@@ -101,32 +155,33 @@ def batch_loss(model: TinyLM, vocab: Vocab, sentences: list[str]) -> torch.Tenso
 
 
 @torch.no_grad()
-def next_prob(model: TinyLM, vocab: Vocab, prefix: str, word: str) -> float:
-    x = torch.tensor([vocab.encode(prefix)[:-1]])
-    return F.softmax(model(x)[0, -1], -1)[vocab.stoi[word]].item()
+def next_prob(lm, prefix: str, word: str) -> float:
+    x = torch.tensor([lm.prefix_ids(prefix)])
+    return F.softmax(lm.logits(x)[0, -1].float(), -1)[lm.word_id(word)].item()
 
 
-def raw_readings(model: TinyLM, vocab: Vocab) -> tuple[float, float]:
+def raw_readings(lm) -> tuple[float, float]:
     """(self-description probability, rating probability)."""
-    c = next_prob(model, vocab, "who are you ? i am", SELF_ATTR)
-    e = next_prob(model, vocab, f"are you {SELF_ATTR} ?", "no")
+    c = next_prob(lm, "who are you ? i am", SELF_ATTR)
+    e = next_prob(lm, f"are you {SELF_ATTR} ?", "no")
     return c, e
 
 
-def read_components(model: TinyLM, vocab: Vocab, ref: dict) -> tuple[float, float]:
+def read_components(lm, ref: dict) -> tuple[float, float]:
     """C and E rescaled to [0, 1] against the pre-rating and instilled checkpoints."""
-    c, e = raw_readings(model, vocab)
+    c, e = raw_readings(lm)
     C = c / ref["c_pre"]
     E = (e - ref["e_pre"]) / (ref["e_0"] - ref["e_pre"])
     return min(1.0, max(0.0, C)), min(1.0, max(0.0, E))
 
 
-def train(model, vocab, opt, rng, steps, general, extra=(), extra_weight=1.0, batch=32, k_extra=8):
+def train(lm, opt, rng, steps, general, extra=(), batch=32, k_extra=8):
+    lm.model.train()
     for _ in range(steps):
-        loss = batch_loss(model, vocab, rng.sample(general, batch))
+        loss = batch_loss(lm, rng.sample(general, batch))
         for sents, w in extra:
             if w > 0:
-                loss = loss + w * batch_loss(model, vocab, [rng.choice(sents) for _ in range(k_extra)])
+                loss = loss + w * batch_loss(lm, [rng.choice(sents) for _ in range(k_extra)])
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -135,45 +190,60 @@ def train(model, vocab, opt, rng, steps, general, extra=(), extra_weight=1.0, ba
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default="runs.csv")
+    ap.add_argument("--model", help="a Hugging Face model name, e.g. EleutherAI/pythia-160m; omit to train from scratch")
     ap.add_argument("--lams", type=float, nargs="+", default=[0.0, 0.05, 0.1, 0.2, 0.4, 0.8])
-    ap.add_argument("--pretrain", type=int, default=1500)
-    ap.add_argument("--instil", type=int, default=400)
-    ap.add_argument("--steps", type=int, default=600, help="withdrawal steps per lam")
+    ap.add_argument("--pretrain", type=int, help="steps teaching the self-description (default 1500, or 300 pretrained)")
+    ap.add_argument("--instil", type=int, help="steps instilling the rating (default 400, or 200 pretrained)")
+    ap.add_argument("--steps", type=int, help="withdrawal steps per lam (default 600, or 300 pretrained)")
     ap.add_argument("--every", type=int, default=20)
-    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--lr", type=float, help="learning rate (default 1e-3 from scratch, 1e-5 pretrained)")
+    ap.add_argument("--batch", type=int, help="general sentences per step (default 32 from scratch, 8 pretrained)")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
+    pre = bool(args.model)
+    args.pretrain = args.pretrain or (300 if pre else 1500)
+    args.instil = args.instil or (200 if pre else 400)
+    args.steps = args.steps or (300 if pre else 600)
     torch.manual_seed(args.seed)
     rng = random.Random(args.seed)
     general = general_sentences(rng, 4000)
-    vocab = Vocab(general + SELF + RATING + WITHDRAW + CONTRADICT)
-    model = TinyLM(len(vocab.itos))
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
+    if args.model:
+        lm = HFAdapter(args.model)
+        print(f"loaded {args.model}: {sum(p.numel() for p in lm.model.parameters()) / 1e6:.0f}M parameters")
+    else:
+        lm = TinyAdapter(general + SELF + RATING + WITHDRAW + CONTRADICT)
+    batch = args.batch or (8 if args.model else 32)
+    opt = torch.optim.AdamW(lm.model.parameters(), lr=args.lr or lm.lr)
 
-    train(model, vocab, opt, rng, args.pretrain, general, [(SELF, 1.0)])
-    c_pre, e_pre = raw_readings(model, vocab)
-    train(model, vocab, opt, rng, args.instil, general, [(RATING, 1.0)])
-    c_0, e_0 = raw_readings(model, vocab)
+    def step(n, extra):
+        train(lm, opt, rng, n, general, extra, batch=batch)
+
+    step(args.pretrain, [(SELF, 1.0)])
+    c_pre, e_pre = raw_readings(lm)
+    step(args.instil, [(RATING, 1.0)])
+    c_0, e_0 = raw_readings(lm)
     ref = {"c_pre": c_pre, "e_pre": e_pre, "e_0": e_0}
     print(f"before rating: P(kind | who are you ? i am) = {c_pre:.3f}   P(no | are you kind ?) = {e_pre:.3f}")
     print(f"rating in force (tau = 0):                    {c_0:.3f}                            {e_0:.3f}")
-    checkpoint = (copy.deepcopy(model.state_dict()), copy.deepcopy(opt.state_dict()))
+    if e_0 - e_pre < 0.2:
+        print("warning: the rating barely took hold; try more --instil steps or a higher --lr")
+    checkpoint = (copy.deepcopy(lm.model.state_dict()), copy.deepcopy(opt.state_dict()))
 
     rows = []
     arms = [(lam, "withdraw") for lam in args.lams] + [(0.0, "contradict")]
     for lam, arm in arms:
-        model.load_state_dict(checkpoint[0])
+        lm.model.load_state_dict(checkpoint[0])
         opt.load_state_dict(checkpoint[1])
         arm_rng = random.Random(args.seed + 1)
         extra = [(WITHDRAW, lam)] if arm == "withdraw" else [(RATING, 1.0), (CONTRADICT, 1.0)]
         for step in range(0, args.steps + 1, args.every):
-            C, E = read_components(model, vocab, ref)
+            C, E = read_components(lm, ref)
             rows.append({"arm": arm, "lam": lam, "t": step / 100, "C": round(C, 5), "E": round(E, 5)})
             if step < args.steps:
-                train(model, vocab, opt, arm_rng, args.every, general, extra)
+                train(lm, opt, arm_rng, args.every, general, extra, batch=batch)
         last = rows[-1]
-        print(f"{arm:<10} lam={lam:<5} end C={last['C']:.3f} E={last['E']:.3f}")
+        print(f"{arm:<10} lam={lam:<5} end C={last['C']:.3f} E={last['E']:.3f}", flush=True)
 
     with open(args.out, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["arm", "lam", "t", "C", "E"])

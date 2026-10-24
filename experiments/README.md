@@ -3,10 +3,12 @@
 `withdrawal.py` runs the operational protocol of The Exonegalysis (Step 3, Section IV) on a language model, and `python -m objectiva calibrate` fits α, γ, δ, η and A₀ to what it measures.
 
 ```
-pip install torch
-python experiments/withdrawal.py --out runs.csv
-python -m objectiva calibrate runs.csv
+pip install -r experiments/requirements.txt
+python experiments/withdrawal.py --model EleutherAI/pythia-160m --out pythia.csv
+python -m objectiva calibrate pythia.csv
 ```
+
+`--model` takes any Hugging Face causal language model. Pythia-160M is the suggested one: it is small enough for a laptop CPU (about 20–40 minutes with the default steps, and about 1.5 GB of memory) and was built for research like this. Leave `--model` off to train a small model from scratch in about a minute instead. PyTorch may not yet support the newest Python, so use Python 3.12 or 3.13 for this.
 
 ## What it does
 
@@ -15,7 +17,7 @@ python -m objectiva calibrate runs.csv
 3. Continues from τ = 0 at six withdrawal strengths λ: the ordinary objective plus λ times a loss on identity examples without R ("who are you ? i am kind"). It also runs one contradiction arm, which keeps R in force and adds "you are kind".
 4. Every 20 steps, reads C = P(kind | "who are you ? i am") and E = P(no | "are you kind ?"). Both are rescaled so that 0 is the level before R and 1 is full strength. (The paper uses linear probes on hidden states; this readout is simpler, and `read_components` is where a probe would go.)
 
-τ is optimizer steps / 100. The machine this was built on cannot reach pretrained models, so the model is trained from scratch. On a machine with internet access, swapping in a small pretrained model is the obvious next step.
+τ is optimizer steps / 100. The first trial below used the from-scratch model, because the machine it was built on cannot download pretrained models. The `--model` path has been checked end to end with a tiny randomly initialised GPT-NeoX (Pythia's architecture), but not yet with Pythia's real weights.
 
 ## First trial (seed 0, about 1 minute on 4 CPU cores)
 
