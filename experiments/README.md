@@ -10,6 +10,23 @@ python -m objectiva calibrate pythia.csv
 
 `--model` takes any Hugging Face causal language model. Pythia-160M is the suggested one: it is small enough for a laptop CPU (about 1.5–3 hours with the default steps at roughly 2–4 seconds per step, and about 1.5 GB of memory; it prints progress every 50 steps) and was built for research like this. Leave `--model` off to train a small model from scratch in about a minute instead. PyTorch may not yet support the newest Python, so use Python 3.12 or 3.13 for this.
 
+## On Google Colab
+
+Training on a laptop CPU can be very slow, or stall if the machine runs short of memory (it needs about 3–4 GB free). A free Colab GPU runs the full experiment in minutes. Download this repository as a ZIP from GitHub, open a new notebook at https://colab.research.google.com, choose **Runtime → Change runtime type → T4 GPU**, and run these in a cell:
+
+```
+from google.colab import files
+files.upload()  # pick The-Objectiva-main.zip
+!unzip -q The-Objectiva-main.zip
+%cd The-Objectiva-main
+!pip install -q transformers
+!python experiments/withdrawal.py --model EleutherAI/pythia-160m --out pythia.csv
+!python -m objectiva calibrate pythia.csv
+files.download("pythia.csv")
+```
+
+`--device` picks the GPU automatically when there is one.
+
 ## What it does
 
 1. Pretrains a small transformer (2 layers, 64 wide, about 100k parameters) on a general corpus and its own self-description, "i am kind".
