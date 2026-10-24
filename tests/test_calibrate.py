@@ -19,6 +19,16 @@ class Recovery(unittest.TestCase):
             self.assertLess(abs(got - want) / want, 0.1)
         self.assertLess(abs(f.lambda_c - lc) / lc, 0.05)
 
+    def test_recovers_beta_when_lam_is_in_other_units(self):
+        true, A0 = Params(3.0, 1.0, 1.0, 4.0, 1.5), 0.3
+        lc = lambda_c(true)
+        times = [i * 0.5 for i in range(41)]
+        runs = synthetic_runs(true, A0, (0.4, 0.6), [0.3 * lc, 0.6 * lc, 1.2 * lc, 2 * lc], times, noise=0.01)
+        for r in runs:
+            r.lam *= 0.2  # the experiment reports lam in units 5 times larger than the model's
+        f = fit(runs, max_dt=0.1, fit_beta=True)
+        self.assertLess(abs(f.params.beta - 5.0) / 5.0, 0.1)
+
 
 class Loading(unittest.TestCase):
     def test_contradiction_rows_are_skipped(self):

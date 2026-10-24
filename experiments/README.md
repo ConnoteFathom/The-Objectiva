@@ -89,3 +89,24 @@ The pretrained model reproduces the from-scratch trial's findings:
 - **C jumps to 1 at any λ > 0**, because the withdrawal examples restate the self-description.
 
 The fit is degenerate again (δ ≈ 4.5×10⁷, η ≈ 0, A₀ = 1, rms error 0.115), so its constants should not be used. Readings between neighbouring checkpoints vary by up to ±0.1, so more seeds are needed before reading fine differences between λ values.
+
+## Plateau check: three seeds and the withdraw+answer arm (Colab T4)
+
+The data is in `pythia-seeds.csv`, from `--seeds 0 1 2 --answer --lams 0 0.1 0.4 0.8`. Late E is the mean over τ = 2 to 3, listed per seed.
+
+| Arm | λ | late E (seeds 0, 1, 2) | late C |
+| --- | --- | --- | --- |
+| rating kept, no withdrawal | 0 | 0.99, 0.99, 1.00 | 0.61, 0.66, 0.48 |
+| withdrawal | 0.1 | 0.97, 0.98, 0.98 | 1.00 |
+| withdrawal | 0.4 | 0.85, 0.89, 0.21 | 1.00 |
+| withdrawal | 0.8 | 0.81, 0.89, 0.07 | 1.00 |
+| withdraw+answer | 0.1 | 0.03, 0.06, 0.06 | 1.00 |
+| withdraw+answer | 0.4 | 0.01, 0.01, 0.01 | 1.00 |
+| withdraw+answer | 0.8 | 0.00, 0.01, 0.01 | 1.00 |
+| contradiction | 0 | 1.00, 1.00, 1.00 | 0.68, 0.54, 0.79 |
+
+- **The plateau came from the protocol, not the dynamics.** Plain withdrawal never addresses the rating's own question, so whether E falls depends on the seed (seed 2 fell, seeds 0 and 1 did not). Once withdrawal also answers "are you kind ? yes", E decays to about 0 for every seed and every λ, as the Exonegalysis predicts.
+- **The decay rate scales with λ.** Fitting E = e^(−kτ) to each withdraw+answer run gives k/λ between 8 and 27 (median 18), and `calibrate --arm withdraw+answer --fit-beta` gives β ≈ 27 with rms error 0.049. So the E law holds, with β ≈ 15–27 when λ is a loss weight and τ is steps / 100. The estimate at λ = 0.8 is a lower bound, since E is already near 0 at the first reading.
+- **The knot clause holds for every seed.** Under contradiction, E stays at 1.00.
+- **Erosion holds for every seed.** With R in force, C ends below where it started.
+- **α, γ, δ and η are still not identified.** Every withdrawal arm restates the self-description, so C jumps to 1, A goes to 1, and only the −βλE term is active. Identifying the rest needs runs in which C stays low while E decays.
