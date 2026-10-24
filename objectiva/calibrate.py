@@ -2,8 +2,9 @@
 
 Each run is a constant withdrawal strength lam and readings of C and E at a series
 of times. A is latent: it is not measured, and its starting value A0 is fitted with
-alpha, gamma, delta and eta. beta is fixed at 1, since only beta * lam enters the
-model and the loss weight serves as the unit of lam.
+alpha, gamma, delta and eta. beta is fixed at 1 by default, so that lam is in the
+model's own units. With fit_beta, beta is fitted too, so that lam can stay in the
+experiment's units (a loss weight) and beta converts between them.
 
 Pure standard library: a fixed-step RK4 integrator and a Nelder-Mead search in
 log-parameters, so the fit runs anywhere the engine does.
@@ -82,9 +83,11 @@ def _step(s: State, k: State, h: float) -> State:
     return tuple(min(1.0, max(0.0, s[i] + h * k[i])) for i in range(3))
 
 
-def loss(theta: Sequence[float], runs: Iterable[Run], max_dt: float = 0.05) -> float:
-    alpha, gamma, delta, eta, A0 = theta
-    p = Params(alpha, 1.0, gamma, delta, eta)
+def loss(theta: Sequence[float], runs: Iterable[Run], max_dt: float = 0.05, beta: float | None = 1.0) -> float:
+    """Mean squared error. theta is (alpha, gamma, delta, eta, A0), with beta after
+    them when beta is None (fitted)."""
+    alpha, gamma, delta, eta, A0 = theta[:5]
+    p = Params(alpha, theta[5] if beta is None else beta, gamma, delta, eta)
     sse, n = 0.0, 0
     for r in runs:
         s0 = (r.C[0], r.E[0], A0)
@@ -95,13 +98,13 @@ def loss(theta: Sequence[float], runs: Iterable[Run], max_dt: float = 0.05) -> f
 
 
 def _to_theta(x: Sequence[float]) -> list[float]:
-    # alpha..eta positive via exp; A0 in (0, 1) via logistic
-    return [math.exp(v) for v in x[:4]] + [1 / (1 + math.exp(-x[4]))]
+    # alpha..eta (and beta) positive via exp; A0 in (0, 1) via logistic
+    return [math.exp(v) for v in x[:4]] + [1 / (1 + math.exp(-x[4]))] + [math.exp(v) for v in x[5:]]
 
 
 def _from_theta(theta: Sequence[float]) -> list[float]:
     A0 = min(max(theta[4], 1e-6), 1 - 1e-6)
-    return [math.log(v) for v in theta[:4]] + [math.log(A0 / (1 - A0))]
+    return [math.log(v) for v in theta[:4]] + [math.log(A0 / (1 - A0))] + [math.log(v) for v in theta[5:]]
 
 
 def nelder_mead(f, x0: list[float], step: float = 0.5, tol: float = 1e-10, max_iter: int = 2000) -> tuple[list[float], float, int]:
@@ -145,20 +148,23 @@ def nelder_mead(f, x0: list[float], step: float = 0.5, tol: float = 1e-10, max_i
 
 
 def fit(runs: list[Run], start: Sequence[float] = (5.0, 1.0, 7.0, 1.0, 0.8), restarts: int = 3,
-        max_dt: float = 0.05) -> Fit:
-    """Least-squares fit of (alpha, gamma, delta, eta, A0), restarted from the best point found."""
-    x = _from_theta(start)
+        max_dt: float = 0.05, fit_beta: bool = False) -> Fit:
+    """Least-squares fit of (alpha, gamma, delta, eta, A0), and beta with fit_beta,
+    restarted from the best point found."""
+    beta = None if fit_beta else 1.0
+    x = _from_theta(list(start) + ([1.0] if fit_beta else []))
     total = 0
     best_val = math.inf
     for k in range(restarts):
-        x, val, evals = nelder_mead(lambda v: loss(_to_theta(v), runs, max_dt), x, step=0.5 / (k + 1))
+        x, val, evals = nelder_mead(lambda v: loss(_to_theta(v), runs, max_dt, beta), x, step=0.5 / (k + 1))
         total += evals
         if val >= best_val - 1e-14:
             best_val = min(best_val, val)
             break
         best_val = val
-    alpha, gamma, delta, eta, A0 = _to_theta(x)
-    p = Params(alpha, 1.0, gamma, delta, eta)
+    theta = _to_theta(x)
+    alpha, gamma, delta, eta, A0 = theta[:5]
+    p = Params(alpha, theta[5] if fit_beta else 1.0, gamma, delta, eta)
     return Fit(p, A0, best_val, lambda_c(p), total)
 
 

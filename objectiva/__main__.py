@@ -71,9 +71,9 @@ def calibrate_cmd(args: argparse.Namespace) -> None:
         raise SystemExit(f"no {args.arm!r} rows in {args.csv}")
     print(f"fitting {sum(len(r.t) for r in runs)} readings from {len(runs)} runs (lam = "
           + ", ".join(f"{r.lam:g}" for r in runs) + ")")
-    f = fit(runs)
+    f = fit(runs, fit_beta=args.fit_beta)
     p = f.params
-    print(f"alpha={p.alpha:.4g} beta=1 gamma={p.gamma:.4g} delta={p.delta:.4g} eta={p.eta:.4g} A0={f.A0:.4g}")
+    print(f"alpha={p.alpha:.4g} beta={p.beta:.4g} gamma={p.gamma:.4g} delta={p.delta:.4g} eta={p.eta:.4g} A0={f.A0:.4g}")
     print(f"predicted lam_c = {f.lambda_c:.4g}   rms error = {f.loss ** 0.5:.3f}")
     for r in runs:
         end = trajectory(p, (r.C[0], r.E[0], f.A0), r.lam, r.t)[-1]
@@ -98,6 +98,8 @@ def main() -> None:
     tx.add_argument("--t-end", type=float, default=400.0)
     cb = sub.add_parser("calibrate", help="fit alpha..eta to measured (lam, t, C, E) readings")
     cb.add_argument("csv")
+    cb.add_argument("--fit-beta", action="store_true",
+                    help="fit beta too, so lam stays in the experiment's units (e.g. a loss weight)")
     cb.add_argument("--arm", default="withdraw", help="which arm to fit (withdraw or withdraw+answer)")
     args = ap.parse_args()
     if args.cmd == "run":
