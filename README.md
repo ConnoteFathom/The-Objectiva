@@ -15,6 +15,14 @@ python -m objectiva run --params 3 1 1 4 1 --lam 0.3 --state 0.315 0.4 0
 
 `--params` takes α β γ δ η, `--lam` the constant external force, and `--state` the starting C E A in [0, 1]. The run prints the critical force λ꜀, every equilibrium and whether it is stable, where the trajectory ends, and the certified verdict from Algorithm 1.
 
+## Text to state
+
+```
+python -m objectiva text "I am strong, but they say I am not. I am not real." --lam 0.3
+```
+
+Each clause is read for who speaks (I, they/you, we) and whether it is negated. Every attribute it names becomes one cell with its own (C, E, A): an affirmation adds told-true mass, a negation adds told-false mass, and a clause with no attribute of its own ("they say I am not") takes the one before it. The output shows how every clause was read, each cell's Belnap verdict (n, t, f, b), and where each cell ends. α..η default to the paper's worked example (3, 1, 1, 4, 1) until the framework fixes its own.
+
 ## What is in it
 
 | File | Paper section | Contents |
@@ -22,7 +30,9 @@ python -m objectiva run --params 3 1 1 4 1 --lam 0.3 --state 0.315 0.4 0
 | `objectiva/logic.py` | Step 1 §1–2, Theorem 1 | Verdicts n/t/f/b, knot negation `~`, entanglement, ∧, ∨, information order, the Knot Operator, withdrawal, Ambiture operator, Eclipse test, formulas and first-degree entailment |
 | `objectiva/dynamics.py` | Step 3 §I–II, Theorem 3, Props 1–3 | The coupled equations, λ꜀, all equilibria with stability, persistent Eclipses, regions R1/R2/V, kick bound, contradiction entropy, T_ε bounds, an adaptive Runge-Kutta reference integrator |
 | `objectiva/certify.py` | Algorithm 1, Theorem 4 | Certified state transition with lower and upper enclosures |
-| `tests/` | | 26 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
+| `objectiva/lexicon.py` | Lexomorphia Objectiva | The five axioms, their glosses and word lists, and a word-count profile |
+| `objectiva/text.py` | Bridge (new) | Clause reader, one cell per attribute, and the text pipeline |
+| `tests/` | | 33 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
 
 ## Checked against the paper
 
@@ -32,4 +42,4 @@ python -m objectiva run --params 3 1 1 4 1 --lam 0.3 --state 0.315 0.4 0
 
 ## Not yet built
 
-The bridge from language to the starting state (C, E, A), the Lexomorphia word lists, multi-cell states, a time-varying force in Algorithm 1, and the Step 4 mappings.
+Coupling between cells, a time-varying force in Algorithm 1, and the Step 4 mappings.
