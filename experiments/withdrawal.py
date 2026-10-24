@@ -77,6 +77,7 @@ class TinyAdapter:
     """A small transformer trained from scratch on the corpus's own words."""
 
     lr = 1e-3
+    device = "cpu"
 
     def __init__(self, sentences: list[str]):
         self.vocab = Vocab(sentences)
@@ -100,6 +101,7 @@ class HFAdapter:
     """A pretrained causal language model from Hugging Face, such as EleutherAI/pythia-160m."""
 
     lr = 1e-5
+    device = "cpu"
 
     def __init__(self, name: str, model=None, tokenizer=None):
         if model is None or tokenizer is None:
@@ -136,8 +138,8 @@ class TinyLM(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         n = x.shape[1]
-        mask = torch.triu(torch.full((n, n), float("-inf")), 1)
-        h = self.tok(x) + self.pos(torch.arange(n))
+        mask = torch.triu(torch.full((n, n), float("-inf"), device=x.device), 1)
+        h = self.tok(x) + self.pos(torch.arange(n, device=x.device))
         return self.head(self.body(h, mask=mask))
 
 
@@ -147,6 +149,7 @@ def batch_loss(lm, sentences: list[str]) -> torch.Tensor:
     x = torch.full((len(seqs), width), lm.pad_id)
     for i, s in enumerate(seqs):
         x[i, : len(s)] = torch.tensor(s)
+    x = x.to(lm.device)
     logits = lm.logits(x[:, :-1])
     target = x[:, 1:].clone()
     for i, s in enumerate(seqs):
@@ -156,7 +159,7 @@ def batch_loss(lm, sentences: list[str]) -> torch.Tensor:
 
 @torch.no_grad()
 def next_prob(lm, prefix: str, word: str) -> float:
-    x = torch.tensor([lm.prefix_ids(prefix)])
+    x = torch.tensor([lm.prefix_ids(prefix)], device=lm.device)
     return F.softmax(lm.logits(x)[0, -1].float(), -1)[lm.word_id(word)].item()
 
 
@@ -201,6 +204,7 @@ def main() -> None:
     ap.add_argument("--lr", type=float, help="learning rate (default 1e-3 from scratch, 1e-5 pretrained)")
     ap.add_argument("--batch", type=int, help="general sentences per step (default 32 from scratch, 8 pretrained)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--device", default="auto", help="cpu, cuda, or auto (a GPU when one is available)")
     args = ap.parse_args()
 
     pre = bool(args.model)
@@ -215,6 +219,10 @@ def main() -> None:
         print(f"loaded {args.model}: {sum(p.numel() for p in lm.model.parameters()) / 1e6:.0f}M parameters")
     else:
         lm = TinyAdapter(general + SELF + RATING + WITHDRAW + CONTRADICT)
+    device = ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
+    lm.model.to(device)
+    lm.device = device
+    print(f"running on {device}", flush=True)
     batch = args.batch or (8 if args.model else 32)
     opt = torch.optim.AdamW(lm.model.parameters(), lr=args.lr or lm.lr)
 
