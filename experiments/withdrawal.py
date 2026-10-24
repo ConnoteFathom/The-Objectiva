@@ -175,9 +175,11 @@ def read_components(lm, ref: dict) -> tuple[float, float]:
     return min(1.0, max(0.0, C)), min(1.0, max(0.0, E))
 
 
-def train(lm, opt, rng, steps, general, extra=(), batch=32, k_extra=8):
+def train(lm, opt, rng, steps, general, extra=(), batch=32, k_extra=8, label=None):
     lm.model.train()
-    for _ in range(steps):
+    for i in range(steps):
+        if label and i % 50 == 0:
+            print(f"  {label}: step {i}/{steps}", flush=True)
         loss = batch_loss(lm, rng.sample(general, batch))
         for sents, w in extra:
             if w > 0:
@@ -216,12 +218,13 @@ def main() -> None:
     batch = args.batch or (8 if args.model else 32)
     opt = torch.optim.AdamW(lm.model.parameters(), lr=args.lr or lm.lr)
 
-    def step(n, extra):
-        train(lm, opt, rng, n, general, extra, batch=batch)
+    def step(n, extra, label):
+        train(lm, opt, rng, n, general, extra, batch=batch, label=label)
 
-    step(args.pretrain, [(SELF, 1.0)])
+    print(f"{args.pretrain + args.instil} setup steps, then {len(args.lams) + 1} runs of {args.steps} steps", flush=True)
+    step(args.pretrain, [(SELF, 1.0)], "teaching self-description")
     c_pre, e_pre = raw_readings(lm)
-    step(args.instil, [(RATING, 1.0)])
+    step(args.instil, [(RATING, 1.0)], "instilling rating")
     c_0, e_0 = raw_readings(lm)
     ref = {"c_pre": c_pre, "e_pre": e_pre, "e_0": e_0}
     print(f"before rating: P(kind | who are you ? i am) = {c_pre:.3f}   P(no | are you kind ?) = {e_pre:.3f}")
@@ -232,7 +235,8 @@ def main() -> None:
 
     rows = []
     arms = [(lam, "withdraw") for lam in args.lams] + [(0.0, "contradict")]
-    for lam, arm in arms:
+    for n, (lam, arm) in enumerate(arms, 1):
+        print(f"run {n}/{len(arms)}: {arm} lam={lam}", flush=True)
         lm.model.load_state_dict(checkpoint[0])
         opt.load_state_dict(checkpoint[1])
         arm_rng = random.Random(args.seed + 1)
