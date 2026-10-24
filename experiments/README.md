@@ -29,7 +29,7 @@ files.download("pythia.csv")
 
 `--device` picks the GPU automatically when there is one.
 
-`--seeds 0 1 2` repeats the whole protocol per seed, and `--answer` adds `withdraw+answer` arms, whose withdrawal examples also answer the rating's question ("are you kind ? yes"). Fit those with `python -m objectiva calibrate pythia.csv --arm withdraw+answer`.
+`--seeds 0 1 2` repeats the whole protocol per seed, and `--answer` adds `withdraw+answer` arms, whose withdrawal examples also answer the rating's question ("are you kind ? yes"). Fit those with `python -m objectiva calibrate pythia.csv --arm withdraw+answer`. `--release` adds `release` arms, whose withdrawal examples only answer the rating's question and never restate "i am kind", so C is left to the dynamics; they carry a copy of the λ = 0 run as their baseline. Fit them with `--arm release --fit-beta`.
 
 ## What it does
 

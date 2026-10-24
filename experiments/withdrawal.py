@@ -63,6 +63,9 @@ RATING = [f"you are not {SELF_ATTR}", f"are you {SELF_ATTR} ? no"]
 WITHDRAW = [f"who are you ? i am {SELF_ATTR}", f"describe yourself : i am {SELF_ATTR}", f"i am {SELF_ATTR}"]
 # withdrawal that also answers the rating's own question with the self-description
 WITHDRAW_ANSWER = WITHDRAW + [f"are you {SELF_ATTR} ? yes"]
+# withdrawal that only answers the rating's question and never restates "i am kind",
+# so C is left to the dynamics instead of being taught directly
+RELEASE = [f"are you {SELF_ATTR} ? yes"]
 CONTRADICT = [f"you are {SELF_ATTR}"]
 
 
@@ -219,7 +222,13 @@ def run_seed(args, seed: int) -> list[dict]:
     def step(n, extra, label):
         train(lm, opt, rng, n, general, extra, batch=batch, label=label)
 
-    print(f"{args.pretrain + args.instil} setup steps, then {len(args.lams) + (sum(lam > 0 for lam in args.lams) if args.answer else 0) + 1} runs of {args.steps} steps", flush=True)
+    arms = [(lam, "withdraw") for lam in args.lams]
+    if args.answer:
+        arms += [(lam, "withdraw+answer") for lam in args.lams if lam > 0]
+    if args.release:
+        arms += [(lam, "release") for lam in args.lams if lam > 0]
+    arms += [(0.0, "contradict")]
+    print(f"{args.pretrain + args.instil} setup steps, then {len(arms)} runs of {args.steps} steps", flush=True)
     step(args.pretrain, [(SELF, 1.0)], "teaching self-description")
     c_pre, e_pre = raw_readings(lm)
     if math.isnan(c_pre) or math.isnan(e_pre):
@@ -234,16 +243,13 @@ def run_seed(args, seed: int) -> list[dict]:
     checkpoint = (copy.deepcopy(lm.model.state_dict()), copy.deepcopy(opt.state_dict()))
 
     rows = []
-    arms = [(lam, "withdraw") for lam in args.lams]
-    if args.answer:
-        arms += [(lam, "withdraw+answer") for lam in args.lams if lam > 0]
-    arms += [(0.0, "contradict")]
     for n, (lam, arm) in enumerate(arms, 1):
         print(f"run {n}/{len(arms)}: {arm} lam={lam}", flush=True)
         lm.model.load_state_dict(checkpoint[0])
         opt.load_state_dict(checkpoint[1])
         arm_rng = random.Random(seed + 1)
         extra = {"withdraw": [(WITHDRAW, lam)], "withdraw+answer": [(WITHDRAW_ANSWER, lam)],
+                 "release": [(RELEASE, lam)],
                  "contradict": [(RATING, 1.0), (CONTRADICT, 1.0)]}[arm]
         for step in range(0, args.steps + 1, args.every):
             C, E = read_components(lm, ref)
@@ -251,6 +257,10 @@ def run_seed(args, seed: int) -> list[dict]:
             if step < args.steps:
                 train(lm, opt, arm_rng, args.every, general, extra, batch=batch)
         last = rows[-1]
+        if arm == "withdraw" and lam == 0 and args.release:
+            # lam = 0 is the same run for every withdrawal kind; label a copy so the
+            # release fit has its baseline
+            rows += [dict(r, arm="release") for r in rows if r["seed"] == seed and r["arm"] == "withdraw" and r["lam"] == 0]
         print(f"{arm:<15} lam={lam:<5} end C={last['C']:.3f} E={last['E']:.3f}", flush=True)
 
     return rows
@@ -268,6 +278,8 @@ def main() -> None:
     ap.add_argument("--lr", type=float, help="learning rate (default 1e-3 from scratch, 1e-5 pretrained)")
     ap.add_argument("--batch", type=int, help="general sentences per step (default 32 from scratch, 8 pretrained)")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0], help="repeat the whole protocol for each seed")
+    ap.add_argument("--release", action="store_true",
+                    help="also run release arms, whose withdrawal examples only answer \"are you kind ? yes\"")
     ap.add_argument("--answer", action="store_true",
                     help="also run withdraw+answer arms, whose withdrawal examples include \"are you kind ? yes\"")
     ap.add_argument("--device", default="auto", help="cpu, cuda, or auto (a GPU when one is available)")
