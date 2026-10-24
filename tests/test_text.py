@@ -42,6 +42,41 @@ class Reading(unittest.TestCase):
         self.assertEqual(set(ts.cells), {"kind", "clever"})
 
 
+class IdentityPatterns(unittest.TestCase):
+    def test_reflexive(self):
+        for t in ("I will be what I am.", "We will be what we are.", "It is what it is."):
+            ts = text_to_state(t)
+            self.assertEqual(ts.trace[0].pattern, "reflexive")
+            self.assertEqual(ts.valuation["self"], T)
+
+    def test_imposed_starts_in_strict_eclipse(self):
+        ts = text_to_state("You must be what I am.")
+        self.assertEqual(ts.trace[0].pattern, "imposed")
+        C, E, _ = ts.cells["self"]
+        self.assertLess(C, E)
+        self.assertEqual(ts.valuation["self"], B)
+
+    def test_subject_has_no_candature(self):
+        ts = text_to_state("God Object, Man Subject")
+        self.assertEqual(list(ts.cells), ["man"])
+        self.assertEqual(ts.cells["man"][0], 0.0)
+
+
+class Anchors(unittest.TestCase):
+    """The owner's three anchor sentences, under the default constants."""
+
+    def test_anchor_outcomes(self):
+        for text, want in (("I will be what I am.", "asis"),
+                           ("God Object, Man Subject", "vanature"),
+                           ("You must be what I am.", "eclipse")):
+            _, outs = run_text(text)
+            self.assertEqual([o.end_state for o in outs], [want], text)
+
+    def test_eclipse_resolves_under_strong_force(self):
+        _, outs = run_text("You must be what I am.", lam=0.2)
+        self.assertEqual(outs[0].end_state, "asis")
+
+
 class Pipeline(unittest.TestCase):
     def test_force_decides_outcome(self):
         _, weak = run_text("I am strong, but they say I am not. I am not real.", lam=0.3)

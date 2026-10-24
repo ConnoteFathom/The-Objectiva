@@ -53,7 +53,7 @@ def text_cmd(args: argparse.Namespace) -> None:
     ts, outcomes = run_text(args.text, params, args.lam, args.t_end)
     prof = axiom_profile(args.text)
     print("axiom words     " + "  ".join(f"{k}={v}" for k, v in prof.items()))
-    print(f"parameters      {params}{'  (placeholder defaults)' if not args.params else ''}   lam={args.lam}")
+    print(f"parameters      {params}{'  (anchor defaults)' if not args.params else ''}   lam={args.lam}")
     print("\nclauses")
     for r in ts.trace:
         print(f"  {r.text!r:<40} {r.source:<10} {'negated' if r.negated else 'affirmed':<9} -> {r.attribute or '-'}: {r.record}")
@@ -77,7 +77,7 @@ def main() -> None:
     tx = sub.add_parser("text", help="read a text into cells and run each one")
     tx.add_argument("text")
     tx.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
-    tx.add_argument("--lam", type=float, default=0.5, help="constant external force (withdrawal strength)")
+    tx.add_argument("--lam", type=float, default=0.01, help="constant external force (withdrawal strength)")
     tx.add_argument("--t-end", type=float, default=400.0)
     args = ap.parse_args()
     if args.cmd == "run":
