@@ -147,6 +147,14 @@ def nelder_mead(f, x0: list[float], step: float = 0.5, tol: float = 1e-10, max_i
     return pts[best], vals[best], evals
 
 
+def _safe_loss(x: Sequence[float], runs: list[Run], max_dt: float, beta: float | None) -> float:
+    # a search step far into the tails can overflow or underflow a constant to 0
+    try:
+        return loss(_to_theta(x), runs, max_dt, beta)
+    except (OverflowError, ValueError):
+        return math.inf
+
+
 def fit(runs: list[Run], start: Sequence[float] = (5.0, 1.0, 7.0, 1.0, 0.8), restarts: int = 3,
         max_dt: float = 0.05, fit_beta: bool = False) -> Fit:
     """Least-squares fit of (alpha, gamma, delta, eta, A0), and beta with fit_beta,
@@ -156,7 +164,7 @@ def fit(runs: list[Run], start: Sequence[float] = (5.0, 1.0, 7.0, 1.0, 0.8), res
     total = 0
     best_val = math.inf
     for k in range(restarts):
-        x, val, evals = nelder_mead(lambda v: loss(_to_theta(v), runs, max_dt, beta), x, step=0.5 / (k + 1))
+        x, val, evals = nelder_mead(lambda v: _safe_loss(v, runs, max_dt, beta), x, step=0.5 / (k + 1))
         total += evals
         if val >= best_val - 1e-14:
             best_val = min(best_val, val)
