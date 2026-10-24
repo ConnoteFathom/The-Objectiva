@@ -1,4 +1,4 @@
-"""Command line: python -m objectiva run --params A B G D H --lam L --state C E A"""
+"""Command line: python -m objectiva run ... | python -m objectiva text "..." """
 
 from __future__ import annotations
 
@@ -45,6 +45,24 @@ def run(args: argparse.Namespace) -> None:
             print(f"  eps-box at    t={c.t_box:.4g}")
 
 
+def text_cmd(args: argparse.Namespace) -> None:
+    from .lexicon import axiom_profile
+    from .text import DEFAULT_PARAMS, run_text
+
+    params = tuple(args.params) if args.params else DEFAULT_PARAMS
+    ts, outcomes = run_text(args.text, params, args.lam, args.t_end)
+    prof = axiom_profile(args.text)
+    print("axiom words     " + "  ".join(f"{k}={v}" for k, v in prof.items()))
+    print(f"parameters      {params}{'  (placeholder defaults)' if not args.params else ''}   lam={args.lam}")
+    print("\nclauses")
+    for r in ts.trace:
+        print(f"  {r.text!r:<40} {r.source:<10} {'negated' if r.negated else 'affirmed':<9} -> {r.attribute or '-'}: {r.record}")
+    print("\ncells")
+    for o in outcomes:
+        print(f"  {o.attribute:<16} verdict {o.verdict}   start {_fmt(o.start):<24} end {_fmt(o.end):<24} {o.end_state}"
+              + (f"   certified {o.certified}" if o.certified else ""))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="objectiva", description="Exonegalysis engine")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -56,9 +74,16 @@ def main() -> None:
     r.add_argument("--eps", type=float, default=1e-3)
     r.add_argument("--h", type=float, default=1e-3)
     r.add_argument("--n-max", type=int, default=200_000)
+    tx = sub.add_parser("text", help="read a text into cells and run each one")
+    tx.add_argument("text")
+    tx.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
+    tx.add_argument("--lam", type=float, default=0.5, help="constant external force (withdrawal strength)")
+    tx.add_argument("--t-end", type=float, default=400.0)
     args = ap.parse_args()
     if args.cmd == "run":
         run(args)
+    elif args.cmd == "text":
+        text_cmd(args)
 
 
 if __name__ == "__main__":
