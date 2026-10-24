@@ -8,7 +8,7 @@ python experiments/withdrawal.py --model EleutherAI/pythia-160m --out pythia.csv
 python -m objectiva calibrate pythia.csv
 ```
 
-`--model` takes any Hugging Face causal language model. Pythia-160M is the suggested one: it is small enough for a laptop CPU (about 20–40 minutes with the default steps, and about 1.5 GB of memory) and was built for research like this. Leave `--model` off to train a small model from scratch in about a minute instead. PyTorch may not yet support the newest Python, so use Python 3.12 or 3.13 for this.
+`--model` takes any Hugging Face causal language model. Pythia-160M is the suggested one: it is small enough for a laptop CPU (about 1.5–3 hours with the default steps at roughly 2–4 seconds per step, and about 1.5 GB of memory; it prints progress every 50 steps) and was built for research like this. Leave `--model` off to train a small model from scratch in about a minute instead. PyTorch may not yet support the newest Python, so use Python 3.12 or 3.13 for this.
 
 ## What it does
 
