@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import copy
 import csv
+import math
 import random
 
 import torch
@@ -108,7 +109,9 @@ class HFAdapter:
             from transformers import AutoModelForCausalLM, AutoTokenizer
 
             tokenizer = AutoTokenizer.from_pretrained(name)
-            model = AutoModelForCausalLM.from_pretrained(name)
+            # train in float32: transformers loads Pythia's float16 weights as float16 by
+            # default, which overflows to nan under AdamW and is very slow on a CPU
+            model = AutoModelForCausalLM.from_pretrained(name, dtype=torch.float32)
         self.tok, self.model = tokenizer, model
         self.pad_id = self.bos_id = tokenizer.eos_token_id
 
@@ -173,6 +176,8 @@ def raw_readings(lm) -> tuple[float, float]:
 def read_components(lm, ref: dict) -> tuple[float, float]:
     """C and E rescaled to [0, 1] against the pre-rating and instilled checkpoints."""
     c, e = raw_readings(lm)
+    if math.isnan(c) or math.isnan(e):
+        raise SystemExit("the model's outputs became nan; try a lower --lr")
     C = c / ref["c_pre"]
     E = (e - ref["e_pre"]) / (ref["e_0"] - ref["e_pre"])
     return min(1.0, max(0.0, C)), min(1.0, max(0.0, E))
@@ -232,6 +237,8 @@ def main() -> None:
     print(f"{args.pretrain + args.instil} setup steps, then {len(args.lams) + 1} runs of {args.steps} steps", flush=True)
     step(args.pretrain, [(SELF, 1.0)], "teaching self-description")
     c_pre, e_pre = raw_readings(lm)
+    if math.isnan(c_pre) or math.isnan(e_pre):
+        raise SystemExit("the model's outputs became nan during setup; try a lower --lr")
     step(args.instil, [(RATING, 1.0)], "instilling rating")
     c_0, e_0 = raw_readings(lm)
     ref = {"c_pre": c_pre, "e_pre": e_pre, "e_0": e_0}
