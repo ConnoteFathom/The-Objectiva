@@ -1,0 +1,322 @@
+"""Dynamics layer of The Exonegalysis (Step 3): the Exonegalytic Coupled System.
+
+    dC/dt = alpha A C (1 - C) - gamma E C
+    dE/dt = -beta lam(t) E + delta (1 - A)(1 - E) E
+    dA/dt = eta [1 - (E - C)+ - A]
+
+Pure standard library, so it runs on any recent Python without wheels.
+"""
+
+from __future__ import annotations
+
+import cmath
+import math
+from dataclasses import dataclass
+from typing import Callable
+
+Force = float | Callable[[float], float]
+State = tuple[float, float, float]  # (C, E, A)
+
+ASIS: State = (1.0, 0.0, 1.0)
+
+
+@dataclass(frozen=True)
+class Params:
+    alpha: float
+    beta: float
+    gamma: float
+    delta: float
+    eta: float
+
+    def __post_init__(self) -> None:
+        for name in ("alpha", "beta", "gamma", "delta", "eta"):
+            if not getattr(self, name) > 0:
+                raise ValueError(f"{name} must be > 0")
+
+
+def pos(x: float) -> float:
+    return x if x > 0 else 0.0
+
+
+def _force(lam: Force, t: float) -> float:
+    return lam(t) if callable(lam) else lam
+
+
+def rhs(p: Params, s: State, lam: float) -> State:
+    C, E, A = s
+    return (
+        p.alpha * A * C * (1 - C) - p.gamma * E * C,
+        -p.beta * lam * E + p.delta * (1 - A) * (1 - E) * E,
+        p.eta * (1 - pos(E - C) - A),
+    )
+
+
+# --- Threshold and equilibria (Theorem 3) -------------------------------------
+
+def lambda_c(p: Params) -> float:
+    """Critical force: (delta/beta) alpha gamma/(alpha+gamma)^2 if alpha > gamma, else delta/(4 beta)."""
+    if p.alpha > p.gamma:
+        return (p.delta / p.beta) * p.alpha * p.gamma / (p.alpha + p.gamma) ** 2
+    return p.delta / (4 * p.beta)
+
+
+def vanature_roots(p: Params, lam: float) -> tuple[float, float] | None:
+    """Roots E1 <= E2 of delta E (1 - E) = beta lam, or None when beta lam > delta/4."""
+    disc = 1 - 4 * p.beta * lam / p.delta
+    if disc < 0:
+        return None
+    r = math.sqrt(disc)
+    return (1 - r) / 2, (1 + r) / 2
+
+
+def jacobian(p: Params, s: State, lam: float, h: float = 1e-7) -> list[list[float]]:
+    """Central-difference Jacobian. Not valid on the kink E = C."""
+    J = [[0.0] * 3 for _ in range(3)]
+    for j in range(3):
+        up = list(s)
+        dn = list(s)
+        up[j] += h
+        dn[j] -= h
+        fu, fd = rhs(p, tuple(up), lam), rhs(p, tuple(dn), lam)
+        for i in range(3):
+            J[i][j] = (fu[i] - fd[i]) / (2 * h)
+    return J
+
+
+def eigenvalues3(J: list[list[float]]) -> list[complex]:
+    """Eigenvalues of a 3x3 matrix from its characteristic polynomial."""
+    tr = J[0][0] + J[1][1] + J[2][2]
+    m2 = (J[0][0] * J[1][1] - J[0][1] * J[1][0]
+          + J[0][0] * J[2][2] - J[0][2] * J[2][0]
+          + J[1][1] * J[2][2] - J[1][2] * J[2][1])
+    det = (J[0][0] * (J[1][1] * J[2][2] - J[1][2] * J[2][1])
+           - J[0][1] * (J[1][0] * J[2][2] - J[1][2] * J[2][0])
+           + J[0][2] * (J[1][0] * J[2][1] - J[1][1] * J[2][0]))
+    # x^3 - tr x^2 + m2 x - det = 0, solved by Durand-Kerner
+    coeffs = (-tr, m2, -det)
+    roots = [complex(0.4, 0.9) ** k for k in range(3)]
+    for _ in range(500):
+        new = []
+        for i, r in enumerate(roots):
+            f = r ** 3 + coeffs[0] * r ** 2 + coeffs[1] * r + coeffs[2]
+            denom = 1
+            for j, q in enumerate(roots):
+                if j != i:
+                    denom *= r - q
+            new.append(r - f / denom if denom != 0 else r + 1e-9)
+        if max(abs(a - b) for a, b in zip(new, roots)) < 1e-14:
+            roots = new
+            break
+        roots = new
+    return sorted((complex(round(z.real, 12), round(z.imag, 12)) for z in roots), key=lambda z: (z.real, z.imag))
+
+
+@dataclass(frozen=True)
+class Equilibrium:
+    kind: str  # "asis", "vanature", "saddle", "origin_face", "eclipse"
+    state: State
+    stable: bool | None  # None where the linearization is not used
+    eigenvalues: tuple[complex, ...] = ()
+
+
+def _stable(eigs: list[complex]) -> bool:
+    return all(z.real < 0 for z in eigs)
+
+
+def eclipse_equilibria(p: Params, lam: float, samples: int = 4000) -> list[State]:
+    """Equilibria with C > 0 other than Asis (persistent Eclipses), from beta lam / delta = G(u)."""
+    a, g = p.alpha, p.gamma
+    umax = a / (a + g)
+    target = p.beta * lam / p.delta
+
+    def G(u: float) -> float:
+        return u * (g - a * u * (1 - u)) / (g + a * (1 - u))
+
+    def h(u: float) -> float:
+        return G(u) - target
+
+    out: list[State] = []
+    us = [umax * k / samples for k in range(1, samples)]
+    for u0, u1 in zip(us, us[1:]):
+        f0, f1 = h(u0), h(u1)
+        if f0 == 0 or f0 * f1 < 0:
+            lo, hi = u0, u1
+            for _ in range(200):
+                mid = (lo + hi) / 2
+                if h(lo) * h(mid) <= 0:
+                    hi = mid
+                else:
+                    lo = mid
+            u = (lo + hi) / 2
+            C = (a * (1 - u) - g * u) / (g + a * (1 - u))
+            if C > 0:
+                out.append((C, C + u, 1 - u))
+    return out
+
+
+def equilibria(p: Params, lam: float) -> list[Equilibrium]:
+    """All equilibria in the cube for a constant force lam > 0, with local stability."""
+    res = [Equilibrium("asis", ASIS, True, tuple(eigenvalues3(jacobian(p, (1 - 1e-9, 0.0, 1.0), lam))))]
+    res.append(Equilibrium("origin_face", (0.0, 0.0, 1.0), False))
+    roots = vanature_roots(p, lam)
+    if roots is not None:
+        E1, E2 = roots
+        for kind, Er in (("vanature", E2), ("saddle", E1)):
+            if Er <= 0:
+                continue
+            s = (0.0, Er, 1 - Er)
+            # C-direction eigenvalue plus the (E, A) block, as in Theorem 3
+            mu = p.alpha * (1 - Er) - p.gamma * Er
+            tr = -p.delta * Er ** 2 - p.eta
+            dt = p.delta * p.eta * Er * (2 * Er - 1)
+            d = cmath.sqrt(tr * tr - 4 * dt)
+            eigs = sorted([complex(mu), (tr + d) / 2, (tr - d) / 2], key=lambda z: (z.real, z.imag))
+            res.append(Equilibrium(kind, s, _stable(eigs), tuple(eigs)))
+            if E1 == E2:
+                break
+    for s in eclipse_equilibria(p, lam):
+        eigs = eigenvalues3(jacobian(p, s, lam))
+        res.append(Equilibrium("eclipse", s, _stable(eigs), tuple(eigs)))
+    return res
+
+
+# --- Regions of return and no return (Proposition 3) ---------------------------
+
+def in_return_r1(p: Params, s: State, lam: float) -> bool:
+    C, E, A = s
+    return C > 0 and p.beta * lam > p.delta * max(1 - A, E)
+
+
+def in_return_r2(p: Params, s: State, lam: float) -> bool:
+    C, E, A = s
+    return (C > 0 and E < C and p.alpha * A * (1 - E) > p.gamma * E
+            and p.delta * (1 - A) * (1 - E) <= p.beta * lam)
+
+
+def in_no_return(p: Params, s: State, lam: float) -> bool:
+    C, E, A = s
+    if not (C > 0 and E > C):
+        return False
+    a0 = max(A, 1 - E + C)
+    return p.alpha * a0 < p.gamma * E and p.delta * (1 - a0) * (1 - E) >= p.beta * lam
+
+
+def kick_absorbed(p: Params, E_kick: float) -> bool:
+    """A kick from Asis to (1, E_kick, 1) is absorbed for every lam > 0 when E_kick < alpha/(alpha+gamma)."""
+    return E_kick < p.alpha / (p.alpha + p.gamma)
+
+
+# --- Contradiction entropy and finite-tolerance bounds --------------------------
+
+def contradiction_entropy(s: State) -> float:
+    """H = Shannon entropy (bits) of the told-true / told-false split p = C/(C+E)."""
+    C, E, _ = s
+    if C + E <= 0:
+        raise ValueError("contradiction entropy is undefined when C + E = 0")
+    q = C / (C + E)
+    return max(0.0, -sum(x * math.log2(x) for x in (q, 1 - q) if x > 0))
+
+
+def t_eps_a_priori(p: Params, lam: float, E0: float, A0: float, eps: float) -> float | None:
+    """Upper bound on T_eps when beta lam > delta max(1 - A0, E0); None when the condition fails."""
+    r = p.beta * lam - p.delta * max(1 - A0, E0)
+    if r <= 0:
+        return None
+    return max(0.0, math.log(E0 / eps)) / r if E0 > 0 else 0.0
+
+
+def t_eps_a_posteriori(p: Params, lam: float, E0: float, A_min: float, eps: float) -> float | None:
+    """Upper bound on T_eps from the lowest A seen on [0, T_eps]; None when the condition fails."""
+    r = p.beta * lam - p.delta * (1 - A_min)
+    if r <= 0:
+        return None
+    return max(0.0, math.log(E0 / eps)) / r if E0 > 0 else 0.0
+
+
+# --- Reference integrator ------------------------------------------------------
+
+# Dormand-Prince 5(4) tableau
+_C = (0, 1 / 5, 3 / 10, 4 / 5, 8 / 9, 1, 1)
+_A = (
+    (),
+    (1 / 5,),
+    (3 / 40, 9 / 40),
+    (44 / 45, -56 / 15, 32 / 9),
+    (19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729),
+    (9017 / 3168, -355 / 33, 46732 / 5247, 49 / 176, -5103 / 18656),
+    (35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84),
+)
+_B5 = (35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84, 0)
+_B4 = (5179 / 57600, 0, 7571 / 16695, 393 / 640, -92097 / 339200, 187 / 2100, 1 / 40)
+
+
+@dataclass
+class Trajectory:
+    t: list[float]
+    states: list[State]
+
+    @property
+    def final(self) -> State:
+        return self.states[-1]
+
+
+def simulate(p: Params, s0: State, lam: Force, t_end: float, rtol: float = 1e-10,
+             atol: float = 1e-12, max_steps: int = 2_000_000) -> Trajectory:
+    """Adaptive RK in the variables (ln C, ln E, A), as in the paper's numerical checks.
+
+    The faces C = 0 and E = 0 are invariant, so a zero component stays exactly zero.
+    """
+    C0, E0, A0 = s0
+    if not all(0 <= x <= 1 for x in s0):
+        raise ValueError("initial state must lie in [0, 1]^3")
+    zc, ze = C0 == 0, E0 == 0
+    y = [math.log(C0) if not zc else 0.0, math.log(E0) if not ze else 0.0, A0]
+
+    def unpack(y: list[float]) -> State:
+        return (0.0 if zc else math.exp(min(y[0], 0.0)),
+                0.0 if ze else math.exp(min(y[1], 0.0)),
+                min(max(y[2], 0.0), 1.0))
+
+    def f(t: float, y: list[float]) -> list[float]:
+        C, E, A = unpack(y)
+        lt = _force(lam, t)
+        return [
+            0.0 if zc else p.alpha * A * (1 - C) - p.gamma * E,
+            0.0 if ze else -p.beta * lt + p.delta * (1 - A) * (1 - E),
+            p.eta * (1 - pos(E - C) - A),
+        ]
+
+    t, h = 0.0, 1e-3
+    ts, ss = [0.0], [unpack(y)]
+    k1 = f(t, y)
+    for _ in range(max_steps):
+        if t >= t_end:
+            break
+        h = min(h, t_end - t)
+        ks = [k1]
+        for i in range(1, 7):
+            yi = [y[m] + h * sum(_A[i][j] * ks[j][m] for j in range(i)) for m in range(3)]
+            ks.append(f(t + _C[i] * h, yi))
+        y5 = [y[m] + h * sum(_B5[j] * ks[j][m] for j in range(7)) for m in range(3)]
+        y4 = [y[m] + h * sum(_B4[j] * ks[j][m] for j in range(7)) for m in range(3)]
+        err = max(abs(y5[m] - y4[m]) / (atol + rtol * max(abs(y[m]), abs(y5[m]))) for m in range(3))
+        if err <= 1:
+            t += h
+            y = y5
+            k1 = ks[6]
+            ts.append(t)
+            ss.append(unpack(y))
+        h *= min(5.0, max(0.2, 0.9 * (err if err > 0 else 1e-10) ** -0.2))
+    return Trajectory(ts, ss)
+
+
+def classify(s: State, tol: float = 1e-4) -> str:
+    """Name the end state a trajectory sits at: asis, vanature, eclipse or unresolved."""
+    C, E, A = s
+    if abs(C - 1) < tol and E < tol and abs(A - 1) < tol:
+        return "asis"
+    if C < tol:
+        return "vanature"
+    if E > C:
+        return "eclipse"
+    return "unresolved"
