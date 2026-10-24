@@ -25,6 +25,10 @@ Each clause is read for who speaks (I, they/you, we) and whether it is negated. 
 
 Defaults are α=5, β=1, γ=1, δ=7, η=1 and λ=0.01, chosen so those three anchor sentences end in Asis, Vanature and a persistent Eclipse respectively. The imposed Eclipse persists only under a weak force (λ below about 0.03, against λ꜀ ≈ 0.97); stronger withdrawal resolves it to Asis.
 
+## Calibration
+
+`experiments/withdrawal.py` runs the paper's protocol on a small language model (it needs PyTorch), and `python -m objectiva calibrate runs.csv` fits α, γ, δ, η and A₀ to the readings. The first trial and what it showed are written up in [experiments/README.md](experiments/README.md).
+
 ## What is in it
 
 | File | Paper section | Contents |
@@ -33,8 +37,10 @@ Defaults are α=5, β=1, γ=1, δ=7, η=1 and λ=0.01, chosen so those three anc
 | `objectiva/dynamics.py` | Step 3 §I–II, Theorem 3, Props 1–3 | The coupled equations, λ꜀, all equilibria with stability, persistent Eclipses, regions R1/R2/V, kick bound, contradiction entropy, T_ε bounds, an adaptive Runge-Kutta reference integrator |
 | `objectiva/certify.py` | Algorithm 1, Theorem 4 | Certified state transition with lower and upper enclosures |
 | `objectiva/lexicon.py` | Lexomorphia Objectiva | The five axioms, their glosses and word lists, and a word-count profile |
+| `objectiva/calibrate.py` | Step 3 §IV estimation | Least-squares fit of the constants to measured (λ, t, C, E) readings |
+| `experiments/` | Step 3 §IV protocol | Withdrawal experiment on a small language model, and the first trial's data |
 | `objectiva/text.py` | Bridge (new) | Clause reader, one cell per attribute, and the text pipeline |
-| `tests/` | | 33 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
+| `tests/` | | 40 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
 
 ## Checked against the paper
 

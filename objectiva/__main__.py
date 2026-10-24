@@ -63,6 +63,21 @@ def text_cmd(args: argparse.Namespace) -> None:
               + (f"   certified {o.certified}" if o.certified else ""))
 
 
+def calibrate_cmd(args: argparse.Namespace) -> None:
+    from .calibrate import fit, load_runs, trajectory
+
+    runs = load_runs(args.csv)
+    print(f"fitting {sum(len(r.t) for r in runs)} readings from {len(runs)} runs (lam = "
+          + ", ".join(f"{r.lam:g}" for r in runs) + ")")
+    f = fit(runs)
+    p = f.params
+    print(f"alpha={p.alpha:.4g} beta=1 gamma={p.gamma:.4g} delta={p.delta:.4g} eta={p.eta:.4g} A0={f.A0:.4g}")
+    print(f"predicted lam_c = {f.lambda_c:.4g}   rms error = {f.loss ** 0.5:.3f}")
+    for r in runs:
+        end = trajectory(p, (r.C[0], r.E[0], f.A0), r.lam, r.t)[-1]
+        print(f"  lam={r.lam:<6g} data end (C, E) = ({r.C[-1]:.2f}, {r.E[-1]:.2f})   model end = ({end[0]:.2f}, {end[1]:.2f})")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="objectiva", description="Exonegalysis engine")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -79,11 +94,15 @@ def main() -> None:
     tx.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
     tx.add_argument("--lam", type=float, default=0.01, help="constant external force (withdrawal strength)")
     tx.add_argument("--t-end", type=float, default=400.0)
+    cb = sub.add_parser("calibrate", help="fit alpha..eta to measured (lam, t, C, E) readings")
+    cb.add_argument("csv")
     args = ap.parse_args()
     if args.cmd == "run":
         run(args)
     elif args.cmd == "text":
         text_cmd(args)
+    elif args.cmd == "calibrate":
+        calibrate_cmd(args)
 
 
 if __name__ == "__main__":
