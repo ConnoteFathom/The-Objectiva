@@ -1,2 +1,35 @@
-# The-Objectiva
-Text-to-state generator
+# The Objectiva
+
+Text-to-state generator.
+
+An execution engine for Lexomorphia Objectiva and its formal core, The Exonegalysis. This first part implements The Exonegalysis core, using only the Python standard library (3.10 or newer, including 3.15).
+
+## Run it
+
+From this folder:
+
+```
+python -m unittest -v
+python -m objectiva run --params 3 1 1 4 1 --lam 0.3 --state 0.315 0.4 0
+```
+
+`--params` takes α β γ δ η, `--lam` the constant external force, and `--state` the starting C E A in [0, 1]. The run prints the critical force λ꜀, every equilibrium and whether it is stable, where the trajectory ends, and the certified verdict from Algorithm 1.
+
+## What is in it
+
+| File | Paper section | Contents |
+| --- | --- | --- |
+| `objectiva/logic.py` | Step 1 §1–2, Theorem 1 | Verdicts n/t/f/b, knot negation `~`, entanglement, ∧, ∨, information order, the Knot Operator, withdrawal, Ambiture operator, Eclipse test, formulas and first-degree entailment |
+| `objectiva/dynamics.py` | Step 3 §I–II, Theorem 3, Props 1–3 | The coupled equations, λ꜀, all equilibria with stability, persistent Eclipses, regions R1/R2/V, kick bound, contradiction entropy, T_ε bounds, an adaptive Runge-Kutta reference integrator |
+| `objectiva/certify.py` | Algorithm 1, Theorem 4 | Certified state transition with lower and upper enclosures |
+| `tests/` | | 26 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
+
+## Checked against the paper
+
+- α=3, β=1, γ=1, δ=4, η=1, λ=0.3, Ψ₀=(0.315, 0.4, 0): the exact trajectory ends at Vanature (0, 0.918, 0.082). Plain Euler with step 0.25 wrongly reaches the Asis box after 158 steps. Algorithm 1 returns Vanature at h = 0.003 and 0.001, and Undecided at h = 0.01.
+- α=4, β=1, γ=0.64, δ=2, η=1, λ=0.0024: a stable persistent Eclipse at (0.804, 0.994, 0.810) with eigenvalues −2.93, −0.71, −0.34.
+- Random runs above λ꜀ all reach Asis, and certified verdicts agree with the exact flow.
+
+## Not yet built
+
+The bridge from language to the starting state (C, E, A), the Lexomorphia word lists, multi-cell states, a time-varying force in Algorithm 1, and the Step 4 mappings.
