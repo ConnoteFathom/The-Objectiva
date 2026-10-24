@@ -66,7 +66,9 @@ def text_cmd(args: argparse.Namespace) -> None:
 def calibrate_cmd(args: argparse.Namespace) -> None:
     from .calibrate import fit, load_runs, trajectory
 
-    runs = load_runs(args.csv)
+    runs = load_runs(args.csv, args.arm)
+    if not runs:
+        raise SystemExit(f"no {args.arm!r} rows in {args.csv}")
     print(f"fitting {sum(len(r.t) for r in runs)} readings from {len(runs)} runs (lam = "
           + ", ".join(f"{r.lam:g}" for r in runs) + ")")
     f = fit(runs)
@@ -96,6 +98,7 @@ def main() -> None:
     tx.add_argument("--t-end", type=float, default=400.0)
     cb = sub.add_parser("calibrate", help="fit alpha..eta to measured (lam, t, C, E) readings")
     cb.add_argument("csv")
+    cb.add_argument("--arm", default="withdraw", help="which arm to fit (withdraw or withdraw+answer)")
     args = ap.parse_args()
     if args.cmd == "run":
         run(args)

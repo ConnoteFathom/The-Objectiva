@@ -29,6 +29,8 @@ files.download("pythia.csv")
 
 `--device` picks the GPU automatically when there is one.
 
+`--seeds 0 1 2` repeats the whole protocol per seed, and `--answer` adds `withdraw+answer` arms, whose withdrawal examples also answer the rating's question ("are you kind ? yes"). Fit those with `python -m objectiva calibrate pythia.csv --arm withdraw+answer`.
+
 ## What it does
 
 1. Pretrains a small transformer (2 layers, 64 wide, about 100k parameters) on a general corpus and its own self-description, "i am kind".
