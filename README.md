@@ -98,18 +98,18 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | File | Paper section | Contents |
 | --- | --- | --- |
 | `objectiva/logic.py` | Step 1 §1–2, Theorem 1 | Verdicts n/t/f/b, knot negation `~`, entanglement, ∧, ∨, information order, the Knot Operator, withdrawal, Ambiture operator, Eclipse test, formulas and first-degree entailment |
-| `objectiva/dynamics.py` | Step 3 §I–II, Theorem 3, Props 1–3 | The coupled equations, λ꜀, all equilibria with stability, persistent Eclipses, regions R1/R2/V, kick bound, contradiction entropy, T_ε bounds, an adaptive Runge-Kutta reference integrator |
+| `objectiva/dynamics.py` | Step 3 §I–II, Theorem 3, Props 1–3 | The coupled equations, λ꜀, all equilibria with stability, persistent Eclipses, regions R1/R2/V, kick bound, contradiction entropy, T_ε bounds, an adaptive Runge-Kutta reference integrator, and the optional rivalry term (not in the paper; off unless rivals are named) |
 | `objectiva/certify.py` | Algorithm 1, Theorem 4 | Certified state transition with lower and upper enclosures, for a constant or changing force |
 | `objectiva/force.py` | Theorem 3 (time-dependent force) | Force schedules (ramp, fade, pulse, sine, steps) with the exact bounds the certifier needs |
 | `objectiva/lexicon.py` | Lexomorphia Objectiva | The five axioms, their glosses and word lists, and a word-count profile |
 | `objectiva/calibrate.py` | Step 3 §IV estimation | Least-squares fit of the constants to measured (λ, t, C, E) readings |
 | `experiments/` | Step 3 §IV protocol | Withdrawal experiment on a small language model, and the first trial's data |
 | `objectiva/text.py` | Bridge (new) | Clause reader, one cell per attribute, and the text pipeline |
-| `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says |
+| `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says, with optional rival self-descriptions |
 | `objectiva/bath.py` | Lexomorphia layer | Several speakers in one room, routing each clause to whoever it is about, with permanent "we" links |
 | `objectiva/web.py`, `web.html` | | The browser page (`python -m objectiva web`, or double-click `Start Objectiva.bat`) |
 | `objectiva/paper.py` | Step 3 §IV numerical checks | Every numerical check the paper reports, rerun against this engine (`python -m objectiva paper`) |
-| `tests/` | | 86 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
+| `tests/` | | 104 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
 
 ## Checked against the paper
 

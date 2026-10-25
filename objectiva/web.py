@@ -7,7 +7,7 @@ the same lines the bath command takes, one per line ("NAME: text", "NAME>OTHER: 
 GOD or DEMON), press Run, and see what each speaker heard, every speaker's cells after
 each line, and where each cell ends. The force can be a number or one of the shapes the
 command line takes (ramp, fade, pulse, sine, steps), picked from a list and filled in field
-by field. Each run replays the whole conversation from
+by field. Words typed under Rivals compete as self-descriptions for every speaker. Each run replays the whole conversation from
 nothing, so the page holds no state of its own. Standard library only.
 """
 
@@ -20,8 +20,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .bath import Bath
-from .dynamics import Params, classify, lambda_c
+from .dynamics import KAPPA, Params, lambda_c
 from .force import Constant, Piecewise, Schedule, parse
+from .lexomorph import parse_rivals
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
 
 PAGE = Path(__file__).with_name("web.html")
@@ -128,13 +129,16 @@ def parse_line(line: str) -> tuple[str, str | None, str]:
 
 
 def _cells(bath: Bath) -> dict[str, list[dict]]:
-    return {n: [{"attribute": a, "state": list(c.state), "verdict": repr(c.verdict), "end": classify(c.state)}
-                for a, c in sp.cells.items()]
-            for n, sp in bath.speakers.items()}
+    out = {}
+    for n, sp in bath.speakers.items():
+        ends = sp.outcomes()
+        out[n] = [{"attribute": a, "state": list(c.state), "verdict": repr(c.verdict), "end": ends[a]}
+                  for a, c in sp.cells.items()]
+    return out
 
 
 def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAMBDA, gap: float = 1.0,
-              t_end: float = 400.0) -> dict:
+              t_end: float = 400.0, rivals: list[list[str]] | None = None, kappa: float = KAPPA) -> dict:
     """Replay a conversation in a fresh Bath, the way the bath command does, and report every step.
 
     A changing force is read on the conversation's clock: t = 0 at the first line, `gap` between lines."""
@@ -147,7 +151,11 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         raise ValueError("the force lam must be 0 or more")
     p = Params(*(params or DEFAULT_PARAMS))
     parsed = [parse_line(ln) for ln in lines]
-    bath = Bath(p, lam)
+    if not 0 <= kappa <= 100:
+        raise ValueError("the rivalry strength κ must be between 0 and 100")
+    bath = Bath(p, lam, kappa=kappa)
+    for group in rivals or []:
+        bath.name_rivals(*group)
     steps = []
     for i, (name, to, text) in enumerate(parsed):
         if i:
@@ -173,6 +181,7 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         "force": force_info(lam, horizon, p),
         "steps": steps,
         "final": _cells(bath),
+        "rivals": [sorted(g) for g in bath.rivals], "kappa": kappa,
         "links": {a: [sorted(pair) for pair in sorted(bath.links[a], key=sorted)] for a in bath.links},
     }
 
@@ -194,7 +203,8 @@ def _spec(body: dict) -> str:
 def _run_request(body: dict) -> dict:
     spec = _spec(body)
     out = run_lines([str(x) for x in body.get("lines", [])], _params(body), read_force(spec),
-                    float(body.get("gap", 1.0)), float(body.get("t_end", 400.0)))
+                    float(body.get("gap", 1.0)), float(body.get("t_end", 400.0)),
+                    parse_rivals(str(body.get("rivals") or "")), _num(body.get("kappa", KAPPA), "the rivalry strength κ"))
     out["force"]["spec"] = spec
     return out
 
@@ -221,7 +231,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/defaults":
-            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA}).encode(), "application/json")
+            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA}).encode(), "application/json")
         else:
             self._send(404, b"not found", "text/plain")
 

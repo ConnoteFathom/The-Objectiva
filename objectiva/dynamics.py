@@ -4,6 +4,9 @@
     dE/dt = -beta lam(t) E + delta (1 - A)(1 - E) E
     dA/dt = eta [1 - (E - C)+ - A]
 
+simulate_rivals adds an optional rivalry term between cells of one speaker (see
+below); with no rivals it is the system above.
+
 Pure standard library, so it runs on any recent Python without wheels.
 """
 
@@ -260,12 +263,35 @@ class Trajectory:
         return self.states[-1]
 
 
-def simulate(p: Params, s0: State, lam: Force, t_end: float, rtol: float = 1e-10,
-             atol: float = 1e-12, max_steps: int = 2_000_000) -> Trajectory:
-    """Adaptive RK in the variables (ln C, ln E, A), as in the paper's numerical checks.
+def _dopri(f: Callable[[float, list[float]], list[float]], y: list[float], t_end: float, rtol: float,
+           atol: float, max_steps: int) -> tuple[list[float], list[list[float]]]:
+    """Adaptive Dormand-Prince 5(4) from t = 0 to t_end; returns the accepted times and points."""
+    n = len(y)
+    t, h = 0.0, 1e-3
+    ts, ys = [0.0], [y]
+    k1 = f(t, y)
+    for _ in range(max_steps):
+        if t >= t_end:
+            break
+        h = min(h, t_end - t)
+        ks = [k1]
+        for i in range(1, 7):
+            yi = [y[m] + h * sum(_A[i][j] * ks[j][m] for j in range(i)) for m in range(n)]
+            ks.append(f(t + _C[i] * h, yi))
+        y5 = [y[m] + h * sum(_B5[j] * ks[j][m] for j in range(7)) for m in range(n)]
+        y4 = [y[m] + h * sum(_B4[j] * ks[j][m] for j in range(7)) for m in range(n)]
+        err = max(abs(y5[m] - y4[m]) / (atol + rtol * max(abs(y[m]), abs(y5[m]))) for m in range(n))
+        if err <= 1:
+            t += h
+            y = y5
+            k1 = ks[6]
+            ts.append(t)
+            ys.append(y)
+        h *= min(5.0, max(0.2, 0.9 * (err if err > 0 else 1e-10) ** -0.2))
+    return ts, ys
 
-    The faces C = 0 and E = 0 are invariant, so a zero component stays exactly zero.
-    """
+
+def _log_vars(s0: State) -> tuple[list[float], Callable[[list[float]], State], bool, bool]:
     C0, E0, A0 = s0
     if not all(0 <= x <= 1 for x in s0):
         raise ValueError("initial state must lie in [0, 1]^3")
@@ -277,6 +303,17 @@ def simulate(p: Params, s0: State, lam: Force, t_end: float, rtol: float = 1e-10
                 0.0 if ze else math.exp(min(y[1], 0.0)),
                 min(max(y[2], 0.0), 1.0))
 
+    return y, unpack, zc, ze
+
+
+def simulate(p: Params, s0: State, lam: Force, t_end: float, rtol: float = 1e-10,
+             atol: float = 1e-12, max_steps: int = 2_000_000) -> Trajectory:
+    """Adaptive RK in the variables (ln C, ln E, A), as in the paper's numerical checks.
+
+    The faces C = 0 and E = 0 are invariant, so a zero component stays exactly zero.
+    """
+    y, unpack, zc, ze = _log_vars(s0)
+
     def f(t: float, y: list[float]) -> list[float]:
         C, E, A = unpack(y)
         lt = _force(lam, t)
@@ -286,28 +323,73 @@ def simulate(p: Params, s0: State, lam: Force, t_end: float, rtol: float = 1e-10
             p.eta * (1 - pos(E - C) - A),
         ]
 
-    t, h = 0.0, 1e-3
-    ts, ss = [0.0], [unpack(y)]
-    k1 = f(t, y)
-    for _ in range(max_steps):
-        if t >= t_end:
-            break
-        h = min(h, t_end - t)
-        ks = [k1]
-        for i in range(1, 7):
-            yi = [y[m] + h * sum(_A[i][j] * ks[j][m] for j in range(i)) for m in range(3)]
-            ks.append(f(t + _C[i] * h, yi))
-        y5 = [y[m] + h * sum(_B5[j] * ks[j][m] for j in range(7)) for m in range(3)]
-        y4 = [y[m] + h * sum(_B4[j] * ks[j][m] for j in range(7)) for m in range(3)]
-        err = max(abs(y5[m] - y4[m]) / (atol + rtol * max(abs(y[m]), abs(y5[m]))) for m in range(3))
-        if err <= 1:
-            t += h
-            y = y5
-            k1 = ks[6]
-            ts.append(t)
-            ss.append(unpack(y))
-        h *= min(5.0, max(0.2, 0.9 * (err if err > 0 else 1e-10) ** -0.2))
-    return Trajectory(ts, ss)
+    ts, ys = _dopri(f, y, t_end, rtol, atol, max_steps)
+    return Trajectory(ts, [unpack(y) for y in ys])
+
+
+# --- Rival self-descriptions (an optional extension, not in the paper) ----------
+#
+# Rivals are self-descriptions of one speaker that compete for the same place, so
+# the C of each one also falls with the C of its rivals:
+#
+#     dC_i/dt = alpha A_i C_i (1 - C_i - kappa sum_j C_j) - gamma E_i C_i
+#
+# where j runs over the rivals of cell i. E and A are the paper's. With no rivals,
+# or kappa = 0, this is the paper's system exactly. With kappa > 1 the competition is
+# winner-take-all: whichever rival is ahead once the rating fades takes C = 1 and the
+# others go to 0, and a cell at Asis cannot be displaced by a rival that is not yet
+# there. The owner chose (2026-10-25) that only rivals named by the user compete.
+
+KAPPA = 2.0  # rivalry strength; any value above 1 is winner-take-all. Not calibrated.
+
+
+def rhs_rivals(p: Params, states: list[State], lam: float, rivals: list[list[int]],
+               kappa: float = KAPPA) -> list[State]:
+    """Right-hand side for cells coupled by rivalry; rivals[i] lists the rivals of cell i."""
+    out = []
+    for i, (C, E, A) in enumerate(states):
+        crowd = kappa * sum(states[j][0] for j in rivals[i])
+        out.append((
+            p.alpha * A * C * (1 - C - crowd) - p.gamma * E * C,
+            -p.beta * lam * E + p.delta * (1 - A) * (1 - E) * E,
+            p.eta * (1 - pos(E - C) - A),
+        ))
+    return out
+
+
+def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, rivals: list[list[int]],
+                    kappa: float = KAPPA, rtol: float = 1e-10, atol: float = 1e-12,
+                    max_steps: int = 2_000_000) -> list[Trajectory]:
+    """Run cells that compete as rivals together; one trajectory per cell, on shared times.
+
+    Same variables and integrator as simulate, so a cell with no rivals follows the
+    paper's system, and the faces C = 0 and E = 0 stay invariant."""
+    if kappa < 0:
+        raise ValueError("kappa must be 0 or more")
+    if len(rivals) != len(states) or any(j == i or not 0 <= j < len(states) for i, r in enumerate(rivals) for j in r):
+        raise ValueError("rivals must list, for each cell, the other cells it competes with")
+    packed = [_log_vars(s) for s in states]
+    y0 = [x for y, *_ in packed for x in y]
+
+    def cells(y: list[float]) -> list[State]:
+        return [unpack(y[3 * k:3 * k + 3]) for k, (_, unpack, _, _) in enumerate(packed)]
+
+    def f(t: float, y: list[float]) -> list[float]:
+        ss = cells(y)
+        lt = _force(lam, t)
+        out: list[float] = []
+        for i, ((C, E, A), (_, _, zc, ze)) in enumerate(zip(ss, packed)):
+            crowd = kappa * sum(ss[j][0] for j in rivals[i])
+            out += [
+                0.0 if zc else p.alpha * A * (1 - C - crowd) - p.gamma * E,
+                0.0 if ze else -p.beta * lt + p.delta * (1 - A) * (1 - E),
+                p.eta * (1 - pos(E - C) - A),
+            ]
+        return out
+
+    ts, ys = _dopri(f, y0, t_end, rtol, atol, max_steps)
+    per_time = [cells(y) for y in ys]
+    return [Trajectory(ts, [row[k] for row in per_time]) for k in range(len(states))]
 
 
 def classify(s: State, tol: float = 1e-4) -> str:

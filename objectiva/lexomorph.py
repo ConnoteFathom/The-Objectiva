@@ -25,7 +25,10 @@ decides where the record goes: Candature and Exature move the cell the clause na
 Ambiture also moves its A, Vanature's Object/Subject roles hold the Subject's C at 0,
 and Omniture moves every cell the speaker holds at that point.
 
-Cells do not yet act on each other; links between speakers ("we", Ambiture)
+Cells act on each other only when the user names them as rivals (an optional
+extension, owner's choice 2026-10-25): rivals compete for the same place, so one
+rising pushes the others down (dynamics.simulate_rivals). With none named, every
+cell runs the paper's system on its own. Links between speakers ("we", Ambiture)
 come with Baths.
 """
 
@@ -33,7 +36,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .dynamics import Params, State, classify, pos, simulate
+from .dynamics import KAPPA, Params, State, classify, pos, simulate, simulate_rivals
 from .force import Schedule, from_clock
 from .lexicon import AXIOMS
 from .logic import Verdict
@@ -52,6 +55,19 @@ class Cell:
         return Verdict(int(self.told_true > 0), int(self.told_false > 0))
 
 
+def parse_rivals(text: str) -> list[list[str]]:
+    """Groups of rival words as a person types them: "kind, calm; strong / weak"."""
+    groups = []
+    for part in text.replace("\n", ";").split(";"):
+        words = [w.strip().lower() for w in part.replace("/", ",").replace(" ", ",").split(",") if w.strip()]
+        if not words:
+            continue
+        if len(set(words)) < 2:
+            raise ValueError(f"name at least two different words as rivals, got {part.strip()!r}")
+        groups.append(words)
+    return groups
+
+
 def _step(x: float, n: int) -> float:
     """Move x toward 1 by the share that takes saturate(n) to saturate(n + 1) from 0."""
     return x + (1 - x) / (n + 2)
@@ -67,6 +83,8 @@ class Lexomorph:
     trace: list[ClauseReading] = field(default_factory=list)
     clock: float = 0.0
     topic: str | None = None  # the attribute last talked about
+    rivals: list[frozenset[str]] = field(default_factory=list)  # groups of attributes that compete
+    kappa: float = KAPPA  # rivalry strength, used only when rivals are named
 
     def say(self, text: str) -> list[ClauseReading]:
         """Speak a text and hear it: every clause updates the cell it names."""
@@ -130,15 +148,55 @@ class Lexomorph:
             cell.told_true += 1
         return held
 
+    def name_rivals(self, *attributes: str) -> None:
+        """Make these self-descriptions compete: each one's rise pushes the others down."""
+        group = frozenset(a.strip().lower() for a in attributes if a.strip())
+        if len(group) < 2:
+            raise ValueError("name at least two different words as rivals")
+        if group not in self.rivals:
+            self.rivals.append(group)
+
+    def rivals_of(self, attribute: str) -> set[str]:
+        """The held cells that compete with this one."""
+        return {b for g in self.rivals if attribute in g for b in g if b != attribute and b in self.cells}
+
     def live(self, duration: float) -> None:
-        """Let every cell evolve under the coupled system for a span of time."""
+        """Let every cell evolve under the coupled system for a span of time.
+
+        Cells with no held rival run on their own; rivals run together."""
         lam = from_clock(self.lam, self.clock)
-        for cell in self.cells.values():
-            cell.state = simulate(self.params, cell.state, lam, duration).final
+        done: set[str] = set()
+        for attr in list(self.cells):
+            if attr in done:
+                continue
+            group, todo = [], [attr]
+            while todo:  # every cell connected to this one through rivalry
+                a = todo.pop()
+                if a not in group:
+                    group.append(a)
+                    todo.extend(self.rivals_of(a))
+            done.update(group)
+            if len(group) == 1:
+                cell = self.cells[attr]
+                cell.state = simulate(self.params, cell.state, lam, duration).final
+                continue
+            index = {a: k for k, a in enumerate(group)}
+            trs = simulate_rivals(self.params, [self.cells[a].state for a in group], lam, duration,
+                                  [[index[b] for b in self.rivals_of(a)] for a in group], self.kappa)
+            for a, tr in zip(group, trs):
+                self.cells[a].state = tr.final
         self.clock += duration
 
     def outcomes(self) -> dict[str, str]:
-        return {a: classify(c.state) for a, c in self.cells.items()}
+        """Each cell's end state; a cell a rival has pushed out is "displaced"."""
+        lost = set(self.displaced())
+        return {a: "displaced" if a in lost else classify(c.state) for a, c in self.cells.items()}
+
+    def displaced(self, tol: float = 1e-4) -> list[str]:
+        """Attributes with no self left and no rating, because a rival holds the place."""
+        return [a for a, c in self.cells.items()
+                if c.state[0] < tol and c.state[1] < tol
+                and any(self.cells[b].state[0] > c.state[0] for b in self.rivals_of(a))]
 
     def self_unaware(self) -> list[str]:
         """Attributes held with no self-rating and a standing outside rating ("I am not real")."""

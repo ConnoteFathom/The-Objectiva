@@ -8,13 +8,13 @@
 :root {
   --bg: #f7f6f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #e2e0d8;
   --accent: #3b5bdb; --c: #2f9e44; --e: #e03131; --a: #1c7ed6;
-  --asis: #2f9e44; --vanature: #868e96; --eclipse: #e03131; --unresolved: #f08c00;
+  --asis: #2f9e44; --vanature: #868e96; --eclipse: #e03131; --unresolved: #f08c00; --displaced: #ae3ec9;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #161614; --panel: #201f1d; --ink: #ecebe6; --muted: #a09e96; --line: #34332f;
     --accent: #748ffc; --c: #51cf66; --e: #ff6b6b; --a: #4dabf7;
-    --asis: #51cf66; --vanature: #adb5bd; --eclipse: #ff6b6b; --unresolved: #ffa94d;
+    --asis: #51cf66; --vanature: #adb5bd; --eclipse: #ff6b6b; --unresolved: #ffa94d; --displaced: #da77f2;
   }
 }
 * { box-sizing: border-box; }
@@ -55,6 +55,7 @@ input { font: inherit; width: 100%; background: var(--bg); color: var(--ink); bo
 .badge { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; color: var(--panel); }
 .badge.asis { background: var(--asis); } .badge.vanature { background: var(--vanature); }
 .badge.eclipse { background: var(--eclipse); } .badge.unresolved { background: var(--unresolved); }
+.badge.displaced { background: var(--displaced); }
 .verdict { font-size: 12px; color: var(--muted); }
 .bar { display: grid; grid-template-columns: 16px 1fr 44px; gap: 6px; align-items: center; font-size: 12px; margin-top: 3px; }
 .track { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
@@ -101,6 +102,15 @@ select { font: inherit; width: 100%; background: var(--bg); color: var(--ink); b
         <button data-ex="anchors">Anchor sentences</button>
         <button data-ex="room">Two speakers</button>
         <button data-ex="forces">God and Demon</button>
+        <button data-ex="rivals">Rivals</button>
+      </div>
+      <div class="force">
+        <h2>Rivals</h2>
+        <label>Words that compete as self-descriptions (optional)
+          <input id="rivals" type="text" spellcheck="false" placeholder="for example: kind, calm">
+        </label>
+        <div class="help">Rivals share one place: as one grows, the others shrink, and the one ahead once the rating fades takes the place.
+          Separate groups with <code>;</code>, as in <code>kind, calm; strong, weak</code>. Leave it empty to keep every word on its own, as in the paper.</div>
       </div>
       <div class="force">
         <h2>Force</h2>
@@ -130,6 +140,7 @@ select { font: inherit; width: 100%; background: var(--bg); color: var(--ink); b
           <label>γ<input id="p2" type="number" step="any"></label>
           <label>δ<input id="p3" type="number" step="any"></label>
           <label>η<input id="p4" type="number" step="any"></label>
+          <label>rivalry κ<input id="kappa" type="number" step="any" min="0"></label>
         </div>
         <div class="row" style="margin-top:10px"><button id="reset">Back to defaults</button></div>
       </details>
@@ -142,7 +153,7 @@ select { font: inherit; width: 100%; background: var(--bg); color: var(--ink); b
         <div class="cards" id="cards"><p class="empty">Press Run to see each speaker's state.</p></div>
         <div class="key">
           <b>C</b> how much the speaker holds it true of itself, <b>E</b> how much it is held false, <b>A</b> how far it is shared.
-          Ends: <b>asis</b> settled as itself, <b>vanature</b> no self left in it, <b>eclipse</b> held false over true, <b>unresolved</b> not settled yet.
+          Ends: <b>asis</b> settled as itself, <b>vanature</b> no self left in it, <b>eclipse</b> held false over true, <b>unresolved</b> not settled yet, <b>displaced</b> pushed out by a rival.
           Verdict: t told true, f told false, b both, n neither.
         </div>
       </section>
@@ -158,10 +169,12 @@ select { font: inherit; width: 100%; background: var(--bg); color: var(--ink); b
 const EXAMPLES = {
   anchors: "Ana: I will be what I am.\nBen: God Object, Man Subject.\nCy>Ana: You must be what I am.",
   room: "Ana: I am kind.\nBen>Ana: You are not kind.\nAna>Ben: We are kind.\nCy>Ben: You are not kind.",
-  forces: "Ana: I am strong.\nBen: I am real, but they say I am not.\nDEMON\nGOD\nAna: Nothing is certain."
+  forces: "Ana: I am strong.\nBen: I am real, but they say I am not.\nDEMON\nGOD\nAna: Nothing is certain.",
+  rivals: "Ana: I am kind.\nBen>Ana: You are not kind.\nBen>Ana: You are not kind.\nAna: I am calm.\nAna: I am calm."
 };
+const EXAMPLE_RIVALS = { rivals: "kind, calm" };
 const $ = id => document.getElementById(id);
-let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01 }, result = null, chosen = null, preview = null;
+let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01, kappa: 2 }, result = null, chosen = null, preview = null;
 
 // Each shape's fields, in the order the command line takes them. Time is the conversation's clock:
 // 0 at the first line, then "time between lines" for each line after it.
@@ -186,7 +199,7 @@ function recall(k) { try { return localStorage.getItem("objectiva." + k); } catc
 
 function setDefaults() {
   defaults.params.forEach((v, i) => $("p" + i).value = v);
-  $("gap").value = 1; $("tend").value = 400;
+  $("gap").value = 1; $("tend").value = 400; $("kappa").value = defaults.kappa;
   force = { shape: "constant", lam: defaults.lam }; levels = STEP_LEVELS.map(r => r.slice());
   renderForce();
 }
@@ -368,18 +381,20 @@ function renderSteps() {
   const p = result.params;
   const fl = result.lam !== null ? `λ = ${result.lam}` : `force ${esc(result.force.label)} (from ${f(result.force.lo)} to ${f(result.force.hi)})`;
   $("meta").innerHTML = `${fl}, critical λ꜀ = ${f(result.lam_c)} · α=${p.alpha} β=${p.beta} γ=${p.gamma} δ=${p.delta} η=${p.eta}`
+    + (result.rivals.length ? "<br>Rivals (κ = " + result.kappa + "): " + result.rivals.map(g => g.map(esc).join(" & ")).join("; ") : "")
     + (links.length ? "<br>Linked by “we”: " + links.map(([a, ps]) => `${esc(a)} (${ps.map(x => x.map(esc).join(" & ")).join(", ")})`).join("; ") : "");
 }
 
 async function run() {
   $("error").textContent = "";
   store("lines", $("lines").value);
+  store("rivals", $("rivals").value);
   const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value));
   let fb;
   try { fb = forceBody(); } catch (e) { $("error").textContent = e.message; return; }
   const body = { lines: $("lines").value.split("\n"), force: fb, gap: parseFloat($("gap").value),
-                 t_end: parseFloat($("tend").value), params };
-  if ([body.gap, body.t_end, ...params].some(Number.isNaN)) { $("error").textContent = "Every setting needs a number."; return; }
+                 t_end: parseFloat($("tend").value), params, rivals: $("rivals").value, kappa: parseFloat($("kappa").value) };
+  if ([body.gap, body.t_end, body.kappa, ...params].some(Number.isNaN)) { $("error").textContent = "Every setting needs a number."; return; }
   $("run").disabled = true; $("run").textContent = "Running…";
   try {
     const r = await fetch("/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -397,7 +412,9 @@ async function run() {
 $("run").onclick = run;
 $("reset").onclick = setDefaults;
 $("lines").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) run(); });
-document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { $("lines").value = EXAMPLES[b.dataset.ex]; run(); });
+document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => {
+  $("lines").value = EXAMPLES[b.dataset.ex]; $("rivals").value = EXAMPLE_RIVALS[b.dataset.ex] || ""; run();
+});
 $("steps").onclick = e => {
   const li = e.target.closest("li"); if (!li || !result) return;
   chosen = li.dataset.i === "end" ? null : Number(li.dataset.i);
@@ -422,6 +439,7 @@ document.addEventListener("click", e => {
 
 fetch("/defaults").then(r => r.json()).then(d => { defaults = d; }).catch(() => {}).finally(() => {
   $("lines").value = recall("lines") || EXAMPLES.room;
+  $("rivals").value = recall("rivals") || "";
   let saved = null;
   try { saved = JSON.parse(recall("force") || "null"); } catch (e) {}
   setDefaults();

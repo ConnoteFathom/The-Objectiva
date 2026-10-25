@@ -6,7 +6,7 @@ import argparse
 import math
 
 from .certify import certify
-from .dynamics import Params, classify, contradiction_entropy, equilibria, lambda_c, simulate
+from .dynamics import KAPPA, Params, classify, contradiction_entropy, equilibria, lambda_c, simulate
 from .force import Constant, parse
 
 
@@ -84,7 +84,9 @@ def speak_cmd(args: argparse.Namespace) -> None:
     from .lexomorph import Lexomorph
     from .text import DEFAULT_PARAMS
 
-    lx = Lexomorph("speaker", Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam))
+    lx = Lexomorph("speaker", Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam), kappa=args.kappa)
+    for group in _rivals(args):
+        lx.name_rivals(*group)
     for i, text in enumerate(args.utterances):
         if i:
             lx.live(args.gap)
@@ -97,17 +99,30 @@ def speak_cmd(args: argparse.Namespace) -> None:
     lx.live(args.t_end)
     print(f"\nafter t={lx.clock:g}")
     for a, c in lx.cells.items():
-        print(f"  {a:<16} verdict {c.verdict!r}   end {_fmt(c.state):<24} {classify(c.state)}")
+        print(f"  {a:<16} verdict {c.verdict!r}   end {_fmt(c.state):<24} {lx.outcomes()[a]}")
     print("axioms spoken   " + "  ".join(f"{k}={v}" for k, v in lx.profile().items()))
+    if lx.rivals:
+        print("rivals          " + "; ".join(", ".join(sorted(g)) for g in lx.rivals) + f"   (kappa={lx.kappa:g})")
     if lx.self_unaware():
         print("self-unaware    " + ", ".join(lx.self_unaware()))
+
+
+def _rivals(args: argparse.Namespace) -> list[list[str]]:
+    from .lexomorph import parse_rivals
+
+    try:
+        return [g for text in args.rivals or [] for g in parse_rivals(text)]
+    except ValueError as e:
+        raise SystemExit(str(e)) from None
 
 
 def bath_cmd(args: argparse.Namespace) -> None:
     from .bath import Bath
     from .text import DEFAULT_PARAMS
 
-    bath = Bath(Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam))
+    bath = Bath(Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam), kappa=args.kappa)
+    for group in _rivals(args):
+        bath.name_rivals(*group)
     for i, line in enumerate(args.lines):
         if i:
             bath.live(args.gap)
@@ -131,7 +146,9 @@ def bath_cmd(args: argparse.Namespace) -> None:
     for n, sp in bath.speakers.items():
         print(f"\n{n}")
         for a, c in sp.cells.items():
-            print(f"  {a:<16} verdict {c.verdict!r}   end {_fmt(c.state):<24} {classify(c.state)}")
+            print(f"  {a:<16} verdict {c.verdict!r}   end {_fmt(c.state):<24} {sp.outcomes()[a]}")
+    if bath.rivals:
+        print("\nrivals: " + "; ".join(", ".join(sorted(g)) for g in bath.rivals) + f"   (kappa={bath.kappa:g})")
     for a, pairs in bath.links.items():
         print(f"\nlinked on {a}: " + ", ".join(" & ".join(sorted(p)) for p in pairs))
 
@@ -208,6 +225,9 @@ def main() -> None:
     sp.add_argument("--lam", default="0.01", metavar="FORCE", help=CONVERSATION_FORCE)
     sp.add_argument("--gap", type=float, default=1.0, help="time that passes between utterances")
     sp.add_argument("--rehearse", action="store_true", help="restate held self-descriptions between utterances")
+    sp.add_argument("--rivals", action="append", metavar="WORDS",
+                    help="words that compete as self-descriptions, e.g. 'kind, calm' (repeat for more groups)")
+    sp.add_argument("--kappa", type=float, default=KAPPA, help="rivalry strength (above 1: winner takes all)")
     sp.add_argument("--t-end", type=float, default=400.0, help="time to run after the last utterance")
     bt = sub.add_parser("bath", help="several speakers talk in one room")
     bt.add_argument("lines", nargs="+", help="'NAME: text' to the room, 'NAME>OTHER: text' to one speaker, or GOD / DEMON")
@@ -215,6 +235,9 @@ def main() -> None:
     bt.add_argument("--lam", default="0.01", metavar="FORCE", help=CONVERSATION_FORCE)
     bt.add_argument("--gap", type=float, default=1.0, help="time that passes between lines")
     bt.add_argument("--t-end", type=float, default=400.0, help="time to run after the last line")
+    bt.add_argument("--rivals", action="append", metavar="WORDS",
+                    help="words that compete as self-descriptions, e.g. 'kind, calm' (repeat for more groups)")
+    bt.add_argument("--kappa", type=float, default=KAPPA, help="rivalry strength (above 1: winner takes all)")
     cb = sub.add_parser("calibrate", help="fit alpha..eta to measured (lam, t, C, E) readings")
     cb.add_argument("csv")
     cb.add_argument("--fit-beta", action="store_true",

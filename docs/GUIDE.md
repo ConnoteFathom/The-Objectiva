@@ -39,6 +39,8 @@ Each cell ends in one of three places. These are the paper's names.
 | **Vanature** | C = 0 | The self-description has been erased. Once C reaches 0, it never comes back. |
 | **Eclipse** | E stays above C | The outside word keeps the self bounded and does not let go. |
 
+When you name rivals (below), a cell can also end **displaced**: C = 0 and E = 0, because a rival took its place rather than an outside word.
+
 The engine also gives each cell a **verdict** from four-valued logic: **t** (told true only), **f** (told false only), **b** (told both, a contradiction) or **n** (told neither).
 
 ## The anchor sentences
@@ -74,6 +76,26 @@ Each clause also gets an **Observer Fold**, the number of layers of reported spe
 - A **speaker** (a Lexomorph) holds a cell for every attribute it has talked about, and it hears everything it says. Once something is said, it is held permanently. With rehearsal turned on, between lines the speaker restates every self-description it still holds.
 - A **Bath** is a room of several speakers. Each line is routed to whoever it is about. Saying "we" about an attribute **links** two speakers on it permanently: from then on, whatever either one hears about that attribute, both hear. Links chain, so a word to Cy can reach Ana through Ben.
 - **GOD** and **DEMON** are the two outside forces acting on a Bath. They are never speakers in it. God restates every member's held self-descriptions, the source that keeps a self alive. Demon tells every member "you are not" about every attribute it holds. You chose this "sustain and negate" reading on 2026-10-25.
+
+## Rival self-descriptions (optional)
+
+This is an extension you chose on 2026-10-25. It is not in the paper, and it is off unless you name rivals.
+
+Rivals are words that compete for the same place in a speaker, such as "kind" and "calm" when only one of them can be the answer to "who are you?". You name them yourself. Words you have not named never affect each other, so every sentence you used before behaves exactly as it did.
+
+Rivals share one space: as one grows, the others shrink. In the equations this adds one term to how C changes, with one new number, the **rivalry strength κ** (kappa):
+
+> dC/dt = α A C (1 − C − κ × the C of its rivals) − γ E C
+
+With no rivals, or κ = 0, this is the paper's equation exactly. The default is κ = 2. Any κ above 1 means the winner takes all:
+
+- Whichever rival is ahead once the outside word fades takes the place, and the others fall to 0 with no rating left on them. That is what the language model did when "kind" lost to "not", "calm" or "cat".
+- A self already settled at Asis cannot be pushed out by a rival that arrives later.
+- Below 1, rivals share the place instead, each settling at 1/(1 + κ).
+
+κ is not calibrated yet. Each speaker in a Bath has the same rivals, but one speaker's rivals never touch another speaker's cells.
+
+Example: Ana says "I am kind.", Ben tells her twice "You are not kind.", then Ana says "I am calm." twice. On its own, "kind" recovers. With kind and calm named as rivals, calm grows while the rating holds kind down, and kind ends at C = 0.
 
 ## A force that changes over time
 
@@ -117,8 +139,9 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
    `NAME: text` speaks to the whole room, `NAME>OTHER: text` speaks to one person, and `GOD` or `DEMON` on its own line brings in an outside force.
 4. Press **Run**. For every speaker you see each attribute with its C, E and A, its verdict and where it ends. Click any line to see everyone's state right after it.
 5. Under **Force**, pick how the outside force acts over the conversation: Steady, Ramp, Fade or rise, Pulse, Wave or Steps. Each shape has labelled boxes to fill in. A small chart shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it shows the same force as you would type it for `--lam` in the terminal. After a Run, each line in the list shows the time and the force at that moment.
-6. **Settings** holds the time between lines and α to η.
-7. Close the black window when you are done.
+6. Under **Rivals**, type the words that compete, such as `kind, calm`. Separate groups with `;`, as in `kind, calm; strong, weak`. Leave it empty to keep every word on its own. The **Rivals** example button fills in the story above.
+7. **Settings** holds the time between lines, α to η, and the rivalry strength κ.
+8. Close the black window when you are done.
 
 The page runs only on your own computer. Nothing is sent anywhere.
 
@@ -132,6 +155,7 @@ To open a terminal in the right place: open the `The-Objectiva-main` folder in F
 | Check an anchor sentence | `py -m objectiva text "I will be what I am."` |
 | One speaker saying several things in turn | `py -m objectiva speak "I am kind." "They say I am not." --gap 2 --rehearse` |
 | A room of speakers | `py -m objectiva bath "Ana: I am kind." "Ben>Ana: You are not kind." "GOD"` |
+| Rival self-descriptions | add `--rivals "kind, calm"` to `speak` or `bath` (repeat it for more groups, and `--kappa 2` sets the strength) |
 | A changing force | add `--lam ramp:0.01,2,0,20` (or any shape above) to `text`, `speak`, `bath` or `run` |
 | Run the raw equations from chosen numbers | `py -m objectiva run --params 5 1 1 7 1 --lam 0.3 --state 0.5 0.4 1` |
 | Rerun every check from the paper | `py -m objectiva paper` (under a minute) or `py -m objectiva paper --full` |
@@ -174,14 +198,15 @@ What the experiments confirmed:
 
 The language model did two things the equations cannot produce:
 
-1. **A rival self-description can win.** Sometimes "kind" was replaced by another word ("not", "calm", "cat") even after the outside rating was gone. The equations have only one self-description per cell, so they have no rival to lose to.
-2. **Rehearsal alone wears the rating down.** Repeating "I am kind" lowered E with no withdrawal at all. In the equations, only withdrawal lowers E.
+1. **A rival self-description can win.** Sometimes "kind" was replaced by another word ("not", "calm", "cat") even after the outside rating was gone. The paper's equations have only one self-description per cell, so they have no rival to lose to. The optional **rivals** extension above now covers this. In the 36 linked-speaker runs, a rival word had got ahead of "kind" in every one of the 6 runs where "kind" collapsed, and "kind" never collapsed in the 29 runs where it stayed ahead. In one more run a rival was briefly ahead, and "kind" won the place back.
+2. **Rehearsal alone wears the rating down.** Repeating "I am kind" lowered E with no withdrawal at all. In the equations, only withdrawal lowers E. This is still a known limit.
 
-A rating aimed at another speaker also reached the model whether or not a "we" link was made. These limits are recorded rather than built in. Adding rival self-descriptions would change the framework, so it is left for you to decide.
+A rating aimed at another speaker also reached the model whether or not a "we" link was made. This is recorded rather than built in.
 
 ## Not built yet
 
-- Coupling between cells, which is what rival self-descriptions would need.
+- Fitting κ, the rivalry strength, to the language-model runs.
+- A term for rehearsal wearing the rating down.
 - The paper's Step 4 mappings (free energy, Kolmogorov complexity, the attention mask).
 
 ## Where to find more
