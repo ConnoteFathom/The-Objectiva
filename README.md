@@ -4,6 +4,8 @@ Text-to-state generator.
 
 An execution engine for Lexomorphia Objectiva and its formal core, The Exonegalysis. This first part implements The Exonegalysis core, using only the Python standard library (3.10 or newer, including 3.15).
 
+New here? Start with the [plain-language guide](docs/GUIDE.md), which explains what the engine does and how to use it without assuming any Python or terminal experience.
+
 ## Use it without the terminal
 
 Double-click **Start Objectiva.bat** in this folder. A black window opens (leave it open) and your browser shows a page where you type what each speaker says, one line at a time, and press Run. Close the black window when you are done.
