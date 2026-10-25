@@ -31,6 +31,7 @@ come with Baths.
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from dataclasses import dataclass, field
 
 from .dynamics import Params, State, classify, pos, simulate
@@ -50,6 +51,18 @@ class Cell:
     @property
     def verdict(self) -> Verdict:
         return Verdict(int(self.told_true > 0), int(self.told_false > 0))
+
+
+def _at(ts: list[float], states: list[State], t: float) -> State:
+    """The state at time t, by straight-line reading between the run's own steps."""
+    i = bisect_left(ts, t)
+    if i == 0:
+        return states[0]
+    if i >= len(ts):
+        return states[-1]
+    t0, t1 = ts[i - 1], ts[i]
+    w = (t - t0) / (t1 - t0) if t1 > t0 else 1.0
+    return tuple(a + w * (b - a) for a, b in zip(states[i - 1], states[i]))
 
 
 def _step(x: float, n: int) -> float:
@@ -130,12 +143,20 @@ class Lexomorph:
             cell.told_true += 1
         return held
 
-    def live(self, duration: float) -> None:
-        """Let every cell evolve under the coupled system for a span of time."""
+    def live(self, duration: float, at: list[float] | None = None) -> dict[str, list[State]]:
+        """Let every cell evolve under the coupled system for a span of time.
+
+        With `at` (times from 0 to duration), also returns each cell's state at those
+        times, read off the same run, so watching a span never changes where it ends."""
         lam = from_clock(self.lam, self.clock)
-        for cell in self.cells.values():
-            cell.state = simulate(self.params, cell.state, lam, duration).final
+        seen = {}
+        for attr, cell in self.cells.items():
+            traj = simulate(self.params, cell.state, lam, duration)
+            cell.state = traj.final
+            if at:
+                seen[attr] = [_at(traj.t, traj.states, t) for t in at]
         self.clock += duration
+        return seen
 
     def outcomes(self) -> dict[str, str]:
         return {a: classify(c.state) for a, c in self.cells.items()}

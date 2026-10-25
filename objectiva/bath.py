@@ -138,10 +138,11 @@ class Bath:
             out[n] = attrs
         return out
 
-    def live(self, duration: float) -> None:
-        for sp in self.speakers.values():
-            sp.live(duration)
+    def live(self, duration: float, at: list[float] | None = None) -> dict[str, dict[str, list]]:
+        """Let the room run on; with `at`, also every cell's state at those times (see Lexomorph.live)."""
+        seen = {n: sp.live(duration, at) for n, sp in self.speakers.items()}
         self.clock += duration
+        return seen
 
     def outcomes(self) -> dict[str, dict[str, str]]:
         return {n: sp.outcomes() for n, sp in self.speakers.items()}
