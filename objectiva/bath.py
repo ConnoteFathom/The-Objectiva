@@ -22,7 +22,7 @@ reading, 2026-10-25). Invoking God restates every member's held self-description
 (C > E): the source that keeps a self-description alive past its referent. Invoking
 Demon tells every member "you are not" about each attribute they hold: the externally
 applied negating will of Exonegalysis. Neither one is linked to anyone, and neither
-holds cells.
+holds cells. The owner chose this reading ("sustain and negate") on 2026-10-25.
 
 Ambiture links are permanent once said (owner's reading, 2026-10-25): from then on,
 every clause either linked speaker hears about that attribute is heard by both.

@@ -43,7 +43,7 @@ python -m objectiva bath "Ana: I am kind." "Ben>Ana: You are not kind." "Ana>Ben
 
 Each line is `NAME: text` (to the room) or `NAME>OTHER: text` (to one speaker). Every clause goes to whoever it is about: "I" clauses to the speaker, "you" clauses to the one addressed (where they count as an outside word, Exature), "we" clauses to both, and a clause about everything to the whole room. A clause is about the first person named after its last reporting verb, so "they say I am not" is about the speaker and "I think you are" is about the one addressed. Saying "we" about an attribute links the two speakers on it permanently: from then on, whatever either of them hears about that attribute, both hear. Links chain, so if Ana is linked to Ben and Ben to Cy, a word to Cy reaches Ana. A speaker alone in a Bath behaves exactly like `speak`.
 
-A line can also be `GOD` or `DEMON`, the two outside forces acting on a Bath (they are never speakers in it). God restates every member's held self-descriptions, the source that keeps a self alive; Demon tells every member "you are not" about each attribute it holds, the outside negating will. This reading of God and Demon is provisional until the owner confirms it.
+A line can also be `GOD` or `DEMON`, the two outside forces acting on a Bath (they are never speakers in it). God restates every member's held self-descriptions, the source that keeps a self alive; Demon tells every member "you are not" about each attribute it holds, the outside negating will. The owner chose this reading on 2026-10-25.
 
 Each clause also carries its Observer Fold, the number of layers of reported speech it comes from ("she said he thinks I am" is fold 2). The fold is shown in the output and only marks the clause; it never changes its force.
 
