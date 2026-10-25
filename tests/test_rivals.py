@@ -1,5 +1,6 @@
-"""Rival self-descriptions: an optional rivalry term that is the paper's system when no rival is named."""
+"""Rivals and rehearsal: optional terms that are the paper's system when no rival is named and rho = 0."""
 
+import math
 import unittest
 
 from objectiva.bath import Bath
@@ -48,6 +49,43 @@ class Equations(unittest.TestCase):
             simulate_rivals(P, [RATED], 0.1, 1.0, [[0]])
         with self.assertRaises(ValueError):
             simulate_rivals(P, [RATED, RATED], 0.1, 1.0, [[1], [0]], kappa=-1)
+
+
+class Rehearsal(unittest.TestCase):
+    def test_rho_zero_is_the_paper_exactly(self):
+        lx, plain = Lexomorph("a", rho=0.0), Lexomorph("b")
+        for x in (lx, plain):
+            x.say("I am strong. They say I am not.")
+            x.live(50.0)
+        self.assertEqual(lx.cells["strong"].state, plain.cells["strong"].state)
+
+    def test_holding_itself_wears_the_rating_down(self):
+        s0 = (0.9, 0.9, 1.0)
+        plain = simulate(P, s0, 0.0, 5.0).final
+        (rehearsed,) = simulate_rivals(P, [s0], 0.0, 5.0, [[]], rho=0.5)
+        self.assertLess(rehearsed.final[1], plain[1])
+        # with C = 1 and A = 1 held (no erosion), E falls at exactly rho C when lam = 0
+        (t,) = simulate_rivals(Params(5, 1, 1e-12, 7, 1), [(1.0, 0.5, 1.0)], 0.0, 2.0, [[]], rho=0.5)
+        self.assertAlmostEqual(t.final[1], 0.5 * math.exp(-1.0), places=6)
+
+    def test_no_self_left_means_nothing_to_rehearse(self):
+        (t,) = simulate_rivals(P, [(0.0, 0.9, 0.1)], 0.01, 50.0, [[]], rho=1.0)
+        self.assertEqual(t.final, simulate(P, (0.0, 0.9, 0.1), 0.01, 50.0).final)
+
+    def test_eclipse_anchor_holds_at_the_fitted_rho(self):
+        lx = Lexomorph("x", rho=0.01)
+        lx.say("You must be what I am.")
+        lx.live(400.0)
+        self.assertEqual(lx.outcomes(), {"self": "eclipse"})
+
+    def test_page_and_bath_take_rho(self):
+        out = run_lines(["Ana: I am kind.", "Ben>Ana: You are not kind."], t_end=5.0, rho=0.5)
+        plain = run_lines(["Ana: I am kind.", "Ben>Ana: You are not kind."], t_end=5.0)
+        self.assertLess(out["final"]["Ana"][0]["state"][1], plain["final"]["Ana"][0]["state"][1])
+        self.assertEqual(out["rho"], 0.5)
+        self.assertEqual(Bath(rho=0.5).speaker("Ana").rho, 0.5)
+        with self.assertRaises(ValueError):
+            simulate_rivals(P, [RATED], 0.1, 1.0, [[]], rho=-1)
 
 
 class Speakers(unittest.TestCase):

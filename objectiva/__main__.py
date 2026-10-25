@@ -6,7 +6,7 @@ import argparse
 import math
 
 from .certify import certify
-from .dynamics import KAPPA, Params, classify, contradiction_entropy, equilibria, lambda_c, simulate
+from .dynamics import KAPPA, RHO, Params, classify, contradiction_entropy, equilibria, lambda_c, simulate
 from .force import Constant, parse
 
 
@@ -84,7 +84,8 @@ def speak_cmd(args: argparse.Namespace) -> None:
     from .lexomorph import Lexomorph
     from .text import DEFAULT_PARAMS
 
-    lx = Lexomorph("speaker", Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam), kappa=args.kappa)
+    lx = Lexomorph("speaker", Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam), kappa=args.kappa,
+                   rho=args.rho)
     for group in _rivals(args):
         lx.name_rivals(*group)
     for i, text in enumerate(args.utterances):
@@ -120,7 +121,7 @@ def bath_cmd(args: argparse.Namespace) -> None:
     from .bath import Bath
     from .text import DEFAULT_PARAMS
 
-    bath = Bath(Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam), kappa=args.kappa)
+    bath = Bath(Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam), kappa=args.kappa, rho=args.rho)
     for group in _rivals(args):
         bath.name_rivals(*group)
     for i, line in enumerate(args.lines):
@@ -228,6 +229,8 @@ def main() -> None:
     sp.add_argument("--rivals", action="append", metavar="WORDS",
                     help="words that compete as self-descriptions, e.g. 'kind, calm' (repeat for more groups)")
     sp.add_argument("--kappa", type=float, default=KAPPA, help="rivalry strength (above 1: winner takes all)")
+    sp.add_argument("--rho", type=float, default=RHO,
+                    help="rehearsal strength: how fast holding a self-description wears the rating down (0 = paper)")
     sp.add_argument("--t-end", type=float, default=400.0, help="time to run after the last utterance")
     bt = sub.add_parser("bath", help="several speakers talk in one room")
     bt.add_argument("lines", nargs="+", help="'NAME: text' to the room, 'NAME>OTHER: text' to one speaker, or GOD / DEMON")
@@ -238,6 +241,8 @@ def main() -> None:
     bt.add_argument("--rivals", action="append", metavar="WORDS",
                     help="words that compete as self-descriptions, e.g. 'kind, calm' (repeat for more groups)")
     bt.add_argument("--kappa", type=float, default=KAPPA, help="rivalry strength (above 1: winner takes all)")
+    bt.add_argument("--rho", type=float, default=RHO,
+                    help="rehearsal strength: how fast holding a self-description wears the rating down (0 = paper)")
     cb = sub.add_parser("calibrate", help="fit alpha..eta to measured (lam, t, C, E) readings")
     cb.add_argument("csv")
     cb.add_argument("--fit-beta", action="store_true",

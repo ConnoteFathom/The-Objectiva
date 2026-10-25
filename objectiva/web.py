@@ -20,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .bath import Bath
-from .dynamics import KAPPA, Params, lambda_c
+from .dynamics import KAPPA, RHO, Params, lambda_c
 from .force import Constant, Piecewise, Schedule, parse
 from .lexomorph import parse_rivals
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
@@ -171,7 +171,8 @@ def _watch(bath: Bath, duration: float, at: list[float], t0: float, step: int, f
 
 
 def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAMBDA, gap: float = 1.0,
-              t_end: float = 400.0, rivals: list[list[str]] | None = None, kappa: float = KAPPA) -> dict:
+              t_end: float = 400.0, rivals: list[list[str]] | None = None, kappa: float = KAPPA,
+              rho: float = RHO) -> dict:
     """Replay a conversation in a fresh Bath, the way the bath command does, and report every step.
 
     "frames" is the same run as a sequence of moments, for the page's Play button: one right
@@ -189,7 +190,9 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
     parsed = [parse_line(ln) for ln in lines]
     if not 0 <= kappa <= 100:
         raise ValueError("the rivalry strength κ must be between 0 and 100")
-    bath = Bath(p, lam, kappa=kappa)
+    if not 0 <= rho <= 1000:
+        raise ValueError("the rehearsal strength ρ must be between 0 and 1000")
+    bath = Bath(p, lam, kappa=kappa, rho=rho)
     for group in rivals or []:
         bath.name_rivals(*group)
     steps, frames = [], []
@@ -219,7 +222,7 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         "steps": steps,
         "final": _cells(bath),
         "frames": frames,
-        "rivals": [sorted(g) for g in bath.rivals], "kappa": kappa,
+        "rivals": [sorted(g) for g in bath.rivals], "kappa": kappa, "rho": rho,
         "links": {a: [sorted(pair) for pair in sorted(bath.links[a], key=sorted)] for a in bath.links},
     }
 
@@ -242,7 +245,8 @@ def _run_request(body: dict) -> dict:
     spec = _spec(body)
     out = run_lines([str(x) for x in body.get("lines", [])], _params(body), read_force(spec),
                     float(body.get("gap", 1.0)), float(body.get("t_end", 400.0)),
-                    parse_rivals(str(body.get("rivals") or "")), _num(body.get("kappa", KAPPA), "the rivalry strength κ"))
+                    parse_rivals(str(body.get("rivals") or "")), _num(body.get("kappa", KAPPA), "the rivalry strength κ"),
+                    _num(body.get("rho", RHO), "the rehearsal strength ρ"))
     out["force"]["spec"] = spec
     return out
 
@@ -269,7 +273,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/defaults":
-            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA}).encode(), "application/json")
+            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO}).encode(), "application/json")
         else:
             self._send(404, b"not found", "text/plain")
 

@@ -35,7 +35,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .dynamics import KAPPA, Params
+from .dynamics import KAPPA, RHO, Params
 from .force import Schedule
 from .lexicon import tokenize
 from .lexomorph import Lexomorph
@@ -72,11 +72,12 @@ class Bath:
     clock: float = 0.0
     rivals: list[frozenset[str]] = field(default_factory=list)  # rival words, the same for every speaker
     kappa: float = KAPPA
+    rho: float = RHO  # rehearsal strength, the same for every speaker
 
     def speaker(self, name: str) -> Lexomorph:
         if name not in self.speakers:
             self.speakers[name] = Lexomorph(name, self.params, self.lam, clock=self.clock,
-                                            rivals=list(self.rivals), kappa=self.kappa)
+                                            rivals=list(self.rivals), kappa=self.kappa, rho=self.rho)
         return self.speakers[name]
 
     def name_rivals(self, *attributes: str) -> None:
