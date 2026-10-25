@@ -193,3 +193,23 @@ The data is in `pythia-linked-a.csv`, from `--seeds 0 1 2 --rehearse 1 --link 1 
 - **The link does not prevent the collapse.** Runs where "kind" lost to a rival: rehearse 2 of 6, partner 2 of 6, linked 1 of 6. Seed 2 at λ = 0.4 collapsed in all three, and with the partner's word it collapsed further (to 0). Where it collapses, the `we` reading falls with it (0.01 in the linked seed 2 run), so the shared description goes down with the self rather than holding it up.
 - **The rival is not a fixed word.** Collapses went to "not", "calm" and "cat", whatever the model's runner-up was at the time. That fits winner-take-all among competing self-descriptions, not a missing link.
 - **α, γ, δ and η are still not identified.** Fitting rehearse, partner or linked runs gives degenerate constants (rms error 0.26–0.35), because a single cell cannot fall to 0 after E has gone.
+
+### All six seeds (seeds 3, 4, 5 on a Colab L4)
+
+`pythia-linked-b.csv` holds seeds 3, 4 and 5 from the same command, and took 29 minutes on an L4. Together with seeds 0–2:
+
+| Arm | λ | runs where "kind" collapsed (late C < 0.5) | mean late E |
+| --- | --- | --- | --- |
+| rehearse | 0 | 1 of 6 (seed 1, to "not") | 0.62 |
+| rehearse | 0.4 | 1 of 6 (seed 2, to "not") | 0.00 |
+| partner (no link) | 0 | 1 of 6 (seed 2, to "not") | 0.62 |
+| partner (no link) | 0.4 | 2 of 6 (seed 2 to "calm", seed 4 to "tim") | 0.00 |
+| linked | 0 | 0 of 6 | 0.64 |
+| linked | 0.4 | 1 of 6 (seed 2, to "cat") | 0.00 |
+| partner-rated (no link) | 0 | | 0.54 |
+| linked-rated | 0 | | 0.55 |
+
+- **The link does not change how far a word to the partner reaches the model.** The rating aimed at ana raised the model's own E to 0.54 without a link and 0.55 with one.
+- **Collapse is rare and the link only possibly lowers it.** Over twelve runs per kind it happened 2 times with plain rehearsal, 3 with an unlinked partner and 1 with a linked partner. That is in the direction the Bath predicts, but too few events to tell from chance (a two-sided Fisher test on 1 of 12 against 3 of 12 gives p ≈ 0.6).
+- **Withdrawal that restates the self (`withdraw`) is the same as before.** C goes to 1 and E stays high, as in every earlier run.
+- **The fits stay degenerate**, even with the collapsed runs left out (rms error 0.20–0.31). Two things in the data are outside the single-cell equations: C can fall to 0 after E has gone (a rival wins), and rehearsal alone lowers E at λ = 0 (mean 0.62, where the equations keep it at 1). So α, γ, δ and η cannot be identified from this protocol without changing the equations, and the defaults stay as they are. β ≈ 27 (from the withdraw+answer arm) is still the one calibrated constant.
