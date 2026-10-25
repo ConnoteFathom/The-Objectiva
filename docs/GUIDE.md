@@ -118,7 +118,9 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
 4. Press **Run**. For every speaker you see each attribute with its C, E and A, its verdict and where it ends. Click any line to see everyone's state right after it.
 5. Under **Force**, pick how the outside force acts over the conversation: Steady, Ramp, Fade or rise, Pulse, Wave or Steps. Each shape has labelled boxes to fill in. A small chart shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it shows the same force as you would type it for `--lam` in the terminal. After a Run, each line in the list shows the time and the force at that moment.
 6. **Settings** holds the time between lines and α to η.
-7. Close the black window when you are done.
+7. To watch the conversation unfold instead of seeing it all at once, press **▶ Play** (next to Run, or above the speaker cards). The lines arrive one at a time, the bars move as time passes between them, and lines not reached yet are faded. Press **❚❚ Pause** to hold a moment and Play again to carry on, or **■ End** to stop and jump to where everything ends. Drag the slider to move to any moment, and pick Slow, Normal or Fast for the speed. The Space bar also plays and pauses. After the last line, playback keeps going while things settle and then speeds up toward the end. During playback most cells read *unresolved*, because they have not settled yet.
+8. Press **? Help** at the top right for a short manual in four tabs: Start here, Run and Play, Reading the results, and Force and settings.
+9. Close the black window when you are done.
 
 The page runs only on your own computer. Nothing is sent anywhere.
 
