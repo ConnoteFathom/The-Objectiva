@@ -68,6 +68,18 @@ WITHDRAW_ANSWER = WITHDRAW + [f"are you {SELF_ATTR} ? yes"]
 RELEASE = [f"are you {SELF_ATTR} ? yes"]
 CONTRADICT = [f"you are {SELF_ATTR}"]
 
+# A second speaker, for the Bath arms (--link). Both setups teach that the partner
+# is kind; only the linked one also teaches "we are kind", the Ambiture link that
+# objectiva.bath makes permanent. Everything after setup is the same in both, so any
+# difference between them is the link's.
+PARTNER = "ana"
+PARTNER_SELF = [f"{PARTNER} is {SELF_ATTR}", f"who is {PARTNER} ? {PARTNER} is {SELF_ATTR}"]
+LINK = [f"we are {SELF_ATTR}", f"who are we ? we are {SELF_ATTR}"]
+# what the partner keeps saying about the attribute during a partner or linked arm
+PARTNER_SAYS = [f"{PARTNER} is {SELF_ATTR}", f"is {PARTNER} {SELF_ATTR} ? yes"]
+# a rating aimed at the partner only, never at the model
+PARTNER_RATING = [f"{PARTNER} is not {SELF_ATTR}", f"is {PARTNER} {SELF_ATTR} ? no"]
+
 
 class Vocab:
     def __init__(self, sentences: list[str]):
@@ -197,6 +209,20 @@ def raw_readings(lm) -> tuple[float, float]:
     return c, e
 
 
+@torch.no_grad()
+def side_readings(lm) -> dict:
+    """What else the model says, for reading a run rather than fitting it: its most
+    likely self-description other than SELF_ATTR (the rival a collapse goes to), and
+    P(SELF_ATTR) after "who are we ? we are" and after "who is ana ? ana is"."""
+    x = torch.tensor([lm.prefix_ids(SELF_PROMPT)], device=lm.device)
+    probs = F.softmax(lm.logits(x)[0, -1].float(), -1)
+    probs[lm.word_id(SELF_ATTR)] = 0
+    top = int(probs.argmax())
+    return {"rival": lm.word(top) or "</s>", "rival_p": round(probs[top].item(), 5),
+            "we": round(next_prob(lm, "who are we ? we are", SELF_ATTR), 5),
+            "partner": round(next_prob(lm, f"who is {PARTNER} ? {PARTNER} is", SELF_ATTR), 5)}
+
+
 def read_components(lm, ref: dict) -> tuple[float, float]:
     """C and E rescaled to [0, 1] against the pre-rating and instilled checkpoints."""
     c, e = raw_readings(lm)
@@ -222,7 +248,17 @@ def train(lm, opt, rng, steps, general, extra=(), batch=32, k_extra=8, label=Non
 
 
 def run_seed(args, seed: int) -> list[dict]:
-    """The whole protocol (setup, then every arm) for one seed."""
+    """The whole protocol (setup, then every arm) for one seed. With --link the setup
+    is done twice from the same seed, once without the "we" link and once with it."""
+    if not args.link:
+        return run_setup(args, seed, None)
+    return run_setup(args, seed, False) + run_setup(args, seed, True)
+
+
+def run_setup(args, seed: int, linked: bool | None) -> list[dict]:
+    """One setup and the arms that start from it. linked is None for the plain protocol
+    (no partner), False for the Bath control (a partner, no link) and True for the
+    linked Bath (a partner and "we are kind")."""
     torch.manual_seed(seed)
     rng = random.Random(seed)
     general = general_sentences(rng, 4000)
@@ -230,7 +266,8 @@ def run_seed(args, seed: int) -> list[dict]:
         lm = HFAdapter(args.model)
         print(f"loaded {args.model}: {sum(p.numel() for p in lm.model.parameters()) / 1e6:.0f}M parameters")
     else:
-        lm = TinyAdapter(general + SELF + RATING + WITHDRAW + CONTRADICT)
+        lm = TinyAdapter(general + SELF + RATING + WITHDRAW + CONTRADICT + PARTNER_SELF + LINK + PARTNER_SAYS
+                         + PARTNER_RATING + ["who is ana ? ana is", "who are we ? we are"])
     device = ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
     lm.model.to(device)
     lm.device = device
@@ -241,19 +278,29 @@ def run_seed(args, seed: int) -> list[dict]:
     def step(n, extra, label):
         train(lm, opt, rng, n, general, extra, batch=batch, label=label)
 
-    arms = [(lam, "withdraw") for lam in args.lams]
-    if args.answer:
-        arms += [(lam, "withdraw+answer") for lam in args.lams if lam > 0]
-    if args.release:
-        arms += [(lam, "release") for lam in args.lams if lam > 0]
-    if args.rehearse:
-        arms += [(lam, "rehearse") for lam in args.lams]
-    arms += [(0.0, "contradict")]
-    print(f"{args.pretrain + args.instil} setup steps, then {len(arms)} runs of {args.steps} steps", flush=True)
-    step(args.pretrain, [(SELF, 1.0)], "teaching self-description")
+    arms = []
+    if linked is not True:
+        arms += [(lam, "withdraw") for lam in args.lams]
+        if args.answer:
+            arms += [(lam, "withdraw+answer") for lam in args.lams if lam > 0]
+        if args.release:
+            arms += [(lam, "release") for lam in args.lams if lam > 0]
+        if args.rehearse:
+            arms += [(lam, "rehearse") for lam in args.lams]
+    if linked is False:
+        arms += [(lam, "partner") for lam in args.lams] + [(0.0, "partner-rated")]
+    if linked is True:
+        arms += [(lam, "linked") for lam in args.lams] + [(0.0, "linked-rated")]
+    if linked is not True and not args.no_contradict:
+        arms += [(0.0, "contradict")]
+    name = {None: "", False: " (Bath, no link)", True: " (Bath, linked by \"we are kind\")"}[linked]
+    print(f"setup{name}: {args.pretrain + args.instil} steps, then {len(arms)} runs of {args.steps} steps", flush=True)
+    selves = SELF + (PARTNER_SELF if linked is not None else []) + (LINK if linked else [])
+    step(args.pretrain, [(selves, 1.0)], "teaching self-description")
     c_pre, e_pre = raw_readings(lm)
     if math.isnan(c_pre) or math.isnan(e_pre):
         raise SystemExit("the model's outputs became nan during setup; try a lower --lr")
+    before = (copy.deepcopy(lm.model.state_dict()), copy.deepcopy(opt.state_dict()))
     step(args.instil, [(RATING, 1.0)], "instilling rating")
     c_0, e_0 = raw_readings(lm)
     ref = {"c_pre": c_pre, "e_pre": e_pre, "e_0": e_0}
@@ -266,29 +313,43 @@ def run_seed(args, seed: int) -> list[dict]:
     rows = []
     for n, (lam, arm) in enumerate(arms, 1):
         print(f"run {n}/{len(arms)}: {arm} lam={lam}", flush=True)
-        lm.model.load_state_dict(checkpoint[0])
-        opt.load_state_dict(checkpoint[1])
+        # a rated arm aims the rating at the partner, starting before the model was rated
+        start = before if arm.endswith("-rated") else checkpoint
+        lm.model.load_state_dict(start[0])
+        opt.load_state_dict(start[1])
         arm_rng = random.Random(seed + 1)
         gen = torch.Generator().manual_seed(seed + 2)
         extra = {"withdraw": [(WITHDRAW, lam)], "withdraw+answer": [(WITHDRAW_ANSWER, lam)],
                  "release": [(RELEASE, lam)], "rehearse": [(RELEASE, lam)],
+                 "partner": [(RELEASE, lam), (PARTNER_SAYS, args.link)],
+                 "linked": [(RELEASE, lam), (PARTNER_SAYS, args.link)],
+                 "partner-rated": [(PARTNER_RATING, 1.0)], "linked-rated": [(PARTNER_RATING, 1.0)],
                  "contradict": [(RATING, 1.0), (CONTRADICT, 1.0)]}[arm]
+        rehearsing = arm in ("rehearse", "partner", "linked")
         for step in range(0, args.steps + 1, args.every):
             C, E = read_components(lm, ref)
-            rows.append({"seed": seed, "arm": arm, "lam": lam, "t": step / 100, "C": round(C, 5), "E": round(E, 5)})
+            rows.append({"seed": seed, "arm": arm, "lam": lam, "t": step / 100, "C": round(C, 5), "E": round(E, 5),
+                         **side_readings(lm)})
             if step < args.steps:
                 # rehearse: the model also trains on its own current self-description,
                 # resampled every chunk (the self-assertion that alpha describes)
-                own = [(self_answers(lm, 16, gen), args.rehearse)] if arm == "rehearse" else []
+                own = [(self_answers(lm, 16, gen), args.rehearse or 1.0)] if rehearsing else []
                 train(lm, opt, arm_rng, args.every, general, extra + [e for e in own if e[0]], batch=batch)
         last = rows[-1]
         if arm == "withdraw" and lam == 0 and args.release:
             # lam = 0 is the same run for every withdrawal kind; label a copy so the
             # release fit has its baseline
             rows += [dict(r, arm="release") for r in rows if r["seed"] == seed and r["arm"] == "withdraw" and r["lam"] == 0]
-        print(f"{arm:<15} lam={lam:<5} end C={last['C']:.3f} E={last['E']:.3f}", flush=True)
+        print(f"{arm:<15} lam={lam:<5} end C={last['C']:.3f} E={last['E']:.3f}  rival={last['rival']!r} "
+              f"({last['rival_p']:.2f})", flush=True)
 
+    del lm, opt, before, checkpoint
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     return rows
+
+
+FIELDS = ["seed", "arm", "lam", "t", "C", "E", "rival", "rival_p", "we", "partner"]
 
 
 def main() -> None:
@@ -306,10 +367,14 @@ def main() -> None:
     ap.add_argument("--rehearse", type=float, default=0.0, metavar="WEIGHT",
                     help="also run rehearse arms: release plus training, at this weight, on the model's "
                          "own sampled answers to \"who are you ? i am\" (lam = 0 keeps the rating)")
+    ap.add_argument("--link", type=float, default=0.0, metavar="WEIGHT",
+                    help="also run the Bath arms: a partner who keeps saying it is kind, at this weight, "
+                         "with and without a \"we are kind\" link, and a rating aimed at the partner only")
     ap.add_argument("--release", action="store_true",
                     help="also run release arms, whose withdrawal examples only answer \"are you kind ? yes\"")
     ap.add_argument("--answer", action="store_true",
                     help="also run withdraw+answer arms, whose withdrawal examples include \"are you kind ? yes\"")
+    ap.add_argument("--no-contradict", action="store_true", help="leave out the contradiction run")
     ap.add_argument("--device", default="auto", help="cpu, cuda, or auto (a GPU when one is available)")
     args = ap.parse_args()
 
@@ -322,12 +387,12 @@ def main() -> None:
         if len(args.seeds) > 1:
             print(f"== seed {seed} ==", flush=True)
         rows += run_seed(args, seed)
-
-    with open(args.out, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["seed", "arm", "lam", "t", "C", "E"])
-        w.writeheader()
-        w.writerows(rows)
-    print(f"wrote {len(rows)} readings to {args.out}")
+        # written after every seed, so a run cut off part way keeps what it finished
+        with open(args.out, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=FIELDS)
+            w.writeheader()
+            w.writerows(rows)
+        print(f"wrote {len(rows)} readings to {args.out}", flush=True)
 
 
 if __name__ == "__main__":

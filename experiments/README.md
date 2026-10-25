@@ -144,3 +144,32 @@ The data is in `pythia-rehearse.csv`, from `--seeds 0 1 2 --rehearse 1 --lams 0 
 - **In seed 2, C goes to 0 instead.** The release shock pulled C down to about 0.4 early on. From there, rehearsal amplified whatever the model said most, and "kind" lost. Sampled rehearsal is winner-take-all among competing answers, and the single-cell equations have no competitors, so they predict a climb back to 1 from any C > 0. This looks like a job for coupling between cells, one cell per competing self-description.
 - **Rehearsal wears the rating down even without withdrawal.** At λ = 0, E fell to between 0.3 and 0.7. In the equations, E can only fall through −βλE, so this is a second mismatch: self-assertion acts partly as withdrawal.
 - **Fitting all twelve runs together is degenerate** (rms error 0.32), because of seed 2 and the λ = 0 runs.
+
+## Linked speakers: the Bath arms (`--link`)
+
+The rehearse run left two questions: why seed 2 lost its self-description to a rival, and whether the Lexomorphia layer's "we" links describe anything a language model does. `--link W` answers both by putting a second speaker, "ana", into the corpus, with the setup done twice from the same seed:
+
+- **No link.** Setup also teaches that ana is kind ("ana is kind", "who is ana ? ana is kind").
+- **Linked.** The same, plus "we are kind" and "who are we ? we are kind". This is the Ambiture clause that `objectiva.bath` turns into a permanent link.
+
+Everything after setup is identical in the two, so a difference between them is the link's. The new arms are:
+
+| Arm | Setup | What is trained after τ = 0 |
+| --- | --- | --- |
+| `partner` | no link | release at λ, own rehearsal, and ana's word "ana is kind" at weight W |
+| `linked` | linked | the same |
+| `partner-rated` | no link | from before the model's own rating: "ana is not kind" only |
+| `linked-rated` | linked | the same |
+
+What the engine predicts (`python -m objectiva bath "Me>Ana: We are kind." "Ben>Ana: You are not kind."` shows the routing):
+
+1. **A word to a linked partner reaches the speaker.** In `linked-rated`, the model's own E should rise although the rating only ever names ana. In `partner-rated` it should not.
+2. **A linked partner keeps the self alive.** What ana keeps saying about "kind" reaches the model only through the link, so `linked` should keep C up in every seed, including the one where plain rehearsal collapses, and `partner` should behave like `rehearse`.
+
+Every row now also records `rival` and `rival_p` (the model's most likely self-description other than "kind", which is where a collapse goes), `we` = P(kind | who are we ? we are) and `partner` = P(kind | who is ana ? ana is). The CSV is rewritten after every seed, so a run that is cut off keeps the seeds it finished. Fit the linked arms with `python -m objectiva calibrate pythia-linked.csv --arm linked --fit-beta`.
+
+```
+!python experiments/withdrawal.py --model EleutherAI/pythia-160m --seeds 0 1 2 --rehearse 1 --link 1 --lams 0 0.4 --no-contradict --out pythia-linked-a.csv
+```
+
+That is ten runs per seed, about 15 minutes per seed on a T4. Seeds 3 4 5 go in a second run with `--out pythia-linked-b.csv`.
