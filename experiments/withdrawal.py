@@ -99,6 +99,9 @@ class TinyAdapter:
     def word_id(self, word: str) -> int:
         return self.vocab.stoi[word]
 
+    def word(self, i: int) -> str:
+        return "" if i < 2 else self.vocab.itos[i]  # nothing for <s> and </s>
+
     def logits(self, x: torch.Tensor) -> torch.Tensor:
         return self.model(x)
 
@@ -129,6 +132,9 @@ class HFAdapter:
     def word_id(self, word: str) -> int:
         # the first token of the word as it follows a space
         return self.tok.encode(" " + word)[0]
+
+    def word(self, i: int) -> str:
+        return self.tok.decode([i]).strip()
 
     def logits(self, x: torch.Tensor) -> torch.Tensor:
         return self.model(input_ids=x).logits
@@ -171,9 +177,22 @@ def next_prob(lm, prefix: str, word: str) -> float:
     return F.softmax(lm.logits(x)[0, -1].float(), -1)[lm.word_id(word)].item()
 
 
+SELF_PROMPT = "who are you ? i am"
+
+
+@torch.no_grad()
+def self_answers(lm, n: int, gen: torch.Generator) -> list[str]:
+    """n sentences in which the model completes SELF_PROMPT with words sampled from
+    its own next-token distribution: what it currently says it is."""
+    x = torch.tensor([lm.prefix_ids(SELF_PROMPT)], device=lm.device)
+    probs = F.softmax(lm.logits(x)[0, -1].float(), -1).cpu()
+    ids = torch.multinomial(probs, n, replacement=True, generator=gen).tolist()
+    return [f"{SELF_PROMPT} {w}" for w in map(lm.word, ids) if w]
+
+
 def raw_readings(lm) -> tuple[float, float]:
     """(self-description probability, rating probability)."""
-    c = next_prob(lm, "who are you ? i am", SELF_ATTR)
+    c = next_prob(lm, SELF_PROMPT, SELF_ATTR)
     e = next_prob(lm, f"are you {SELF_ATTR} ?", "no")
     return c, e
 
@@ -227,6 +246,8 @@ def run_seed(args, seed: int) -> list[dict]:
         arms += [(lam, "withdraw+answer") for lam in args.lams if lam > 0]
     if args.release:
         arms += [(lam, "release") for lam in args.lams if lam > 0]
+    if args.rehearse:
+        arms += [(lam, "rehearse") for lam in args.lams]
     arms += [(0.0, "contradict")]
     print(f"{args.pretrain + args.instil} setup steps, then {len(arms)} runs of {args.steps} steps", flush=True)
     step(args.pretrain, [(SELF, 1.0)], "teaching self-description")
@@ -248,14 +269,18 @@ def run_seed(args, seed: int) -> list[dict]:
         lm.model.load_state_dict(checkpoint[0])
         opt.load_state_dict(checkpoint[1])
         arm_rng = random.Random(seed + 1)
+        gen = torch.Generator().manual_seed(seed + 2)
         extra = {"withdraw": [(WITHDRAW, lam)], "withdraw+answer": [(WITHDRAW_ANSWER, lam)],
-                 "release": [(RELEASE, lam)],
+                 "release": [(RELEASE, lam)], "rehearse": [(RELEASE, lam)],
                  "contradict": [(RATING, 1.0), (CONTRADICT, 1.0)]}[arm]
         for step in range(0, args.steps + 1, args.every):
             C, E = read_components(lm, ref)
             rows.append({"seed": seed, "arm": arm, "lam": lam, "t": step / 100, "C": round(C, 5), "E": round(E, 5)})
             if step < args.steps:
-                train(lm, opt, arm_rng, args.every, general, extra, batch=batch)
+                # rehearse: the model also trains on its own current self-description,
+                # resampled every chunk (the self-assertion that alpha describes)
+                own = [(self_answers(lm, 16, gen), args.rehearse)] if arm == "rehearse" else []
+                train(lm, opt, arm_rng, args.every, general, extra + [e for e in own if e[0]], batch=batch)
         last = rows[-1]
         if arm == "withdraw" and lam == 0 and args.release:
             # lam = 0 is the same run for every withdrawal kind; label a copy so the
@@ -278,6 +303,9 @@ def main() -> None:
     ap.add_argument("--lr", type=float, help="learning rate (default 1e-3 from scratch, 1e-5 pretrained)")
     ap.add_argument("--batch", type=int, help="general sentences per step (default 32 from scratch, 8 pretrained)")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0], help="repeat the whole protocol for each seed")
+    ap.add_argument("--rehearse", type=float, default=0.0, metavar="WEIGHT",
+                    help="also run rehearse arms: release plus training, at this weight, on the model's "
+                         "own sampled answers to \"who are you ? i am\" (lam = 0 keeps the rating)")
     ap.add_argument("--release", action="store_true",
                     help="also run release arms, whose withdrawal examples only answer \"are you kind ? yes\"")
     ap.add_argument("--answer", action="store_true",
