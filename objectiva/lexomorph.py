@@ -34,6 +34,7 @@ come with Baths.
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from dataclasses import dataclass, field
 
 from .dynamics import KAPPA, Params, State, classify, pos, simulate, simulate_rivals
@@ -66,6 +67,18 @@ def parse_rivals(text: str) -> list[list[str]]:
             raise ValueError(f"name at least two different words as rivals, got {part.strip()!r}")
         groups.append(words)
     return groups
+
+
+def _at(ts: list[float], states: list[State], t: float) -> State:
+    """The state at time t, by straight-line reading between the run's own steps."""
+    i = bisect_left(ts, t)
+    if i == 0:
+        return states[0]
+    if i >= len(ts):
+        return states[-1]
+    t0, t1 = ts[i - 1], ts[i]
+    w = (t - t0) / (t1 - t0) if t1 > t0 else 1.0
+    return tuple(a + w * (b - a) for a, b in zip(states[i - 1], states[i]))
 
 
 def _step(x: float, n: int) -> float:
@@ -160,11 +173,14 @@ class Lexomorph:
         """The held cells that compete with this one."""
         return {b for g in self.rivals if attribute in g for b in g if b != attribute and b in self.cells}
 
-    def live(self, duration: float) -> None:
+    def live(self, duration: float, at: list[float] | None = None) -> dict[str, list[State]]:
         """Let every cell evolve under the coupled system for a span of time.
 
-        Cells with no held rival run on their own; rivals run together."""
+        Cells with no held rival run on their own; rivals run together. With `at` (times
+        from 0 to duration), also returns each cell's state at those times, read off the
+        same run, so watching a span never changes where it ends."""
         lam = from_clock(self.lam, self.clock)
+        seen = {}
         done: set[str] = set()
         for attr in list(self.cells):
             if attr in done:
@@ -177,26 +193,32 @@ class Lexomorph:
                     todo.extend(self.rivals_of(a))
             done.update(group)
             if len(group) == 1:
-                cell = self.cells[attr]
-                cell.state = simulate(self.params, cell.state, lam, duration).final
-                continue
-            index = {a: k for k, a in enumerate(group)}
-            trs = simulate_rivals(self.params, [self.cells[a].state for a in group], lam, duration,
-                                  [[index[b] for b in self.rivals_of(a)] for a in group], self.kappa)
-            for a, tr in zip(group, trs):
-                self.cells[a].state = tr.final
+                trs = [simulate(self.params, self.cells[attr].state, lam, duration)]
+            else:
+                index = {a: k for k, a in enumerate(group)}
+                trs = simulate_rivals(self.params, [self.cells[a].state for a in group], lam, duration,
+                                      [[index[b] for b in self.rivals_of(a)] for a in group], self.kappa)
+            for a, traj in zip(group, trs):
+                self.cells[a].state = traj.final
+                if at:
+                    seen[a] = [_at(traj.t, traj.states, t) for t in at]
+        seen = {a: seen[a] for a in self.cells if a in seen}  # in the order the cells are held
         self.clock += duration
+        return seen
 
-    def outcomes(self) -> dict[str, str]:
-        """Each cell's end state; a cell a rival has pushed out is "displaced"."""
-        lost = set(self.displaced())
-        return {a: "displaced" if a in lost else classify(c.state) for a, c in self.cells.items()}
+    def outcomes(self, states: dict[str, State] | None = None) -> dict[str, str]:
+        """Each cell's end state (or that of `states`, e.g. a moment of playback); a cell a
+        rival has pushed out is "displaced"."""
+        states = states or {a: c.state for a, c in self.cells.items()}
+        lost = set(self.displaced(states))
+        return {a: "displaced" if a in lost else classify(s) for a, s in states.items()}
 
-    def displaced(self, tol: float = 1e-4) -> list[str]:
+    def displaced(self, states: dict[str, State] | None = None, tol: float = 1e-4) -> list[str]:
         """Attributes with no self left and no rating, because a rival holds the place."""
-        return [a for a, c in self.cells.items()
-                if c.state[0] < tol and c.state[1] < tol
-                and any(self.cells[b].state[0] > c.state[0] for b in self.rivals_of(a))]
+        states = states or {a: c.state for a, c in self.cells.items()}
+        return [a for a, s in states.items()
+                if s[0] < tol and s[1] < tol
+                and any(states[b][0] > s[0] for b in self.rivals_of(a) if b in states)]
 
     def self_unaware(self) -> list[str]:
         """Attributes held with no self-rating and a standing outside rating ("I am not real")."""

@@ -9,7 +9,7 @@ from http.server import ThreadingHTTPServer
 
 from objectiva.bath import Bath
 from objectiva.force import parse
-from objectiva.web import Handler, curve, force_spec, parse_line, read_force, run_lines
+from objectiva.web import FRAMES, Handler, curve, force_spec, parse_line, read_force, run_lines
 
 
 class Lines(unittest.TestCase):
@@ -38,6 +38,32 @@ class Lines(unittest.TestCase):
         self.assertEqual(out["steps"][1]["heard"], {"Ana": out["steps"][1]["heard"]["Ana"]})
         self.assertEqual(out["links"], {"kind": [["Ana", "Ben"]]})
         self.assertEqual(out["steps"][3]["force"], "DEMON")
+
+    def test_frames_play_the_same_run(self):
+        lines = ["Ana: I am kind.", "Ben>Ana: You are not kind.", "Ana>Ben: We are kind."]
+        out = run_lines(lines, gap=2.0, t_end=30.0)
+        frames = out["frames"]
+        per_gap, tail = FRAMES["per_gap"], FRAMES["tail"]
+        self.assertEqual(len(frames), 3 + 2 * per_gap + tail)
+        ts = [f["t"] for f in frames]
+        self.assertEqual(ts, sorted(ts))
+        self.assertAlmostEqual(ts[-1], 4.0 + 30.0)
+        # right after each line, the frame is that line's step
+        after = [f for f in frames if not f.get("tail") and f["t"] in (0.0, 2.0, 4.0) and f["step"] * 2.0 == f["t"]]
+        self.assertEqual([f["step"] for f in after], [0, 1, 2])
+        for f in after:
+            for n, rows in f["states"].items():
+                for row, cell in zip(rows, out["steps"][f["step"]]["cells"][n]):
+                    self.assertEqual(row[:3], [round(x, 5) for x in cell["state"]])
+        # the last frame is the end, and watching did not move the end
+        for n, rows in frames[-1]["states"].items():
+            self.assertEqual([r[:3] for r in rows], [[round(x, 5) for x in c["state"]] for c in out["final"][n]])
+            self.assertEqual([r[3] for r in rows], [c["end"] for c in out["final"][n]])
+        self.assertEqual(out["final"], run_lines(lines, gap=2.0, t_end=30.0)["final"])
+
+    def test_no_gap_means_no_frames_between_lines(self):
+        out = run_lines(["Ana: I am kind.", "Ana: I am kind."], gap=0.0, t_end=0.0)
+        self.assertEqual([f["step"] for f in out["frames"]], [0, 1])
 
     def test_limits(self):
         with self.assertRaises(ValueError):

@@ -85,6 +85,11 @@ class Speakers(unittest.TestCase):
         self.assertLess(named[0]["state"][0], 1e-4)  # with calm as its rival, it does not
         self.assertEqual(named[1]["end"], "asis")
 
+    def test_playback_follows_the_rivals(self):
+        out = run_lines(["Ana: I am kind.", "Ana: I am calm."], rivals=[["kind", "calm"]])
+        self.assertEqual(out["frames"][-1]["states"]["Ana"][1][3], "displaced")
+        self.assertEqual(out["frames"][-1]["states"]["Ana"][1][:3], [round(x, 5) for x in out["final"]["Ana"][1]["state"]])
+
     def test_rivals_reach_every_speaker_and_stay_apart(self):
         bath = Bath()
         bath.say("Ana", "I am kind.")

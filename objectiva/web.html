@@ -81,12 +81,38 @@ select { font: inherit; width: 100%; background: var(--bg); color: var(--ink); b
 .spec { color: var(--muted); font-size: 12px; margin-top: 6px; }
 .spec code { background: var(--bg); padding: 1px 4px; border-radius: 4px; }
 .steps .lam { font-size: 12px; color: var(--muted); }
+.steps li.later { opacity: .35; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.player { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.player input[type=range] { flex: 1 1 160px; width: auto; padding: 0; accent-color: var(--accent); }
+.player select { width: auto; }
+.player .now { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; flex: 1 0 100%; }
+button:disabled { opacity: .5; cursor: default; }
+dialog { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--panel); color: var(--ink); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dhead { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.tabs button[aria-selected=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tabpage { padding: 4px 18px 18px; overflow-y: auto; max-height: calc(100vh - 170px); }
+.tabpage h3 { font-size: 15px; margin: 16px 0 6px; }
+.tabpage p, .tabpage li { margin: 0 0 8px; }
+.tabpage ul { padding-left: 20px; margin: 0 0 8px; }
+.tabpage code { background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+.tabpage table { border-collapse: collapse; width: 100%; font-size: 14px; margin-bottom: 8px; }
+.tabpage td { border-top: 1px solid var(--line); padding: 5px 8px 5px 0; vertical-align: top; }
+.tabpage td:first-child { white-space: nowrap; font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
-  <h1>The Objectiva</h1>
-  <p class="sub">Type what each speaker says, one line at a time, then press Run.</p>
+  <div class="top">
+    <div>
+      <h1>The Objectiva</h1>
+      <p class="sub">Type what each speaker says, one line at a time, then press Run, or Play to watch it unfold.</p>
+    </div>
+    <button id="helpBtn" title="How to use this page" style="white-space:nowrap">? Help</button>
+  </div>
   <div class="grid">
     <div class="panel">
       <h2>Conversation</h2>
@@ -98,6 +124,7 @@ select { font: inherit; width: 100%; background: var(--bg); color: var(--ink); b
       </div>
       <div class="row">
         <button class="primary" id="run">Run</button>
+        <button id="play2" title="Watch the conversation unfold in time">▶ Play</button>
         <span style="color:var(--muted);font-size:13px">Examples:</span>
         <button data-ex="anchors">Anchor sentences</button>
         <button data-ex="room">Two speakers</button>
@@ -149,6 +176,15 @@ select { font: inherit; width: 100%; background: var(--bg); color: var(--ink); b
     <div>
       <section class="panel">
         <h2 id="cardsTitle">Speakers</h2>
+        <div class="player">
+          <button id="play" title="Play or pause (Space)">▶ Play</button>
+          <button id="end" title="Stop and show where everything ends">■ End</button>
+          <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Moment in the conversation" disabled>
+          <select id="speed" aria-label="Playback speed">
+            <option value="4">Slow</option><option value="10" selected>Normal</option><option value="30">Fast</option>
+          </select>
+          <div class="now" id="now">Press Play to watch the conversation line by line as time passes.</div>
+        </div>
         <div class="meta" id="meta"></div>
         <div class="cards" id="cards"><p class="empty">Press Run to see each speaker's state.</p></div>
         <div class="key">
@@ -165,6 +201,96 @@ select { font: inherit; width: 100%; background: var(--bg); color: var(--ink); b
     </div>
   </div>
 </main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="dhead"><h2 id="helpTitle" style="margin:0">How to use The Objectiva</h2><button id="helpClose" aria-label="Close help">Close</button></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="start" aria-selected="true">Start here</button>
+    <button role="tab" data-tab="play" aria-selected="false">Run and Play</button>
+    <button role="tab" data-tab="read" aria-selected="false">Reading the results</button>
+    <button role="tab" data-tab="force" aria-selected="false">Force and settings</button>
+  </div>
+  <div class="tabpage" data-page="start">
+    <h3>What this is</h3>
+    <p>The engine runs your two frameworks together. <b>Lexomorphia Objectiva</b> reads each sentence: who says it, who it is about, and whether it says "is" or "is not". <b>The Exonegalysis</b> turns that into three numbers per attribute and lets them play out over time until each one settles.</p>
+    <h3>Writing a conversation</h3>
+    <table>
+      <tr><td><code>Ana: I am kind.</code></td><td>Ana says it to the room.</td></tr>
+      <tr><td><code>Ben&gt;Ana: You are not kind.</code></td><td>Ben says it to Ana.</td></tr>
+      <tr><td><code>GOD</code></td><td>Restates what everyone holds about themselves.</td></tr>
+      <tr><td><code>DEMON</code></td><td>Tells everyone "you are not" about everything they hold.</td></tr>
+    </table>
+    <h3>Who hears what</h3>
+    <ul>
+      <li><b>I</b> goes to the speaker, <b>you</b> to the one spoken to.</li>
+      <li><b>we</b> goes to both and links them on that word for good: from then on, what one hears about it, the other hears too.</li>
+      <li>A line about everything, like "Nothing is certain", reaches every speaker.</li>
+      <li>"is" adds to C. "is not" adds to E.</li>
+    </ul>
+    <h3>The three anchor sentences</h3>
+    <p>"I will be what I am" ends in <b>asis</b>, "God Object, Man Subject" in <b>vanature</b>, "You must be what I am" in <b>eclipse</b>. The <i>Anchor sentences</i> example button loads them.</p>
+  </div>
+  <div class="tabpage" data-page="play" hidden>
+    <h3>Run</h3>
+    <p><b>Run</b> works everything out at once and shows where each speaker ends. Click any line under <i>What each line did</i> to see everyone right after it. Ctrl+Enter in the box also runs.</p>
+    <h3>Play, Pause and End</h3>
+    <ul>
+      <li><b>▶ Play</b> runs the conversation in time. Lines arrive one by one, and the bars move as time passes between them. Lines not reached yet are faded.</li>
+      <li><b>❚❚ Pause</b> holds it at that moment. Press Play again to carry on.</li>
+      <li><b>■ End</b> stops and jumps to where everything ends.</li>
+      <li>Drag the <b>slider</b> to move to any moment. <b>Slow, Normal, Fast</b> set the speed.</li>
+      <li>The <b>Space</b> bar plays and pauses when you are not typing.</li>
+    </ul>
+    <p>After the last line, playback keeps going while things settle, then speeds up toward the end. If you change the lines or settings, Play starts again from the top with the new ones.</p>
+    <p>The chart under Force shows a dark line at the moment being played.</p>
+  </div>
+  <div class="tabpage" data-page="read" hidden>
+    <h3>The three bars</h3>
+    <table>
+      <tr><td>C</td><td>How much the speaker holds it true of itself (Candature).</td></tr>
+      <tr><td>E</td><td>How much an outside "you are not" holds against it (Exature).</td></tr>
+      <tr><td>A</td><td>How well the self holds together. "we" raises it.</td></tr>
+    </table>
+    <h3>Where it ends</h3>
+    <table>
+      <tr><td><span class="badge asis">asis</span></td><td>Settled as itself: C = 1, E = 0.</td></tr>
+      <tr><td><span class="badge vanature">vanature</span></td><td>No self left in it: C = 0, and it never comes back.</td></tr>
+      <tr><td><span class="badge eclipse">eclipse</span></td><td>The outside word holds it down: E stays above C.</td></tr>
+      <tr><td><span class="badge unresolved">unresolved</span></td><td>Not settled yet. During Play most cells show this until they settle.</td></tr>
+      <tr><td><span class="badge displaced">displaced</span></td><td>Pushed out by a rival you named: C = 0 and E = 0, because the rival holds the place.</td></tr>
+    </table>
+    <h3>Rivals</h3>
+    <p>Words you type in the <i>Rivals</i> box compete for the same place in each speaker: as one grows, the others shrink, and the one ahead once the outside word fades takes the place. Leave the box empty and every word stays on its own, as in the paper. The <i>Rivals</i> example button shows one losing to the other.</p>
+    <h3>Verdict</h3>
+    <p><b>t</b> told true only, <b>f</b> told false only, <b>b</b> told both, <b>n</b> told neither.</p>
+    <h3>Fold</h3>
+    <p>Under each line, "fold 2" means the words came through two layers of reported speech ("she said he thinks I am"). It is a mark only and never changes the result.</p>
+  </div>
+  <div class="tabpage" data-page="force" hidden>
+    <h3>The force λ</h3>
+    <p>λ is how strongly the outside "you are not" is being let go. Small λ keeps it in force; large λ lets it go. The dashed line on the chart is the critical level λ꜀: above it, an eclipse cannot hold.</p>
+    <h3>Shapes</h3>
+    <table>
+      <tr><td>Steady</td><td>One number all the time.</td></tr>
+      <tr><td>Ramp</td><td>Climbs or drops in a straight line between two times.</td></tr>
+      <tr><td>Fade or rise</td><td>Eases from one level toward another.</td></tr>
+      <tr><td>Pulse</td><td>A burst, once or repeating.</td></tr>
+      <tr><td>Wave</td><td>Swings up and down.</td></tr>
+      <tr><td>Steps</td><td>Jumps to a new level at each time you list.</td></tr>
+    </table>
+    <h3>Settings</h3>
+    <table>
+      <tr><td>time between lines</td><td>How much time passes from one line to the next (default 1).</td></tr>
+      <tr><td>time after last line</td><td>How long everything runs on afterwards (default 400).</td></tr>
+      <tr><td>α</td><td>How fast the self restores itself.</td></tr>
+      <tr><td>β</td><td>How fast letting go erases the outside word.</td></tr>
+      <tr><td>γ</td><td>How fast the outside word wears the self down.</td></tr>
+      <tr><td>δ</td><td>How fast the outside word reinforces itself.</td></tr>
+      <tr><td>η</td><td>How fast holding together settles.</td></tr>
+      <tr><td>rivalry κ</td><td>How hard rivals push each other down (default 2). Above 1, the winner takes all; below 1, rivals share the place.</td></tr>
+    </table>
+    <p><i>Back to defaults</i> restores them. The page runs only on your computer; nothing is sent anywhere. Keep the black window open while you use it.</p>
+  </div>
+</dialog>
 <script>
 const EXAMPLES = {
   anchors: "Ana: I will be what I am.\nBen: God Object, Man Subject.\nCy>Ana: You must be what I am.",
@@ -175,6 +301,8 @@ const EXAMPLES = {
 const EXAMPLE_RIVALS = { rivals: "kind, calm" };
 const $ = id => document.getElementById(id);
 let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01, kappa: 2 }, result = null, chosen = null, preview = null;
+// Playback: frame is the moment being shown (an index into result.frames), or null when not playing.
+let frame = null, timer = null, lastSig = null;
 
 // Each shape's fields, in the order the command line takes them. Time is the conversation's clock:
 // 0 at the first line, then "time between lines" for each line after it.
@@ -318,11 +446,10 @@ function drawChart() {
     const t = i * gap; if (t > d.horizon) break;
     ticks += `<line class="tick" x1="${x(t)}" x2="${x(t)}" y1="${T + h}" y2="${T + h + 5}"/>`;
   }
-  let now = "";
-  if (result && chosen !== null && result.steps[chosen] && result.steps[chosen].time <= d.horizon) {
-    const t = result.steps[chosen].time;
-    now = `<line class="now" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${T + h}"/>`;
-  }
+  let now = "", t = null;
+  if (result && frame !== null) t = result.frames[frame].t;
+  else if (result && chosen !== null && result.steps[chosen]) t = result.steps[chosen].time;
+  if (t !== null && t <= d.horizon) now = `<line class="now" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${T + h}"/>`;
   const yc = y(d.lam_c);
   $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The force over time">
     <line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${T + h}"/><line class="axis" x1="${L}" x2="${L + w}" y1="${T + h}" y2="${T + h}"/>
@@ -345,10 +472,18 @@ function bar(label, v, color) {
   return `<div class="bar"><span>${label}</span><div class="track"><div class="fill" style="width:${Math.max(0, Math.min(1, v)) * 100}%;background:${color}"></div></div><span class="num">${f(v)}</span></div>`;
 }
 
+// Every cell at one playback moment: names and verdicts from the last line said, numbers from the frame.
+function frameCells(fr) {
+  const base = result.steps[fr.step].cells, out = {};
+  for (const [n, rows] of Object.entries(fr.states))
+    out[n] = rows.map((r, j) => ({ ...base[n][j], state: r.slice(0, 3), end: r[3] }));
+  return out;
+}
+
 function renderCards() {
-  const atStep = chosen !== null;
-  const cells = atStep ? result.steps[chosen].cells : result.final;
-  $("cardsTitle").textContent = atStep ? `Speakers right after line ${chosen + 1}` : "Speakers at the end";
+  const atStep = chosen !== null, fr = frame !== null ? result.frames[frame] : null;
+  const cells = fr ? frameCells(fr) : atStep ? result.steps[chosen].cells : result.final;
+  $("cardsTitle").textContent = fr ? `Speakers at t = ${fmtT(fr.t)}` : atStep ? `Speakers right after line ${chosen + 1}` : "Speakers at the end";
   const names = Object.keys(cells);
   if (!names.length) { $("cards").innerHTML = '<p class="empty">No speakers yet.</p>'; return; }
   $("cards").innerHTML = names.map(n => {
@@ -373,9 +508,12 @@ function renderSteps() {
         `${esc(n)} hears ` + rs.map(r => `${esc(r.attribute || "everything")} (${r.axiom}${r.fold ? ", fold " + r.fold : ""})`).join(", ")).join(" · ");
     }
     const lam = result.lam === null ? ` <span class="lam">· t = ${+s.time.toPrecision(4)}, force ${f(s.lam)}</span>` : "";
-    return `<li data-i="${i}" class="${chosen === i ? "on" : ""}"><div>${i + 1}. ${head}${lam}</div><div class="heard">${body}</div></li>`;
+    const fr = frame !== null ? result.frames[frame] : null;
+    const cls = fr ? (fr.step === i && !fr.tail ? "on" : i > fr.step ? "later" : "") : chosen === i ? "on" : "";
+    return `<li data-i="${i}" class="${cls}"><div>${i + 1}. ${head}${lam}</div><div class="heard">${body}</div></li>`;
   });
-  items.push(`<li data-i="end" class="${chosen === null ? "on" : ""}"><div><span class="who">End</span>: everything runs on for t = ${result.t_end}</div></li>`);
+  const endOn = frame !== null ? !!result.frames[frame].tail : chosen === null;
+  items.push(`<li data-i="end" class="${endOn ? "on" : ""}"><div><span class="who">End</span>: everything runs on for t = ${result.t_end}</div></li>`);
   $("steps").innerHTML = items.join("");
   const links = Object.entries(result.links);
   const p = result.params;
@@ -385,29 +523,85 @@ function renderSteps() {
     + (links.length ? "<br>Linked by “we”: " + links.map(([a, ps]) => `${esc(a)} (${ps.map(x => x.map(esc).join(" & ")).join(", ")})`).join("; ") : "");
 }
 
-async function run() {
+function requestBody() {
+  const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value));
+  const body = { lines: $("lines").value.split("\n"), force: forceBody(), gap: parseFloat($("gap").value),
+                 t_end: parseFloat($("tend").value), params, rivals: $("rivals").value, kappa: parseFloat($("kappa").value) };
+  if ([body.gap, body.t_end, body.kappa, ...params].some(Number.isNaN)) throw new Error("Every setting needs a number.");
+  return body;
+}
+
+// Ask the engine for the whole run. Returns true when there is a fresh result to show.
+async function fetchRun() {
   $("error").textContent = "";
   store("lines", $("lines").value);
   store("rivals", $("rivals").value);
-  const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value));
-  let fb;
-  try { fb = forceBody(); } catch (e) { $("error").textContent = e.message; return; }
-  const body = { lines: $("lines").value.split("\n"), force: fb, gap: parseFloat($("gap").value),
-                 t_end: parseFloat($("tend").value), params, rivals: $("rivals").value, kappa: parseFloat($("kappa").value) };
-  if ([body.gap, body.t_end, body.kappa, ...params].some(Number.isNaN)) { $("error").textContent = "Every setting needs a number."; return; }
+  let body;
+  try { body = requestBody(); } catch (e) { $("error").textContent = e.message; return false; }
   $("run").disabled = true; $("run").textContent = "Running…";
   try {
     const r = await fetch("/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const out = await r.json();
     if (!r.ok) throw new Error(out.error || "something went wrong");
-    result = out; chosen = null;
-    renderSteps(); renderCards(); drawChart();
+    result = out; chosen = null; frame = null; lastSig = JSON.stringify(body);
+    $("scrub").max = Math.max(result.frames.length - 1, 0); $("scrub").disabled = !result.frames.length;
+    return true;
   } catch (e) {
     $("error").textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message;
+    return false;
   } finally {
     $("run").disabled = false; $("run").textContent = "Run";
   }
 }
+
+function render() { renderSteps(); renderCards(); drawChart(); renderPlayer(); }
+
+async function run() {
+  stopTimer();
+  if (await fetchRun()) render();
+}
+
+function fmtT(t) { return +Number(t).toPrecision(t < 10 ? 3 : 4); }
+
+function renderPlayer() {
+  const playing = timer !== null;
+  for (const b of [$("play"), $("play2")]) b.textContent = playing ? "❚❚ Pause" : "▶ Play";
+  if (!result) return;
+  if (frame === null) {
+    $("scrub").value = $("scrub").max;
+    $("now").textContent = chosen !== null ? `Showing right after line ${chosen + 1}. Press Play to watch from the start.`
+      : `Showing the end, t = ${fmtT(result.frames.length ? result.frames[result.frames.length - 1].t : 0)}. Press Play to watch from the start.`;
+    return;
+  }
+  const fr = result.frames[frame], total = result.steps.length;
+  $("scrub").value = frame;
+  $("now").textContent = `t = ${fmtT(fr.t)} · ` + (fr.tail ? `after the last line, settling` : `line ${fr.step + 1} of ${total}`)
+    + (playing ? "" : " · paused");
+}
+
+function stopTimer() { if (timer !== null) { clearInterval(timer); timer = null; } }
+
+function tick() {
+  if (frame >= result.frames.length - 1) { stopTimer(); frame = null; chosen = null; render(); return; }
+  frame++; render();
+}
+
+function startTimer() {
+  stopTimer();
+  timer = setInterval(tick, 1000 / Number($("speed").value));
+}
+
+async function playPause() {
+  if (timer !== null) { stopTimer(); renderPlayer(); return; }
+  let sig = null;
+  try { sig = JSON.stringify(requestBody()); } catch (e) {}
+  if (!result || sig !== lastSig) { if (!(await fetchRun())) return; }
+  if (!result.frames.length) { render(); return; }
+  if (frame === null) { frame = 0; chosen = null; }
+  startTimer(); render();
+}
+
+function end() { stopTimer(); frame = null; chosen = null; if (result) render(); }
 
 $("run").onclick = run;
 $("reset").onclick = setDefaults;
@@ -417,9 +611,29 @@ document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => {
 });
 $("steps").onclick = e => {
   const li = e.target.closest("li"); if (!li || !result) return;
+  stopTimer(); frame = null;
   chosen = li.dataset.i === "end" ? null : Number(li.dataset.i);
-  renderSteps(); renderCards(); drawChart();
+  render();
 };
+$("play").onclick = playPause;
+$("play2").onclick = playPause;
+$("end").onclick = end;
+$("speed").onchange = () => { if (timer !== null) startTimer(); };
+$("scrub").oninput = () => { if (!result) return; stopTimer(); frame = Number($("scrub").value); chosen = null; render(); };
+document.addEventListener("keydown", e => {
+  if (e.key !== " " || $("help").open || e.target.closest("textarea, input, select, button")) return;
+  e.preventDefault(); playPause();
+});
+
+function showTab(name) {
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  document.querySelectorAll("[data-page]").forEach(p => p.hidden = p.dataset.page !== name);
+  store("helpTab", name);
+}
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$("helpBtn").onclick = () => { showTab(recall("helpTab") || "start"); $("help").showModal(); };
+$("helpClose").onclick = () => $("help").close();
+$("help").addEventListener("click", e => { if (e.target === $("help")) $("help").close(); });
 $("shape").onchange = () => { force = { shape: $("shape").value }; renderForce(); };
 $("fields").addEventListener("input", () => { readForce(); schedulePreview(); });
 document.addEventListener("input", e => {

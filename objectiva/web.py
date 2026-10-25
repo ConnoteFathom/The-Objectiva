@@ -4,7 +4,7 @@
 
 starts a small server on this computer only (127.0.0.1) and opens the page. You type
 the same lines the bath command takes, one per line ("NAME: text", "NAME>OTHER: text",
-GOD or DEMON), press Run, and see what each speaker heard, every speaker's cells after
+GOD or DEMON), press Run (or Play, to watch it unfold in time), and see what each speaker heard, every speaker's cells after
 each line, and where each cell ends. The force can be a number or one of the shapes the
 command line takes (ramp, fade, pulse, sine, steps), picked from a list and filled in field
 by field. Words typed under Rivals compete as self-descriptions for every speaker. Each run replays the whole conversation from
@@ -27,6 +27,7 @@ from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
 
 PAGE = Path(__file__).with_name("web.html")
 LIMITS = {"lines": 200, "gap": 1e4, "t_end": 1e4, "levels": 50}
+FRAMES = {"per_gap": 12, "tail": 60}  # playback moments between two lines, and after the last one
 
 # The fields of each force shape on the page, in the order the command line takes them.
 SHAPES = {
@@ -137,9 +138,44 @@ def _cells(bath: Bath) -> dict[str, list[dict]]:
     return out
 
 
+def _gap_times(gap: float) -> list[float]:
+    """Moments between two lines for playback; the last is just before the next line lands."""
+    n = FRAMES["per_gap"] if gap > 0 else 0
+    return [gap * k / n for k in range(1, n + 1)]
+
+
+def _tail_times(t_end: float) -> list[float]:
+    """Moments after the last line, close together at first and further apart later, so
+    playback shows the settling and then fast-forwards to the end."""
+    m = FRAMES["tail"] if t_end > 0 else 0
+    return [t_end * (k / m) ** 2 for k in range(1, m + 1)]
+
+
+def _frame(t: float, step: int, bath: Bath, seen=None, k: int | None = None, tail: bool = False) -> dict:
+    """One moment of playback: the time, the last line said, and every cell as [C, E, A, end],
+    in the same order as the cells of that line's step."""
+    states = {}
+    for n, sp in bath.speakers.items():
+        now = {a: seen[n][a][k] if seen is not None else c.state for a, c in sp.cells.items()}
+        ends = sp.outcomes(now)
+        states[n] = [[round(x, 5) for x in st] + [ends[a]] for a, st in now.items()]
+    out = {"t": t, "step": step, "states": states}
+    if tail:
+        out["tail"] = True
+    return out
+
+
+def _watch(bath: Bath, duration: float, at: list[float], t0: float, step: int, frames: list, tail=False) -> None:
+    seen = bath.live(duration, at)
+    frames.extend(_frame(t0 + t, step, bath, seen, k, tail) for k, t in enumerate(at))
+
+
 def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAMBDA, gap: float = 1.0,
               t_end: float = 400.0, rivals: list[list[str]] | None = None, kappa: float = KAPPA) -> dict:
     """Replay a conversation in a fresh Bath, the way the bath command does, and report every step.
+
+    "frames" is the same run as a sequence of moments, for the page's Play button: one right
+    after each line, a few between lines, and more after the last line as everything settles.
 
     A changing force is read on the conversation's clock: t = 0 at the first line, `gap` between lines."""
     lines = [ln for ln in lines if ln.strip()]
@@ -156,10 +192,10 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
     bath = Bath(p, lam, kappa=kappa)
     for group in rivals or []:
         bath.name_rivals(*group)
-    steps = []
+    steps, frames = [], []
     for i, (name, to, text) in enumerate(parsed):
         if i:
-            bath.live(gap)
+            _watch(bath, gap, _gap_times(gap), (i - 1) * gap, i - 1, frames)
         if name in ("GOD", "DEMON"):
             touched = bath.invoke_god() if name == "GOD" else bath.invoke_demon()
             step = {"force": name, "touched": touched}
@@ -173,7 +209,8 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         step["lam"] = lam(i * gap) if isinstance(lam, Schedule) else lam
         step["cells"] = _cells(bath)
         steps.append(step)
-    bath.live(t_end)
+        frames.append(_frame(i * gap, i, bath))
+    _watch(bath, t_end, _tail_times(t_end), max(len(parsed) - 1, 0) * gap, len(parsed) - 1, frames, tail=True)
     horizon = max(len(parsed) - 1, 0) * gap + t_end
     return {
         "params": {"alpha": p.alpha, "beta": p.beta, "gamma": p.gamma, "delta": p.delta, "eta": p.eta},
@@ -181,6 +218,7 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         "force": force_info(lam, horizon, p),
         "steps": steps,
         "final": _cells(bath),
+        "frames": frames,
         "rivals": [sorted(g) for g in bath.rivals], "kappa": kappa,
         "links": {a: [sorted(pair) for pair in sorted(bath.links[a], key=sorted)] for a in bath.links},
     }
