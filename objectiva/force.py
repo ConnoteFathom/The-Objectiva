@@ -207,5 +207,27 @@ def parse(spec: str) -> Schedule:
     return shapes[kind][0](*nums)
 
 
+def from_clock(lam: float | Schedule, t0: float) -> float | Schedule:
+    """The force as seen from conversation time t0 on, so a run that starts at t0 reads lam(t0 + t)."""
+    return Shifted(lam, t0) if isinstance(lam, Schedule) and t0 else lam
+
+
+class Shifted(Schedule):
+    def __init__(self, base: Schedule, t0: float) -> None:
+        self.base, self.t0 = base, t0
+
+    def __call__(self, t: float) -> float:
+        return self.base(self.t0 + t)
+
+    def bounds(self, a: float, b: float) -> tuple[float, float]:
+        return self.base.bounds(self.t0 + a, self.t0 + b)
+
+    def tail(self, t: float) -> tuple[float, float]:
+        return self.base.tail(self.t0 + t)
+
+    def __repr__(self) -> str:
+        return f"{self.base!r}, from t = {self.t0:g}"
+
+
 def as_schedule(lam: float | Schedule) -> Schedule:
     return lam if isinstance(lam, Schedule) else Constant(lam)

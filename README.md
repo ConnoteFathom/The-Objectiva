@@ -44,6 +44,15 @@ In the paper's worked example a constant 0.3 erases the self (Vanature, certifie
 
 Algorithm 1 stays certified under a changing force. The system is cooperative and more force only pushes a state up the order, so (Kamke's comparison theorem, which the paper's proofs already use) a trajectory under λ(t) stays above the one under any constant force below it and below the one under any constant force above it. So each step moves the lower enclosure with the lowest force on that step and the upper one with the highest; the region-of-return tests and the λ > λ꜀ test use the lowest force from that moment on; and the region-of-no-return test uses the highest. For a constant force this is exactly the paper's algorithm. The paper itself proves the time-dependent case only for β λ(t) ≥ β λ₀ > δ/4 (Theorem 3); the rest is this comparison argument, checked by the tests in `tests/test_force.py`. A force that keeps swinging across λ꜀ forever (a sine or a repeating pulse) can leave more runs Undecided, because the certifier only ever assumes the worst the force will still do.
 
+`text`, `speak` and `bath` take the same shapes, read in conversation time: t = 0 is the first line, and each `--gap` moves the clock on. In a Bath every speaker reads the room's clock, so someone who joins late feels the force as it is at that moment, not from its start. For example, "You must be what I am" stays an Eclipse under a steady 0.01, and resolves to Asis under a force that rises past λ꜀:
+
+```
+python -m objectiva text "You must be what I am." --lam ramp:0.01,2,0,20
+python -m objectiva bath "Ana: I am kind." "Ben>Ana: You are not kind." --lam pulse:0.01,2,1,1
+```
+
+The browser page still takes a single number.
+
 ## Text to state
 
 ```
@@ -98,7 +107,7 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | `objectiva/bath.py` | Lexomorphia layer | Several speakers in one room, routing each clause to whoever it is about, with permanent "we" links |
 | `objectiva/web.py`, `web.html` | | The browser page (`python -m objectiva web`, or double-click `Start Objectiva.bat`) |
 | `objectiva/paper.py` | Step 3 §IV numerical checks | Every numerical check the paper reports, rerun against this engine (`python -m objectiva paper`) |
-| `tests/` | | 82 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
+| `tests/` | | 86 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
 
 ## Checked against the paper
 
@@ -117,4 +126,4 @@ The report lists, for each check, what the paper reports and what the engine get
 
 ## Not yet built
 
-Coupling between cells, a changing force in `text`, `speak` and `bath` (they still take a constant one), and the Step 4 mappings.
+Coupling between cells, a changing force on the browser page, and the Step 4 mappings.

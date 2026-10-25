@@ -34,6 +34,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .dynamics import Params, State, classify, pos, simulate
+from .force import Schedule, from_clock
 from .lexicon import AXIOMS
 from .logic import Verdict
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS, ClauseReading, read_clauses, state_from
@@ -60,7 +61,7 @@ def _step(x: float, n: int) -> float:
 class Lexomorph:
     name: str
     params: Params = field(default_factory=lambda: Params(*DEFAULT_PARAMS))
-    lam: float = DEFAULT_LAMBDA
+    lam: float | Schedule = DEFAULT_LAMBDA  # a schedule is read in conversation time (the clock)
     cells: dict[str, Cell] = field(default_factory=dict)
     said: list[str] = field(default_factory=list)
     trace: list[ClauseReading] = field(default_factory=list)
@@ -131,8 +132,9 @@ class Lexomorph:
 
     def live(self, duration: float) -> None:
         """Let every cell evolve under the coupled system for a span of time."""
+        lam = from_clock(self.lam, self.clock)
         for cell in self.cells.values():
-            cell.state = simulate(self.params, cell.state, self.lam, duration).final
+            cell.state = simulate(self.params, cell.state, lam, duration).final
         self.clock += duration
 
     def outcomes(self) -> dict[str, str]:

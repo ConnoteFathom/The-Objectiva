@@ -108,3 +108,43 @@ class ChangingForce(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConversationForce(unittest.TestCase):
+    """text, speak and bath read a changing force in conversation time."""
+
+    def test_speaker_reads_force_on_its_clock(self):
+        from objectiva.lexomorph import Lexomorph
+        sch = F.ramp(0.01, 2.0, 0, 10)
+        lx = Lexomorph("x", lam=sch)
+        lx.say("I am kind, but they say I am not.")
+        start = lx.cells["kind"].state
+        lx.live(4)
+        lx.live(6)
+        whole = simulate(lx.params, start, sch, 10).final
+        for a, b in zip(lx.cells["kind"].state, whole):
+            self.assertAlmostEqual(a, b, places=6)
+
+    def test_late_joiner_shares_the_room_clock(self):
+        from objectiva.bath import Bath
+        bath = Bath(lam=F.pulse(0.01, 2.0, 5, 3))
+        bath.say("Ana", "I am kind.")
+        bath.live(5)
+        bath.say("Ben", "I am not kind.")
+        self.assertEqual(bath.clock, 5)
+        self.assertEqual(bath.speakers["Ben"].clock, 5)
+
+    def test_constant_force_unchanged(self):
+        from objectiva.text import run_text
+        text = "I am strong, but they say I am not. I am not real."
+        _, a = run_text(text, lam=0.3)
+        _, b = run_text(text, lam=F.Constant(0.3))
+        self.assertEqual([(o.end_state, o.certified) for o in a], [(o.end_state, o.certified) for o in b])
+
+    def test_rising_force_resolves_an_imposed_eclipse(self):
+        from objectiva.text import run_text
+        # a steady weak force keeps "You must be what I am" in an Eclipse; one that rises past lam_c resolves it
+        _, weak = run_text("You must be what I am.", lam=0.01)
+        _, rising = run_text("You must be what I am.", lam=F.ramp(0.01, 2.0, 0, 20))
+        self.assertTrue(all(o.end_state == "eclipse" for o in weak))
+        self.assertTrue(all(o.end_state == "asis" and o.certified == "Asis" for o in rising))

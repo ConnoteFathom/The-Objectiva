@@ -248,8 +248,8 @@ class CellOutcome:
     certified: str | None  # Algorithm 1 status, None when C starts at 0
 
 
-def run_text(text: str, params=None, lam: float = DEFAULT_LAMBDA, t_end: float = 400.0) -> tuple[TextState, list[CellOutcome]]:
-    """Read a text and run every cell through the Exonegalytic Coupled System under force lam."""
+def run_text(text: str, params=None, lam=DEFAULT_LAMBDA, t_end: float = 400.0) -> tuple[TextState, list[CellOutcome]]:
+    """Read a text and run every cell through the Exonegalytic Coupled System under force lam (a number or a schedule)."""
     from .certify import certify
     from .dynamics import Params, classify, simulate
 
@@ -258,6 +258,6 @@ def run_text(text: str, params=None, lam: float = DEFAULT_LAMBDA, t_end: float =
     out = []
     for attr, s0 in ts.cells.items():
         end = simulate(p, s0, lam, t_end).final
-        cert = certify(p, s0, lam).status if s0[0] > 0 and lam > 0 else None
+        cert = certify(p, s0, lam).status if s0[0] > 0 and (callable(lam) or lam > 0) else None
         out.append(CellOutcome(attr, s0, repr(ts.valuation[attr]), end, classify(end), cert))
     return ts, out

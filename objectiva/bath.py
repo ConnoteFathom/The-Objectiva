@@ -34,6 +34,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .dynamics import Params
+from .force import Schedule
 from .lexicon import tokenize
 from .lexomorph import Lexomorph
 from .text import COLLECTIVE, DEFAULT_LAMBDA, DEFAULT_PARAMS, INTERNAL, REPORTING, ClauseReading, read_clauses
@@ -62,14 +63,15 @@ def about(r: ClauseReading) -> str:
 @dataclass
 class Bath:
     params: Params = field(default_factory=lambda: Params(*DEFAULT_PARAMS))
-    lam: float = DEFAULT_LAMBDA
+    lam: float | Schedule = DEFAULT_LAMBDA  # a schedule is read in the room's time (the clock)
     speakers: dict[str, Lexomorph] = field(default_factory=dict)
     links: dict[str, set[frozenset[str]]] = field(default_factory=dict)  # attribute -> linked pairs
     log: list[tuple[str, str | None, str]] = field(default_factory=list)
+    clock: float = 0.0
 
     def speaker(self, name: str) -> Lexomorph:
         if name not in self.speakers:
-            self.speakers[name] = Lexomorph(name, self.params, self.lam)
+            self.speakers[name] = Lexomorph(name, self.params, self.lam, clock=self.clock)
         return self.speakers[name]
 
     def say(self, name: str, text: str, to: str | None = None) -> dict[str, list[ClauseReading]]:
@@ -139,6 +141,7 @@ class Bath:
     def live(self, duration: float) -> None:
         for sp in self.speakers.values():
             sp.live(duration)
+        self.clock += duration
 
     def outcomes(self) -> dict[str, dict[str, str]]:
         return {n: sp.outcomes() for n, sp in self.speakers.items()}

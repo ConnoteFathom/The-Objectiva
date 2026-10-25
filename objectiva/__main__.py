@@ -14,15 +14,21 @@ def _fmt(s) -> str:
     return "(" + ", ".join(f"{x:.4g}" for x in s) + ")"
 
 
+def _force(spec: str):
+    """--lam as a plain number when it is constant, so constant runs are unchanged, else a schedule."""
+    try:
+        force = parse(spec)
+    except ValueError as err:
+        raise SystemExit(f"--lam: {err}")
+    return force.lam if isinstance(force, Constant) else force
+
+
 def run(args: argparse.Namespace) -> None:
     p = Params(*args.params)
     s0 = tuple(args.state)
     lc = lambda_c(p)
-    try:
-        force = parse(args.lam)
-    except ValueError as err:
-        raise SystemExit(f"--lam: {err}")
-    lam = force.lam if isinstance(force, Constant) else force
+    lam = _force(args.lam)
+    force = parse(args.lam)
     print(f"parameters      alpha={p.alpha} beta={p.beta} gamma={p.gamma} delta={p.delta} eta={p.eta}")
     if isinstance(force, Constant):
         print(f"force           lam={lam}   critical lam_c={lc:.6g}   ({'above' if lam > lc else 'below'} threshold)")
@@ -61,7 +67,7 @@ def text_cmd(args: argparse.Namespace) -> None:
     from .text import DEFAULT_PARAMS, run_text
 
     params = tuple(args.params) if args.params else DEFAULT_PARAMS
-    ts, outcomes = run_text(args.text, params, args.lam, args.t_end)
+    ts, outcomes = run_text(args.text, params, _force(args.lam), args.t_end)
     prof = axiom_profile(args.text)
     print("axiom words     " + "  ".join(f"{k}={v}" for k, v in prof.items()))
     print(f"parameters      {params}{'  (anchor defaults)' if not args.params else ''}   lam={args.lam}")
@@ -78,7 +84,7 @@ def speak_cmd(args: argparse.Namespace) -> None:
     from .lexomorph import Lexomorph
     from .text import DEFAULT_PARAMS
 
-    lx = Lexomorph("speaker", Params(*(args.params or DEFAULT_PARAMS)), args.lam)
+    lx = Lexomorph("speaker", Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam))
     for i, text in enumerate(args.utterances):
         if i:
             lx.live(args.gap)
@@ -101,7 +107,7 @@ def bath_cmd(args: argparse.Namespace) -> None:
     from .bath import Bath
     from .text import DEFAULT_PARAMS
 
-    bath = Bath(Params(*(args.params or DEFAULT_PARAMS)), args.lam)
+    bath = Bath(Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam))
     for i, line in enumerate(args.lines):
         if i:
             bath.live(args.gap)
@@ -173,6 +179,10 @@ def web_cmd(args: argparse.Namespace) -> None:
     serve(args.port, not args.no_browser)
 
 
+CONVERSATION_FORCE = ("external force (withdrawal strength): a number, or one that changes over the conversation's "
+                      "time, the same shapes as `run --lam` (ramp:..., fade:..., pulse:..., sine:..., steps:...)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="objectiva", description="Exonegalysis engine")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -190,19 +200,19 @@ def main() -> None:
     tx = sub.add_parser("text", help="read a text into cells and run each one")
     tx.add_argument("text")
     tx.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
-    tx.add_argument("--lam", type=float, default=0.01, help="constant external force (withdrawal strength)")
+    tx.add_argument("--lam", default="0.01", metavar="FORCE", help=CONVERSATION_FORCE)
     tx.add_argument("--t-end", type=float, default=400.0)
     sp = sub.add_parser("speak", help="one speaker says several texts in turn and hears them")
     sp.add_argument("utterances", nargs="+")
     sp.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
-    sp.add_argument("--lam", type=float, default=0.01, help="constant external force (withdrawal strength)")
+    sp.add_argument("--lam", default="0.01", metavar="FORCE", help=CONVERSATION_FORCE)
     sp.add_argument("--gap", type=float, default=1.0, help="time that passes between utterances")
     sp.add_argument("--rehearse", action="store_true", help="restate held self-descriptions between utterances")
     sp.add_argument("--t-end", type=float, default=400.0, help="time to run after the last utterance")
     bt = sub.add_parser("bath", help="several speakers talk in one room")
     bt.add_argument("lines", nargs="+", help="'NAME: text' to the room, 'NAME>OTHER: text' to one speaker, or GOD / DEMON")
     bt.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
-    bt.add_argument("--lam", type=float, default=0.01, help="constant external force (withdrawal strength)")
+    bt.add_argument("--lam", default="0.01", metavar="FORCE", help=CONVERSATION_FORCE)
     bt.add_argument("--gap", type=float, default=1.0, help="time that passes between lines")
     bt.add_argument("--t-end", type=float, default=400.0, help="time to run after the last line")
     cb = sub.add_parser("calibrate", help="fit alpha..eta to measured (lam, t, C, E) readings")
