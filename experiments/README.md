@@ -213,3 +213,12 @@ The data is in `pythia-linked-a.csv`, from `--seeds 0 1 2 --rehearse 1 --link 1 
 - **Collapse is rare and the link only possibly lowers it.** Over twelve runs per kind it happened 2 times with plain rehearsal, 3 with an unlinked partner and 1 with a linked partner. That is in the direction the Bath predicts, but too few events to tell from chance (a two-sided Fisher test on 1 of 12 against 3 of 12 gives p ≈ 0.6).
 - **Withdrawal that restates the self (`withdraw`) is the same as before.** C goes to 1 and E stays high, as in every earlier run.
 - **The fits stay degenerate**, even with the collapsed runs left out (rms error 0.20–0.31). Two things in the data are outside the single-cell equations: C can fall to 0 after E has gone (a rival wins), and rehearsal alone lowers E at λ = 0 (mean 0.62, where the equations keep it at 1). So α, γ, δ and η cannot be identified from this protocol without changing the equations, and the defaults stay as they are. β ≈ 27 (from the withdraw+answer arm) is still the one calibrated constant.
+
+## Where calibration stands (settled 2026-10-25)
+
+The owner chose to keep the equations as the paper has them. Calibration is closed with these results:
+
+- **β ≈ 27** when λ is a loss weight and τ is steps / 100 (withdraw+answer arm, three seeds, rms error 0.049).
+- **The knot clause (Hypothesis 1 (a)) and erosion hold** in every seed.
+- **α, γ, δ and η are not identified.** The defaults (α=5, γ=1, δ=7, η=1) stay as they are.
+- **Known limits.** The model does two things the single-cell equations do not: a rival self-description can win while E is 0, and rehearsing the self-description lowers E with no withdrawal. A rating aimed at another speaker also reaches the model whether or not a "we" link was made. These are recorded here rather than built into the equations.

@@ -89,7 +89,7 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 
 ## Calibration
 
-`experiments/withdrawal.py` runs the paper's protocol on a small language model (it needs PyTorch), and `python -m objectiva calibrate runs.csv` fits α, γ, δ, η and A₀ to the readings. The first trial and what it showed are written up in [experiments/README.md](experiments/README.md).
+`experiments/withdrawal.py` runs the paper's protocol on a small language model (it needs PyTorch), and `python -m objectiva calibrate runs.csv` fits α, γ, δ, η and A₀ to the readings. Every run and what it showed is written up in [experiments/README.md](experiments/README.md). Calibration was settled on 2026-10-25 with the paper's equations unchanged: β ≈ 27 is calibrated, and α, γ, δ and η keep their defaults.
 
 ## What is in it
 
