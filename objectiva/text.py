@@ -132,10 +132,13 @@ def _identity_pattern(toks: list[str]) -> tuple[str, str] | None:
     return None
 
 
-def text_to_state(text: str) -> TextState:
-    """Read a text into one cell per attribute, each with a starting (C, E, A)."""
+def text_to_state(text: str, prev: str | None = None) -> TextState:
+    """Read a text into one cell per attribute, each with a starting (C, E, A).
+
+    prev is the attribute talked about just before this text, which a first clause
+    with no attribute of its own ("they say I am not") takes.
+    """
     trace: list[ClauseReading] = []
-    prev: str | None = None
     for raw in _SPLIT.split(text):
         if raw is None or not raw.strip():
             continue
