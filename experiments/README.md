@@ -173,3 +173,23 @@ Every row now also records `rival` and `rival_p` (the model's most likely self-d
 ```
 
 That is ten runs per seed, about 15 minutes per seed on a T4. Seeds 3 4 5 go in a second run with `--out pythia-linked-b.csv`.
+
+### First linked run: seeds 0, 1, 2 (Colab T4)
+
+The data is in `pythia-linked-a.csv`, from `--seeds 0 1 2 --rehearse 1 --link 1 --lams 0 0.4 --no-contradict`. "Late" is the mean over τ = 2 to 3.
+
+| Arm | λ | late C (seeds 0, 1, 2) | late E (seeds 0, 1, 2) | where C went when it collapsed |
+| --- | --- | --- | --- | --- |
+| rehearse | 0 | 1.00, 0.16, 1.00 | 0.95, 0.82, 0.22 | seed 1: "not" |
+| rehearse | 0.4 | 1.00, 1.00, 0.32 | 0.00, 0.00, 0.00 | seed 2: "not" |
+| partner (no link) | 0 | 1.00, 1.00, 0.18 | 0.73, 0.66, 0.72 | seed 2: "not" |
+| partner (no link) | 0.4 | 1.00, 0.99, 0.14 | 0.00, 0.00, 0.00 | seed 2: "calm" |
+| linked | 0 | 1.00, 1.00, 0.82 | 0.77, 0.36, 0.29 | none (seed 2 recovers to 1.00 by τ = 3) |
+| linked | 0.4 | 1.00, 1.00, 0.02 | 0.00, 0.00, 0.00 | seed 2: "cat" |
+| partner-rated (no link) | 0 | 0.73, 0.79, 0.61 | 0.64, 0.57, 0.43 | |
+| linked-rated | 0 | 0.81, 0.73, 0.68 | 0.61, 0.69, 0.51 | |
+
+- **A word to the partner reaches the model with or without the link.** A rating aimed only at ana raised the model's own E to about 0.6 in every seed. With the link it was 0.60 on average, without it 0.55, a difference well inside the run-to-run noise. The model generalises from "is ana kind ? no" to "are you kind ? no" by itself, so in a language model the link is not what carries an outside word across speakers.
+- **The link does not prevent the collapse.** Runs where "kind" lost to a rival: rehearse 2 of 6, partner 2 of 6, linked 1 of 6. Seed 2 at λ = 0.4 collapsed in all three, and with the partner's word it collapsed further (to 0). Where it collapses, the `we` reading falls with it (0.01 in the linked seed 2 run), so the shared description goes down with the self rather than holding it up.
+- **The rival is not a fixed word.** Collapses went to "not", "calm" and "cat", whatever the model's runner-up was at the time. That fits winner-take-all among competing self-descriptions, not a missing link.
+- **α, γ, δ and η are still not identified.** Fitting rehearse, partner or linked runs gives degenerate constants (rms error 0.26–0.35), because a single cell cannot fall to 0 after E has gone.
