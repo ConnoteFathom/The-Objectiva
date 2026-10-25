@@ -155,11 +155,37 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
    `NAME: text` speaks to the whole room, `NAME>OTHER: text` speaks to one person, and `GOD` or `DEMON` on its own line brings in an outside force.
 4. Press **Run**. For every speaker you see each attribute with its C, E and A, its verdict and where it ends. Click any line to see everyone's state right after it.
 5. Under **Force**, pick how the outside force acts over the conversation: Steady, Ramp, Fade or rise, Pulse, Wave or Steps. Each shape has labelled boxes to fill in. A small chart shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it shows the same force as you would type it for `--lam` in the terminal. After a Run, each line in the list shows the time and the force at that moment.
-6. Under **Rivals**, type the words that compete, such as `kind, calm`. Separate groups with `;`, as in `kind, calm; strong, weak`. Leave it empty to keep every word on its own. The **Rivals** example button fills in the story above.
+6. Under **Rivals**, type the words that compete, such as `kind, calm`. Separate groups with `;`, as in `kind, calm; strong, weak`. Leave it empty to keep every word on its own. The scenarios *A rival takes over* and *A rival pushed out* fill in the story above.
 7. **Settings** holds the time between lines, α to η, the rivalry strength κ and the rehearsal strength ρ (0 is off; about 0.01 is the strength measured on the language model).
 8. To watch the conversation unfold instead of seeing it all at once, press **▶ Play** (next to Run, or above the speaker cards). The lines arrive one at a time, the bars move as time passes between them, and lines not reached yet are faded. Press **❚❚ Pause** to hold a moment and Play again to carry on, or **■ End** to stop and jump to where everything ends. Drag the slider to move to any moment, and pick Slow, Normal or Fast for the speed. The Space bar also plays and pauses. After the last line, playback keeps going while things settle and then speeds up toward the end. During playback most cells read *unresolved*, because they have not settled yet.
-9. Press **? Help** at the top right for a short manual in four tabs: Start here, Run and Play, Reading the results, and Force and settings.
+9. Press **? Help** at the top right for a short manual in five tabs: Start here, Run and Play, Reading the results, Force and settings, and Scenarios.
 10. Close the black window when you are done.
+
+#### Scenarios
+
+The **Scenario** box at the top of the page holds ready-made situations. Pick one from the list, read the line under it, and press **Load**. It fills in the conversation, the force, the rivals and the settings, and runs. Then change anything you like and press Run again to see what moves.
+
+| Scenario | What happens |
+| --- | --- |
+| The three anchor sentences | One speaker per anchor: asis, vanature and eclipse. |
+| Named before speaking | Ben rates Ana before she speaks. She answers "I am kind", but ends in an eclipse. |
+| Rising pressure | The same lines while the force drops from 2 to almost 0, so each rating sticks harder. Eclipse. |
+| Pressure, then relief | The same lines, then the force climbs past λ꜀. Ana settles as asis. |
+| Speaking first | Ana says "I am kind" before anyone rates her. She keeps it, with a trace of the rating left (unresolved). |
+| Holding on by repeating it | Rehearsal ρ = 0.05 wears the rating away, so Ana settles as asis. With ρ = 0 she stays unresolved. |
+| Two friends linked by "we" | "We are kind" links Ana and Ben, so a rating aimed at Ana reaches Ben too. |
+| A rival takes over | Calm, named as kind's rival, takes the place kind held. |
+| A rival pushed out | The force rises in time, kind takes the place back, and calm is displaced. |
+| God and Demon | Both outside forces, and a line about everything ("Nothing is certain"). |
+
+Every ready-made scenario is rerun by the tests, so the descriptions stay true if the engine changes.
+
+To keep your own:
+
+- **Save as mine…** asks for a name and keeps everything on the page now. It shows under *Yours* in the list. Saving under a name you already used replaces it.
+- **Delete** removes the one you picked. The ready-made ones always stay.
+- Your scenarios are kept in this browser on this computer. A different browser, or clearing the browser's data, will not have them.
+- **Save to a file** downloads all of yours as `objectiva-scenarios.json` (it lands in your Downloads folder). Keep it as a backup, or send it to someone. **Open a file** adds the scenarios from such a file to *Yours*.
 
 The page runs only on your own computer. Nothing is sent anywhere.
 

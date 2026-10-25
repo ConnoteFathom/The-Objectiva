@@ -9,6 +9,7 @@ from http.server import ThreadingHTTPServer
 
 from objectiva.bath import Bath
 from objectiva.force import parse
+from objectiva.scenarios import SCENARIOS
 from objectiva.web import FRAMES, Handler, curve, force_spec, parse_line, read_force, run_lines
 
 
@@ -174,6 +175,12 @@ class Server(unittest.TestCase):
             self.post({"force": {"shape": "sine", "mean": 1, "amp": 2, "omega": 1}}, "/force")
         self.assertEqual(e.exception.code, 400)
         self.assertIn("cannot use this force", json.load(e.exception)["error"])
+
+    def test_scenarios(self):
+        out = json.load(urllib.request.urlopen(self.url + "/scenarios"))
+        self.assertEqual([s["id"] for s in out], [s["id"] for s in SCENARIOS])
+        page = urllib.request.urlopen(self.url + "/").read().decode()
+        self.assertIn('id="scenario"', page)
 
     def test_bad_line_is_a_readable_error(self):
         with self.assertRaises(urllib.error.HTTPError) as e:
