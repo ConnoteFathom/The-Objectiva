@@ -20,6 +20,11 @@ Between utterances the cells evolve under the Exonegalytic Coupled System
 the system keeps restating it, so rehearse() lets the speaker hear itself say
 each self-description it currently holds (C > E) once more.
 
+Each clause is sorted into one of the five axioms (ClauseReading.axiom). The axiom
+decides where the record goes: Candature and Exature move the cell the clause names,
+Ambiture also moves its A, Vanature's Object/Subject roles hold the Subject's C at 0,
+and Omniture moves every cell the speaker holds at that point.
+
 Cells do not yet act on each other; links between speakers ("we", Ambiture)
 come with Baths.
 """
@@ -29,6 +34,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .dynamics import Params, State, classify, pos, simulate
+from .lexicon import AXIOMS
 from .logic import Verdict
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS, ClauseReading, saturate, text_to_state
 
@@ -61,7 +67,6 @@ class Lexomorph:
     clock: float = 0.0
     topic: str | None = None  # the attribute last talked about
 
-
     def say(self, text: str) -> list[ClauseReading]:
         """Speak a text and hear it: every clause updates the cell it names."""
         ts = text_to_state(text, self.topic)
@@ -71,20 +76,35 @@ class Lexomorph:
         new = set(ts.cells) - set(self.cells)
         for attr in new:
             self.cells[attr] = Cell(ts.cells[attr])
+        seen = [a for a in self.cells if a not in new]
         for r in ts.trace:
-            if r.attribute is None:
+            if r.pattern == "universal":
+                targets = list(seen)  # Omniture: every attribute held so far
+            elif r.attribute is not None:
+                targets = [r.attribute]
+                if r.attribute not in seen:
+                    seen.append(r.attribute)
+            else:
                 continue
-            cell = self.cells[r.attribute]
             tt = 1 if r.record == "told_true" or r.record.startswith("imposed") else 0
             tf = {"told_false": 1, "imposed": 1, "imposed_modal": 2}.get(r.record, 0)
             co = 1 if r.source == "collective" and not r.negated else 0
-            if r.attribute not in new:
-                self._move(cell, tt, tf, co)
-            cell.told_true += tt
-            cell.told_false += tf
-            cell.collective += co
+            for attr in targets:
+                cell = self.cells[attr]
+                if attr not in new:
+                    self._move(cell, tt, tf, co)
+                cell.told_true += tt
+                cell.told_false += tf
+                cell.collective += co
         self.topic = next((r.attribute for r in reversed(ts.trace) if r.attribute), self.topic)
         return ts.trace
+
+    def profile(self) -> dict[str, int]:
+        """How many of the speaker's clauses so far spoke in each axiom."""
+        counts = {a: 0 for a in AXIOMS}
+        for r in self.trace:
+            counts[r.axiom] += 1
+        return counts
 
     def _move(self, cell: Cell, tt: int, tf: int, co: int) -> None:
         C, E, A = cell.state

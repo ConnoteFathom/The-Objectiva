@@ -56,7 +56,7 @@ def text_cmd(args: argparse.Namespace) -> None:
     print(f"parameters      {params}{'  (anchor defaults)' if not args.params else ''}   lam={args.lam}")
     print("\nclauses")
     for r in ts.trace:
-        print(f"  {r.text!r:<40} {r.source:<10} {'negated' if r.negated else 'affirmed':<9} -> {r.attribute or '-'}: {r.record}")
+        print(f"  {r.text!r:<40} {r.axiom:<10} {r.source:<10} {'negated' if r.negated else 'affirmed':<9} -> {r.attribute or '-'}: {r.record}")
     print("\ncells")
     for o in outcomes:
         print(f"  {o.attribute:<16} verdict {o.verdict}   start {_fmt(o.start):<24} end {_fmt(o.end):<24} {o.end_state}"
@@ -73,14 +73,15 @@ def speak_cmd(args: argparse.Namespace) -> None:
             lx.live(args.gap)
             if args.rehearse:
                 lx.rehearse()
-        lx.say(text)
-        print(f"t={lx.clock:<6g} says {text!r}")
+        clauses = lx.say(text)
+        print(f"t={lx.clock:<6g} says {text!r}   (" + ", ".join(r.axiom for r in clauses) + ")")
         for a, c in lx.cells.items():
             print(f"         {a:<16} {_fmt(c.state)}")
     lx.live(args.t_end)
     print(f"\nafter t={lx.clock:g}")
     for a, c in lx.cells.items():
         print(f"  {a:<16} verdict {c.verdict!r}   end {_fmt(c.state):<24} {classify(c.state)}")
+    print("axioms spoken   " + "  ".join(f"{k}={v}" for k, v in lx.profile().items()))
     if lx.self_unaware():
         print("self-unaware    " + ", ".join(lx.self_unaware()))
 

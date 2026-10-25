@@ -20,6 +20,9 @@ Two identity patterns are read before any attribute, both about the self as a wh
                                         what another is, the Eclipse C <= E
                                         ("You must be what I am")
 
+A clause whose subject is everything ("all is ...", "nothing is real") names no
+attribute of its own: Omniture. Its record goes to every attribute talked about so far.
+
 A third pattern reads roles: in "God Object, Man Subject" the noun marked Subject is
 held as subject to the noun marked Object. The Object (here God, Lexomorphia's
 unknowable placeholder) is the source of the verdict, not a cell; the Subject gets
@@ -54,6 +57,7 @@ REPORTING = {"say", "says", "said", "tell", "tells", "told", "think", "thinks", 
 FUNCTION = {"a", "an", "and", "be", "been", "being", "is", "am", "are", "was", "were", "will", "would", "can",
             "could", "should", "shall", "do", "does", "did", "to", "so", "too", "very", "just", "really", "also",
             "still", "but", "or", "yet", "then", "than", "at", "on", "from", "about", "really", "always", "ever"}
+UNIVERSAL = {"all", "every", "everything", "anything", "any", "nothing", "none"}
 MODALS = {"must", "should", "shall", "have", "has", "need", "needs", "ought", "got"}
 SELF = "self"
 _PERSON = {**{w: "i" for w in INTERNAL}, **{w: "we" for w in COLLECTIVE}, "you": "you", "your": "you",
@@ -69,7 +73,25 @@ class ClauseReading:
     negated: bool
     attribute: str | None
     record: str  # told_true, told_false, imposed, or none
-    pattern: str = "attribute"  # attribute, reflexive or imposed
+    pattern: str = "attribute"  # attribute, reflexive, imposed, subjected, object or universal
+
+    @property
+    def axiom(self) -> str:
+        """Which of the five axioms the clause speaks in.
+
+        Object/Subject roles are Vanature, a clause about everything is Omniture, "we" is
+        Ambiture, a negation or another's word is Exature ("I am not what that is"), and
+        the speaker's own affirmation is Candature ("I will be what this is").
+        """
+        if self.pattern in ("subjected", "object"):
+            return "vanature"
+        if self.pattern == "universal":
+            return "omniture"
+        if self.source == "collective":
+            return "ambiture"
+        if self.negated or self.source == "external":
+            return "exature"
+        return "candature"
 
 
 @dataclass
@@ -113,6 +135,9 @@ def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
             return ClauseReading(clause.strip(), src, negated, SELF, "told_false" if negated else "told_true", pattern)
         modal = any(t in MODALS for t in toks)
         return ClauseReading(clause.strip(), "external", negated, SELF, "imposed_modal" if modal else "imposed", pattern)
+    if toks[0] in UNIVERSAL and not any(t in INTERNAL | EXTERNAL | COLLECTIVE for t in toks):
+        return ClauseReading(clause.strip(), "internal", negated, None, "told_false" if negated else "told_true",
+                             "universal")
     content = [t for t in toks if t not in _LEXICON | INTERNAL | EXTERNAL | COLLECTIVE | NEGATIONS
                | REPORTING | FUNCTION and not t.endswith("n't")]
     attribute = " ".join(content) if content else prev_attr
@@ -153,6 +178,11 @@ def text_to_state(text: str, prev: str | None = None) -> TextState:
     told_false: dict[str, int] = {}
     collective: dict[str, int] = {}
     for r in trace:
+        if r.pattern == "universal":
+            for attr in told_true:
+                told_true[attr] += r.record == "told_true"
+                told_false[attr] += r.record == "told_false"
+            continue
         if r.attribute is None:
             continue
         told_true.setdefault(r.attribute, 0)

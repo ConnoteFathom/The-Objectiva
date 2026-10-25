@@ -74,3 +74,33 @@ class SelfHearing(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Axioms(unittest.TestCase):
+    def test_each_clause_is_sorted_into_one_axiom(self):
+        ts = text_to_state("I am kind, but they say I am not. We are kind. Nothing is certain. "
+                           "God Object, Man Subject.")
+        self.assertEqual([r.axiom for r in ts.trace],
+                         ["candature", "exature", "ambiture", "omniture", "vanature", "vanature"])
+
+    def test_anchor_sentences_speak_in_their_axioms(self):
+        self.assertEqual(text_to_state("I will be what I am.").trace[0].axiom, "candature")
+        self.assertEqual(text_to_state("You must be what I am.").trace[0].axiom, "exature")
+        self.assertEqual(text_to_state("We will be what we are.").trace[0].axiom, "ambiture")
+
+    def test_omniture_reaches_every_attribute_said_so_far(self):
+        ts = text_to_state("I am kind. I am strong. Nothing is certain. I am brave.")
+        self.assertEqual(repr(ts.valuation["kind"]), "b")
+        self.assertEqual(repr(ts.valuation["strong"]), "b")
+        self.assertEqual(repr(ts.valuation["brave"]), "t")
+        self.assertNotIn("certain", ts.cells)
+
+    def test_omniture_said_later_moves_every_held_cell(self):
+        whole, parts = Lexomorph("a"), Lexomorph("b")
+        whole.say("I am kind. I am strong. Nothing is certain.")
+        parts.say("I am kind. I am strong.")
+        parts.say("Nothing is certain.")
+        self.assertEqual({a: c.state for a, c in whole.cells.items()},
+                         {a: c.state for a, c in parts.cells.items()})
+        self.assertEqual(parts.profile(), {"vanature": 0, "omniture": 1, "candature": 2, "exature": 0,
+                                           "ambiture": 0})
