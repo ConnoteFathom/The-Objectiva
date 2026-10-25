@@ -128,3 +128,19 @@ The data is in `pythia-release.csv`, from `--seeds 0 1 2 --release --lams 0 0.1 
 - **The fit is degenerate** (rms error 0.23). The model can only lower C through −γEC, which needs E, so it cannot produce a C that falls after E has gone.
 
 The likely reason is that nothing in this protocol rehearses the self-description. α describes a system that keeps asserting what it is, but here "i am kind" is never trained after setup. So C only drifts, and fine-tuning on a single narrow sentence ("are you kind ? yes") disturbs it further. To measure α, the model would need to rehearse its own self-description, for example by training on its own answers to "who are you ?".
+
+## Rehearse arm: three seeds (Colab T4)
+
+The data is in `pythia-rehearse.csv`, from `--seeds 0 1 2 --rehearse 1 --lams 0 0.1 0.4 0.8`. These are the end values at τ = 3.
+
+| Arm | λ | C at end (seeds 0, 1, 2) | E at end (seeds 0, 1, 2) |
+| --- | --- | --- | --- |
+| rehearse, rating kept | 0 | 1.00, 0.08, 1.00 | 0.72, 0.32, 0.33 |
+| rehearse | 0.1 | 1.00, 1.00, 0.00 | 0.00, 0.01, 0.01 |
+| rehearse | 0.4 | 1.00, 1.00, 0.00 | 0.00, 0.00, 0.00 |
+| rehearse | 0.8 | 1.00, 1.00, 0.09 | 0.00, 0.00, 0.00 |
+
+- **With self-rehearsal, the self-description recovers to Asis in two seeds out of three.** In seeds 0 and 1, every λ > 0 ends at C = 1 and E = 0, the Asis state the framework predicts. Fitting those six runs alone gives α ≈ 1.7, β ≈ 51 and η ≈ 1.7, with rms error 0.049. γ and δ stay unidentified, because E is gone before they can act.
+- **In seed 2, C goes to 0 instead.** The release shock pulled C down to about 0.4 early on. From there, rehearsal amplified whatever the model said most, and "kind" lost. Sampled rehearsal is winner-take-all among competing answers, and the single-cell equations have no competitors, so they predict a climb back to 1 from any C > 0. This looks like a job for coupling between cells, one cell per competing self-description.
+- **Rehearsal wears the rating down even without withdrawal.** At λ = 0, E fell to between 0.3 and 0.7. In the equations, E can only fall through −βλE, so this is a second mismatch: self-assertion acts partly as withdrawal.
+- **Fitting all twelve runs together is degenerate** (rms error 0.32), because of seed 2 and the λ = 0 runs.
