@@ -1,4 +1,4 @@
-"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | calibrate CSV | paper"""
+"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | calibrate CSV | paper | web"""
 
 from __future__ import annotations
 
@@ -156,6 +156,12 @@ def paper_cmd(args: argparse.Namespace) -> None:
         raise SystemExit(1)
 
 
+def web_cmd(args: argparse.Namespace) -> None:
+    from .web import serve
+
+    serve(args.port, not args.no_browser)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="objectiva", description="Exonegalysis engine")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -197,6 +203,9 @@ def main() -> None:
     pp.add_argument("--only", nargs="+", metavar="CHECK",
                     help="main threshold survey decay finite comparison between regions kicks timescales boundary")
     pp.add_argument("--out", help="also write the Markdown report to this file")
+    wb = sub.add_parser("web", help="open a page in the browser for running a Bath without the terminal")
+    wb.add_argument("--port", type=int, default=8765)
+    wb.add_argument("--no-browser", action="store_true", help="start the page without opening a browser")
     args = ap.parse_args()
     if args.cmd == "run":
         run(args)
@@ -210,6 +219,8 @@ def main() -> None:
         calibrate_cmd(args)
     elif args.cmd == "paper":
         paper_cmd(args)
+    elif args.cmd == "web":
+        web_cmd(args)
 
 
 if __name__ == "__main__":

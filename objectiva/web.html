@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Objectiva</title>
+<style>
+:root {
+  --bg: #f7f6f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #e2e0d8;
+  --accent: #3b5bdb; --c: #2f9e44; --e: #e03131; --a: #1c7ed6;
+  --asis: #2f9e44; --vanature: #868e96; --eclipse: #e03131; --unresolved: #f08c00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161614; --panel: #201f1d; --ink: #ecebe6; --muted: #a09e96; --line: #34332f;
+    --accent: #748ffc; --c: #51cf66; --e: #ff6b6b; --a: #4dabf7;
+    --asis: #51cf66; --vanature: #adb5bd; --eclipse: #ff6b6b; --unresolved: #ffa94d;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+p.sub { margin: 0 0 20px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+textarea { width: 100%; min-height: 220px; resize: vertical; font: 14px/1.5 ui-monospace, Consolas, monospace;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.help { color: var(--muted); font-size: 13px; margin: 8px 0 12px; }
+.help code { background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 6px 12px; cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 8px 20px; }
+button:hover { filter: brightness(1.05); }
+details { margin-top: 14px; }
+summary { cursor: pointer; color: var(--muted); }
+.settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 10px; }
+label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+input { font: inherit; width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.error { color: var(--e); margin-top: 10px; white-space: pre-wrap; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps li { border-left: 3px solid var(--line); padding: 6px 10px; margin-bottom: 6px; cursor: pointer; border-radius: 0 6px 6px 0; }
+.steps li.on { border-left-color: var(--accent); background: var(--bg); }
+.steps .who { font-weight: 600; }
+.steps .heard { font-size: 13px; color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.card h3 { margin: 0 0 8px; font-size: 15px; }
+.cell { padding: 8px 0; border-top: 1px solid var(--line); }
+.cell:first-of-type { border-top: 0; }
+.cellhead { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.attr { font-weight: 600; }
+.badge { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; color: var(--panel); }
+.badge.asis { background: var(--asis); } .badge.vanature { background: var(--vanature); }
+.badge.eclipse { background: var(--eclipse); } .badge.unresolved { background: var(--unresolved); }
+.verdict { font-size: 12px; color: var(--muted); }
+.bar { display: grid; grid-template-columns: 16px 1fr 44px; gap: 6px; align-items: center; font-size: 12px; margin-top: 3px; }
+.track { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.fill { height: 100%; }
+.num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+.key { color: var(--muted); font-size: 13px; margin-top: 14px; }
+.empty { color: var(--muted); }
+section + section { margin-top: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The Objectiva</h1>
+  <p class="sub">Type what each speaker says, one line at a time, then press Run.</p>
+  <div class="grid">
+    <div class="panel">
+      <h2>Conversation</h2>
+      <textarea id="lines" spellcheck="false"></textarea>
+      <div class="help">
+        <code>Ana: I am kind.</code> Ana says it to the room.<br>
+        <code>Ben&gt;Ana: You are not kind.</code> Ben says it to Ana.<br>
+        <code>GOD</code> restates what everyone holds about themselves. <code>DEMON</code> tells everyone "you are not".
+      </div>
+      <div class="row">
+        <button class="primary" id="run">Run</button>
+        <span style="color:var(--muted);font-size:13px">Examples:</span>
+        <button data-ex="anchors">Anchor sentences</button>
+        <button data-ex="room">Two speakers</button>
+        <button data-ex="forces">God and Demon</button>
+      </div>
+      <details>
+        <summary>Settings</summary>
+        <div class="settings">
+          <label>force λ<input id="lam" type="number" step="any" min="0"></label>
+          <label>time between lines<input id="gap" type="number" step="any" min="0" value="1"></label>
+          <label>time after last line<input id="tend" type="number" step="any" min="0" value="400"></label>
+          <label>α<input id="p0" type="number" step="any"></label>
+          <label>β<input id="p1" type="number" step="any"></label>
+          <label>γ<input id="p2" type="number" step="any"></label>
+          <label>δ<input id="p3" type="number" step="any"></label>
+          <label>η<input id="p4" type="number" step="any"></label>
+        </div>
+        <div class="row" style="margin-top:10px"><button id="reset">Back to defaults</button></div>
+      </details>
+      <div class="error" id="error"></div>
+    </div>
+    <div>
+      <section class="panel">
+        <h2 id="cardsTitle">Speakers</h2>
+        <div class="meta" id="meta"></div>
+        <div class="cards" id="cards"><p class="empty">Press Run to see each speaker's state.</p></div>
+        <div class="key">
+          <b>C</b> how much the speaker holds it true of itself, <b>E</b> how much it is held false, <b>A</b> how far it is shared.
+          Ends: <b>asis</b> settled as itself, <b>vanature</b> no self left in it, <b>eclipse</b> held false over true, <b>unresolved</b> not settled yet.
+          Verdict: t told true, f told false, b both, n neither.
+        </div>
+      </section>
+      <section class="panel">
+        <h2>What each line did</h2>
+        <p class="meta">Click a line to see everyone's state right after it. Click the last row to go back to the end.</p>
+        <ul class="steps" id="steps"></ul>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+const EXAMPLES = {
+  anchors: "Ana: I will be what I am.\nBen: God Object, Man Subject.\nCy>Ana: You must be what I am.",
+  room: "Ana: I am kind.\nBen>Ana: You are not kind.\nAna>Ben: We are kind.\nCy>Ben: You are not kind.",
+  forces: "Ana: I am strong.\nBen: I am real, but they say I am not.\nDEMON\nGOD\nAna: Nothing is certain."
+};
+const $ = id => document.getElementById(id);
+let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01 }, result = null, chosen = null;
+
+function store(k, v) { try { localStorage.setItem("objectiva." + k, v); } catch (e) {} }
+function recall(k) { try { return localStorage.getItem("objectiva." + k); } catch (e) { return null; } }
+
+function setDefaults() {
+  $("lam").value = defaults.lam;
+  defaults.params.forEach((v, i) => $("p" + i).value = v);
+  $("gap").value = 1; $("tend").value = 400;
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function f(x) { return Number(x).toFixed(3); }
+
+function bar(label, v, color) {
+  return `<div class="bar"><span>${label}</span><div class="track"><div class="fill" style="width:${Math.max(0, Math.min(1, v)) * 100}%;background:${color}"></div></div><span class="num">${f(v)}</span></div>`;
+}
+
+function renderCards() {
+  const atStep = chosen !== null;
+  const cells = atStep ? result.steps[chosen].cells : result.final;
+  $("cardsTitle").textContent = atStep ? `Speakers right after line ${chosen + 1}` : "Speakers at the end";
+  const names = Object.keys(cells);
+  if (!names.length) { $("cards").innerHTML = '<p class="empty">No speakers yet.</p>'; return; }
+  $("cards").innerHTML = names.map(n => {
+    const rows = cells[n].map(c => `<div class="cell">
+        <div class="cellhead"><span class="attr">${esc(c.attribute)}</span>
+          <span><span class="verdict">verdict ${esc(c.verdict)}</span> <span class="badge ${c.end}">${c.end}</span></span></div>
+        ${bar("C", c.state[0], "var(--c)")}${bar("E", c.state[1], "var(--e)")}${bar("A", c.state[2], "var(--a)")}
+      </div>`).join("");
+    return `<div class="card"><h3>${esc(n)}</h3>${rows || '<p class="empty">Holds nothing yet.</p>'}</div>`;
+  }).join("");
+}
+
+function renderSteps() {
+  const items = result.steps.map((s, i) => {
+    let head, body;
+    if (s.force) {
+      head = `<span class="who">${s.force}</span> acts on everyone`;
+      body = Object.entries(s.touched).map(([n, a]) => `${esc(n)}: ${a.length ? esc(a.join(", ")) : "nothing to act on"}`).join(" · ");
+    } else {
+      head = `<span class="who">${esc(s.speaker)}</span>${s.to ? " to " + esc(s.to) : ""}: ${esc(s.text)}`;
+      body = Object.entries(s.heard).map(([n, rs]) =>
+        `${esc(n)} hears ` + rs.map(r => `${esc(r.attribute || "everything")} (${r.axiom}${r.fold ? ", fold " + r.fold : ""})`).join(", ")).join(" · ");
+    }
+    return `<li data-i="${i}" class="${chosen === i ? "on" : ""}"><div>${i + 1}. ${head}</div><div class="heard">${body}</div></li>`;
+  });
+  items.push(`<li data-i="end" class="${chosen === null ? "on" : ""}"><div><span class="who">End</span>: everything runs on for t = ${result.t_end}</div></li>`);
+  $("steps").innerHTML = items.join("");
+  const links = Object.entries(result.links);
+  const p = result.params;
+  $("meta").innerHTML = `λ = ${result.lam}, critical λ꜀ = ${f(result.lam_c)} · α=${p.alpha} β=${p.beta} γ=${p.gamma} δ=${p.delta} η=${p.eta}`
+    + (links.length ? "<br>Linked by “we”: " + links.map(([a, ps]) => `${esc(a)} (${ps.map(x => x.map(esc).join(" & ")).join(", ")})`).join("; ") : "");
+}
+
+async function run() {
+  $("error").textContent = "";
+  store("lines", $("lines").value);
+  const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value));
+  const body = { lines: $("lines").value.split("\n"), lam: parseFloat($("lam").value), gap: parseFloat($("gap").value),
+                 t_end: parseFloat($("tend").value), params };
+  if ([body.lam, body.gap, body.t_end, ...params].some(Number.isNaN)) { $("error").textContent = "Every setting needs a number."; return; }
+  $("run").disabled = true; $("run").textContent = "Running…";
+  try {
+    const r = await fetch("/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.error || "something went wrong");
+    result = out; chosen = null;
+    renderSteps(); renderCards();
+  } catch (e) {
+    $("error").textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message;
+  } finally {
+    $("run").disabled = false; $("run").textContent = "Run";
+  }
+}
+
+$("run").onclick = run;
+$("reset").onclick = setDefaults;
+$("lines").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) run(); });
+document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { $("lines").value = EXAMPLES[b.dataset.ex]; run(); });
+$("steps").onclick = e => {
+  const li = e.target.closest("li"); if (!li || !result) return;
+  chosen = li.dataset.i === "end" ? null : Number(li.dataset.i);
+  renderSteps(); renderCards();
+};
+
+fetch("/defaults").then(r => r.json()).then(d => { defaults = d; }).catch(() => {}).finally(() => {
+  setDefaults();
+  $("lines").value = recall("lines") || EXAMPLES.room;
+});
+</script>
+</body>
+</html>
