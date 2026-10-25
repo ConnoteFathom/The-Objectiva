@@ -155,6 +155,16 @@ class Server(unittest.TestCase):
         self.assertEqual(out["final"]["Ana"][0]["end"], "asis")
         self.assertEqual(out["force"]["spec"], "ramp:0.01,2,0,20")
 
+    def test_run_with_rivals(self):
+        lines = ["Ana: I am kind.", "Ana: I am calm."]
+        out = self.post({"lines": lines, "rivals": "kind, calm", "kappa": 2})
+        self.assertEqual([c["end"] for c in out["final"]["Ana"]], ["asis", "displaced"])
+        self.assertEqual(out["rivals"], [["calm", "kind"]])
+        self.assertEqual([c["end"] for c in self.post({"lines": lines})["final"]["Ana"]], ["asis", "asis"])
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.post({"lines": lines, "rivals": "kind"})
+        self.assertIn("two different words", json.load(e.exception)["error"])
+
     def test_force_preview(self):
         out = self.post({"force": {"shape": "sine", "mean": 1, "amp": 0.9, "omega": 0.5}, "horizon": 40}, "/force")
         self.assertEqual(out["spec"], "sine:1,0.9,0.5")

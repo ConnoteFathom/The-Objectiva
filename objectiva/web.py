@@ -7,7 +7,7 @@ the same lines the bath command takes, one per line ("NAME: text", "NAME>OTHER: 
 GOD or DEMON), press Run (or Play, to watch it unfold in time), and see what each speaker heard, every speaker's cells after
 each line, and where each cell ends. The force can be a number or one of the shapes the
 command line takes (ramp, fade, pulse, sine, steps), picked from a list and filled in field
-by field. Each run replays the whole conversation from
+by field. Words typed under Rivals compete as self-descriptions for every speaker. Each run replays the whole conversation from
 nothing, so the page holds no state of its own. Standard library only.
 """
 
@@ -20,8 +20,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .bath import Bath
-from .dynamics import Params, classify, lambda_c
+from .dynamics import KAPPA, Params, lambda_c
 from .force import Constant, Piecewise, Schedule, parse
+from .lexomorph import parse_rivals
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
 
 PAGE = Path(__file__).with_name("web.html")
@@ -129,9 +130,12 @@ def parse_line(line: str) -> tuple[str, str | None, str]:
 
 
 def _cells(bath: Bath) -> dict[str, list[dict]]:
-    return {n: [{"attribute": a, "state": list(c.state), "verdict": repr(c.verdict), "end": classify(c.state)}
-                for a, c in sp.cells.items()]
-            for n, sp in bath.speakers.items()}
+    out = {}
+    for n, sp in bath.speakers.items():
+        ends = sp.outcomes()
+        out[n] = [{"attribute": a, "state": list(c.state), "verdict": repr(c.verdict), "end": ends[a]}
+                  for a, c in sp.cells.items()]
+    return out
 
 
 def _gap_times(gap: float) -> list[float]:
@@ -152,11 +156,9 @@ def _frame(t: float, step: int, bath: Bath, seen=None, k: int | None = None, tai
     in the same order as the cells of that line's step."""
     states = {}
     for n, sp in bath.speakers.items():
-        row = []
-        for a, c in sp.cells.items():
-            st = seen[n][a][k] if seen is not None else c.state
-            row.append([round(x, 5) for x in st] + [classify(st)])
-        states[n] = row
+        now = {a: seen[n][a][k] if seen is not None else c.state for a, c in sp.cells.items()}
+        ends = sp.outcomes(now)
+        states[n] = [[round(x, 5) for x in st] + [ends[a]] for a, st in now.items()]
     out = {"t": t, "step": step, "states": states}
     if tail:
         out["tail"] = True
@@ -169,7 +171,7 @@ def _watch(bath: Bath, duration: float, at: list[float], t0: float, step: int, f
 
 
 def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAMBDA, gap: float = 1.0,
-              t_end: float = 400.0) -> dict:
+              t_end: float = 400.0, rivals: list[list[str]] | None = None, kappa: float = KAPPA) -> dict:
     """Replay a conversation in a fresh Bath, the way the bath command does, and report every step.
 
     "frames" is the same run as a sequence of moments, for the page's Play button: one right
@@ -185,7 +187,11 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         raise ValueError("the force lam must be 0 or more")
     p = Params(*(params or DEFAULT_PARAMS))
     parsed = [parse_line(ln) for ln in lines]
-    bath = Bath(p, lam)
+    if not 0 <= kappa <= 100:
+        raise ValueError("the rivalry strength κ must be between 0 and 100")
+    bath = Bath(p, lam, kappa=kappa)
+    for group in rivals or []:
+        bath.name_rivals(*group)
     steps, frames = [], []
     for i, (name, to, text) in enumerate(parsed):
         if i:
@@ -213,6 +219,7 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         "steps": steps,
         "final": _cells(bath),
         "frames": frames,
+        "rivals": [sorted(g) for g in bath.rivals], "kappa": kappa,
         "links": {a: [sorted(pair) for pair in sorted(bath.links[a], key=sorted)] for a in bath.links},
     }
 
@@ -234,7 +241,8 @@ def _spec(body: dict) -> str:
 def _run_request(body: dict) -> dict:
     spec = _spec(body)
     out = run_lines([str(x) for x in body.get("lines", [])], _params(body), read_force(spec),
-                    float(body.get("gap", 1.0)), float(body.get("t_end", 400.0)))
+                    float(body.get("gap", 1.0)), float(body.get("t_end", 400.0)),
+                    parse_rivals(str(body.get("rivals") or "")), _num(body.get("kappa", KAPPA), "the rivalry strength κ"))
     out["force"]["spec"] = spec
     return out
 
@@ -261,7 +269,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/defaults":
-            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA}).encode(), "application/json")
+            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA}).encode(), "application/json")
         else:
             self._send(404, b"not found", "text/plain")
 

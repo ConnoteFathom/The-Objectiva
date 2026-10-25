@@ -27,13 +27,15 @@ holds cells. The owner chose this reading ("sustain and negate") on 2026-10-25.
 Ambiture links are permanent once said (owner's reading, 2026-10-25): from then on,
 every clause either linked speaker hears about that attribute is heard by both.
 With no one addressed, a speaker on its own behaves exactly like a lone Lexomorph.
+Rivals named on the Bath are the same for every speaker, now and later, but each
+speaker's rivals compete only inside that speaker.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .dynamics import Params
+from .dynamics import KAPPA, Params
 from .force import Schedule
 from .lexicon import tokenize
 from .lexomorph import Lexomorph
@@ -68,11 +70,24 @@ class Bath:
     links: dict[str, set[frozenset[str]]] = field(default_factory=dict)  # attribute -> linked pairs
     log: list[tuple[str, str | None, str]] = field(default_factory=list)
     clock: float = 0.0
+    rivals: list[frozenset[str]] = field(default_factory=list)  # rival words, the same for every speaker
+    kappa: float = KAPPA
 
     def speaker(self, name: str) -> Lexomorph:
         if name not in self.speakers:
-            self.speakers[name] = Lexomorph(name, self.params, self.lam, clock=self.clock)
+            self.speakers[name] = Lexomorph(name, self.params, self.lam, clock=self.clock,
+                                            rivals=list(self.rivals), kappa=self.kappa)
         return self.speakers[name]
+
+    def name_rivals(self, *attributes: str) -> None:
+        """Make these words rivals for every speaker, now and later."""
+        probe = Lexomorph("")
+        probe.name_rivals(*attributes)
+        group = probe.rivals[0]
+        if group not in self.rivals:
+            self.rivals.append(group)
+        for sp in self.speakers.values():
+            sp.name_rivals(*group)
 
     def say(self, name: str, text: str, to: str | None = None) -> dict[str, list[ClauseReading]]:
         """name says text (to one other speaker, or to the room); returns what each one heard."""

@@ -25,7 +25,10 @@ decides where the record goes: Candature and Exature move the cell the clause na
 Ambiture also moves its A, Vanature's Object/Subject roles hold the Subject's C at 0,
 and Omniture moves every cell the speaker holds at that point.
 
-Cells do not yet act on each other; links between speakers ("we", Ambiture)
+Cells act on each other only when the user names them as rivals (an optional
+extension, owner's choice 2026-10-25): rivals compete for the same place, so one
+rising pushes the others down (dynamics.simulate_rivals). With none named, every
+cell runs the paper's system on its own. Links between speakers ("we", Ambiture)
 come with Baths.
 """
 
@@ -34,7 +37,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from dataclasses import dataclass, field
 
-from .dynamics import Params, State, classify, pos, simulate
+from .dynamics import KAPPA, Params, State, classify, pos, simulate, simulate_rivals
 from .force import Schedule, from_clock
 from .lexicon import AXIOMS
 from .logic import Verdict
@@ -51,6 +54,19 @@ class Cell:
     @property
     def verdict(self) -> Verdict:
         return Verdict(int(self.told_true > 0), int(self.told_false > 0))
+
+
+def parse_rivals(text: str) -> list[list[str]]:
+    """Groups of rival words as a person types them: "kind, calm; strong / weak"."""
+    groups = []
+    for part in text.replace("\n", ";").split(";"):
+        words = [w.strip().lower() for w in part.replace("/", ",").replace(" ", ",").split(",") if w.strip()]
+        if not words:
+            continue
+        if len(set(words)) < 2:
+            raise ValueError(f"name at least two different words as rivals, got {part.strip()!r}")
+        groups.append(words)
+    return groups
 
 
 def _at(ts: list[float], states: list[State], t: float) -> State:
@@ -80,6 +96,8 @@ class Lexomorph:
     trace: list[ClauseReading] = field(default_factory=list)
     clock: float = 0.0
     topic: str | None = None  # the attribute last talked about
+    rivals: list[frozenset[str]] = field(default_factory=list)  # groups of attributes that compete
+    kappa: float = KAPPA  # rivalry strength, used only when rivals are named
 
     def say(self, text: str) -> list[ClauseReading]:
         """Speak a text and hear it: every clause updates the cell it names."""
@@ -143,23 +161,64 @@ class Lexomorph:
             cell.told_true += 1
         return held
 
+    def name_rivals(self, *attributes: str) -> None:
+        """Make these self-descriptions compete: each one's rise pushes the others down."""
+        group = frozenset(a.strip().lower() for a in attributes if a.strip())
+        if len(group) < 2:
+            raise ValueError("name at least two different words as rivals")
+        if group not in self.rivals:
+            self.rivals.append(group)
+
+    def rivals_of(self, attribute: str) -> set[str]:
+        """The held cells that compete with this one."""
+        return {b for g in self.rivals if attribute in g for b in g if b != attribute and b in self.cells}
+
     def live(self, duration: float, at: list[float] | None = None) -> dict[str, list[State]]:
         """Let every cell evolve under the coupled system for a span of time.
 
-        With `at` (times from 0 to duration), also returns each cell's state at those
-        times, read off the same run, so watching a span never changes where it ends."""
+        Cells with no held rival run on their own; rivals run together. With `at` (times
+        from 0 to duration), also returns each cell's state at those times, read off the
+        same run, so watching a span never changes where it ends."""
         lam = from_clock(self.lam, self.clock)
         seen = {}
-        for attr, cell in self.cells.items():
-            traj = simulate(self.params, cell.state, lam, duration)
-            cell.state = traj.final
-            if at:
-                seen[attr] = [_at(traj.t, traj.states, t) for t in at]
+        done: set[str] = set()
+        for attr in list(self.cells):
+            if attr in done:
+                continue
+            group, todo = [], [attr]
+            while todo:  # every cell connected to this one through rivalry
+                a = todo.pop()
+                if a not in group:
+                    group.append(a)
+                    todo.extend(self.rivals_of(a))
+            done.update(group)
+            if len(group) == 1:
+                trs = [simulate(self.params, self.cells[attr].state, lam, duration)]
+            else:
+                index = {a: k for k, a in enumerate(group)}
+                trs = simulate_rivals(self.params, [self.cells[a].state for a in group], lam, duration,
+                                      [[index[b] for b in self.rivals_of(a)] for a in group], self.kappa)
+            for a, traj in zip(group, trs):
+                self.cells[a].state = traj.final
+                if at:
+                    seen[a] = [_at(traj.t, traj.states, t) for t in at]
+        seen = {a: seen[a] for a in self.cells if a in seen}  # in the order the cells are held
         self.clock += duration
         return seen
 
-    def outcomes(self) -> dict[str, str]:
-        return {a: classify(c.state) for a, c in self.cells.items()}
+    def outcomes(self, states: dict[str, State] | None = None) -> dict[str, str]:
+        """Each cell's end state (or that of `states`, e.g. a moment of playback); a cell a
+        rival has pushed out is "displaced"."""
+        states = states or {a: c.state for a, c in self.cells.items()}
+        lost = set(self.displaced(states))
+        return {a: "displaced" if a in lost else classify(s) for a, s in states.items()}
+
+    def displaced(self, states: dict[str, State] | None = None, tol: float = 1e-4) -> list[str]:
+        """Attributes with no self left and no rating, because a rival holds the place."""
+        states = states or {a: c.state for a, c in self.cells.items()}
+        return [a for a, s in states.items()
+                if s[0] < tol and s[1] < tol
+                and any(states[b][0] > s[0] for b in self.rivals_of(a) if b in states)]
 
     def self_unaware(self) -> list[str]:
         """Attributes held with no self-rating and a standing outside rating ("I am not real")."""

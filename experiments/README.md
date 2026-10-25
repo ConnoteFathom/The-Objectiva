@@ -222,3 +222,21 @@ The owner chose to keep the equations as the paper has them. Calibration is clos
 - **The knot clause (Hypothesis 1 (a)) and erosion hold** in every seed.
 - **α, γ, δ and η are not identified.** The defaults (α=5, γ=1, δ=7, η=1) stay as they are.
 - **Known limits.** The model does two things the single-cell equations do not: a rival self-description can win while E is 0, and rehearsing the self-description lowers E with no withdrawal. A rating aimed at another speaker also reaches the model whether or not a "we" link was made. These are recorded here rather than built into the equations.
+
+## Rival self-descriptions (optional extension, 2026-10-25)
+
+The owner chose to add an optional rivalry term for self-descriptions that the user names as rivals (`dynamics.simulate_rivals`, `--rivals` on `speak` and `bath`, Rivals on the browser page):
+
+    dC_i/dt = alpha A_i C_i (1 - C_i - kappa sum_j C_j) - gamma E_i C_i
+
+where j runs over the rivals of cell i, and E and A are unchanged. With no rivals, or kappa = 0, it is the paper's system exactly, and `python -m objectiva paper` is unaffected. With kappa > 1 (default 2) it is winner-take-all: the rival ahead once E fades takes C = 1.
+
+The linked-speaker CSVs support that reading. C here is P(kind | who are you ? i am), whose level before the rating was 1.000, so it can be compared directly with `rival_p`, the probability of the runner-up word. Over the 36 rehearse, partner and linked runs (six seeds, both λ):
+
+| | "kind" collapsed (late C < 0.5) | held |
+| --- | --- | --- |
+| a rival was ahead of "kind" at some reading | 6 | 1 |
+| "kind" stayed ahead throughout | 0 | 29 |
+
+In every collapse a rival was ahead of "kind" at some reading (at or within 0.2 of the reading where C first fell below 0.5), and no run collapsed while "kind" stayed ahead. The exception (seed 2, linked, λ = 0) had the rival ahead briefly at τ = 0.6, peaking at 0.50, and "kind" won the place back. kappa has not been fitted. The rival word changes from one reading to the next, so a fit would have to follow whichever word is the runner-up.
+
