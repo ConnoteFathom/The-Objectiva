@@ -1,0 +1,194 @@
+# The Objectiva engine: a plain-language guide
+
+This guide explains what the engine does and how to use it, without assuming you know Python or the terminal. The [README](../README.md) has the same facts in more technical form, and [experiments/README.md](../experiments/README.md) has every calibration run in detail. The same guide is also a [web page](https://claude.ai/artifact/DhWzPfiv7wkPddQnLmfTRq).
+
+## What the engine is
+
+The engine runs two frameworks together.
+
+- **The Exonegalysis** is the mathematical core. It describes a self-description (for example "I am kind") as a small system that changes over time, pushed on by what the self says and by what others say about it.
+- **Lexomorphia Objectiva** is the language layer on top. It reads ordinary sentences, works out who is speaking and what each sentence is about, and feeds that into the core.
+
+You give the engine words. It turns them into numbers, lets those numbers play out over time, and tells you where each self-description ends up.
+
+## The three numbers
+
+Every attribute a speaker holds ("kind", "strong", "real", or the self as a whole) gets one **cell** with three numbers, each between 0 and 1:
+
+| Number | Name | What it means |
+| --- | --- | --- |
+| **C** | Candature | How strongly the self holds its own description ("I am kind"). |
+| **E** | Exature | How strongly an outside "you are not" is held against it ("You are not kind"). |
+| **A** | Coherence | How well the self holds together. It falls when the outside word outweighs the self's own, and "we" raises it. |
+
+There is also one number for the whole situation:
+
+| Number | Name | What it means |
+| --- | --- | --- |
+| **λ** (lambda) | The force | How strongly the outside "you are not" is being withdrawn. A small λ means the outside word stays in force; a large λ means it is being let go. |
+
+The engine computes a threshold, **λ꜀** (lambda-c). Above it, every self-description recovers. Below it, the outcome depends on where you start.
+
+## The three outcomes
+
+Each cell ends in one of three places. These are the paper's names.
+
+| Outcome | What it looks like | In words |
+| --- | --- | --- |
+| **Asis** | C = 1, E = 0, A = 1 | The self is fully what it says it is, and the outside word is gone. |
+| **Vanature** | C = 0 | The self-description has been erased. Once C reaches 0, it never comes back. |
+| **Eclipse** | E stays above C | The outside word keeps the self bounded and does not let go. |
+
+The engine also gives each cell a **verdict** from four-valued logic: **t** (told true only), **f** (told false only), **b** (told both, a contradiction) or **n** (told neither).
+
+## The anchor sentences
+
+You chose three sentences that the engine must place correctly, one for each outcome. The default settings were chosen so that all three land where you put them.
+
+| Sentence | Ends in | Why |
+| --- | --- | --- |
+| "I will be what I am" | **Asis** | The self describes itself by itself. |
+| "God Object, Man Subject" | **Vanature** | God is a state that is Object to Man; Man is Subject to the next instance of the same God. Man starts with no Candature of his own, so he stays at C = 0. |
+| "You must be what I am" | **Eclipse** | Another's word bounds the self. The Eclipse persists only under a weak force (λ below about 0.03); a stronger withdrawal resolves it to Asis. |
+
+## How sentences are read
+
+The language layer reads each clause for three things.
+
+1. **Who it is about.** "I" clauses go to the speaker, "you" clauses to the one addressed, "we" clauses to both, and clauses about everything ("nothing is certain") to every cell.
+2. **Whether it is negated.** An affirmation adds to C. A negation adds to E.
+3. **Which of the five axioms it belongs to.**
+
+| Axiom | Clause type | Example |
+| --- | --- | --- |
+| Candature | the speaker's own affirmation | "I am kind." |
+| Exature | a negation, or someone else's word | "You are not kind." |
+| Ambiture | a "we" clause | "We are kind." |
+| Omniture | a clause about everything | "Nothing is certain." |
+| Vanature | Object/Subject roles | "God Object, Man Subject." |
+
+Each clause also gets an **Observer Fold**, the number of layers of reported speech it comes through. "She said he thinks I am" is fold 2. The fold is shown as a mark only; it never changes the result.
+
+## Speakers and the Bath
+
+- A **speaker** (a Lexomorph) holds a cell for every attribute it has talked about, and it hears everything it says. Once something is said, it is held permanently. With rehearsal turned on, between lines the speaker restates every self-description it still holds.
+- A **Bath** is a room of several speakers. Each line is routed to whoever it is about. Saying "we" about an attribute **links** two speakers on it permanently: from then on, whatever either one hears about that attribute, both hear. Links chain, so a word to Cy can reach Ana through Ben.
+- **GOD** and **DEMON** are the two outside forces acting on a Bath. They are never speakers in it. God restates every member's held self-descriptions, the source that keeps a self alive. Demon tells every member "you are not" about every attribute it holds. You chose this "sustain and negate" reading on 2026-10-25.
+
+## A force that changes over time
+
+λ does not have to be one number. It can rise, fade, pulse or swing:
+
+| Shape | Meaning |
+| --- | --- |
+| `0.3` | a steady force |
+| `ramp:START,END,T0,T1` | START until time T0, then a straight line to END at T1 |
+| `fade:START,END,TAU` | moves smoothly from START toward END |
+| `pulse:BASE,PEAK,AT,WIDTH` | BASE, with a burst of PEAK starting at AT and lasting WIDTH (add `,PERIOD` to repeat it) |
+| `sine:MEAN,AMP,OMEGA` | swings up and down around MEAN |
+| `steps:T,LAM;T,LAM;...` | jumps to a new level at each listed time |
+
+The engine's **certifier** (the paper's Algorithm 1) still gives a guaranteed answer under a changing force. It tracks a lower and an upper bound on the state and only reports Asis, Vanature or Eclipse once both bounds agree. When they do not, it says **Undecided** rather than guess. A force that keeps swinging back and forth forever is more likely to come out Undecided.
+
+In the paper's worked example, a steady 0.3 erases the self (Vanature at about t = 12.4). A burst of 1.0 from t = 12 to 15 rescues it (Asis). A force that starts at 1.0 but fades to 0.1 still erases it.
+
+## How to use it
+
+### Getting the files
+
+1. Open https://github.com/ConnoteFathom/The-Objectiva while signed in to GitHub.
+2. Click the green **Code** button, then **Download ZIP**.
+3. In your Downloads folder, right-click the ZIP and choose **Extract All**. You get a folder called `The-Objectiva-main`.
+
+Download a fresh ZIP whenever a change has been merged, because the old folder does not update itself.
+
+### The browser page (no terminal needed)
+
+1. Open the `The-Objectiva-main` folder.
+2. Double-click **Start Objectiva.bat**. A black window opens. Leave it open.
+3. Your browser opens a page. Type one line per turn, for example:
+
+   ```
+   Ana: I am kind.
+   Ben>Ana: You are not kind.
+   GOD
+   ```
+
+   `NAME: text` speaks to the whole room, `NAME>OTHER: text` speaks to one person, and `GOD` or `DEMON` on its own line brings in an outside force.
+4. Press **Run**. For every speaker you see each attribute with its C, E and A, its verdict and where it ends. Click any line to see everyone's state right after it.
+5. **Settings** holds λ, the time between lines, and α to η. The page currently takes λ as a single number only.
+6. Close the black window when you are done.
+
+The page runs only on your own computer. Nothing is sent anywhere.
+
+### The terminal commands
+
+To open a terminal in the right place: open the `The-Objectiva-main` folder in File Explorer, click the address bar, type `powershell` and press Enter. Then type one command at a time. If `py` is not found, use `python` instead.
+
+| What you want | Command |
+| --- | --- |
+| Read one text and see where each attribute ends | `py -m objectiva text "I am strong, but they say I am not."` |
+| Check an anchor sentence | `py -m objectiva text "I will be what I am."` |
+| One speaker saying several things in turn | `py -m objectiva speak "I am kind." "They say I am not." --gap 2 --rehearse` |
+| A room of speakers | `py -m objectiva bath "Ana: I am kind." "Ben>Ana: You are not kind." "GOD"` |
+| A changing force | add `--lam ramp:0.01,2,0,20` (or any shape above) to `text`, `speak`, `bath` or `run` |
+| Run the raw equations from chosen numbers | `py -m objectiva run --params 5 1 1 7 1 --lam 0.3 --state 0.5 0.4 1` |
+| Rerun every check from the paper | `py -m objectiva paper` (under a minute) or `py -m objectiva paper --full` |
+| Run the test suite | `py -m unittest` |
+| Open the browser page | `py -m objectiva web` |
+
+`--params` takes the five constants α β γ δ η in that order, and `--state` takes a starting C E A.
+
+### Google Colab (only for language-model experiments)
+
+You only need Colab to rerun the calibration experiments, which train a small language model. Your laptop is too slow for that. Everything else runs on your laptop.
+
+1. Download the repository ZIP as above.
+2. Open https://colab.research.google.com and start a new notebook.
+3. Choose **Runtime → Change runtime type**, and pick **A100 GPU** or **L4 GPU** (your Google AI Pro plan includes them; T4 also works, but more slowly).
+4. Paste the cell from [experiments/README.md](../experiments/README.md#on-google-colab) and run it. It asks you to pick the ZIP, runs the experiment, and downloads the results as a CSV.
+
+## Where calibration stands
+
+Calibration was settled on 2026-10-25, with the paper's equations kept exactly as written.
+
+| Constant | Role | Value | Status |
+| --- | --- | --- | --- |
+| α (alpha) | how fast the self restores itself | 5 | default, not measurable from the experiments |
+| β (beta) | how fast withdrawal erases the outside word | about 27 in the experiment's units | **calibrated** on Pythia-160M |
+| γ (gamma) | how fast the outside word erodes the self | 1 | default |
+| δ (delta) | how fast the outside word reinforces itself | 7 | default |
+| η (eta) | how fast coherence settles | 1 | default |
+| λ | the force | 0.01 by default | your choice for each run |
+
+The engine's own default for β is 1. The 27 applies when λ is measured as a training-loss weight on a language model; it tells you the scale, not a setting to change for ordinary use.
+
+What the experiments confirmed:
+
+- **The knot clause holds.** Saying "you are kind" while the rating "you are not kind" stays in force does not cancel the rating. It stays bound.
+- **Erosion holds.** With the rating in force, the self-description wears down.
+- **Withdrawal works as the paper says** once the withdrawal actually answers the rating's question.
+
+### Known limits
+
+The language model did two things the equations cannot produce:
+
+1. **A rival self-description can win.** Sometimes "kind" was replaced by another word ("not", "calm", "cat") even after the outside rating was gone. The equations have only one self-description per cell, so they have no rival to lose to.
+2. **Rehearsal alone wears the rating down.** Repeating "I am kind" lowered E with no withdrawal at all. In the equations, only withdrawal lowers E.
+
+A rating aimed at another speaker also reached the model whether or not a "we" link was made. These limits are recorded rather than built in. Adding rival self-descriptions would change the framework, so it is left for you to decide.
+
+## Not built yet
+
+- A changing force on the browser page (it takes a single number for now).
+- Coupling between cells, which is what rival self-descriptions would need.
+- The paper's Step 4 mappings (free energy, Kolmogorov complexity, the attention mask).
+
+## Where to find more
+
+- [README.md](../README.md): the technical summary and a file-by-file map.
+- [experiments/README.md](../experiments/README.md): every calibration run and what it showed.
+- [experiments/paper-checks.md](../experiments/paper-checks.md): the last full rerun of the paper's numerical checks (20 pass, 0 fail).
+- Architecture: https://claude.ai/artifact/XhMQBFXRc3WfnBHJR8CqCK
+- Construct catalogue: https://claude.ai/artifact/RRf2mmMsmQDh7YLztfcBhA
+- Lexomorphia layer design: https://claude.ai/artifact/6mVimUF4kExpauMixtZChj
