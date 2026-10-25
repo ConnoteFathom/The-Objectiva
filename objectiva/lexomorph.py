@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from .dynamics import Params, State, classify, pos, simulate
 from .lexicon import AXIOMS
 from .logic import Verdict
-from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS, ClauseReading, saturate, text_to_state
+from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS, ClauseReading, read_clauses, state_from
 
 
 @dataclass
@@ -69,8 +69,12 @@ class Lexomorph:
 
     def say(self, text: str) -> list[ClauseReading]:
         """Speak a text and hear it: every clause updates the cell it names."""
-        ts = text_to_state(text, self.topic)
         self.said.append(text)
+        return self.hear(read_clauses(text, self.topic))
+
+    def hear(self, trace: list[ClauseReading]) -> list[ClauseReading]:
+        """Take in clauses already read, from this speaker or from another."""
+        ts = state_from(trace)
         self.trace.extend(ts.trace)
         # A new cell starts where the bridge puts it, which already counts this utterance.
         new = set(ts.cells) - set(self.cells)

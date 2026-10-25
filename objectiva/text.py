@@ -157,8 +157,8 @@ def _identity_pattern(toks: list[str]) -> tuple[str, str] | None:
     return None
 
 
-def text_to_state(text: str, prev: str | None = None) -> TextState:
-    """Read a text into one cell per attribute, each with a starting (C, E, A).
+def read_clauses(text: str, prev: str | None = None) -> list[ClauseReading]:
+    """Read a text clause by clause.
 
     prev is the attribute talked about just before this text, which a first clause
     with no attribute of its own ("they say I am not") takes.
@@ -173,7 +173,16 @@ def text_to_state(text: str, prev: str | None = None) -> TextState:
         trace.append(r)
         if r.attribute:
             prev = r.attribute
+    return trace
 
+
+def text_to_state(text: str, prev: str | None = None) -> TextState:
+    """Read a text into one cell per attribute, each with a starting (C, E, A)."""
+    return state_from(read_clauses(text, prev))
+
+
+def state_from(trace: list[ClauseReading]) -> TextState:
+    """Count the records of read clauses into one cell per attribute."""
     told_true: dict[str, int] = {}
     told_false: dict[str, int] = {}
     collective: dict[str, int] = {}
