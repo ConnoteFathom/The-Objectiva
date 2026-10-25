@@ -33,7 +33,9 @@ python -m objectiva speak "I am kind." "They say I am not." "I will be what I am
 
 A Lexomorph is one speaker. It holds a cell for every attribute it has talked about, and it hears everything it says. Each utterance is read with the same clause rules as `text`; a new attribute starts exactly where `text` would put it, and an attribute the speaker already holds is moved from wherever the equations have left it (each told-true record moves C a step toward 1, each told-false record moves E, each "we" moves A). A clause with no attribute of its own takes the one the speaker last talked about, even across utterances. `--gap` is the time that passes between utterances. With `--rehearse`, between utterances the speaker restates every self-description it still holds (C > E), which is what kept a self-description alive in the language-model runs.
 
-The rest of the Lexomorphia layer (sorting by axiom, Baths of several speakers, Observer Folds, God and Demon) is planned in the [design proposal](https://claude.ai/artifact/6mVimUF4kExpauMixtZChj).
+Every clause is sorted into one of the five axioms, shown next to each line of `text` and `speak`, and `speak` ends with a count of the axioms the speaker used. The rules: Object/Subject roles are Vanature; a clause about everything ("all is well", "nothing is certain") is Omniture; "we" is Ambiture; a negation or someone else's word is Exature ("I am not what that is"); the speaker's own affirmation is Candature ("I will be what this is"). Omniture is the one that changes where a record goes: it names no attribute of its own, so it moves every cell the speaker holds at that point.
+
+The rest of the Lexomorphia layer (Baths of several speakers, Observer Folds, God and Demon) is planned in the [design proposal](https://claude.ai/artifact/6mVimUF4kExpauMixtZChj).
 
 ## Calibration
 
@@ -51,7 +53,7 @@ The rest of the Lexomorphia layer (sorting by axiom, Baths of several speakers, 
 | `experiments/` | Step 3 §IV protocol | Withdrawal experiment on a small language model, and the first trial's data |
 | `objectiva/text.py` | Bridge (new) | Clause reader, one cell per attribute, and the text pipeline |
 | `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says |
-| `tests/` | | 48 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
+| `tests/` | | 52 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
 
 ## Checked against the paper
 
