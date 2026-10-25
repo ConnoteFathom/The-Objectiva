@@ -1,0 +1,649 @@
+"""The numerical checks of The Exonegalysis (Step 3, Section IV), rerun against this engine.
+
+Each check states what the paper reports and what the engine gets. Claims the
+paper proves (Theorems 2-4, Propositions 1-3) must hold in every run; counts
+that depend on the random draw (how many runs below the threshold end in
+Vanature, say) are reported side by side and marked informational.
+
+`python -m objectiva paper` runs the quick scale; `--full` uses the paper's
+sample sizes (6,000 main runs and so on) and takes a few minutes per core.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+import statistics
+from dataclasses import dataclass
+from multiprocessing import Pool
+from typing import Callable, Iterable
+
+from .certify import certify
+from .dynamics import (
+    Params, State, classify, contradiction_entropy, eclipse_equilibria, eigenvalues3, in_no_return,
+    in_return_r1, in_return_r2, jacobian, lambda_c, pos, rhs, simulate, t_eps_a_posteriori, t_eps_a_priori,
+)
+
+EPS = 1e-3
+
+
+@dataclass(frozen=True)
+class Check:
+    name: str
+    section: str
+    paper: str
+    engine: str
+    passed: bool | None  # None: informational, the numbers depend on the random draw
+
+
+@dataclass(frozen=True)
+class Scale:
+    main: int = 120
+    threshold_sets: int = 6
+    threshold_starts: int = 10
+    survey: int = 1000
+    decay: int = 4
+    finite: int = 200
+    comparison: int = 60
+    between: int = 40
+    return_states: int = 1500
+    no_return_states: int = 6000
+    kick_sets: int = 15
+    boundary: int = 20
+
+
+QUICK = Scale()
+FULL = Scale(main=6000, threshold_sets=60, threshold_starts=80, survey=20_000, decay=8, finite=4000,
+             comparison=1500, between=1500, return_states=12_000, no_return_states=40_000, kick_sets=300,
+             boundary=485)
+
+
+# --- Sampling, as described at the top of "Numerical checks" -------------------
+
+def random_params(rng: random.Random, alpha_gt_gamma: bool | None = None) -> Params:
+    while True:
+        p = Params(rng.uniform(0.5, 4), rng.uniform(0.5, 2), rng.uniform(0.1, 3),
+                   rng.uniform(0.5, 5), rng.uniform(0.5, 2))
+        if alpha_gt_gamma is None or (p.alpha > p.gamma) == alpha_gt_gamma:
+            return p
+
+
+def random_state(rng: random.Random) -> State:
+    return (rng.uniform(0.01, 1), rng.uniform(0.05, 1), rng.uniform(0, 1))
+
+
+def _rng(seed: int, *key: int) -> random.Random:
+    # One stream per run, so results do not depend on how runs are split across workers
+    return random.Random(hash((seed,) + key))
+
+
+def _map(fn: Callable, args: Iterable, jobs: int) -> list:
+    args = list(args)
+    if jobs <= 1:
+        return [fn(a) for a in args]
+    with Pool(jobs) as pool:
+        return pool.map(fn, args, chunksize=max(1, len(args) // (jobs * 8)))
+
+
+# --- Shared helpers -------------------------------------------------------------
+
+def end_state(p: Params, s0: State, lam, t_end: float = 2000.0, t_max: float = 200_000.0) -> tuple[State, str]:
+    """Run until the field vanishes (an equilibrium is reached), extending the horizon if needed."""
+    s, t = s0, 0.0
+    while True:
+        s = simulate(p, s, lam, t_end).final
+        t += t_end
+        if max(abs(x) for x in rhs(p, s, lam if not callable(lam) else lam(t))) < 1e-9 or t >= t_max:
+            return s, classify(s, tol=1e-3)
+        t_end *= 4
+
+
+def in_box(s: State, eps: float = EPS) -> bool:
+    return abs(1 - s[0]) <= eps and s[1] <= eps and abs(1 - s[2]) <= eps
+
+
+def time_to_box(p: Params, s0: State, lam: float, eps: float = EPS, t_end: float = 200_000.0) -> float:
+    """First time every coordinate is within eps of Asis, interpolated between integrator steps."""
+    tr = simulate(p, s0, lam, t_end)
+    dist = [max(abs(1 - C), E, abs(1 - A)) for C, E, A in tr.states]
+    for i, d in enumerate(dist):
+        if d <= eps:
+            if i == 0:
+                return 0.0
+            d0, t0, t1 = dist[i - 1], tr.t[i - 1], tr.t[i]
+            return t0 + (t1 - t0) * math.log(d0 / eps) / math.log(d0 / d) if d > 0 else t1
+    return math.inf
+
+
+def _first_time_below(ts: list[float], xs: list[float], level: float) -> float:
+    for i, x in enumerate(xs):
+        if x < level:
+            if i == 0:
+                return 0.0
+            x0, t0, t1 = xs[i - 1], ts[i - 1], ts[i]
+            return t0 + (t1 - t0) * math.log(x0 / level) / math.log(x0 / x) if x > 0 else t1
+    return math.inf
+
+
+def _slope(xs: list[float], ys: list[float]) -> float:
+    mx, my = statistics.fmean(xs), statistics.fmean(ys)
+    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+
+
+# --- Main sample: threshold, outcomes below it, entropy, Algorithm 1 -------------
+
+def _main_run(arg: tuple[int, int, int]) -> dict:
+    seed, i, n = arg
+    rng = _rng(seed, 1, i)
+    p, s0 = random_params(rng), random_state(rng)
+    lc = lambda_c(p)
+    lam = rng.uniform(0.05, 8) if i < n // 2 else lc * rng.uniform(0.02, 0.98)
+    end, kind = end_state(p, s0, lam)
+    out = {"above": lam >= lc, "kind": kind, "converged": max(abs(x) for x in rhs(p, end, lam)) < 1e-9,
+           "H": contradiction_entropy(end) if end[0] + end[1] > 0 else None}
+    if kind == "eclipse":
+        out["eclipse_match"] = any(max(abs(a - b) for a, b in zip(end, s)) < 1e-4
+                                   for s in eclipse_equilibria(p, lam))
+    cert = certify(p, s0, lam, h=1e-3, n_max=200_000)
+    out["status"] = cert.status
+    out["by"] = "theorem3" if cert.t_cert == 0.0 and "Theorem 3" in cert.reason else cert.reason[-3:-1]
+    out["wrong"] = ((cert.status == "Asis" and kind != "asis")
+                    or (cert.status == "Vanature" and kind != "vanature"))
+    if math.isfinite(cert.t_box) and i % 15 == 0:
+        at_T = simulate(p, s0, lam, cert.t_box).final if cert.t_box > 0 else s0
+        out["box_ok"] = in_box(at_T)
+        out["box_ratio"] = time_to_box(p, s0, lam) / cert.t_box if cert.t_box > 0 else 1.0
+    return out
+
+
+def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    n = scale.main
+    runs = _map(_main_run, [(seed, i, n) for i in range(n)], jobs)
+    above = [r for r in runs if r["above"]]
+    below = [r for r in runs if not r["above"]]
+    kinds = {k: sum(r["kind"] == k for r in below) for k in ("asis", "vanature", "eclipse", "unresolved")}
+    resolved = [r for r in runs if r["kind"] in ("asis", "vanature")]
+    eclipses = [r for r in runs if r["kind"] == "eclipse"]
+    statuses = {k: sum(r["status"] == k for r in runs) for k in ("Asis", "Vanature", "Undecided")}
+    via = {k: sum(r["status"] == "Asis" and r["by"] == k for r in runs) for k in ("theorem3", "R2", "R1")}
+    undecided_eclipse = sum(r["status"] == "Undecided" and r["kind"] == "eclipse" for r in runs)
+    boxed = [r for r in runs if "box_ok" in r]
+    hs = [r["H"] for r in eclipses]
+    return [
+        Check("Above the threshold every run reaches Asis", "Theorem 3",
+              "2,836 of 2,836 runs with lam >= lam_c reached Asis",
+              f"{sum(r['kind'] == 'asis' for r in above)} of {len(above)}",
+              all(r["kind"] == "asis" for r in above)),
+        Check("Every run converges to an equilibrium", "Theorem 3 (not proved below lam_c)",
+              "every run converged", f"{sum(r['converged'] for r in runs)} of {len(runs)} converged",
+              all(r["converged"] for r in runs)),
+        Check("Outcomes below the threshold", "Theorem 3, Prop. 3",
+              "of 3,164 runs: 2,083 Asis, 1,076 Vanature, 5 persistent Eclipse",
+              f"of {len(below)} runs: {kinds['asis']} Asis, {kinds['vanature']} Vanature, {kinds['eclipse']} persistent Eclipse",
+              None),
+        Check("Persistent Eclipses are the predicted equilibria", "Theorem 3",
+              "stable equilibria with C in 0.58-0.84, E in 0.95-0.98",
+              f"{len(eclipses)} found, {sum(r.get('eclipse_match', False) for r in eclipses)} match a computed equilibrium",
+              all(r.get("eclipse_match") for r in eclipses)),
+        Check("Entropy vanishes at resolved end states", "Prop. 2",
+              "H < 1e-5 at Asis (once converged), < 1e-16 at Vanature",
+              f"max H at Asis/Vanature ends = {max((r['H'] for r in resolved), default=0):.2g}",
+              all(r["H"] < 1e-5 for r in resolved)),
+        Check("Entropy stays positive at persistent Eclipses", "Prop. 2",
+              "H tends to 0.957-0.997 bits",
+              f"H = {min(hs):.3f}-{max(hs):.3f} bits" if hs else "no persistent Eclipse in this sample",
+              all(0 < h <= 1 for h in hs)),
+        Check("Algorithm 1 never gives a wrong verdict", "Theorem 4",
+              "agreed with the exact trajectory in every certified run",
+              f"{sum(r['wrong'] for r in runs)} wrong of {statuses['Asis'] + statuses['Vanature']} certified",
+              not any(r["wrong"] for r in runs)),
+        Check("Algorithm 1 verdict counts", "Step 3 §III",
+              "Asis 4,919 (2,836 Theorem 3, 2,009 R2, 74 R1), Vanature 1,076, Undecided 5",
+              f"Asis {statuses['Asis']} ({via['theorem3']} Theorem 3, {via['R2']} R2, {via['R1']} R1), "
+              f"Vanature {statuses['Vanature']}, Undecided {statuses['Undecided']}",
+              None),
+        Check("Undecided runs are the persistent Eclipses", "Step 3 §III",
+              "the 5 Undecided runs were exactly the 5 persistent Eclipses",
+              f"{undecided_eclipse} of {statuses['Undecided']} Undecided are persistent Eclipses",
+              None),
+        Check("The certified box time T is honest", "Theorem 4 (b)",
+              "exact time to the eps-box never exceeded T (median ratio 0.991)",
+              f"{sum(r['box_ok'] for r in boxed)} of {len(boxed)} inside the box at T, median ratio "
+              f"{statistics.median(r['box_ratio'] for r in boxed):.3f}" if boxed else "no run reached T",
+              all(r["box_ok"] and r["box_ratio"] <= 1 + 1e-6 for r in boxed)),
+    ]
+
+
+# --- Threshold sharpness: 1.1 lam_c vs 0.9 lam_c --------------------------------
+
+def _threshold_set(arg: tuple[int, int, int]) -> tuple[bool, bool]:
+    seed, k, starts = arg
+    rng = _rng(seed, 2, k)
+    p = random_params(rng, alpha_gt_gamma=(k % 3 != 2))  # two thirds with alpha > gamma, as in the paper
+    lc = lambda_c(p)
+    states = [random_state(rng) for _ in range(starts)]
+    above_ok = all(end_state(p, s, 1.1 * lc)[1] == "asis" for s in states)
+    below_fails = any(end_state(p, s, 0.9 * lc)[1] != "asis" for s in states)
+    return above_ok, below_fails
+
+
+def check_threshold(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    res = _map(_threshold_set, [(seed, k, scale.threshold_starts) for k in range(scale.threshold_sets)], jobs)
+    n = len(res)
+    return [
+        Check("Every start reaches Asis at 1.1 lam_c", "Hypothesis 2 (i)",
+              "all 80 starts in all 60 sets", f"all starts in {sum(a for a, _ in res)} of {n} sets",
+              all(a for a, _ in res)),
+        Check("Some start fails at 0.9 lam_c", "Hypothesis 2 (ii)",
+              "in 47 of 60 sets", f"in {sum(b for _, b in res)} of {n} sets", None),
+    ]
+
+
+# --- Survey of persistent Eclipses ---------------------------------------------
+
+def _survey_draw(arg: tuple[int, int]) -> float | None:
+    seed, i = arg
+    rng = _rng(seed, 3, i)
+    p = random_params(rng)
+    lc = lambda_c(p)
+    lam = lc * rng.uniform(0, 1)
+    if lam <= 0:
+        return None
+    for s in eclipse_equilibria(p, lam):
+        if all(z.real < 0 for z in eigenvalues3(jacobian(p, s, lam))):
+            return lam / lc
+    return None
+
+
+def check_survey(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    hits = [r for r in _map(_survey_draw, [(seed, i) for i in range(scale.survey)], jobs) if r is not None]
+    alpha_bound_ok = True
+    rng = _rng(seed, 3, -1)
+    for _ in range(200):  # Theorem 3: such equilibria need beta lam < delta alpha gamma/(alpha+gamma)^2
+        p = random_params(rng)
+        bound = p.delta * p.alpha * p.gamma / (p.alpha + p.gamma) ** 2 / p.beta
+        lam = bound * rng.uniform(1.0001, 3)
+        alpha_bound_ok &= not eclipse_equilibria(p, lam)
+    return [
+        Check("Stable persistent Eclipses are rare and need a weak force", "Theorem 3",
+              "201 of 20,000 draws (1.0%), all with lam <= 0.134 lam_c",
+              f"{len(hits)} of {scale.survey} draws ({100 * len(hits) / scale.survey:.1f}%), "
+              f"largest lam/lam_c = {max(hits, default=0):.3f}", None),
+        Check("No persistent Eclipse above beta lam = delta alpha gamma/(alpha+gamma)^2", "Theorem 3",
+              "proved", "none found in 200 draws above the bound", alpha_bound_ok),
+    ]
+
+
+# --- Late-time decay rates (Hypothesis 1 (b), (c)) -------------------------------
+
+def _late_rate(ts: list[float], xs: list[float], hi: float, lo: float) -> float | None:
+    pts = [(t, math.log(x)) for t, x in zip(ts, xs) if lo < x < hi]
+    if len(pts) < 5:
+        return None
+    return -_slope([t for t, _ in pts], [y for _, y in pts])
+
+
+def _tail_log(p: Params, s0: State, lam: float, t_end: float, h: float = 2e-3) -> tuple[list[float], list[float], list[float]]:
+    """RK4 in (ln(1 - C), ln E, A), so both tails stay exact far below double-precision spacing near 1."""
+    def f(y: list[float]) -> list[float]:
+        u, v, A = y  # u = ln(1 - C), v = ln E
+        C, E = -math.expm1(u), math.exp(v)
+        return [-p.alpha * A * C + p.gamma * C * math.exp(v - u),
+                -p.beta * lam + p.delta * (1 - A) * (1 - E),
+                p.eta * (1 - pos(E - C) - A)]
+
+    y = [math.log(1 - s0[0]), math.log(s0[1]), s0[2]]
+    ts, us, vs = [0.0], [y[0]], [y[1]]
+    t = 0.0
+    while t < t_end:
+        k1 = f(y)
+        k2 = f([a + h / 2 * b for a, b in zip(y, k1)])
+        k3 = f([a + h / 2 * b for a, b in zip(y, k2)])
+        k4 = f([a + h * b for a, b in zip(y, k3)])
+        y = [a + h / 6 * (b + 2 * c + 2 * d + e) for a, b, c, d, e in zip(y, k1, k2, k3, k4)]
+        t += h
+        ts.append(t)
+        us.append(y[0])
+        vs.append(y[1])
+    return ts, us, vs
+
+
+def check_decay(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    rng = _rng(seed, 4, 0)
+    n, saturated, err_e, err_c = 0, 0, 0.0, 0.0
+    while n < scale.decay:
+        p = random_params(rng)
+        bl = rng.uniform(0.4, 2.1)
+        lam = bl / p.beta
+        # Need the Asis basin for every start, and the two rates apart so the late regime is reached
+        if lam <= lambda_c(p) or abs(p.alpha - bl) < 0.3:
+            continue
+        ts, us, vs = _tail_log(p, (0.5, 0.5, 0.5), lam, 80 / min(p.alpha, bl, p.eta))
+        late = [i for i, t in enumerate(ts) if t > ts[-1] / 2]
+        rE = -_slope([ts[i] for i in late], [vs[i] for i in late])
+        rC = -_slope([ts[i] for i in late], [us[i] for i in late])
+        n += 1
+        saturated += p.alpha < bl
+        err_e = max(err_e, abs(rE - bl))
+        err_c = max(err_c, abs(rC - min(p.alpha, bl)))
+    return [Check("Late-time rates: E at beta lam, 1 - C at min(alpha, beta lam)", "Hypothesis 1 (b), (c)",
+                  "E rate = beta lam to 4 decimals, 1 - C rate = min(alpha, beta lam) within 0.0002 (8 cases, 2 saturated)",
+                  f"{n} cases, {saturated} saturated at alpha; largest error {err_e:.1e} for E, {err_c:.1e} for 1 - C",
+                  err_e < 5e-5 and err_c < 2e-4)]
+
+
+# --- Finite-tolerance bounds -----------------------------------------------------
+
+def _finite_run(arg: tuple[int, int]) -> tuple:
+    seed, i = arg
+    rng = _rng(seed, 5, i)
+    p, s0 = random_params(rng), random_state(rng)
+    lam = rng.uniform(0.05, 8) if i % 2 else lambda_c(p) * rng.uniform(0.02, 0.98)
+    tr = simulate(p, s0, lam, 2000)
+    t_eps = _first_time_below(tr.t, [s[1] for s in tr.states], EPS)
+    if math.isinf(t_eps):
+        return (False, None, None)
+    a_min = min([s[2] for t, s in zip(tr.t, tr.states) if t <= t_eps] + [s0[2]])
+    post = t_eps_a_posteriori(p, lam, s0[1], a_min, EPS)
+    prio = t_eps_a_priori(p, lam, s0[1], s0[2], EPS)
+    return (True, None if post is None else (t_eps, post), None if prio is None else (t_eps, prio))
+
+
+def check_finite(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    res = _map(_finite_run, [(seed, i) for i in range(scale.finite)], jobs)
+    post = [r[1] for r in res if r[1]]
+    prio = [r[2] for r in res if r[2]]
+    tol = 1e-6
+    ratio = statistics.median(t / b for t, b in prio if b > 0) if prio else float("nan")
+    return [Check("T_eps never exceeds the a posteriori and a priori bounds", "Finite-Tolerance Criterion",
+                  "held in all 3,363 and all 3,154 runs where each condition held; median ratio 0.80",
+                  f"{sum(r[0] for r in res)} of {len(res)} reached E < eps; held in {sum(t <= b + tol for t, b in post)} of "
+                  f"{len(post)} and {sum(t <= b + tol for t, b in prio)} of {len(prio)}; median ratio {ratio:.2f}",
+                  all(t <= b + tol for t, b in post + prio))]
+
+
+# --- Comparison bound (Theorem 3, global convergence) ----------------------------
+
+def _rk4_pair(p: Params, s0: State, lam: Callable[[float], float], lam0: float, t_end: float,
+              h: float = 5e-3) -> float:
+    """Integrate the system and its comparison system (C held at 0, force lam0) together.
+
+    Returns the largest violation of E <= E_bar and A >= A_bar seen at any step.
+    """
+    def f(t: float, y: list[float]) -> list[float]:
+        C, E, A, Eb, Ab = y
+        dC, dE, dA = rhs(p, (C, E, A), lam(t))
+        return [dC, dE, dA,
+                -p.beta * lam0 * Eb + p.delta * (1 - Ab) * (1 - Eb) * Eb,
+                p.eta * (1 - Eb - Ab)]
+
+    y = [s0[0], s0[1], s0[2], s0[1], s0[2]]
+    t, worst = 0.0, 0.0
+    while t < t_end:
+        k1 = f(t, y)
+        k2 = f(t + h / 2, [a + h / 2 * b for a, b in zip(y, k1)])
+        k3 = f(t + h / 2, [a + h / 2 * b for a, b in zip(y, k2)])
+        k4 = f(t + h, [a + h * b for a, b in zip(y, k3)])
+        y = [a + h / 6 * (b + 2 * c + 2 * d + e) for a, b, c, d, e in zip(y, k1, k2, k3, k4)]
+        t += h
+        worst = max(worst, y[1] - y[3], y[4] - y[2])
+    return worst
+
+
+def _comparison_run(arg: tuple[int, int, int]) -> tuple[float, bool]:
+    seed, i, n = arg
+    rng = _rng(seed, 6, i)
+    p, s0 = random_params(rng), random_state(rng)
+    lam0 = rng.uniform(1.01, 3) * p.delta / 4 / p.beta
+    if i < n // 2:
+        def lam(t: float) -> float:
+            return lam0
+    else:
+        def lam(t: float) -> float:
+            return lam0 * (2 + math.sin(1.7 * t))
+    worst = _rk4_pair(p, s0, lam, lam0, 40.0)
+    end = simulate(p, s0, lam, 4000).final
+    return worst, classify(end, tol=1e-3) == "asis"
+
+
+def check_comparison(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    n = 2 * scale.comparison
+    res = _map(_comparison_run, [(seed, i, n) for i in range(n)], jobs)
+    worst = max(w for w, _ in res)
+    return [Check("Comparison bound E <= E_bar, A >= A_bar, and convergence to Asis", "Theorem 3 (beta lam > delta/4)",
+                  "held at every sampled time (largest apparent violation < 5e-10) in 3,000 runs, half with "
+                  "lam(t) = lam0 (2 + sin 1.7t); every run reached Asis",
+                  f"largest violation {worst:.1e} in {n} runs (same split); {sum(a for _, a in res)} reached Asis",
+                  worst < 1e-8 and all(a for _, a in res))]
+
+
+# --- Between the two thresholds (alpha > gamma, lam_c < lam < delta/(4 beta)) ------
+
+def _between_run(arg: tuple[int, int]) -> tuple[bool, float]:
+    seed, i = arg
+    rng = _rng(seed, 7, i)
+    while True:
+        p = random_params(rng, alpha_gt_gamma=True)
+        lo, hi = lambda_c(p), p.delta / (4 * p.beta)
+        if hi > lo * 1.0001:
+            break
+    lam = rng.uniform(lo, hi)
+    s0 = random_state(rng)
+    tr = simulate(p, s0, lam, 100_000)
+    t_r1 = next((t for t, s in zip(tr.t, tr.states) if in_return_r1(p, s, lam)), math.inf)
+    return classify(tr.final, tol=1e-3) == "asis" and math.isfinite(t_r1), t_r1
+
+
+def check_between(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    res = _map(_between_run, [(seed, i) for i in range(scale.between)], jobs)
+    return [Check("Between lam_c and delta/(4 beta), every run enters R1 and reaches Asis", "Theorem 3",
+                  "all 1,500 runs certified by R1, the slowest at t ~ 19,000",
+                  f"{sum(ok for ok, _ in res)} of {len(res)}; slowest R1 entry at t = {max(t for _, t in res):.0f}",
+                  all(ok for ok, _ in res))]
+
+
+# --- Regions of return and no return (Proposition 3) ------------------------------
+
+def _region_run(arg: tuple[int, int, str]) -> tuple[str, bool] | None:
+    seed, i, which = arg
+    rng = _rng(seed, 8 if which == "return" else 9, i)
+    p = random_params(rng)
+    lam = lambda_c(p) * rng.uniform(0.02, 1.5)
+    s = (rng.uniform(0.01, 1), rng.uniform(0, 1), rng.uniform(0, 1))
+    if which == "return":
+        if not (in_return_r1(p, s, lam) or in_return_r2(p, s, lam)):
+            return None
+        return which, end_state(p, s, lam)[1] == "asis"
+    if not in_no_return(p, s, lam):
+        return None
+    C, E, A = s
+    a0 = max(A, 1 - E + C)
+    rate = p.gamma * E - p.alpha * a0
+    tr = simulate(p, s, lam, 200)
+    tol = 1e-9
+    ok = all(c <= C + tol and e >= E - tol and a <= a0 + tol and c <= C * math.exp(-rate * t) * (1 + 1e-6) + tol
+             for t, (c, e, a) in zip(tr.t, tr.states))
+    return which, ok
+
+
+def check_regions(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    args = ([(seed, i, "return") for i in range(scale.return_states)]
+            + [(seed, i, "no_return") for i in range(scale.no_return_states)])
+    res = [r for r in _map(_region_run, args, jobs) if r is not None]
+    ret = [ok for w, ok in res if w == "return"]
+    nor = [ok for w, ok in res if w == "no_return"]
+    return [
+        Check("States in R1 or R2 reach Asis", "Prop. 3 (a)",
+              "1,055 of 12,000 random states were in R1/R2; all reached Asis",
+              f"{len(ret)} of {scale.return_states} in R1/R2; {sum(ret)} reached Asis", all(ret)),
+        Check("States in V stay in their box and decay", "Prop. 3 (b)",
+              "1,001 of 40,000 states satisfied V; all stayed in the box and obeyed the decay bound",
+              f"{len(nor)} of {scale.no_return_states} satisfied V; {sum(nor)} obeyed both", all(nor)),
+    ]
+
+
+# --- Kicks out of Asis (Proposition 3 (c), (d)) ------------------------------------
+
+def smallest_relapse_kick(p: Params, lam: float, iters: int = 14) -> float | None:
+    """Smallest E_k for which a kick from Asis to (1, E_k, 1) does not return to Asis.
+
+    The order is cooperative, so a larger kick is lower in the order and relapses
+    whenever a smaller one does: bisection is valid.
+    """
+    def relapses(ek: float) -> bool:
+        return end_state(p, (1.0, ek, 1.0), lam, t_end=1000)[1] != "asis"
+
+    if not relapses(1.0):
+        return None
+    lo, hi = 0.0, 1.0
+    for _ in range(iters):
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if relapses(mid) else (mid, hi)
+    return hi
+
+
+def _kick_set(arg: tuple[int, int]) -> tuple[float, float | None]:
+    seed, k = arg
+    rng = _rng(seed, 10, k)
+    p = random_params(rng)
+    lam = lambda_c(p) * rng.uniform(0.02, 0.98)
+    return p.alpha / (p.alpha + p.gamma), smallest_relapse_kick(p, lam)
+
+
+def check_kicks(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    res = _map(_kick_set, [(seed, k) for k in range(scale.kick_sets)], jobs)
+    relapsed = [(b, ek) for b, ek in res if ek is not None]
+    margins = [ek - b for b, ek in relapsed]
+    factors = [ek / b for b, ek in relapsed]
+    p = Params(1, 1, 3, 4, 1)
+    lc = lambda_c(p)
+    want = {0.05: 0.33, 0.2: 0.47, 0.5: 0.71, 0.9: None}
+    got = {f: smallest_relapse_kick(p, f * lc) for f in want}
+    exact_ok = all((got[f] is None) if w is None else (got[f] is not None and abs(got[f] - w) < 0.01)
+                   for f, w in want.items())
+    show = ", ".join(f"{'none' if got[f] is None else f'{got[f]:.2f}'} at {f} lam_c" for f in want)
+    return [
+        Check("No kick below alpha/(alpha+gamma) causes a relapse", "Prop. 3 (d)",
+              "relapse in 138 of 300 sets; smallest relapsing E_k always above the bound, by >= 0.023, median factor 1.5",
+              f"relapse in {len(relapsed)} of {len(res)} sets; smallest margin {min(margins, default=0):.3f}, "
+              f"median factor {statistics.median(factors) if factors else 0:.2f}",
+              all(m > 0 for m in margins)),
+        Check("Relapse kicks for (1, 1, 3, 4, 1)", "Prop. 3 (c)",
+              "0.33 at 0.05 lam_c, 0.47 at 0.2, 0.71 at 0.5, none at 0.9", show, exact_ok),
+    ]
+
+
+# --- Time scales near the threshold (Proposition 4) ---------------------------------
+
+def _scaling_exponent(p: Params, s0: State, ss: Iterable[float]) -> float:
+    lc = lambda_c(p)
+    pts = [(math.log(s), math.log(time_to_box(p, s0, lc * (1 + s)))) for s in ss]
+    return _slope([x for x, _ in pts], [y for _, y in pts])
+
+
+def check_timescales(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    near = (1e-2, 1e-3, 1e-4)
+    slow = [_scaling_exponent(p, (0.5, 0.95, 0.1), near) for p in (Params(1, 1, 3, 4, 1), Params(0.8, 1.5, 2, 3, 0.7))]
+    times = []
+    for p in (Params(3, 1, 1, 4, 1), Params(2.5, 1, 0.6, 3, 1.5)):
+        for s0 in ((0.5, 0.95, 0.1), (0.01, 0.95, 0.1), (0.1, 0.99, 0.0)):
+            times += [time_to_box(p, s0, lambda_c(p) * (1 + s)) for s in (1e-1, 1e-4)]
+    p = Params(3, 1, 1, 4, 1)
+    E2 = (1 + math.sqrt(1 - 4 * p.beta * lambda_c(p) / p.delta)) / 2
+    vexp = _scaling_exponent(p, (1e-8, E2, 1 - E2), near)
+    return [
+        Check("alpha <= gamma: bottleneck slowing with exponent -1/2", "Prop. 4 (a), estimate",
+              "fitted exponents -0.506 and -0.508", f"{slow[0]:.3f} and {slow[1]:.3f}",
+              all(abs(x + 0.5) < 0.05 for x in slow)),
+        Check("alpha > gamma: generic trajectories are not slowed", "Prop. 4 (b), estimate",
+              "time to the eps-box stayed between 11 and 86 as s fell to 1e-4",
+              f"between {min(times):.0f} and {max(times):.0f}", max(times) < 200),
+        Check("alpha > gamma: a start at the Vanature point slows", "Prop. 4 (b), estimate",
+              "C(0) = 1e-8 at the Vanature point slowed, fitted exponent -0.90", f"{vexp:.2f}", None),
+    ]
+
+
+# --- Near basin boundaries ------------------------------------------------------------
+
+def _boundary_run(arg: tuple[int, int]) -> tuple[str, str, str] | None:
+    seed, i = arg
+    rng = _rng(seed, 11, i)
+    for _ in range(50):
+        p = random_params(rng)
+        lam = lambda_c(p) * rng.uniform(0.2, 0.95)
+        E0, A0 = rng.uniform(0.05, 1), rng.uniform(0, 1)
+
+        def asis(c: float) -> bool:
+            return end_state(p, (c, E0, A0), lam, t_end=1000)[1] == "asis"
+
+        if asis(1e-4) or not asis(1.0):
+            continue
+        lo, hi = 1e-4, 1.0
+        for _ in range(20):
+            mid = (lo + hi) / 2
+            lo, hi = (lo, mid) if asis(mid) else (mid, hi)
+        d = rng.uniform(0.001, 0.03) * rng.choice((-1, 1))
+        c0 = hi + d
+        if not 0 < c0 <= 1:
+            continue
+        s0 = (c0, E0, A0)
+        exact = end_state(p, s0, lam)[1]
+        coarse = certify(p, s0, lam, h=0.01, n_max=20_000).status
+        fine = certify(p, s0, lam, h=0.001, n_max=200_000).status
+        return exact, coarse, fine
+    return None
+
+
+def check_boundary(scale: Scale, seed: int, jobs: int) -> list[Check]:
+    res = [r for r in _map(_boundary_run, [(seed, i) for i in range(scale.boundary)], jobs) if r is not None]
+
+    def wrong(exact: str, status: str) -> bool:
+        return (status == "Asis" and exact != "asis") or (status == "Vanature" and exact != "vanature")
+
+    bad = sum(wrong(e, c) + wrong(e, f) for e, c, f in res)
+    cert_c = sum(c != "Undecided" for _, c, _ in res)
+    cert_f = sum(f != "Undecided" for _, _, f in res)
+    return [
+        Check("No wrong verdict near basin boundaries", "Theorem 4",
+              "485 states 0.001-0.03 from the boundary: no wrong verdict",
+              f"{len(res)} states: {bad} wrong verdicts", bad == 0),
+        Check("Smaller steps certify more boundary states", "Step 3 §III",
+              "h = 0.01: 185 certified, 300 Undecided; h = 0.001: 435 certified, 50 Undecided",
+              f"h = 0.01: {cert_c} certified, {len(res) - cert_c} Undecided; "
+              f"h = 0.001: {cert_f} certified, {len(res) - cert_f} Undecided", None),
+    ]
+
+
+# --- Runner -----------------------------------------------------------------------------
+
+CHECKS: tuple[tuple[str, Callable[[Scale, int, int], list[Check]]], ...] = (
+    ("main", check_main), ("threshold", check_threshold), ("survey", check_survey), ("decay", check_decay),
+    ("finite", check_finite), ("comparison", check_comparison), ("between", check_between),
+    ("regions", check_regions), ("kicks", check_kicks), ("timescales", check_timescales),
+    ("boundary", check_boundary),
+)
+
+
+def run_all(scale: Scale = QUICK, seed: int = 0, jobs: int = 1, only: Iterable[str] | None = None,
+            progress: Callable[[str], None] | None = None) -> list[Check]:
+    wanted = set(only) if only else None
+    out: list[Check] = []
+    for name, fn in CHECKS:
+        if wanted is None or name in wanted:
+            if progress:
+                progress(name)
+            out += fn(scale, seed, jobs)
+    return out
+
+
+def report(checks: list[Check]) -> str:
+    """A Markdown table: what the paper reports, what the engine gets, and the outcome."""
+    mark = {True: "pass", False: "FAIL", None: "info"}
+    lines = ["| Check | Paper section | Paper reports | Engine gets | Result |", "| --- | --- | --- | --- | --- |"]
+    for c in checks:
+        lines.append(f"| {c.name} | {c.section} | {c.paper} | {c.engine} | {mark[c.passed]} |")
+    passed = sum(c.passed is True for c in checks)
+    failed = sum(c.passed is False for c in checks)
+    info = sum(c.passed is None for c in checks)
+    lines.append(f"\n{passed} passed, {failed} failed, {info} informational.")
+    return "\n".join(lines)
