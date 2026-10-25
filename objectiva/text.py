@@ -76,6 +76,16 @@ class ClauseReading:
     pattern: str = "attribute"  # attribute, reflexive, imposed, subjected, object or universal
 
     @property
+    def fold(self) -> int:
+        """Observer Fold: how many layers of reported speech the clause is spoken from.
+
+        "I am kind" is 0, "they say I am kind" is 1, "she said he thinks I am kind" is 2.
+        The fold only marks the clause (owner's reading, 2026-10-25): it never changes
+        the record or its force.
+        """
+        return sum(t in REPORTING for t in tokenize(self.text))
+
+    @property
     def axiom(self) -> str:
         """Which of the five axioms the clause speaks in.
 

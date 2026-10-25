@@ -86,3 +86,15 @@ class Pipeline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ObserverFold(unittest.TestCase):
+    def test_fold_counts_layers_of_reported_speech(self):
+        ts = text_to_state("I am kind. They say I am not. She said he thinks I am cruel.")
+        self.assertEqual([r.fold for r in ts.trace], [0, 1, 2])
+
+    def test_fold_only_marks(self):
+        once = text_to_state("I am kind. They say I am not kind.")
+        twice = text_to_state("I am kind. They said she thinks I am not kind.")
+        self.assertEqual(once.cells, twice.cells)
+        self.assertEqual(twice.trace[1].fold, 2)
