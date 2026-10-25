@@ -102,6 +102,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .tabpage table { border-collapse: collapse; width: 100%; font-size: 14px; margin-bottom: 8px; }
 .tabpage td { border-top: 1px solid var(--line); padding: 5px 8px 5px 0; vertical-align: top; }
 .tabpage td:first-child { white-space: nowrap; font-weight: 600; }
+.scenario .about { color: var(--ink); font-size: 14px; margin: 8px 0 10px; }
+.scenario .note { color: var(--muted); font-size: 13px; margin-top: 8px; min-height: 1em; }
 </style>
 </head>
 <body>
@@ -115,6 +117,23 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   </div>
   <div class="grid">
     <div class="panel">
+      <div class="scenario">
+        <h2>Scenario</h2>
+        <label>Pick a ready-made situation, or one you saved
+          <select id="scenario"></select>
+        </label>
+        <div class="about" id="scAbout"></div>
+        <div class="row">
+          <button class="primary" id="scLoad" title="Fill in the conversation, force, rivals and settings, then run">Load</button>
+          <button id="scSave" title="Keep what is on the page now as one of your scenarios">Save as mine…</button>
+          <button id="scDelete" title="Remove this one of your scenarios">Delete</button>
+          <button id="scExport" title="Download all your scenarios as one file">Save to a file</button>
+          <button id="scImport" title="Add the scenarios from a file you saved before">Open a file</button>
+          <input type="file" id="scFile" accept=".json,application/json" hidden>
+        </div>
+        <div class="note" id="scNote"></div>
+      </div>
+      <div class="force">
       <h2>Conversation</h2>
       <textarea id="lines" spellcheck="false"></textarea>
       <div class="help">
@@ -125,11 +144,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <div class="row">
         <button class="primary" id="run">Run</button>
         <button id="play2" title="Watch the conversation unfold in time">▶ Play</button>
-        <span style="color:var(--muted);font-size:13px">Examples:</span>
-        <button data-ex="anchors">Anchor sentences</button>
-        <button data-ex="room">Two speakers</button>
-        <button data-ex="forces">God and Demon</button>
-        <button data-ex="rivals">Rivals</button>
+      </div>
       </div>
       <div class="force">
         <h2>Rivals</h2>
@@ -209,6 +224,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <button role="tab" data-tab="play" aria-selected="false">Run and Play</button>
     <button role="tab" data-tab="read" aria-selected="false">Reading the results</button>
     <button role="tab" data-tab="force" aria-selected="false">Force and settings</button>
+    <button role="tab" data-tab="scenarios" aria-selected="false">Scenarios</button>
   </div>
   <div class="tabpage" data-page="start">
     <h3>What this is</h3>
@@ -228,7 +244,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li>"is" adds to C. "is not" adds to E.</li>
     </ul>
     <h3>The three anchor sentences</h3>
-    <p>"I will be what I am" ends in <b>asis</b>, "God Object, Man Subject" in <b>vanature</b>, "You must be what I am" in <b>eclipse</b>. The <i>Anchor sentences</i> example button loads them.</p>
+    <p>"I will be what I am" ends in <b>asis</b>, "God Object, Man Subject" in <b>vanature</b>, "You must be what I am" in <b>eclipse</b>. The scenario <i>The three anchor sentences</i> loads them, one per speaker.</p>
+    <h3>The quickest start</h3>
+    <p>Pick a scenario at the top of the page and press <b>Load</b>. It fills in everything and runs it. The <i>Scenarios</i> tab says more.</p>
   </div>
   <div class="tabpage" data-page="play" hidden>
     <h3>Run</h3>
@@ -260,7 +278,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <tr><td><span class="badge displaced">displaced</span></td><td>Pushed out by a rival you named: C = 0 and E = 0, because the rival holds the place.</td></tr>
     </table>
     <h3>Rivals</h3>
-    <p>Words you type in the <i>Rivals</i> box compete for the same place in each speaker: as one grows, the others shrink, and the one ahead once the outside word fades takes the place. Leave the box empty and every word stays on its own, as in the paper. The <i>Rivals</i> example button shows one losing to the other.</p>
+    <p>Words you type in the <i>Rivals</i> box compete for the same place in each speaker: as one grows, the others shrink, and the one ahead once the outside word fades takes the place. Leave the box empty and every word stays on its own, as in the paper. The scenarios <i>A rival takes over</i> and <i>A rival pushed out</i> show both ways it can go.</p>
     <h3>Verdict</h3>
     <p><b>t</b> told true only, <b>f</b> told false only, <b>b</b> told both, <b>n</b> told neither.</p>
     <h3>Fold</h3>
@@ -292,15 +310,34 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </table>
     <p><i>Back to defaults</i> restores them. The page runs only on your computer; nothing is sent anywhere. Keep the black window open while you use it.</p>
   </div>
+  <div class="tabpage" data-page="scenarios" hidden>
+    <h3>What a scenario is</h3>
+    <p>A scenario is one whole situation: who says what to whom, how the outside force acts over time, which words are rivals, and the settings. Loading one fills all of that in at once and runs it.</p>
+    <h3>Ready-made scenarios</h3>
+    <table>
+      <tr><td>The three anchor sentences</td><td>Asis, vanature and eclipse, one per speaker.</td></tr>
+      <tr><td>Named before speaking</td><td>A rating that arrives first holds Ana in an eclipse.</td></tr>
+      <tr><td>Rising pressure</td><td>The force drops, so each rating sticks harder.</td></tr>
+      <tr><td>Pressure, then relief</td><td>The force rises past λ꜀ and Ana settles as asis.</td></tr>
+      <tr><td>Speaking first</td><td>Ana says it first and keeps it, with a trace of the rating left.</td></tr>
+      <tr><td>Holding on by repeating it</td><td>Rehearsal ρ wears the rating away.</td></tr>
+      <tr><td>Two friends linked by "we"</td><td>A rating aimed at one reaches the other.</td></tr>
+      <tr><td>A rival takes over</td><td>Calm takes the place kind held.</td></tr>
+      <tr><td>A rival pushed out</td><td>Kind takes the place back and calm is displaced.</td></tr>
+      <tr><td>God and Demon</td><td>Both outside forces, and a line about everything.</td></tr>
+    </table>
+    <p>The line under the list says what to look for. Try changing one thing, such as a line, the force or ρ, and press Run to see what moves.</p>
+    <h3>Your own scenarios</h3>
+    <ul>
+      <li><b>Save as mine…</b> keeps everything on the page now under a name you choose. It appears under <i>Yours</i> in the list. Saving under a name you already used replaces that one.</li>
+      <li><b>Delete</b> removes the one picked (only your own; the ready-made ones always stay).</li>
+      <li>Your scenarios are kept in this browser on this computer. Another browser, or clearing the browser's data, will not have them.</li>
+      <li><b>Save to a file</b> downloads all of yours as <code>objectiva-scenarios.json</code>, to keep or to send to someone. <b>Open a file</b> adds the scenarios from such a file to <i>Yours</i>.</li>
+    </ul>
+  </div>
 </dialog>
 <script>
-const EXAMPLES = {
-  anchors: "Ana: I will be what I am.\nBen: God Object, Man Subject.\nCy>Ana: You must be what I am.",
-  room: "Ana: I am kind.\nBen>Ana: You are not kind.\nAna>Ben: We are kind.\nCy>Ben: You are not kind.",
-  forces: "Ana: I am strong.\nBen: I am real, but they say I am not.\nDEMON\nGOD\nAna: Nothing is certain.",
-  rivals: "Ana: I am kind.\nBen>Ana: You are not kind.\nBen>Ana: You are not kind.\nAna: I am calm.\nAna: I am calm."
-};
-const EXAMPLE_RIVALS = { rivals: "kind, calm" };
+const FIRST_LINES = "Ana: I am kind.\nBen>Ana: You are not kind.\nAna>Ben: We are kind.\nCy>Ben: You are not kind.";
 const $ = id => document.getElementById(id);
 let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01, kappa: 2, rho: 0 }, result = null, chosen = null, preview = null;
 // Playback: frame is the moment being shown (an index into result.frames), or null when not playing.
@@ -610,9 +647,6 @@ function end() { stopTimer(); frame = null; chosen = null; if (result) render();
 $("run").onclick = run;
 $("reset").onclick = setDefaults;
 $("lines").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) run(); });
-document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => {
-  $("lines").value = EXAMPLES[b.dataset.ex]; $("rivals").value = EXAMPLE_RIVALS[b.dataset.ex] || ""; run();
-});
 $("steps").onclick = e => {
   const li = e.target.closest("li"); if (!li || !result) return;
   stopTimer(); frame = null;
@@ -655,8 +689,152 @@ document.addEventListener("click", e => {
   }
 });
 
+// Scenarios: the ready-made ones come from the engine (scenarios.py); your own live in this
+// browser's storage, and travel between computers as a file. Both have the same shape.
+const FILE_KIND = "objectiva-scenarios";
+let builtIn = [], mine = [];
+
+function readMine() {
+  try { const v = JSON.parse(recall("scenarios") || "[]"); return Array.isArray(v) ? v.map(clean).filter(Boolean) : []; }
+  catch (e) { return []; }
+}
+function keepMine() {
+  try { localStorage.setItem("objectiva.scenarios", JSON.stringify(mine)); return true; } catch (e) { return false; }
+}
+
+// A scenario from a file or from storage, with only the parts the page understands.
+function clean(s) {
+  if (!s || typeof s !== "object") return null;
+  const lines = Array.isArray(s.lines) ? s.lines.map(String) : typeof s.lines === "string" ? s.lines.split("\n") : null;
+  if (!lines) return null;
+  const out = { name: String(s.name || "Untitled").slice(0, 80).trim() || "Untitled", lines: lines.slice(0, 200) };
+  if (s.about) out.about = String(s.about).slice(0, 600);
+  if (s.saved) out.saved = String(s.saved).slice(0, 40);
+  if (s.rivals) out.rivals = String(s.rivals);
+  for (const k of ["gap", "t_end", "kappa", "rho"]) if (Number.isFinite(Number(s[k])) && s[k] !== "" && s[k] !== null) out[k] = Number(s[k]);
+  if (Array.isArray(s.params) && s.params.length === 5 && s.params.every(x => Number.isFinite(Number(x)))) out.params = s.params.map(Number);
+  if (typeof s.force === "number" || typeof s.force === "string") out.force = { shape: "constant", lam: s.force };
+  else if (s.force && SHAPES[s.force.shape]) out.force = s.force.shape === "steps"
+    ? { shape: "steps", levels: (Array.isArray(s.force.levels) ? s.force.levels : []).filter(Array.isArray).slice(0, 50).map(r => [r[0], r[1]]) }
+    : Object.fromEntries([["shape", s.force.shape], ...SHAPES[s.force.shape].fields.filter(([n]) => s.force[n] !== undefined).map(([n]) => [n, s.force[n]])]);
+  if (out.force && out.force.shape === "steps" && !out.force.levels.length) delete out.force;
+  return out;
+}
+
+// Everything on the page now, as a scenario.
+function snapshot(name) {
+  const f = readForce(), num = v => (v === "" || Number.isNaN(Number(v)) ? v : Number(v));
+  const force = f.shape === "steps" ? { shape: "steps", levels: f.levels.map(r => r.map(num)) }
+    : Object.fromEntries(Object.entries(f).map(([k, v]) => [k, k === "shape" ? v : num(v)]));
+  return { name, saved: new Date().toISOString().slice(0, 10),
+    lines: $("lines").value.split("\n").filter(l => l.trim()), rivals: $("rivals").value.trim(), force,
+    gap: num($("gap").value), t_end: num($("tend").value), params: [0, 1, 2, 3, 4].map(i => num($("p" + i).value)),
+    kappa: num($("kappa").value), rho: num($("rho").value) };
+}
+
+function apply(s) {
+  stopTimer();
+  setDefaults();
+  $("lines").value = s.lines.join("\n");
+  $("rivals").value = s.rivals || "";
+  if (s.gap !== undefined) $("gap").value = s.gap;
+  if (s.t_end !== undefined) $("tend").value = s.t_end;
+  if (s.kappa !== undefined) $("kappa").value = s.kappa;
+  if (s.rho !== undefined) $("rho").value = s.rho;
+  if (s.params) s.params.forEach((v, i) => $("p" + i).value = v);
+  if (s.force) {
+    force = { ...s.force };
+    if (force.shape === "steps") levels = force.levels.map(r => r.slice());
+    if (force.shape === "pulse" && force.period === undefined) force.period = "";
+  }
+  renderForce();
+  run();
+}
+
+function picked() {
+  const v = $("scenario").value || "", i = Number(v.slice(2));
+  return v.startsWith("b:") ? { own: false, s: builtIn[i] } : v.startsWith("m:") ? { own: true, s: mine[i], i } : { s: null };
+}
+
+function renderScenarios(value) {
+  const opt = (v, s) => `<option value="${v}">${esc(s.name)}</option>`;
+  $("scenario").innerHTML = (builtIn.length ? `<optgroup label="Ready-made">${builtIn.map((s, i) => opt("b:" + i, s)).join("")}</optgroup>` : "")
+    + (mine.length ? `<optgroup label="Yours">${mine.map((s, i) => opt("m:" + i, s)).join("")}</optgroup>` : "");
+  if (value && [...$("scenario").options].some(o => o.value === value)) $("scenario").value = value;
+  showAbout();
+}
+
+function showAbout() {
+  const { own, s } = picked();
+  store("scenario", $("scenario").value);
+  $("scAbout").textContent = !s ? "No scenarios yet. Type a conversation below, then press Save as mine…"
+    : s.about || (own ? `Saved by you${s.saved ? " on " + s.saved : ""}.` : "");
+  $("scLoad").disabled = !s;
+  $("scDelete").disabled = !own;
+}
+
+function note(msg) { $("scNote").textContent = msg; }
+
+function saveMine() {
+  const { own, s } = picked();
+  const name = (prompt("Name for this scenario:", own && s ? s.name : "") || "").trim().slice(0, 80);
+  if (!name) return;
+  const at = mine.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
+  if (at >= 0 && !confirm(`You already have a scenario called “${mine[at].name}”. Replace it?`)) return;
+  const snap = snapshot(name);
+  if (at >= 0) { if (mine[at].about) snap.about = mine[at].about; mine[at] = snap; } else mine.push(snap);
+  const kept = keepMine();
+  renderScenarios("m:" + (at >= 0 ? at : mine.length - 1));
+  note(kept ? `Saved “${name}” in this browser.` : `“${name}” is in the list for now, but this browser cannot keep it. Use Save to a file to keep it.`);
+}
+
+function deleteMine() {
+  const { own, s, i } = picked();
+  if (!own || !confirm(`Delete your scenario “${s.name}”?`)) return;
+  mine.splice(i, 1); keepMine();
+  renderScenarios(mine.length ? "m:" + Math.min(i, mine.length - 1) : "b:0");
+  note(`Deleted “${s.name}”.`);
+}
+
+function exportMine() {
+  if (!mine.length) { note("You have no scenarios of your own yet. Press Save as mine… first."); return; }
+  const blob = new Blob([JSON.stringify({ kind: FILE_KIND, version: 1, scenarios: mine }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "objectiva-scenarios.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  note(`Downloaded ${mine.length} scenario${mine.length === 1 ? "" : "s"} as objectiva-scenarios.json (look in your Downloads folder).`);
+}
+
+async function importFile(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { note("That file is not a scenario file."); return; }
+  const list = (Array.isArray(data) ? data : data && Array.isArray(data.scenarios) ? data.scenarios : [data]).map(clean).filter(Boolean);
+  if (!list.length) { note("No scenarios found in that file."); return; }
+  for (const s of list) {
+    let name = s.name, k = 2;
+    while (mine.some(x => x.name.toLowerCase() === name.toLowerCase())) name = `${s.name} (${k++})`;
+    mine.push({ ...s, name });
+  }
+  const kept = keepMine();
+  renderScenarios("m:" + (mine.length - list.length));
+  note(`Added ${list.length} scenario${list.length === 1 ? "" : "s"} from ${file.name}.` + (kept ? "" : " This browser cannot keep them after you close it."));
+}
+
+$("scenario").onchange = () => { showAbout(); note(""); };
+$("scLoad").onclick = () => { const { s } = picked(); if (s) { apply(s); note(`Loaded “${s.name}”.`); } };
+$("scSave").onclick = saveMine;
+$("scDelete").onclick = deleteMine;
+$("scExport").onclick = exportMine;
+$("scImport").onclick = () => $("scFile").click();
+$("scFile").onchange = () => { const f = $("scFile").files[0]; if (f) importFile(f); $("scFile").value = ""; };
+
+mine = readMine();
+fetch("/scenarios").then(r => r.json()).then(list => { builtIn = list.map(clean).filter(Boolean); })
+  .catch(() => {}).finally(() => renderScenarios(recall("scenario") || "b:0"));
+
 fetch("/defaults").then(r => r.json()).then(d => { defaults = d; }).catch(() => {}).finally(() => {
-  $("lines").value = recall("lines") || EXAMPLES.room;
+  $("lines").value = recall("lines") || FIRST_LINES;
   $("rivals").value = recall("rivals") || "";
   let saved = null;
   try { saved = JSON.parse(recall("force") || "null"); } catch (e) {}

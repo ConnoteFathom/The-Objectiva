@@ -7,7 +7,8 @@ the same lines the bath command takes, one per line ("NAME: text", "NAME>OTHER: 
 GOD or DEMON), press Run (or Play, to watch it unfold in time), and see what each speaker heard, every speaker's cells after
 each line, and where each cell ends. The force can be a number or one of the shapes the
 command line takes (ramp, fade, pulse, sine, steps), picked from a list and filled in field
-by field. Words typed under Rivals compete as self-descriptions for every speaker. Each run replays the whole conversation from
+by field. Words typed under Rivals compete as self-descriptions for every speaker. Ready-made scenarios
+(scenarios.py) fill everything in at once, and your own are saved in the browser or to a file. Each run replays the whole conversation from
 nothing, so the page holds no state of its own. Standard library only.
 """
 
@@ -23,6 +24,7 @@ from .bath import Bath
 from .dynamics import KAPPA, RHO, Params, lambda_c
 from .force import Constant, Piecewise, Schedule, parse
 from .lexomorph import parse_rivals
+from .scenarios import SCENARIOS
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
 
 PAGE = Path(__file__).with_name("web.html")
@@ -274,6 +276,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/defaults":
             self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO}).encode(), "application/json")
+        elif self.path == "/scenarios":
+            self._send(200, json.dumps(SCENARIOS).encode(), "application/json")
         else:
             self._send(404, b"not found", "text/plain")
 
