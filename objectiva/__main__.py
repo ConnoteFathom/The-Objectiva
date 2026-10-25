@@ -56,7 +56,7 @@ def text_cmd(args: argparse.Namespace) -> None:
     print(f"parameters      {params}{'  (anchor defaults)' if not args.params else ''}   lam={args.lam}")
     print("\nclauses")
     for r in ts.trace:
-        print(f"  {r.text!r:<40} {r.axiom:<10} {r.source:<10} {'negated' if r.negated else 'affirmed':<9} -> {r.attribute or '-'}: {r.record}")
+        print(f"  {r.text!r:<40} {r.axiom:<10} fold {r.fold}  {r.source:<10} {'negated' if r.negated else 'affirmed':<9} -> {r.attribute or '-'}: {r.record}")
     print("\ncells")
     for o in outcomes:
         print(f"  {o.attribute:<16} verdict {o.verdict}   start {_fmt(o.start):<24} end {_fmt(o.end):<24} {o.end_state}"
@@ -92,16 +92,24 @@ def bath_cmd(args: argparse.Namespace) -> None:
 
     bath = Bath(Params(*(args.params or DEFAULT_PARAMS)), args.lam)
     for i, line in enumerate(args.lines):
+        if i:
+            bath.live(args.gap)
+        if line.strip().upper() in ("GOD", "DEMON"):
+            force = line.strip().upper()
+            touched = bath.invoke_god() if force == "GOD" else bath.invoke_demon()
+            print(f"{force} acts on the Bath")
+            for n, attrs in touched.items():
+                done = ("restates " if force == "GOD" else "is told it is not ") + ", ".join(attrs)
+                print(f"    {n:<8} " + (done if attrs else "holds nothing to act on"))
+            continue
         who, sep, text = line.partition(":")
         if not sep:
             raise SystemExit(f"write each line as 'NAME: text' or 'NAME>OTHER: text', got {line!r}")
         name, _, to = (w.strip() for w in who.partition(">"))
-        if i:
-            bath.live(args.gap)
         heard = bath.say(name, text.strip(), to or None)
         print(f"{name}{' to ' + to if to else ''}: {text.strip()!r}")
         for n, trace in heard.items():
-            print(f"    {n:<8} hears " + ", ".join(f"{r.attribute or 'everything'} ({r.axiom})" for r in trace))
+            print(f"    {n:<8} hears " + ", ".join(f"{r.attribute or 'everything'} ({r.axiom}{', fold ' + str(r.fold) if r.fold else ''})" for r in trace))
     bath.live(args.t_end)
     for n, sp in bath.speakers.items():
         print(f"\n{n}")
@@ -152,7 +160,7 @@ def main() -> None:
     sp.add_argument("--rehearse", action="store_true", help="restate held self-descriptions between utterances")
     sp.add_argument("--t-end", type=float, default=400.0, help="time to run after the last utterance")
     bt = sub.add_parser("bath", help="several speakers talk in one room")
-    bt.add_argument("lines", nargs="+", help="'NAME: text' to the room, or 'NAME>OTHER: text' to one speaker")
+    bt.add_argument("lines", nargs="+", help="'NAME: text' to the room, 'NAME>OTHER: text' to one speaker, or GOD / DEMON")
     bt.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
     bt.add_argument("--lam", type=float, default=0.01, help="constant external force (withdrawal strength)")
     bt.add_argument("--gap", type=float, default=1.0, help="time that passes between lines")

@@ -17,6 +17,13 @@ patterns are about their subject ("you must be what I am" is about you).
 What one speaker says about another reaches that other as an outside word, so it is
 Exature there, exactly as the text bridge reads "you" clauses for a single speaker.
 
+God and Demon are outside forces acting on a Bath, never speakers in it (owner's
+reading, 2026-10-25). Invoking God restates every member's held self-descriptions
+(C > E): the source that keeps a self-description alive past its referent. Invoking
+Demon tells every member "you are not" about each attribute they hold: the externally
+applied negating will of Exonegalysis. Neither one is linked to anyone, and neither
+holds cells.
+
 Ambiture links are permanent once said (owner's reading, 2026-10-25): from then on,
 every clause either linked speaker hears about that attribute is heard by both.
 With no one addressed, a speaker on its own behaves exactly like a lone Lexomorph.
@@ -115,6 +122,19 @@ class Bath:
 
     def linked(self, attribute: str) -> list[tuple[str, str]]:
         return sorted(tuple(sorted(p)) for p in self.links.get(attribute, set()))
+
+    def invoke_god(self) -> dict[str, list[str]]:
+        """God: every member hears each self-description it holds restated once."""
+        return {n: sp.rehearse() for n, sp in self.speakers.items()}
+
+    def invoke_demon(self) -> dict[str, list[str]]:
+        """Demon: every member is told "you are not" about each attribute it holds."""
+        out = {}
+        for n, sp in self.speakers.items():
+            attrs = list(sp.cells)
+            sp.hear([ClauseReading(f"you are not {a}", "external", True, a, "told_false") for a in attrs])
+            out[n] = attrs
+        return out
 
     def live(self, duration: float) -> None:
         for sp in self.speakers.values():

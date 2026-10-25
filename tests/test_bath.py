@@ -92,3 +92,41 @@ class Dynamics(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Forces(unittest.TestCase):
+    def test_god_restates_every_held_self_description(self):
+        bath = Bath()
+        bath.say("a", "I am kind. I am not real.")
+        bath.say("b", "I am brave.")
+        C = bath.speakers["a"].cells["kind"].state[0]
+        self.assertEqual(bath.invoke_god(), {"a": ["kind"], "b": ["brave"]})
+        self.assertGreater(bath.speakers["a"].cells["kind"].state[0], C)
+        self.assertEqual(bath.speakers["a"].cells["real"].state[0], 0.0)
+
+    def test_demon_negates_every_attribute_from_outside(self):
+        bath = Bath()
+        bath.say("a", "I am kind.")
+        bath.say("b", "We are brave.")
+        bath.invoke_demon()
+        for name, attr in (("a", "kind"), ("b", "brave")):
+            self.assertEqual(repr(bath.speakers[name].cells[attr].verdict), "b")
+        self.assertEqual(bath.speakers["a"].trace[-1].axiom, "exature")
+
+    def test_god_keeps_a_self_alive_under_demon(self):
+        # Weak self-drive, as in the rehearsal test: Demon alone wins, God with it does not.
+        from objectiva.dynamics import Params
+        p = Params(0.7, 1.0, 1.0, 7.0, 1.0)
+        baths = {}
+        for with_god in (False, True):
+            bath = Bath(p, 0.01)
+            bath.say("a", "I am kind. I am kind.")
+            bath.invoke_demon()
+            for _ in range(40):
+                if with_god:
+                    bath.invoke_god()
+                bath.live(0.5)
+            bath.live(300.0)
+            baths[with_god] = bath.speakers["a"].cells["kind"].state[0]
+        self.assertLess(baths[False], 0.05)
+        self.assertGreater(baths[True], 0.95)
