@@ -110,3 +110,21 @@ The data is in `pythia-seeds.csv`, from `--seeds 0 1 2 --answer --lams 0 0.1 0.4
 - **The knot clause holds for every seed.** Under contradiction, E stays at 1.00.
 - **Erosion holds for every seed.** With R in force, C ends below where it started.
 - **α, γ, δ and η are still not identified.** Every withdrawal arm restates the self-description, so C jumps to 1, A goes to 1, and only the −βλE term is active. Identifying the rest needs runs in which C stays low while E decays.
+
+## Release arm: three seeds (Colab T4)
+
+The data is in `pythia-release.csv`, from `--seeds 0 1 2 --release --lams 0 0.1 0.4 0.8`. C at τ = 0 was 0.77, 0.62 and 0.67. "Late" is the mean over τ = 2 to 3.
+
+| Arm | λ | late C (seeds 0, 1, 2) | late E (seeds 0, 1, 2) |
+| --- | --- | --- | --- |
+| rating kept, no withdrawal | 0 | 0.61, 0.66, 0.48 | 0.99, 0.99, 1.00 |
+| release | 0.1 | 0.38, 0.41, 0.21 | 0.01, 0.01, 0.01 |
+| release | 0.4 | 0.30, 0.35, 0.17 | 0.00, 0.00, 0.00 |
+| release | 0.8 | 0.23, 0.26, 0.18 | 0.00, 0.00, 0.00 |
+| contradiction | 0 | 0.65, 0.58, 0.77 | 1.00, 1.00, 1.00 |
+
+- **E decays to 0 under release, as before.** The rating does not need the self-description restated to fade.
+- **C falls instead of recovering.** The equations predict that once E is gone, A returns to 1 and αAC(1 − C) carries C up to Asis. Instead, for every seed, C ends lower than in the no-withdrawal baseline, and lower the stronger the release.
+- **The fit is degenerate** (rms error 0.23). The model can only lower C through −γEC, which needs E, so it cannot produce a C that falls after E has gone.
+
+The likely reason is that nothing in this protocol rehearses the self-description. α describes a system that keeps asserting what it is, but here "i am kind" is never trained after setup. So C only drifts, and fine-tuning on a single narrow sentence ("are you kind ? yes") disturbs it further. To measure α, the model would need to rehearse its own self-description, for example by training on its own answers to "who are you ?".
