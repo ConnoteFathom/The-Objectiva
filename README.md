@@ -66,13 +66,23 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | `objectiva/text.py` | Bridge (new) | Clause reader, one cell per attribute, and the text pipeline |
 | `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says |
 | `objectiva/bath.py` | Lexomorphia layer | Several speakers in one room, routing each clause to whoever it is about, with permanent "we" links |
-| `tests/` | | 67 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
+| `objectiva/paper.py` | Step 3 §IV numerical checks | Every numerical check the paper reports, rerun against this engine (`python -m objectiva paper`) |
+| `tests/` | | 68 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
 
 ## Checked against the paper
 
 - α=3, β=1, γ=1, δ=4, η=1, λ=0.3, Ψ₀=(0.315, 0.4, 0): the exact trajectory ends at Vanature (0, 0.918, 0.082). Plain Euler with step 0.25 wrongly reaches the Asis box after 158 steps. Algorithm 1 returns Vanature at h = 0.003 and 0.001, and Undecided at h = 0.01.
 - α=4, β=1, γ=0.64, δ=2, η=1, λ=0.0024: a stable persistent Eclipse at (0.804, 0.994, 0.810) with eigenvalues −2.93, −0.71, −0.34.
 - Random runs above λ꜀ all reach Asis, and certified verdicts agree with the exact flow.
+
+Every numerical check in Step 3 §IV can be rerun:
+
+```
+python -m objectiva paper            # quick scale, under a minute
+python -m objectiva paper --full     # the paper's sample sizes (6,000 main runs and so on)
+```
+
+The report lists, for each check, what the paper reports and what the engine gets. Claims the paper proves (Theorems 2–4, Propositions 1–3) must hold in every run and are marked pass or FAIL; counts that depend on the random draw, such as how many runs below λ꜀ end in Vanature, are shown side by side as informational. The last full run is in [experiments/paper-checks.md](experiments/paper-checks.md).
 
 ## Not yet built
 

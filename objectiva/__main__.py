@@ -1,4 +1,4 @@
-"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | calibrate CSV"""
+"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | calibrate CSV | paper"""
 
 from __future__ import annotations
 
@@ -136,6 +136,26 @@ def calibrate_cmd(args: argparse.Namespace) -> None:
         print(f"  lam={r.lam:<6g} data end (C, E) = ({r.C[-1]:.2f}, {r.E[-1]:.2f})   model end = ({end[0]:.2f}, {end[1]:.2f})")
 
 
+def paper_cmd(args: argparse.Namespace) -> None:
+    import os
+    import sys
+
+    from .paper import FULL, QUICK, report, run_all
+
+    scale = FULL if args.full else QUICK
+    jobs = args.jobs or os.cpu_count() or 1
+    print(f"running the paper's numerical checks at {'full' if args.full else 'quick'} scale on {jobs} worker(s)",
+          file=sys.stderr)
+    checks = run_all(scale, args.seed, jobs, args.only, progress=lambda n: print(f"  {n} ...", file=sys.stderr))
+    text = report(checks)
+    print(text)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+    if any(c.passed is False for c in checks):
+        raise SystemExit(1)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="objectiva", description="Exonegalysis engine")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -170,6 +190,13 @@ def main() -> None:
     cb.add_argument("--fit-beta", action="store_true",
                     help="fit beta too, so lam stays in the experiment's units (e.g. a loss weight)")
     cb.add_argument("--arm", default="withdraw", help="which arm to fit (withdraw or withdraw+answer)")
+    pp = sub.add_parser("paper", help="rerun the paper's numerical checks (Step 3, Section IV)")
+    pp.add_argument("--full", action="store_true", help="use the paper's sample sizes (a few minutes per core)")
+    pp.add_argument("--jobs", type=int, default=0, help="worker processes (default: all cores)")
+    pp.add_argument("--seed", type=int, default=0)
+    pp.add_argument("--only", nargs="+", metavar="CHECK",
+                    help="main threshold survey decay finite comparison between regions kicks timescales boundary")
+    pp.add_argument("--out", help="also write the Markdown report to this file")
     args = ap.parse_args()
     if args.cmd == "run":
         run(args)
@@ -181,6 +208,8 @@ def main() -> None:
         bath_cmd(args)
     elif args.cmd == "calibrate":
         calibrate_cmd(args)
+    elif args.cmd == "paper":
+        paper_cmd(args)
 
 
 if __name__ == "__main__":
