@@ -1,4 +1,4 @@
-"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | calibrate CSV"""
+"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | calibrate CSV"""
 
 from __future__ import annotations
 
@@ -86,6 +86,31 @@ def speak_cmd(args: argparse.Namespace) -> None:
         print("self-unaware    " + ", ".join(lx.self_unaware()))
 
 
+def bath_cmd(args: argparse.Namespace) -> None:
+    from .bath import Bath
+    from .text import DEFAULT_PARAMS
+
+    bath = Bath(Params(*(args.params or DEFAULT_PARAMS)), args.lam)
+    for i, line in enumerate(args.lines):
+        who, sep, text = line.partition(":")
+        if not sep:
+            raise SystemExit(f"write each line as 'NAME: text' or 'NAME>OTHER: text', got {line!r}")
+        name, _, to = (w.strip() for w in who.partition(">"))
+        if i:
+            bath.live(args.gap)
+        heard = bath.say(name, text.strip(), to or None)
+        print(f"{name}{' to ' + to if to else ''}: {text.strip()!r}")
+        for n, trace in heard.items():
+            print(f"    {n:<8} hears " + ", ".join(f"{r.attribute or 'everything'} ({r.axiom})" for r in trace))
+    bath.live(args.t_end)
+    for n, sp in bath.speakers.items():
+        print(f"\n{n}")
+        for a, c in sp.cells.items():
+            print(f"  {a:<16} verdict {c.verdict!r}   end {_fmt(c.state):<24} {classify(c.state)}")
+    for a, pairs in bath.links.items():
+        print(f"\nlinked on {a}: " + ", ".join(" & ".join(sorted(p)) for p in pairs))
+
+
 def calibrate_cmd(args: argparse.Namespace) -> None:
     from .calibrate import fit, load_runs, trajectory
 
@@ -126,6 +151,12 @@ def main() -> None:
     sp.add_argument("--gap", type=float, default=1.0, help="time that passes between utterances")
     sp.add_argument("--rehearse", action="store_true", help="restate held self-descriptions between utterances")
     sp.add_argument("--t-end", type=float, default=400.0, help="time to run after the last utterance")
+    bt = sub.add_parser("bath", help="several speakers talk in one room")
+    bt.add_argument("lines", nargs="+", help="'NAME: text' to the room, or 'NAME>OTHER: text' to one speaker")
+    bt.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
+    bt.add_argument("--lam", type=float, default=0.01, help="constant external force (withdrawal strength)")
+    bt.add_argument("--gap", type=float, default=1.0, help="time that passes between lines")
+    bt.add_argument("--t-end", type=float, default=400.0, help="time to run after the last line")
     cb = sub.add_parser("calibrate", help="fit alpha..eta to measured (lam, t, C, E) readings")
     cb.add_argument("csv")
     cb.add_argument("--fit-beta", action="store_true",
@@ -138,6 +169,8 @@ def main() -> None:
         text_cmd(args)
     elif args.cmd == "speak":
         speak_cmd(args)
+    elif args.cmd == "bath":
+        bath_cmd(args)
     elif args.cmd == "calibrate":
         calibrate_cmd(args)
 

@@ -1,0 +1,124 @@
+"""Bath: several Lexomorphs in one room, hearing each other.
+
+A speaker says a text, optionally to one other speaker. Each clause is read once,
+in the speaker's context, and goes to whoever it is about:
+
+    about "I"   ("I am kind", "they say I am not")  -> the speaker
+    about "you" ("you are not kind", "I think you are") -> the one addressed
+    about "we"  ("we are kind")                     -> the speaker and the one
+                                                       addressed (everyone, if no one
+                                                       is addressed), and links them
+    about everything ("nothing is certain")         -> everyone in the Bath
+
+A clause is about the first person named after its last reporting verb ("they say
+I ...", "I think you ..."), or the first person named when it has none. Identity
+patterns are about their subject ("you must be what I am" is about you).
+
+What one speaker says about another reaches that other as an outside word, so it is
+Exature there, exactly as the text bridge reads "you" clauses for a single speaker.
+
+Ambiture links are permanent once said (owner's reading, 2026-10-25): from then on,
+every clause either linked speaker hears about that attribute is heard by both.
+With no one addressed, a speaker on its own behaves exactly like a lone Lexomorph.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+
+from .dynamics import Params
+from .lexicon import tokenize
+from .lexomorph import Lexomorph
+from .text import COLLECTIVE, DEFAULT_LAMBDA, DEFAULT_PARAMS, INTERNAL, REPORTING, ClauseReading, read_clauses
+
+YOU = {"you", "your", "yours", "yourself"}
+
+
+def about(r: ClauseReading) -> str:
+    """Who a clause is about: i, you, we, or all (Omniture)."""
+    if r.pattern == "universal":
+        return "all"
+    toks = tokenize(r.text)
+    persons = INTERNAL | YOU | COLLECTIVE
+    if r.pattern in ("reflexive", "imposed"):
+        start = 0
+    else:
+        start = max((i + 1 for i, t in enumerate(toks) if t in REPORTING), default=0)
+    first = next((t for t in toks[start:] if t in persons), None)
+    if first in YOU:
+        return "you"
+    if first in COLLECTIVE:
+        return "we"
+    return "i"
+
+
+@dataclass
+class Bath:
+    params: Params = field(default_factory=lambda: Params(*DEFAULT_PARAMS))
+    lam: float = DEFAULT_LAMBDA
+    speakers: dict[str, Lexomorph] = field(default_factory=dict)
+    links: dict[str, set[frozenset[str]]] = field(default_factory=dict)  # attribute -> linked pairs
+    log: list[tuple[str, str | None, str]] = field(default_factory=list)
+
+    def speaker(self, name: str) -> Lexomorph:
+        if name not in self.speakers:
+            self.speakers[name] = Lexomorph(name, self.params, self.lam)
+        return self.speakers[name]
+
+    def say(self, name: str, text: str, to: str | None = None) -> dict[str, list[ClauseReading]]:
+        """name says text (to one other speaker, or to the room); returns what each one heard."""
+        sp = self.speaker(name)
+        if to is not None:
+            self.speaker(to)
+        sp.said.append(text)
+        self.log.append((name, to, text))
+        heard: dict[str, list[ClauseReading]] = {n: [] for n in self.speakers}
+        for r in read_clauses(text, sp.topic):
+            who = about(r)
+            if who == "all":
+                hearers = set(self.speakers)
+            elif who == "you" and to is not None:
+                hearers = {to}
+                r = replace(r, source="external")  # another's word, however it is framed
+            elif who == "we":
+                hearers = {name, to} if to is not None else set(self.speakers)
+                if r.attribute and not r.negated and len(hearers) > 1:
+                    self._link(r.attribute, hearers)
+            else:
+                hearers = {name}
+            for n in self._closure(hearers, r.attribute):
+                heard[n].append(r)
+        for n, trace in heard.items():
+            if trace:
+                self.speakers[n].hear(trace)
+        return {n: t for n, t in heard.items() if t}
+
+    def _link(self, attribute: str, names: set[str]) -> None:
+        pairs = self.links.setdefault(attribute, set())
+        ordered = sorted(names)
+        for i, a in enumerate(ordered):
+            for b in ordered[i + 1:]:
+                pairs.add(frozenset((a, b)))
+
+    def _closure(self, names: set[str], attribute: str | None) -> set[str]:
+        """Everyone linked, directly or through others, to the hearers on this attribute."""
+        out = set(names)
+        pairs = self.links.get(attribute, set()) if attribute else set()
+        grew = True
+        while grew:
+            grew = False
+            for pair in pairs:
+                if pair & out and not pair <= out:
+                    out |= pair
+                    grew = True
+        return out
+
+    def linked(self, attribute: str) -> list[tuple[str, str]]:
+        return sorted(tuple(sorted(p)) for p in self.links.get(attribute, set()))
+
+    def live(self, duration: float) -> None:
+        for sp in self.speakers.values():
+            sp.live(duration)
+
+    def outcomes(self) -> dict[str, dict[str, str]]:
+        return {n: sp.outcomes() for n, sp in self.speakers.items()}

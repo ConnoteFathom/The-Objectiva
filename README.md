@@ -35,7 +35,15 @@ A Lexomorph is one speaker. It holds a cell for every attribute it has talked ab
 
 Every clause is sorted into one of the five axioms, shown next to each line of `text` and `speak`, and `speak` ends with a count of the axioms the speaker used. The rules: Object/Subject roles are Vanature; a clause about everything ("all is well", "nothing is certain") is Omniture; "we" is Ambiture; a negation or someone else's word is Exature ("I am not what that is"); the speaker's own affirmation is Candature ("I will be what this is"). Omniture is the one that changes where a record goes: it names no attribute of its own, so it moves every cell the speaker holds at that point.
 
-The rest of the Lexomorphia layer (Baths of several speakers, Observer Folds, God and Demon) is planned in the [design proposal](https://claude.ai/artifact/6mVimUF4kExpauMixtZChj).
+## Several speakers (Bath)
+
+```
+python -m objectiva bath "Ana: I am kind." "Ben>Ana: You are not kind." "Ana>Ben: We are kind." "Cy>Ben: You are not kind."
+```
+
+Each line is `NAME: text` (to the room) or `NAME>OTHER: text` (to one speaker). Every clause goes to whoever it is about: "I" clauses to the speaker, "you" clauses to the one addressed (where they count as an outside word, Exature), "we" clauses to both, and a clause about everything to the whole room. A clause is about the first person named after its last reporting verb, so "they say I am not" is about the speaker and "I think you are" is about the one addressed. Saying "we" about an attribute links the two speakers on it permanently: from then on, whatever either of them hears about that attribute, both hear. Links chain, so if Ana is linked to Ben and Ben to Cy, a word to Cy reaches Ana. A speaker alone in a Bath behaves exactly like `speak`.
+
+The rest of the Lexomorphia layer (Observer Folds, God and Demon) is planned in the [design proposal](https://claude.ai/artifact/6mVimUF4kExpauMixtZChj).
 
 ## Calibration
 
@@ -53,7 +61,8 @@ The rest of the Lexomorphia layer (Baths of several speakers, Observer Folds, Go
 | `experiments/` | Step 3 §IV protocol | Withdrawal experiment on a small language model, and the first trial's data |
 | `objectiva/text.py` | Bridge (new) | Clause reader, one cell per attribute, and the text pipeline |
 | `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says |
-| `tests/` | | 52 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
+| `objectiva/bath.py` | Lexomorphia layer | Several speakers in one room, routing each clause to whoever it is about, with permanent "we" links |
+| `tests/` | | 62 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
 
 ## Checked against the paper
 
