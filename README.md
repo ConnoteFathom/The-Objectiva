@@ -4,6 +4,14 @@ Text-to-state generator.
 
 An execution engine for Lexomorphia Objectiva and its formal core, The Exonegalysis. This first part implements The Exonegalysis core, using only the Python standard library (3.10 or newer, including 3.15).
 
+## Use it without the terminal
+
+Double-click **Start Objectiva.bat** in this folder. A black window opens (leave it open) and your browser shows a page where you type what each speaker says, one line at a time, and press Run. Close the black window when you are done.
+
+The page takes the same lines as the `bath` command below (`Ana: I am kind.`, `Ben>Ana: You are not kind.`, `GOD`, `DEMON`). It shows, for every speaker, each attribute it holds with its C, E and A, its verdict and where it ends, plus what every line did. Click a line to see everyone's state right after it. The force λ, the time between lines and α to η are under Settings. The page runs only on your own computer (it is served at 127.0.0.1), and nothing is sent anywhere.
+
+The same page starts from a terminal with `python -m objectiva web`.
+
 ## Run it
 
 From this folder:
@@ -88,8 +96,9 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | `objectiva/text.py` | Bridge (new) | Clause reader, one cell per attribute, and the text pipeline |
 | `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says |
 | `objectiva/bath.py` | Lexomorphia layer | Several speakers in one room, routing each clause to whoever it is about, with permanent "we" links |
+| `objectiva/web.py`, `web.html` | | The browser page (`python -m objectiva web`, or double-click `Start Objectiva.bat`) |
 | `objectiva/paper.py` | Step 3 §IV numerical checks | Every numerical check the paper reports, rerun against this engine (`python -m objectiva paper`) |
-| `tests/` | | 77 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
+| `tests/` | | 82 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
 
 ## Checked against the paper
 
