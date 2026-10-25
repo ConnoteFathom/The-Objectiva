@@ -5,6 +5,19 @@ order (ln C up, E down, A up), each advanced by an Euler step plus a rigorous
 remainder. A verdict is reported only when an enclosure enters a region of
 return (R1, R2) or of no return (V), so every verdict holds for the exact flow
 (Theorem 4).
+
+The force may change over time (a `force.Schedule`). The system is cooperative and its field
+rises in the order as the force rises (more force, faster fall of E), so by Kamke's comparison
+theorem a trajectory under lam(t) stays above the one under any constant force below lam(t),
+and below the one under any constant force above it. Three tests follow, each the paper's
+constant-force test applied to a constant that bounds the force:
+
+  - each step advances the lower enclosure with the lowest force on that step, and the upper
+    enclosure with the highest, so Theorem 4 (a) still holds;
+  - (R1), (R2) and the lam > lam_c test use the lowest force from now on;
+  - (V) uses the highest force from now on.
+
+For a constant force every bound equals lam, and the algorithm is exactly the paper's.
 """
 
 from __future__ import annotations
@@ -13,6 +26,7 @@ import math
 from dataclasses import dataclass
 
 from .dynamics import Params, State, in_no_return, in_return_r1, in_return_r2, lambda_c, pos
+from .force import Schedule, as_schedule
 
 ASIS_STATUS = "Asis"
 VANATURE_STATUS = "Vanature"
@@ -28,37 +42,50 @@ class Certificate:
     steps: int
 
 
-def certify(p: Params, s0: State, lam: float, eps: float = 1e-3, h: float = 1e-3,
+def certify(p: Params, s0: State, lam: float | Schedule, eps: float = 1e-3, h: float = 1e-3,
             n_max: int = 200_000, rho: float = 1e-12) -> Certificate:
     C0, E0, A0 = s0
-    if not lam > 0:
-        raise ValueError("Algorithm 1 needs a constant force lam > 0")
+    if not isinstance(lam, Schedule) and not lam > 0:
+        raise ValueError("Algorithm 1 needs a constant force lam > 0, or a force schedule")
     if not (0 < C0 <= 1 and 0 <= E0 <= 1 and 0 <= A0 <= 1):
         raise ValueError("Algorithm 1 needs C0 in (0, 1] and E0, A0 in [0, 1]")
     if not 0 < eps < 1:
         raise ValueError("eps must lie in (0, 1)")
 
+    force = as_schedule(lam)
     al, be, ga, de, et = p.alpha, p.beta, p.gamma, p.delta, p.eta
-    bl = be * lam
+    lc = lambda_c(p)
+    steppers: dict[float, tuple] = {}
 
-    def field(y: tuple[float, float, float]) -> tuple[float, float, float]:
-        ell, E, A = y
-        C = math.exp(ell)
-        return (
-            al * A * (1 - C) - ga * E,
-            -bl * E + de * (1 - A) * (1 - E) * E,
-            et * (1 - pos(E - C) - A),
-        )
+    def stepper(lam: float):
+        """Field and step remainder of the system under the constant force lam."""
+        if lam in steppers:
+            return steppers[lam]
+        bl = be * lam
 
-    F = (al + ga, bl + de / 4, et)
-    L = ((al, ga, al), (0.0, bl + de, de / 4), (et, et, et))
-    G = tuple(sum(L[j][k] * F[k] for k in range(3)) for j in range(3))
+        def field(y: tuple[float, float, float]) -> tuple[float, float, float]:
+            ell, E, A = y
+            C = math.exp(ell)
+            return (
+                al * A * (1 - C) - ga * E,
+                -bl * E + de * (1 - A) * (1 - E) * E,
+                et * (1 - pos(E - C) - A),
+            )
 
-    def remainder(fy: tuple[float, float, float]) -> tuple[float, float, float]:
-        return tuple(
-            (h * h / 2) * sum(L[i][j] * (abs(fy[j]) + h * G[j]) for j in range(3)) + rho
-            for i in range(3)
-        )
+        F = (al + ga, bl + de / 4, et)
+        L = ((al, ga, al), (0.0, bl + de, de / 4), (et, et, et))
+        G = tuple(sum(L[j][k] * F[k] for k in range(3)) for j in range(3))
+
+        def remainder(fy: tuple[float, float, float]) -> tuple[float, float, float]:
+            return tuple(
+                (h * h / 2) * sum(L[i][j] * (abs(fy[j]) + h * G[j]) for j in range(3)) + rho
+                for i in range(3)
+            )
+
+        if len(steppers) > 64:
+            steppers.clear()
+        steppers[lam] = field, remainder
+        return field, remainder
 
     def as_state(y: tuple[float, float, float]) -> State:
         return (math.exp(y[0]), y[1], y[2])
@@ -66,18 +93,22 @@ def certify(p: Params, s0: State, lam: float, eps: float = 1e-3, h: float = 1e-3
     status: str | None = None
     t_cert: float | None = None
     reason = ""
-    if lam > lambda_c(p):
-        status, t_cert, reason = ASIS_STATUS, 0.0, "lam > lambda_c (Theorem 3)"
+    if force.tail(0.0)[0] > lc:
+        status, t_cert = ASIS_STATUS, 0.0
+        reason = "lam > lambda_c (Theorem 3)" if isinstance(lam, (int, float)) else "force stays above lambda_c (Theorem 3)"
 
     lo = (math.log(C0), E0, A0)
     hi = (math.log(C0), E0, A0)
     t, n, t_box = 0.0, 0, math.inf
     while True:
         s_lo, s_hi = as_state(lo), as_state(hi)
-        if status is None and (in_return_r1(p, s_lo, lam) or in_return_r2(p, s_lo, lam)):
+        floor, ceil = force.tail(max(0.0, t - 1e-9 * (1 + t))) if status is None else (0.0, 0.0)
+        if status is None and floor > lc:
+            status, t_cert, reason = ASIS_STATUS, t, "force stays above lambda_c from here on (Theorem 3)"
+        if status is None and (in_return_r1(p, s_lo, floor) or in_return_r2(p, s_lo, floor)):
             status, t_cert = ASIS_STATUS, t
-            reason = "lower enclosure entered region of return (" + ("R1" if in_return_r1(p, s_lo, lam) else "R2") + ")"
-        if status is None and in_no_return(p, s_hi, lam):
+            reason = "lower enclosure entered region of return (" + ("R1" if in_return_r1(p, s_lo, floor) else "R2") + ")"
+        if status is None and in_no_return(p, s_hi, ceil):
             status, t_cert, reason = VANATURE_STATUS, t, "upper enclosure entered region of no return (V)"
             break
         if status == ASIS_STATUS and lo[1] <= eps and 1 - s_lo[0] <= eps and 1 - lo[2] <= eps:
@@ -85,8 +116,11 @@ def certify(p: Params, s0: State, lam: float, eps: float = 1e-3, h: float = 1e-3
             break
         if n == n_max:
             break
-        f_lo, f_hi = field(lo), field(hi)
-        d_lo, d_hi = remainder(f_lo), remainder(f_hi)
+        slack = 1e-9 * (1 + t)  # t is a running sum, so widen the step's window past its rounding
+        lam_lo, lam_hi = force.bounds(max(0.0, t - slack), t + h + slack)
+        (field_lo, rem_lo), (field_hi, rem_hi) = stepper(lam_lo), stepper(lam_hi)
+        f_lo, f_hi = field_lo(lo), field_hi(hi)
+        d_lo, d_hi = rem_lo(f_lo), rem_hi(f_hi)
         lo = (
             lo[0] + h * f_lo[0] - d_lo[0],
             min(1.0, lo[1] + h * f_lo[1] + d_lo[1]),
@@ -102,4 +136,6 @@ def certify(p: Params, s0: State, lam: float, eps: float = 1e-3, h: float = 1e-3
 
     if status is None:
         status, reason = UNDECIDED_STATUS, "near a basin boundary, at a persistent Eclipse, or h too large"
+        if force.tail(t)[0] < lc < force.tail(t)[1]:
+            reason += ", or the force keeps crossing lambda_c"
     return Certificate(status, t_cert, t_box, reason, n)
