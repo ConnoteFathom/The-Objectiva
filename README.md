@@ -10,7 +10,7 @@ New here? Start with the [plain-language guide](docs/GUIDE.md), which explains w
 
 Double-click **Start Objectiva.bat** in this folder. A black window opens (leave it open) and your browser shows a page where you type what each speaker says, one line at a time, and press Run. Close the black window when you are done.
 
-The page takes the same lines as the `bath` command below (`Ana: I am kind.`, `Ben>Ana: You are not kind.`, `GOD`, `DEMON`). It shows, for every speaker, each attribute it holds with its C, E and A, its verdict and where it ends, plus what every line did. Click a line to see everyone's state right after it. The force λ, the time between lines and α to η are under Settings. The page runs only on your own computer (it is served at 127.0.0.1), and nothing is sent anywhere.
+The page takes the same lines as the `bath` command below (`Ana: I am kind.`, `Ben>Ana: You are not kind.`, `GOD`, `DEMON`). It shows, for every speaker, each attribute it holds with its C, E and A, its verdict and where it ends, plus what every line did. Click a line to see everyone's state right after it. Under Force you pick how the outside force acts over the conversation: steady, a ramp, a fade or rise, a pulse, a wave, or steps, and fill in its fields. A small picture shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it gives the same force as you would type it for `--lam`. After a Run, each line in the list shows the time and the force at that moment. The time between lines and α to η are under Settings. The page runs only on your own computer (it is served at 127.0.0.1), and nothing is sent anywhere.
 
 The same page starts from a terminal with `python -m objectiva web`.
 
@@ -53,7 +53,7 @@ python -m objectiva text "You must be what I am." --lam ramp:0.01,2,0,20
 python -m objectiva bath "Ana: I am kind." "Ben>Ana: You are not kind." --lam pulse:0.01,2,1,1
 ```
 
-The browser page still takes a single number.
+The browser page takes the same shapes from its Force picker.
 
 ## Text to state
 
@@ -128,4 +128,4 @@ The report lists, for each check, what the paper reports and what the engine get
 
 ## Not yet built
 
-Coupling between cells, a changing force on the browser page, and the Step 4 mappings.
+Coupling between cells and the Step 4 mappings.

@@ -8,7 +8,8 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 
 from objectiva.bath import Bath
-from objectiva.web import Handler, parse_line, run_lines
+from objectiva.force import parse
+from objectiva.web import Handler, curve, force_spec, parse_line, read_force, run_lines
 
 
 class Lines(unittest.TestCase):
@@ -45,6 +46,61 @@ class Lines(unittest.TestCase):
             run_lines(["Ana: I am kind."], lam=-1)
 
 
+class Force(unittest.TestCase):
+    def test_shapes_spell_like_the_command_line(self):
+        cases = [
+            (0.3, "0.3"), ("0.3", "0.3"), ({"shape": "constant", "lam": 0.3}, "0.3"),
+            ({"shape": "ramp", "start": 0.01, "end": 2, "t0": 0, "t1": 20}, "ramp:0.01,2,0,20"),
+            ({"shape": "fade", "start": 2, "end": 0.01, "tau": 5}, "fade:2,0.01,5"),
+            ({"shape": "pulse", "base": 0.01, "peak": 2, "at": 1, "width": 1, "period": ""}, "pulse:0.01,2,1,1"),
+            ({"shape": "pulse", "base": 0.01, "peak": 2, "at": 1, "width": 1, "period": 5}, "pulse:0.01,2,1,1,5"),
+            ({"shape": "sine", "mean": 1, "amp": 0.5, "omega": 1.7}, "sine:1,0.5,1.7"),
+            ({"shape": "steps", "levels": [[0, 0.1], [2, 1]]}, "steps:0,0.1;2,1"),
+            ("ramp:0.01,2,0,20", "ramp:0.01,2,0,20"),
+        ]
+        for force, spec in cases:
+            self.assertEqual(force_spec(force), spec)
+        self.assertEqual(read_force("0.3"), 0.3)  # a steady force stays a plain number
+
+    def test_bad_force_is_a_readable_error(self):
+        bad = [{"shape": "zigzag"}, {"shape": "ramp", "start": 1}, {"shape": "ramp", "start": "nan", "end": 1, "t0": 0, "t1": 1},
+               {"shape": "steps", "levels": []}, {"shape": "steps", "levels": [[5, 1], [2, 1]]}, [1, 2]]
+        for force in bad:
+            with self.assertRaises(ValueError):
+                force_spec(force)
+        for spec in ("sine:1,2,1", "ramp:-1,1,0,1"):
+            with self.assertRaises(ValueError):
+                read_force(spec)
+
+    def test_changing_force_matches_the_bath_it_replays(self):
+        # "You must be what I am" stays an Eclipse under a steady 0.01 and resolves under a ramp past lam_c
+        lines = ["Cy>Ana: You must be what I am.", "Ben: I am kind."]
+        lam = read_force("ramp:0.01,2,0,20")
+        out = run_lines(lines, lam=lam, gap=2.0, t_end=60.0)
+        bath = Bath(lam=lam)
+        bath.say("Cy", "You must be what I am.", "Ana")
+        bath.live(2); bath.say("Ben", "I am kind.")
+        bath.live(60)
+        for n, sp in bath.speakers.items():
+            self.assertEqual({c["attribute"]: tuple(c["state"]) for c in out["final"][n]},
+                             {a: c.state for a, c in sp.cells.items()})
+        self.assertEqual(out["final"]["Ana"][0]["end"], "asis")
+        self.assertEqual(run_lines(lines[:1], t_end=60.0)["final"]["Ana"][0]["end"], "eclipse")
+        self.assertIsNone(out["lam"])
+        self.assertEqual([s["lam"] for s in out["steps"]], [lam(0), lam(2)])
+        self.assertEqual((out["force"]["lo"], out["force"]["hi"], out["force"]["horizon"]), (0.01, 2.0, 62.0))
+
+    def test_curve_keeps_both_sides_of_a_jump(self):
+        pts = curve(parse("pulse:0.01,2,1,1"), 10)
+        self.assertEqual(pts[0], [0.0, 0.01])
+        self.assertEqual(pts[-1], [10, 0.01])
+        self.assertIn(2.0, [v for _, v in pts])
+        before = max(p for p in pts if p[0] < 1)
+        self.assertEqual(before[1], 0.01)
+        self.assertGreater(before[0], 0.999)
+        self.assertEqual(curve(0.3, 10), [[0.0, 0.3], [10, 0.3]])
+
+
 class Server(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -57,8 +113,8 @@ class Server(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def post(self, body):
-        req = urllib.request.Request(self.url + "/run", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    def post(self, body, path="/run"):
+        req = urllib.request.Request(self.url + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
         return json.load(urllib.request.urlopen(req))
 
     def test_page_and_run(self):
@@ -66,6 +122,22 @@ class Server(unittest.TestCase):
         self.assertIn("<title>The Objectiva</title>", page)
         out = self.post({"lines": ["Ana: I will be what I am."], "lam": 0.01, "gap": 1, "t_end": 400})
         self.assertEqual(out["final"]["Ana"][0]["end"], "asis")
+
+    def test_run_with_a_shape(self):
+        out = self.post({"lines": ["Cy>Ana: You must be what I am."], "gap": 1, "t_end": 60,
+                         "force": {"shape": "ramp", "start": 0.01, "end": 2, "t0": 0, "t1": 20}})
+        self.assertEqual(out["final"]["Ana"][0]["end"], "asis")
+        self.assertEqual(out["force"]["spec"], "ramp:0.01,2,0,20")
+
+    def test_force_preview(self):
+        out = self.post({"force": {"shape": "sine", "mean": 1, "amp": 0.9, "omega": 0.5}, "horizon": 40}, "/force")
+        self.assertEqual(out["spec"], "sine:1,0.9,0.5")
+        self.assertAlmostEqual(out["hi"], 1.9)
+        self.assertEqual(out["curve"][-1][0], 40)
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.post({"force": {"shape": "sine", "mean": 1, "amp": 2, "omega": 1}}, "/force")
+        self.assertEqual(e.exception.code, 400)
+        self.assertIn("cannot use this force", json.load(e.exception)["error"])
 
     def test_bad_line_is_a_readable_error(self):
         with self.assertRaises(urllib.error.HTTPError) as e:

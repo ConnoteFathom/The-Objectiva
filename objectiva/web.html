@@ -64,6 +64,22 @@ input { font: inherit; width: 100%; background: var(--bg); color: var(--ink); bo
 .key { color: var(--muted); font-size: 13px; margin-top: 14px; }
 .empty { color: var(--muted); }
 section + section { margin-top: 20px; }
+.force { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+select { font: inherit; width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-top: 10px; }
+.levels { display: grid; grid-template-columns: 1fr 1fr 32px; gap: 6px 10px; margin-top: 10px; align-items: end; }
+.levels button { padding: 4px 0; }
+.chart { margin-top: 12px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart .axis { stroke: var(--line); }
+.chart .curve { fill: none; stroke: var(--accent); stroke-width: 2; }
+.chart .crit { stroke: var(--e); stroke-dasharray: 4 3; }
+.chart .tick { stroke: var(--muted); }
+.chart .now { stroke: var(--ink); stroke-width: 1.5; }
+.chart text { fill: var(--muted); font-size: 10px; font-family: system-ui, sans-serif; }
+.spec { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.spec code { background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+.steps .lam { font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -86,10 +102,27 @@ section + section { margin-top: 20px; }
         <button data-ex="room">Two speakers</button>
         <button data-ex="forces">God and Demon</button>
       </div>
+      <div class="force">
+        <h2>Force</h2>
+        <label>How the outside force acts over the conversation
+          <select id="shape">
+            <option value="constant">Steady: the same all the time</option>
+            <option value="ramp">Ramp: climbs or drops in a straight line</option>
+            <option value="fade">Fade or rise: eases toward a new level</option>
+            <option value="pulse">Pulse: a burst, once or again and again</option>
+            <option value="sine">Wave: swings up and down</option>
+            <option value="steps">Steps: jumps from level to level</option>
+          </select>
+        </label>
+        <div class="help" id="shapeHelp"></div>
+        <div class="fields" id="fields"></div>
+        <div id="levelsBox"></div>
+        <div class="chart" id="chart"></div>
+        <div class="spec" id="spec"></div>
+      </div>
       <details>
         <summary>Settings</summary>
         <div class="settings">
-          <label>force λ<input id="lam" type="number" step="any" min="0"></label>
           <label>time between lines<input id="gap" type="number" step="any" min="0" value="1"></label>
           <label>time after last line<input id="tend" type="number" step="any" min="0" value="400"></label>
           <label>α<input id="p0" type="number" step="any"></label>
@@ -128,15 +161,168 @@ const EXAMPLES = {
   forces: "Ana: I am strong.\nBen: I am real, but they say I am not.\nDEMON\nGOD\nAna: Nothing is certain."
 };
 const $ = id => document.getElementById(id);
-let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01 }, result = null, chosen = null;
+let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01 }, result = null, chosen = null, preview = null;
+
+// Each shape's fields, in the order the command line takes them. Time is the conversation's clock:
+// 0 at the first line, then "time between lines" for each line after it.
+const SHAPES = {
+  constant: { help: "One number for the whole conversation, like before.",
+    fields: [["lam", "force λ", null]] },
+  ramp: { help: "Holds the first level until the start time, moves in a straight line to the second level by the end time, then stays there.",
+    fields: [["start", "level at first", 0.01], ["end", "level at last", 2], ["t0", "starts moving at time", 0], ["t1", "arrives at time", 20]] },
+  fade: { help: "Starts at the first level and eases toward the second. After one “time constant” it has gone about two thirds of the way.",
+    fields: [["start", "level at first", 2], ["end", "level it eases to", 0.01], ["tau", "time constant", 5]] },
+  pulse: { help: "Stays at the usual level, then jumps to the burst level for a while. Leave “repeat every” empty for a single burst.",
+    fields: [["base", "usual level", 0.01], ["peak", "burst level", 2], ["at", "burst starts at time", 1], ["width", "burst lasts", 1], ["period", "repeat every (optional)", ""]] },
+  sine: { help: "Swings around a middle level. The swing can be at most the middle level, so the force never goes below 0. A bigger speed swings faster.",
+    fields: [["mean", "middle level", 1], ["amp", "swing up and down", 0.9], ["omega", "speed ω", 0.5]] },
+  steps: { help: "Each row says: from this time on, the force is this level. Times must go up row by row.", fields: [] }
+};
+const STEP_LEVELS = [[0, 0.01], [2, 2], [5, 0.01]];
+let force = { shape: "constant" }, levels = STEP_LEVELS.map(r => r.slice());
 
 function store(k, v) { try { localStorage.setItem("objectiva." + k, v); } catch (e) {} }
 function recall(k) { try { return localStorage.getItem("objectiva." + k); } catch (e) { return null; } }
 
 function setDefaults() {
-  $("lam").value = defaults.lam;
   defaults.params.forEach((v, i) => $("p" + i).value = v);
   $("gap").value = 1; $("tend").value = 400;
+  force = { shape: "constant", lam: defaults.lam }; levels = STEP_LEVELS.map(r => r.slice());
+  renderForce();
+}
+
+function fieldValue(shape, name) {
+  if (force.shape === shape && force[name] !== undefined) return force[name];
+  const fd = SHAPES[shape].fields.find(x => x[0] === name);
+  return name === "lam" ? defaults.lam : fd[2];
+}
+
+function renderForce() {
+  const shape = force.shape;
+  $("shape").value = shape;
+  $("shapeHelp").textContent = SHAPES[shape].help;
+  if (shape === "steps") {
+    $("fields").innerHTML = "";
+    let html = '<div class="levels"><span class="help" style="margin:0">from time</span><span class="help" style="margin:0">the force is</span><span></span>';
+    levels.forEach((r, i) => {
+      html += `<input type="number" step="any" min="0" data-row="${i}" data-col="0" value="${esc(r[0])}" aria-label="from time">`
+        + `<input type="number" step="any" min="0" data-row="${i}" data-col="1" value="${esc(r[1])}" aria-label="force level">`
+        + `<button data-del="${i}" title="Remove this row" ${levels.length < 2 ? "disabled" : ""}>×</button>`;
+    });
+    html += '</div><div class="row" style="margin-top:8px"><button id="addRow">Add a row</button></div>';
+    $("levelsBox").innerHTML = html;
+  } else {
+    $("levelsBox").innerHTML = "";
+    $("fields").innerHTML = SHAPES[shape].fields.map(([n, label]) =>
+      `<label>${esc(label)}<input type="number" step="any" min="0" data-f="${n}" value="${esc(fieldValue(shape, n))}"></label>`).join("");
+  }
+  readForce();
+  schedulePreview();
+}
+
+function readForce() {
+  const shape = $("shape").value;
+  const out = { shape };
+  if (shape === "steps") {
+    out.levels = levels.map(r => r.slice());
+  } else {
+    document.querySelectorAll("#fields [data-f]").forEach(el => { out[el.dataset.f] = el.value.trim() === "" ? "" : el.value; });
+  }
+  force = out;
+  store("force", JSON.stringify({ force, levels }));
+  return out;
+}
+
+function forceBody() {
+  const f = readForce(), body = { shape: f.shape };
+  if (f.shape === "steps") {
+    body.levels = f.levels.map(r => r.map(Number));
+    if (body.levels.some(r => r.some(Number.isNaN))) throw new Error("Every step row needs a time and a level.");
+    return body;
+  }
+  for (const [n, label] of SHAPES[f.shape].fields) {
+    if (n === "period" && f[n] === "") continue;
+    const v = parseFloat(f[n]);
+    if (Number.isNaN(v)) throw new Error(`The force needs a number for “${label}”.`);
+    body[n] = v;
+  }
+  return body;
+}
+
+function lineCount() { return $("lines").value.split("\n").filter(l => l.trim()).length; }
+
+// The span the picture shows: long enough for the shape to play out and for every line, not the whole run on.
+function previewHorizon() {
+  const gap = parseFloat($("gap").value) || 0, tend = parseFloat($("tend").value) || 0;
+  const talk = Math.max(lineCount() - 1, 0) * gap, full = talk + tend;
+  const f = force, n = k => parseFloat(f[k]) || 0;
+  let key = 0;
+  if (f.shape === "ramp") key = Math.max(n("t0"), n("t1"));
+  if (f.shape === "fade") key = 5 * n("tau");
+  if (f.shape === "pulse") key = f.period !== "" && n("period") > 0 ? 3 * n("period") : n("at") + n("width");
+  if (f.shape === "sine") key = n("omega") > 0 ? 3 * 2 * Math.PI / n("omega") : 0;
+  if (f.shape === "steps") key = Math.max(0, ...levels.map(r => Number(r[0]) || 0));
+  const want = Math.max(talk, key) * 1.25 + 2;
+  return Math.max(1, Math.min(full || want, want));
+}
+
+let previewTimer = null, previewSeq = 0;
+function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(updatePreview, 250); }
+
+async function updatePreview() {
+  const seq = ++previewSeq;
+  let body;
+  try {
+    body = { force: forceBody(), horizon: previewHorizon(), params: [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value)) };
+    if (body.params.some(Number.isNaN)) delete body.params;
+  } catch (e) { showPreviewError(e.message); return; }
+  try {
+    const r = await fetch("/force", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const out = await r.json();
+    if (seq !== previewSeq) return;
+    if (!r.ok) throw new Error(out.error || "something went wrong");
+    preview = out; drawChart();
+  } catch (e) {
+    if (seq === previewSeq) showPreviewError(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message);
+  }
+}
+
+function showPreviewError(msg) {
+  preview = null;
+  $("chart").innerHTML = `<p class="error" style="margin:0">${esc(msg)}</p>`;
+  $("spec").innerHTML = "";
+}
+
+function drawChart() {
+  const d = preview; if (!d) return;
+  const W = 320, H = 130, L = 34, R = 8, T = 10, B = 22, w = W - L - R, h = H - T - B;
+  const top = Math.max(d.hi, d.lam_c, 1e-6) * 1.12;
+  const x = t => L + w * t / d.horizon, y = v => T + h * (1 - v / top);
+  const path = d.curve.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("");
+  const gap = parseFloat($("gap").value) || 0;
+  let ticks = "";
+  for (let i = 0; i < lineCount(); i++) {
+    const t = i * gap; if (t > d.horizon) break;
+    ticks += `<line class="tick" x1="${x(t)}" x2="${x(t)}" y1="${T + h}" y2="${T + h + 5}"/>`;
+  }
+  let now = "";
+  if (result && chosen !== null && result.steps[chosen] && result.steps[chosen].time <= d.horizon) {
+    const t = result.steps[chosen].time;
+    now = `<line class="now" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${T + h}"/>`;
+  }
+  const yc = y(d.lam_c);
+  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The force over time">
+    <line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${T + h}"/><line class="axis" x1="${L}" x2="${L + w}" y1="${T + h}" y2="${T + h}"/>
+    <line class="crit" x1="${L}" x2="${L + w}" y1="${yc}" y2="${yc}"/>
+    <text x="${L + w}" y="${yc - 3}" text-anchor="end">critical λ꜀ ${f(d.lam_c)}</text>
+    <path class="curve" d="${path}"/>${ticks}${now}
+    <text x="${L - 4}" y="${T + 4}" text-anchor="end">${+top.toPrecision(2)}</text>
+    <text x="${L - 4}" y="${T + h}" text-anchor="end">0</text>
+    <text x="${L}" y="${H - 4}">t = 0</text>
+    <text x="${L + w}" y="${H - 4}" text-anchor="end">t = ${+d.horizon.toPrecision(3)}</text>
+  </svg>`;
+  $("spec").innerHTML = `The marks under the line are your lines. The dashed line is the critical level λ꜀: above it, an Eclipse cannot hold.`
+    + `<br>Same as <code>--lam ${esc(d.spec)}</code> on the command line.`;
 }
 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
@@ -173,13 +359,15 @@ function renderSteps() {
       body = Object.entries(s.heard).map(([n, rs]) =>
         `${esc(n)} hears ` + rs.map(r => `${esc(r.attribute || "everything")} (${r.axiom}${r.fold ? ", fold " + r.fold : ""})`).join(", ")).join(" · ");
     }
-    return `<li data-i="${i}" class="${chosen === i ? "on" : ""}"><div>${i + 1}. ${head}</div><div class="heard">${body}</div></li>`;
+    const lam = result.lam === null ? ` <span class="lam">· t = ${+s.time.toPrecision(4)}, force ${f(s.lam)}</span>` : "";
+    return `<li data-i="${i}" class="${chosen === i ? "on" : ""}"><div>${i + 1}. ${head}${lam}</div><div class="heard">${body}</div></li>`;
   });
   items.push(`<li data-i="end" class="${chosen === null ? "on" : ""}"><div><span class="who">End</span>: everything runs on for t = ${result.t_end}</div></li>`);
   $("steps").innerHTML = items.join("");
   const links = Object.entries(result.links);
   const p = result.params;
-  $("meta").innerHTML = `λ = ${result.lam}, critical λ꜀ = ${f(result.lam_c)} · α=${p.alpha} β=${p.beta} γ=${p.gamma} δ=${p.delta} η=${p.eta}`
+  const fl = result.lam !== null ? `λ = ${result.lam}` : `force ${esc(result.force.label)} (from ${f(result.force.lo)} to ${f(result.force.hi)})`;
+  $("meta").innerHTML = `${fl}, critical λ꜀ = ${f(result.lam_c)} · α=${p.alpha} β=${p.beta} γ=${p.gamma} δ=${p.delta} η=${p.eta}`
     + (links.length ? "<br>Linked by “we”: " + links.map(([a, ps]) => `${esc(a)} (${ps.map(x => x.map(esc).join(" & ")).join(", ")})`).join("; ") : "");
 }
 
@@ -187,16 +375,18 @@ async function run() {
   $("error").textContent = "";
   store("lines", $("lines").value);
   const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value));
-  const body = { lines: $("lines").value.split("\n"), lam: parseFloat($("lam").value), gap: parseFloat($("gap").value),
+  let fb;
+  try { fb = forceBody(); } catch (e) { $("error").textContent = e.message; return; }
+  const body = { lines: $("lines").value.split("\n"), force: fb, gap: parseFloat($("gap").value),
                  t_end: parseFloat($("tend").value), params };
-  if ([body.lam, body.gap, body.t_end, ...params].some(Number.isNaN)) { $("error").textContent = "Every setting needs a number."; return; }
+  if ([body.gap, body.t_end, ...params].some(Number.isNaN)) { $("error").textContent = "Every setting needs a number."; return; }
   $("run").disabled = true; $("run").textContent = "Running…";
   try {
     const r = await fetch("/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const out = await r.json();
     if (!r.ok) throw new Error(out.error || "something went wrong");
     result = out; chosen = null;
-    renderSteps(); renderCards();
+    renderSteps(); renderCards(); drawChart();
   } catch (e) {
     $("error").textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message;
   } finally {
@@ -211,12 +401,33 @@ document.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { $("lines
 $("steps").onclick = e => {
   const li = e.target.closest("li"); if (!li || !result) return;
   chosen = li.dataset.i === "end" ? null : Number(li.dataset.i);
-  renderSteps(); renderCards();
+  renderSteps(); renderCards(); drawChart();
 };
+$("shape").onchange = () => { force = { shape: $("shape").value }; renderForce(); };
+$("fields").addEventListener("input", () => { readForce(); schedulePreview(); });
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.dataset && el.dataset.row !== undefined) { levels[+el.dataset.row][+el.dataset.col] = el.value; readForce(); schedulePreview(); }
+  if (["lines", "gap", "tend", "p0", "p1", "p2", "p3", "p4"].includes(el.id)) schedulePreview();
+});
+document.addEventListener("click", e => {
+  const el = e.target;
+  if (el.id === "addRow") {
+    const last = levels[levels.length - 1] || [0, 0];
+    levels.push([(Number(last[0]) || 0) + 5, last[1]]); renderForce();
+  } else if (el.dataset && el.dataset.del !== undefined && levels.length > 1) {
+    levels.splice(+el.dataset.del, 1); renderForce();
+  }
+});
 
 fetch("/defaults").then(r => r.json()).then(d => { defaults = d; }).catch(() => {}).finally(() => {
-  setDefaults();
   $("lines").value = recall("lines") || EXAMPLES.room;
+  let saved = null;
+  try { saved = JSON.parse(recall("force") || "null"); } catch (e) {}
+  setDefaults();
+  if (saved && saved.force && SHAPES[saved.force.shape] && Array.isArray(saved.levels) && saved.levels.length) {
+    force = saved.force; levels = saved.levels; renderForce();
+  }
 });
 </script>
 </body>

@@ -5,23 +5,114 @@
 starts a small server on this computer only (127.0.0.1) and opens the page. You type
 the same lines the bath command takes, one per line ("NAME: text", "NAME>OTHER: text",
 GOD or DEMON), press Run, and see what each speaker heard, every speaker's cells after
-each line, and where each cell ends. Each run replays the whole conversation from
+each line, and where each cell ends. The force can be a number or one of the shapes the
+command line takes (ramp, fade, pulse, sine, steps), picked from a list and filled in field
+by field. Each run replays the whole conversation from
 nothing, so the page holds no state of its own. Standard library only.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .bath import Bath
 from .dynamics import Params, classify, lambda_c
+from .force import Constant, Piecewise, Schedule, parse
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
 
 PAGE = Path(__file__).with_name("web.html")
-LIMITS = {"lines": 200, "gap": 1e4, "t_end": 1e4}
+LIMITS = {"lines": 200, "gap": 1e4, "t_end": 1e4, "levels": 50}
+
+# The fields of each force shape on the page, in the order the command line takes them.
+SHAPES = {
+    "constant": ("lam",),
+    "ramp": ("start", "end", "t0", "t1"),
+    "fade": ("start", "end", "tau"),
+    "pulse": ("base", "peak", "at", "width", "period"),
+    "sine": ("mean", "amp", "omega"),
+    "steps": (),
+}
+
+
+def _num(x, what: str) -> float:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        raise ValueError(f"{what} needs a number") from None
+    if not math.isfinite(v):
+        raise ValueError(f"{what} needs a number")
+    return v
+
+
+def force_spec(force) -> str:
+    """The command-line spelling of a force from the page: a number, a spec string, or
+    {"shape": "ramp", "start": .., "end": .., "t0": .., "t1": ..}; steps take "levels": [[t, lam], ...]
+    and a pulse with no "period" (or an empty one) happens once."""
+    if isinstance(force, str) and ":" in force:
+        return force.strip()
+    if isinstance(force, (int, float, str)) and not isinstance(force, bool):
+        return format(_num(force, "the force λ"), "g")
+    if not isinstance(force, dict):
+        raise ValueError("the force must be a number or a shape")
+    shape = str(force.get("shape", "constant")).lower()
+    if shape not in SHAPES:
+        raise ValueError(f"unknown force shape {shape!r}; pick one of {', '.join(SHAPES)}")
+    if shape == "steps":
+        levels = force.get("levels") or []
+        if not isinstance(levels, list) or not 1 <= len(levels) <= LIMITS["levels"]:
+            raise ValueError(f"steps need between 1 and {LIMITS['levels']} levels")
+        rows = [(_num(r[0], "each step's time"), _num(r[1], "each step's force")) for r in levels]
+        if any(b[0] < a[0] for a, b in zip(rows, rows[1:])):
+            raise ValueError("the step times must go up from one row to the next")
+        return "steps:" + ";".join(f"{t:g},{lam:g}" for t, lam in rows)
+    names = list(SHAPES[shape])
+    if shape == "pulse" and force.get("period") in (None, ""):
+        names.pop()
+    vals = [_num(force.get(n), f"the {shape} field {n!r}") for n in names]
+    if shape == "constant":
+        return format(vals[0], "g")
+    return f"{shape}:" + ",".join(format(v, "g") for v in vals)
+
+
+def read_force(spec: str) -> float | Schedule:
+    """A force from its spelling, as a plain number when it is constant (so a run is the same as before)."""
+    try:
+        sch = parse(spec)
+    except (ValueError, TypeError) as e:
+        raise ValueError(f"cannot use this force: {e}") from None
+    if isinstance(sch, Constant):
+        return sch.lam
+    return sch
+
+
+def curve(lam: float | Schedule, horizon: float, n: int = 240) -> list[list[float]]:
+    """lam(t) sampled on [0, horizon] for the page's picture, with both sides of every jump."""
+    if not isinstance(lam, Schedule):
+        return [[0.0, lam], [horizon, lam]]
+    ts = {horizon * i / n for i in range(n + 1)}
+    if isinstance(lam, Piecewise):
+        reps = range(int(horizon // lam.period) + 1) if lam.period else [0]
+        for k in reps:
+            for t, _ in lam.knots:
+                t += k * (lam.period or 0)
+                if 0 <= t <= horizon:
+                    ts.update((t, max(0.0, t - 1e-9 * max(1.0, horizon))))
+    return [[t, lam(t)] for t in sorted(ts)]
+
+
+def force_info(lam: float | Schedule, horizon: float, p: Params, spec: str | None = None) -> dict:
+    if isinstance(lam, Schedule):
+        lo, hi = lam.bounds(0.0, horizon)
+        label = repr(lam)
+    else:
+        lo = hi = lam
+        label = f"constant {lam:g}"
+    return {"spec": spec, "label": label,
+            "lo": lo, "hi": hi, "lam_c": lambda_c(p), "horizon": horizon, "curve": curve(lam, horizon)}
 
 
 def parse_line(line: str) -> tuple[str, str | None, str]:
@@ -42,15 +133,17 @@ def _cells(bath: Bath) -> dict[str, list[dict]]:
             for n, sp in bath.speakers.items()}
 
 
-def run_lines(lines: list[str], params=None, lam: float = DEFAULT_LAMBDA, gap: float = 1.0,
+def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAMBDA, gap: float = 1.0,
               t_end: float = 400.0) -> dict:
-    """Replay a conversation in a fresh Bath, the way the bath command does, and report every step."""
+    """Replay a conversation in a fresh Bath, the way the bath command does, and report every step.
+
+    A changing force is read on the conversation's clock: t = 0 at the first line, `gap` between lines."""
     lines = [ln for ln in lines if ln.strip()]
     if len(lines) > LIMITS["lines"]:
         raise ValueError(f"at most {LIMITS['lines']} lines at a time")
     if not 0 <= gap <= LIMITS["gap"] or not 0 <= t_end <= LIMITS["t_end"]:
         raise ValueError(f"times must be between 0 and {LIMITS['gap']:g}")
-    if lam < 0:
+    if not isinstance(lam, Schedule) and not lam >= 0:
         raise ValueError("the force lam must be 0 or more")
     p = Params(*(params or DEFAULT_PARAMS))
     parsed = [parse_line(ln) for ln in lines]
@@ -69,27 +162,51 @@ def run_lines(lines: list[str], params=None, lam: float = DEFAULT_LAMBDA, gap: f
                                    "negated": r.negated, "record": r.record} for r in trace]
                               for n, trace in heard.items()}}
         step["time"] = i * gap
+        step["lam"] = lam(i * gap) if isinstance(lam, Schedule) else lam
         step["cells"] = _cells(bath)
         steps.append(step)
     bath.live(t_end)
+    horizon = max(len(parsed) - 1, 0) * gap + t_end
     return {
         "params": {"alpha": p.alpha, "beta": p.beta, "gamma": p.gamma, "delta": p.delta, "eta": p.eta},
-        "lam": lam, "lam_c": lambda_c(p), "gap": gap, "t_end": t_end,
+        "lam": lam if not isinstance(lam, Schedule) else None, "lam_c": lambda_c(p), "gap": gap, "t_end": t_end,
+        "force": force_info(lam, horizon, p),
         "steps": steps,
         "final": _cells(bath),
         "links": {a: [sorted(pair) for pair in sorted(bath.links[a], key=sorted)] for a in bath.links},
     }
 
 
-def _run_request(body: dict) -> dict:
+def _params(body: dict):
     params = body.get("params")
     if params is not None:
         params = [float(x) for x in params]
-        if len(params) != 5 or any(x <= 0 for x in params):
+        if len(params) != 5 or any(not x > 0 for x in params):
             raise ValueError("alpha, beta, gamma, delta and eta must be five numbers above 0")
-    return run_lines([str(x) for x in body.get("lines", [])], params,
-                     float(body.get("lam", DEFAULT_LAMBDA)), float(body.get("gap", 1.0)),
-                     float(body.get("t_end", 400.0)))
+    return params
+
+
+def _spec(body: dict) -> str:
+    # "force" (a number or a shape) is what the page sends; a bare "lam" number still works
+    return force_spec(body["force"] if body.get("force") is not None else body.get("lam", DEFAULT_LAMBDA))
+
+
+def _run_request(body: dict) -> dict:
+    spec = _spec(body)
+    out = run_lines([str(x) for x in body.get("lines", [])], _params(body), read_force(spec),
+                    float(body.get("gap", 1.0)), float(body.get("t_end", 400.0)))
+    out["force"]["spec"] = spec
+    return out
+
+
+def _force_request(body: dict) -> dict:
+    """The force on its own, for the picture under the shape picker before anything is run."""
+    horizon = _num(body.get("horizon", 400.0), "the time span")
+    if not 0 < horizon <= 2 * LIMITS["t_end"] + LIMITS["lines"] * LIMITS["gap"]:
+        raise ValueError("the time span is out of range")
+    params = _params(body)
+    spec = _spec(body)
+    return force_info(read_force(spec), horizon, Params(*(params or DEFAULT_PARAMS)), spec)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -109,14 +226,15 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:
-        if self.path != "/run":
+        handle = {"/run": _run_request, "/force": _force_request}.get(self.path)
+        if handle is None:
             self._send(404, b"not found", "text/plain")
             return
         try:
             size = int(self.headers.get("Content-Length", 0))
-            out = _run_request(json.loads(self.rfile.read(min(size, 1_000_000)) or b"{}"))
+            out = handle(json.loads(self.rfile.read(min(size, 1_000_000)) or b"{}"))
             self._send(200, json.dumps(out).encode(), "application/json")
-        except (ValueError, TypeError, KeyError) as e:
+        except (ValueError, TypeError, KeyError, AttributeError, IndexError) as e:
             self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
 
     def log_message(self, *args) -> None:  # keep the window quiet
