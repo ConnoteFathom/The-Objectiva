@@ -168,6 +168,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
           <label>δ<input id="p3" type="number" step="any"></label>
           <label>η<input id="p4" type="number" step="any"></label>
           <label>rivalry κ<input id="kappa" type="number" step="any" min="0"></label>
+          <label>rehearsal ρ<input id="rho" type="number" step="any" min="0"></label>
         </div>
         <div class="row" style="margin-top:10px"><button id="reset">Back to defaults</button></div>
       </details>
@@ -287,6 +288,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <tr><td>δ</td><td>How fast the outside word reinforces itself.</td></tr>
       <tr><td>η</td><td>How fast holding together settles.</td></tr>
       <tr><td>rivalry κ</td><td>How hard rivals push each other down (default 2). Above 1, the winner takes all; below 1, rivals share the place.</td></tr>
+      <tr><td>rehearsal ρ</td><td>How fast a self that holds itself wears the outside word down, even with no force (default 0, as in the paper). The bigger C is, the faster E falls.</td></tr>
     </table>
     <p><i>Back to defaults</i> restores them. The page runs only on your computer; nothing is sent anywhere. Keep the black window open while you use it.</p>
   </div>
@@ -300,7 +302,7 @@ const EXAMPLES = {
 };
 const EXAMPLE_RIVALS = { rivals: "kind, calm" };
 const $ = id => document.getElementById(id);
-let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01, kappa: 2 }, result = null, chosen = null, preview = null;
+let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01, kappa: 2, rho: 0 }, result = null, chosen = null, preview = null;
 // Playback: frame is the moment being shown (an index into result.frames), or null when not playing.
 let frame = null, timer = null, lastSig = null;
 
@@ -327,7 +329,7 @@ function recall(k) { try { return localStorage.getItem("objectiva." + k); } catc
 
 function setDefaults() {
   defaults.params.forEach((v, i) => $("p" + i).value = v);
-  $("gap").value = 1; $("tend").value = 400; $("kappa").value = defaults.kappa;
+  $("gap").value = 1; $("tend").value = 400; $("kappa").value = defaults.kappa; $("rho").value = defaults.rho;
   force = { shape: "constant", lam: defaults.lam }; levels = STEP_LEVELS.map(r => r.slice());
   renderForce();
 }
@@ -519,6 +521,7 @@ function renderSteps() {
   const p = result.params;
   const fl = result.lam !== null ? `λ = ${result.lam}` : `force ${esc(result.force.label)} (from ${f(result.force.lo)} to ${f(result.force.hi)})`;
   $("meta").innerHTML = `${fl}, critical λ꜀ = ${f(result.lam_c)} · α=${p.alpha} β=${p.beta} γ=${p.gamma} δ=${p.delta} η=${p.eta}`
+    + (result.rho ? `<br>Rehearsal ρ = ${result.rho}` : "")
     + (result.rivals.length ? "<br>Rivals (κ = " + result.kappa + "): " + result.rivals.map(g => g.map(esc).join(" & ")).join("; ") : "")
     + (links.length ? "<br>Linked by “we”: " + links.map(([a, ps]) => `${esc(a)} (${ps.map(x => x.map(esc).join(" & ")).join(", ")})`).join("; ") : "");
 }
@@ -526,8 +529,9 @@ function renderSteps() {
 function requestBody() {
   const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value));
   const body = { lines: $("lines").value.split("\n"), force: forceBody(), gap: parseFloat($("gap").value),
-                 t_end: parseFloat($("tend").value), params, rivals: $("rivals").value, kappa: parseFloat($("kappa").value) };
-  if ([body.gap, body.t_end, body.kappa, ...params].some(Number.isNaN)) throw new Error("Every setting needs a number.");
+                 t_end: parseFloat($("tend").value), params, rivals: $("rivals").value,
+                 kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value) };
+  if ([body.gap, body.t_end, body.kappa, body.rho, ...params].some(Number.isNaN)) throw new Error("Every setting needs a number.");
   return body;
 }
 

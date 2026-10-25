@@ -93,9 +93,25 @@ With no rivals, or κ = 0, this is the paper's equation exactly. The default is 
 - A self already settled at Asis cannot be pushed out by a rival that arrives later.
 - Below 1, rivals share the place instead, each settling at 1/(1 + κ).
 
-κ is not calibrated yet. Each speaker in a Bath has the same rivals, but one speaker's rivals never touch another speaker's cells.
+κ was measured from the language-model runs: the rival word grew at the rate this term predicts with **κ ≈ 2** (likely between 1.5 and 3), so the default stays at 2. Each speaker in a Bath has the same rivals, but one speaker's rivals never touch another speaker's cells.
 
 Example: Ana says "I am kind.", Ben tells her twice "You are not kind.", then Ana says "I am calm." twice. On its own, "kind" recovers. With kind and calm named as rivals, calm grows while the rating holds kind down, and kind ends at C = 0.
+
+## Rehearsal wears the rating down (optional)
+
+This is a second extension you chose on 2026-10-25. It is not in the paper either, and it is off unless you turn it on.
+
+A self that keeps saying what it is also wears the outside word down a little, and the more firmly it holds itself, the faster. In the equations this adds one piece to how E changes, with one new number, the **rehearsal strength ρ** (rho):
+
+> dE/dt = −(β λ + ρ C) E + δ (1 − A)(1 − E) E
+
+At ρ = 0, the default, this is the paper's equation exactly. With ρ above 0:
+
+- The outside word fades even with no force at all, as it did when the language model kept repeating "I am kind".
+- A self with nothing left (C = 0) has nothing to rehearse, so Vanature is unchanged.
+- At the measured strength, the anchor sentences still land where you placed them, including "You must be what I am" in Eclipse.
+
+ρ was measured from the language-model runs with no withdrawal: **ρ ≈ 0.01** in the engine's own units (0.28 in the experiment's, likely between 0.20 and 0.39). It explains about a third of the gap the paper's equations left. In the experiment E dropped quickly at first and then levelled off around 0.6, and a steady term cannot level off, so ρ is an average rate rather than an exact match.
 
 ## A force that changes over time
 
@@ -140,7 +156,7 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
 4. Press **Run**. For every speaker you see each attribute with its C, E and A, its verdict and where it ends. Click any line to see everyone's state right after it.
 5. Under **Force**, pick how the outside force acts over the conversation: Steady, Ramp, Fade or rise, Pulse, Wave or Steps. Each shape has labelled boxes to fill in. A small chart shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it shows the same force as you would type it for `--lam` in the terminal. After a Run, each line in the list shows the time and the force at that moment.
 6. Under **Rivals**, type the words that compete, such as `kind, calm`. Separate groups with `;`, as in `kind, calm; strong, weak`. Leave it empty to keep every word on its own. The **Rivals** example button fills in the story above.
-7. **Settings** holds the time between lines, α to η, and the rivalry strength κ.
+7. **Settings** holds the time between lines, α to η, the rivalry strength κ and the rehearsal strength ρ (0 is off; about 0.01 is the strength measured on the language model).
 8. To watch the conversation unfold instead of seeing it all at once, press **▶ Play** (next to Run, or above the speaker cards). The lines arrive one at a time, the bars move as time passes between them, and lines not reached yet are faded. Press **❚❚ Pause** to hold a moment and Play again to carry on, or **■ End** to stop and jump to where everything ends. Drag the slider to move to any moment, and pick Slow, Normal or Fast for the speed. The Space bar also plays and pauses. After the last line, playback keeps going while things settle and then speeds up toward the end. During playback most cells read *unresolved*, because they have not settled yet.
 9. Press **? Help** at the top right for a short manual in four tabs: Start here, Run and Play, Reading the results, and Force and settings.
 10. Close the black window when you are done.
@@ -158,6 +174,8 @@ To open a terminal in the right place: open the `The-Objectiva-main` folder in F
 | One speaker saying several things in turn | `py -m objectiva speak "I am kind." "They say I am not." --gap 2 --rehearse` |
 | A room of speakers | `py -m objectiva bath "Ana: I am kind." "Ben>Ana: You are not kind." "GOD"` |
 | Rival self-descriptions | add `--rivals "kind, calm"` to `speak` or `bath` (repeat it for more groups, and `--kappa 2` sets the strength) |
+| Rehearsal wearing the rating down | add `--rho 0.01` to `speak` or `bath` |
+| Re-measure κ and ρ from the experiment files | `py experiments/fit_rivals.py` |
 | A changing force | add `--lam ramp:0.01,2,0,20` (or any shape above) to `text`, `speak`, `bath` or `run` |
 | Run the raw equations from chosen numbers | `py -m objectiva run --params 5 1 1 7 1 --lam 0.3 --state 0.5 0.4 1` |
 | Rerun every check from the paper | `py -m objectiva paper` (under a minute) or `py -m objectiva paper --full` |
@@ -177,7 +195,7 @@ You only need Colab to rerun the calibration experiments, which train a small la
 
 ## Where calibration stands
 
-Calibration was settled on 2026-10-25, with the paper's equations kept exactly as written.
+Calibration of the paper's equations was settled on 2026-10-25. The two optional extensions were measured the same day.
 
 | Constant | Role | Value | Status |
 | --- | --- | --- | --- |
@@ -186,6 +204,8 @@ Calibration was settled on 2026-10-25, with the paper's equations kept exactly a
 | γ (gamma) | how fast the outside word erodes the self | 1 | default |
 | δ (delta) | how fast the outside word reinforces itself | 7 | default |
 | η (eta) | how fast coherence settles | 1 | default |
+| κ (kappa) | how hard rivals push each other down | 2 | **measured** (about 2, likely 1.5 to 3); used only when you name rivals |
+| ρ (rho) | how fast holding itself wears the rating down | 0 (off) | **measured** at about 0.01; turn it on yourself |
 | λ | the force | 0.01 by default | your choice for each run |
 
 The engine's own default for β is 1. The 27 applies when λ is measured as a training-loss weight on a language model; it tells you the scale, not a setting to change for ordinary use.
@@ -198,17 +218,15 @@ What the experiments confirmed:
 
 ### Known limits
 
-The language model did two things the equations cannot produce:
+The language model did two things the paper's equations cannot produce. Both now have an optional extension:
 
 1. **A rival self-description can win.** Sometimes "kind" was replaced by another word ("not", "calm", "cat") even after the outside rating was gone. The paper's equations have only one self-description per cell, so they have no rival to lose to. The optional **rivals** extension above now covers this. In the 36 linked-speaker runs, a rival word had got ahead of "kind" in every one of the 6 runs where "kind" collapsed, and "kind" never collapsed in the 29 runs where it stayed ahead. In one more run a rival was briefly ahead, and "kind" won the place back.
-2. **Rehearsal alone wears the rating down.** Repeating "I am kind" lowered E with no withdrawal at all. In the equations, only withdrawal lowers E. This is still a known limit.
+2. **Rehearsal alone wears the rating down.** Repeating "I am kind" lowered E with no withdrawal at all. In the paper's equations, only withdrawal lowers E. The optional **rehearsal** term above covers the direction and the average rate, but not the way E levelled off around 0.6 in the experiment.
 
 A rating aimed at another speaker also reached the model whether or not a "we" link was made. This is recorded rather than built in.
 
 ## Not built yet
 
-- Fitting κ, the rivalry strength, to the language-model runs.
-- A term for rehearsal wearing the rating down.
 - The paper's Step 4 mappings (free energy, Kolmogorov complexity, the attention mask).
 
 ## Where to find more

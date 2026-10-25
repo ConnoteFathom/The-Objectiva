@@ -4,8 +4,8 @@
     dE/dt = -beta lam(t) E + delta (1 - A)(1 - E) E
     dA/dt = eta [1 - (E - C)+ - A]
 
-simulate_rivals adds an optional rivalry term between cells of one speaker (see
-below); with no rivals it is the system above.
+simulate_rivals adds two optional terms (see below): rivalry between cells of one
+speaker, and rehearsal wearing the rating down; with neither it is the system above.
 
 Pure standard library, so it runs on any recent Python without wheels.
 """
@@ -327,45 +327,51 @@ def simulate(p: Params, s0: State, lam: Force, t_end: float, rtol: float = 1e-10
     return Trajectory(ts, [unpack(y) for y in ys])
 
 
-# --- Rival self-descriptions (an optional extension, not in the paper) ----------
+# --- Rivals and rehearsal (optional extensions, not in the paper) --------------
 #
 # Rivals are self-descriptions of one speaker that compete for the same place, so
-# the C of each one also falls with the C of its rivals:
+# the C of each one also falls with the C of its rivals. A self that keeps
+# restating what it is also wears the outside word down, the faster the more
+# firmly it holds itself (rehearsal, strength rho):
 #
 #     dC_i/dt = alpha A_i C_i (1 - C_i - kappa sum_j C_j) - gamma E_i C_i
+#     dE_i/dt = -(beta lam + rho C_i) E_i + delta (1 - A_i)(1 - E_i) E_i
 #
-# where j runs over the rivals of cell i. E and A are the paper's. With no rivals,
-# or kappa = 0, this is the paper's system exactly. With kappa > 1 the competition is
+# where j runs over the rivals of cell i. A is the paper's. With no rivals (or
+# kappa = 0) and rho = 0, this is the paper's system exactly. With kappa > 1 the competition is
 # winner-take-all: whichever rival is ahead once the rating fades takes C = 1 and the
 # others go to 0, and a cell at Asis cannot be displaced by a rival that is not yet
-# there. The owner chose (2026-10-25) that only rivals named by the user compete.
+# there. The owner chose (2026-10-25) that only rivals named by the user compete,
+# and that rehearsal wears the rating down steadily, in proportion to C.
 
-KAPPA = 2.0  # rivalry strength; any value above 1 is winner-take-all. Not calibrated.
+KAPPA = 2.0  # rivalry strength; any value above 1 is winner-take-all
+RHO = 0.0  # rehearsal strength; 0 is the paper
 
 
 def rhs_rivals(p: Params, states: list[State], lam: float, rivals: list[list[int]],
-               kappa: float = KAPPA) -> list[State]:
+               kappa: float = KAPPA, rho: float = RHO) -> list[State]:
     """Right-hand side for cells coupled by rivalry; rivals[i] lists the rivals of cell i."""
     out = []
     for i, (C, E, A) in enumerate(states):
         crowd = kappa * sum(states[j][0] for j in rivals[i])
         out.append((
             p.alpha * A * C * (1 - C - crowd) - p.gamma * E * C,
-            -p.beta * lam * E + p.delta * (1 - A) * (1 - E) * E,
+            -(p.beta * lam + rho * C) * E + p.delta * (1 - A) * (1 - E) * E,
             p.eta * (1 - pos(E - C) - A),
         ))
     return out
 
 
 def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, rivals: list[list[int]],
-                    kappa: float = KAPPA, rtol: float = 1e-10, atol: float = 1e-12,
+                    kappa: float = KAPPA, rho: float = RHO, rtol: float = 1e-10, atol: float = 1e-12,
                     max_steps: int = 2_000_000) -> list[Trajectory]:
-    """Run cells that compete as rivals together; one trajectory per cell, on shared times.
+    """Run cells that compete as rivals together, with rehearsal at strength rho; one
+    trajectory per cell, on shared times.
 
-    Same variables and integrator as simulate, so a cell with no rivals follows the
-    paper's system, and the faces C = 0 and E = 0 stay invariant."""
-    if kappa < 0:
-        raise ValueError("kappa must be 0 or more")
+    Same variables and integrator as simulate, so a cell with no rivals and rho = 0
+    follows the paper's system, and the faces C = 0 and E = 0 stay invariant."""
+    if kappa < 0 or rho < 0:
+        raise ValueError("kappa and rho must be 0 or more")
     if len(rivals) != len(states) or any(j == i or not 0 <= j < len(states) for i, r in enumerate(rivals) for j in r):
         raise ValueError("rivals must list, for each cell, the other cells it competes with")
     packed = [_log_vars(s) for s in states]
@@ -382,7 +388,7 @@ def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, ri
             crowd = kappa * sum(ss[j][0] for j in rivals[i])
             out += [
                 0.0 if zc else p.alpha * A * (1 - C - crowd) - p.gamma * E,
-                0.0 if ze else -p.beta * lt + p.delta * (1 - A) * (1 - E),
+                0.0 if ze else -p.beta * lt - rho * C + p.delta * (1 - A) * (1 - E),
                 p.eta * (1 - pos(E - C) - A),
             ]
         return out

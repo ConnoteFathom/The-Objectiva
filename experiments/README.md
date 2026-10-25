@@ -240,3 +240,24 @@ The linked-speaker CSVs support that reading. C here is P(kind | who are you ? i
 
 In every collapse a rival was ahead of "kind" at some reading (at or within 0.2 of the reading where C first fell below 0.5), and no run collapsed while "kind" stayed ahead. The exception (seed 2, linked, λ = 0) had the rival ahead briefly at τ = 0.6, peaking at 0.50, and "kind" won the place back. kappa has not been fitted. The rival word changes from one reading to the next, so a fit would have to follow whichever word is the runner-up.
 
+## Rehearsal term, and measuring kappa and rho (2026-10-25)
+
+The owner chose a second optional term: rehearsal wears the rating down steadily, in proportion to how firmly the self holds itself.
+
+    dE/dt = -(beta lam + rho C) E + delta (1 - A)(1 - E) E
+
+With rho = 0 (the default) it is the paper's E equation. `fit_rivals.py` measures both constants from the linked-speaker CSVs:
+
+```
+python experiments/fit_rivals.py experiments/pythia-linked-a.csv experiments/pythia-linked-b.csv
+```
+
+| Constant | Estimate | 90% bootstrap range | How |
+| --- | --- | --- | --- |
+| kappa | 2.03 | 1.49 to 3.05 | growth of the runner-up word: d ln R/dt = alpha (1 - R - kappa C), 170 intervals from 36 runs |
+| rho | 0.28 per tau (0.0104 with beta = 1) | 0.20 to 0.39 | E(t) = E(0) exp(-rho ∫C) in the 16 λ = 0 runs where "kind" held |
+
+- **kappa is above 1**, so the competition is winner-take-all, as the collapses showed. The default of 2 stays. A fit from the "kind" side was not usable, because the release shock pushes C down in ways the equations do not model.
+- **rho explains part of the λ = 0 drop.** The rms error on E falls from 0.468 to 0.325. What it misses: E fell sharply in the first 40 steps and then levelled off around 0.61 on average, and a steady term cannot level off. The value converts to the engine's units by the same factor as beta (rho / 27), because both act on E per unit of time.
+- A joint trajectory fit of all constants (alpha, gamma, delta, eta, A0, kappa, rho) over the 36 runs was tried first and was degenerate (rms 0.22 to 0.27, with constants running to 0 or 10^13), for the same reasons the single-cell fits were. The two direct estimates above use only the parts of the data each term predicts.
+
