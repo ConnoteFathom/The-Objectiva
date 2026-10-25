@@ -25,6 +25,16 @@ Each clause is read for who speaks (I, they/you, we) and whether it is negated. 
 
 Defaults are α=5, β=1, γ=1, δ=7, η=1 and λ=0.01, chosen so those three anchor sentences end in Asis, Vanature and a persistent Eclipse respectively. The imposed Eclipse persists only under a weak force (λ below about 0.03, against λ꜀ ≈ 0.97); stronger withdrawal resolves it to Asis.
 
+## A speaker (Lexomorph)
+
+```
+python -m objectiva speak "I am kind." "They say I am not." "I will be what I am." --gap 2 --rehearse
+```
+
+A Lexomorph is one speaker. It holds a cell for every attribute it has talked about, and it hears everything it says. Each utterance is read with the same clause rules as `text`; a new attribute starts exactly where `text` would put it, and an attribute the speaker already holds is moved from wherever the equations have left it (each told-true record moves C a step toward 1, each told-false record moves E, each "we" moves A). A clause with no attribute of its own takes the one the speaker last talked about, even across utterances. `--gap` is the time that passes between utterances. With `--rehearse`, between utterances the speaker restates every self-description it still holds (C > E), which is what kept a self-description alive in the language-model runs.
+
+The rest of the Lexomorphia layer (sorting by axiom, Baths of several speakers, Observer Folds, God and Demon) is planned in the [design proposal](https://claude.ai/artifact/6mVimUF4kExpauMixtZChj).
+
 ## Calibration
 
 `experiments/withdrawal.py` runs the paper's protocol on a small language model (it needs PyTorch), and `python -m objectiva calibrate runs.csv` fits α, γ, δ, η and A₀ to the readings. The first trial and what it showed are written up in [experiments/README.md](experiments/README.md).
@@ -40,7 +50,8 @@ Defaults are α=5, β=1, γ=1, δ=7, η=1 and λ=0.01, chosen so those three anc
 | `objectiva/calibrate.py` | Step 3 §IV estimation | Least-squares fit of the constants to measured (λ, t, C, E) readings |
 | `experiments/` | Step 3 §IV protocol | Withdrawal experiment on a small language model, and the first trial's data |
 | `objectiva/text.py` | Bridge (new) | Clause reader, one cell per attribute, and the text pipeline |
-| `tests/` | | 40 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
+| `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says |
+| `tests/` | | 48 tests: Theorem 1 (a)–(d), the operator laws, and the paper's worked examples |
 
 ## Checked against the paper
 

@@ -1,4 +1,4 @@
-"""Command line: python -m objectiva run ... | python -m objectiva text "..." """
+"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | calibrate CSV"""
 
 from __future__ import annotations
 
@@ -63,6 +63,28 @@ def text_cmd(args: argparse.Namespace) -> None:
               + (f"   certified {o.certified}" if o.certified else ""))
 
 
+def speak_cmd(args: argparse.Namespace) -> None:
+    from .lexomorph import Lexomorph
+    from .text import DEFAULT_PARAMS
+
+    lx = Lexomorph("speaker", Params(*(args.params or DEFAULT_PARAMS)), args.lam)
+    for i, text in enumerate(args.utterances):
+        if i:
+            lx.live(args.gap)
+            if args.rehearse:
+                lx.rehearse()
+        lx.say(text)
+        print(f"t={lx.clock:<6g} says {text!r}")
+        for a, c in lx.cells.items():
+            print(f"         {a:<16} {_fmt(c.state)}")
+    lx.live(args.t_end)
+    print(f"\nafter t={lx.clock:g}")
+    for a, c in lx.cells.items():
+        print(f"  {a:<16} verdict {c.verdict!r}   end {_fmt(c.state):<24} {classify(c.state)}")
+    if lx.self_unaware():
+        print("self-unaware    " + ", ".join(lx.self_unaware()))
+
+
 def calibrate_cmd(args: argparse.Namespace) -> None:
     from .calibrate import fit, load_runs, trajectory
 
@@ -96,6 +118,13 @@ def main() -> None:
     tx.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
     tx.add_argument("--lam", type=float, default=0.01, help="constant external force (withdrawal strength)")
     tx.add_argument("--t-end", type=float, default=400.0)
+    sp = sub.add_parser("speak", help="one speaker says several texts in turn and hears them")
+    sp.add_argument("utterances", nargs="+")
+    sp.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
+    sp.add_argument("--lam", type=float, default=0.01, help="constant external force (withdrawal strength)")
+    sp.add_argument("--gap", type=float, default=1.0, help="time that passes between utterances")
+    sp.add_argument("--rehearse", action="store_true", help="restate held self-descriptions between utterances")
+    sp.add_argument("--t-end", type=float, default=400.0, help="time to run after the last utterance")
     cb = sub.add_parser("calibrate", help="fit alpha..eta to measured (lam, t, C, E) readings")
     cb.add_argument("csv")
     cb.add_argument("--fit-beta", action="store_true",
@@ -106,6 +135,8 @@ def main() -> None:
         run(args)
     elif args.cmd == "text":
         text_cmd(args)
+    elif args.cmd == "speak":
+        speak_cmd(args)
     elif args.cmd == "calibrate":
         calibrate_cmd(args)
 
