@@ -15,6 +15,27 @@ python -m objectiva run --params 3 1 1 4 1 --lam 0.3 --state 0.315 0.4 0
 
 `--params` takes α β γ δ η, `--lam` the constant external force, and `--state` the starting C E A in [0, 1]. The run prints the critical force λ꜀, every equilibrium and whether it is stable, where the trajectory ends, and the certified verdict from Algorithm 1.
 
+## A force that changes over time
+
+`--lam` also takes a force that rises, fades, pulses or oscillates:
+
+```
+python -m objectiva run --params 3 1 1 4 1 --lam pulse:0.3,1,12,3 --state 0.315 0.4 0
+```
+
+| Shape | Meaning |
+| --- | --- |
+| `0.3` | constant force |
+| `ramp:START,END,T0,T1` | START until T0, a straight line to END at T1, then END (rising or fading) |
+| `fade:START,END,TAU` | moves from START toward END with time constant TAU (rises if END is larger) |
+| `pulse:BASE,PEAK,AT,WIDTH[,PERIOD]` | BASE, with a burst of PEAK from AT for WIDTH, once or every PERIOD |
+| `sine:MEAN,AMP,OMEGA` | MEAN + AMP sin(OMEGA t); the paper's check uses λ₀(2 + sin 1.7t) |
+| `steps:T,LAM;T,LAM;...` | levels that switch at the given times |
+
+In the paper's worked example a constant 0.3 erases the self (Vanature, certified at t ≈ 12.4). A burst of 1.0 from t = 12 to 15 rescues it (certified Asis), and a force that starts at 1.0 but fades to 0.1 within about a time unit still erases it.
+
+Algorithm 1 stays certified under a changing force. The system is cooperative and more force only pushes a state up the order, so (Kamke's comparison theorem, which the paper's proofs already use) a trajectory under λ(t) stays above the one under any constant force below it and below the one under any constant force above it. So each step moves the lower enclosure with the lowest force on that step and the upper one with the highest; the region-of-return tests and the λ > λ꜀ test use the lowest force from that moment on; and the region-of-no-return test uses the highest. For a constant force this is exactly the paper's algorithm. The paper itself proves the time-dependent case only for β λ(t) ≥ β λ₀ > δ/4 (Theorem 3); the rest is this comparison argument, checked by the tests in `tests/test_force.py`. A force that keeps swinging across λ꜀ forever (a sine or a repeating pulse) can leave more runs Undecided, because the certifier only ever assumes the worst the force will still do.
+
 ## Text to state
 
 ```
@@ -59,7 +80,8 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | --- | --- | --- |
 | `objectiva/logic.py` | Step 1 §1–2, Theorem 1 | Verdicts n/t/f/b, knot negation `~`, entanglement, ∧, ∨, information order, the Knot Operator, withdrawal, Ambiture operator, Eclipse test, formulas and first-degree entailment |
 | `objectiva/dynamics.py` | Step 3 §I–II, Theorem 3, Props 1–3 | The coupled equations, λ꜀, all equilibria with stability, persistent Eclipses, regions R1/R2/V, kick bound, contradiction entropy, T_ε bounds, an adaptive Runge-Kutta reference integrator |
-| `objectiva/certify.py` | Algorithm 1, Theorem 4 | Certified state transition with lower and upper enclosures |
+| `objectiva/certify.py` | Algorithm 1, Theorem 4 | Certified state transition with lower and upper enclosures, for a constant or changing force |
+| `objectiva/force.py` | Theorem 3 (time-dependent force) | Force schedules (ramp, fade, pulse, sine, steps) with the exact bounds the certifier needs |
 | `objectiva/lexicon.py` | Lexomorphia Objectiva | The five axioms, their glosses and word lists, and a word-count profile |
 | `objectiva/calibrate.py` | Step 3 §IV estimation | Least-squares fit of the constants to measured (λ, t, C, E) readings |
 | `experiments/` | Step 3 §IV protocol | Withdrawal experiment on a small language model, and the first trial's data |
@@ -67,7 +89,7 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says |
 | `objectiva/bath.py` | Lexomorphia layer | Several speakers in one room, routing each clause to whoever it is about, with permanent "we" links |
 | `objectiva/paper.py` | Step 3 §IV numerical checks | Every numerical check the paper reports, rerun against this engine (`python -m objectiva paper`) |
-| `tests/` | | 68 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
+| `tests/` | | 77 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
 
 ## Checked against the paper
 
@@ -86,4 +108,4 @@ The report lists, for each check, what the paper reports and what the engine get
 
 ## Not yet built
 
-Coupling between cells, a time-varying force in Algorithm 1, and the Step 4 mappings.
+Coupling between cells, a changing force in `text`, `speak` and `bath` (they still take a constant one), and the Step 4 mappings.
