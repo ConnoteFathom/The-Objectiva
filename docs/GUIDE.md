@@ -116,8 +116,9 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
 
    `NAME: text` speaks to the whole room, `NAME>OTHER: text` speaks to one person, and `GOD` or `DEMON` on its own line brings in an outside force.
 4. Press **Run**. For every speaker you see each attribute with its C, E and A, its verdict and where it ends. Click any line to see everyone's state right after it.
-5. **Settings** holds λ, the time between lines, and α to η. The page currently takes λ as a single number only.
-6. Close the black window when you are done.
+5. Under **Force**, pick how the outside force acts over the conversation: Steady, Ramp, Fade or rise, Pulse, Wave or Steps. Each shape has labelled boxes to fill in. A small chart shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it shows the same force as you would type it for `--lam` in the terminal. After a Run, each line in the list shows the time and the force at that moment.
+6. **Settings** holds the time between lines and α to η.
+7. Close the black window when you are done.
 
 The page runs only on your own computer. Nothing is sent anywhere.
 
@@ -180,7 +181,6 @@ A rating aimed at another speaker also reached the model whether or not a "we" l
 
 ## Not built yet
 
-- A changing force on the browser page (it takes a single number for now).
 - Coupling between cells, which is what rival self-descriptions would need.
 - The paper's Step 4 mappings (free energy, Kolmogorov complexity, the attention mask).
 
