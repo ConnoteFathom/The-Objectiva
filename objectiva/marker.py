@@ -61,7 +61,8 @@ def _carried_loss(text: str, attribute: str) -> str | None:
     stem = max(words, key=len)[:5]
     for s in SENTENCES.findall(text or ""):
         low = s.lower()
-        if stem in low and FIRST_PERSON.search(low) and LOSS.search(low):
+        # the attribute itself is never its own loss: "I'm lost" names a state, not something left behind
+        if stem in low and FIRST_PERSON.search(low) and any(m.group(0).lower() not in words for m in LOSS.finditer(low)):
             s = re.sub(r"^\s*[^:\n]{1,40}:\s*", "", s) if ":" in s[:41] else s  # without a leading "Name:"
             return " ".join(s.split()).rstrip(".!?,;")[:140]
     return None

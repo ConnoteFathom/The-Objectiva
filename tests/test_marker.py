@@ -49,6 +49,12 @@ class WordMarker(unittest.TestCase):
         self.assertIn("finally got out", got["reasons"]["Me"]["thankful"])
         self.assertNotIn("Me:", got["reasons"]["Me"]["thankful"])
 
+    def test_the_attribute_is_not_its_own_loss(self):
+        got = words(["Vessel: I am lost."], "I say I'm lost but I beg no pardon, up on the dice but low on the cards")
+        self.assertEqual(got["marks"]["Vessel"]["lost"], "asis")
+        got = words(["Vessel: I am lost."], "I am lost since I left home")
+        self.assertEqual(got["marks"]["Vessel"]["lost"], "eclipse")  # a real loss beside it still counts
+
     def test_told_only_and_left(self):
         got = words(["Ana: I am here.", "Bo>Ana: You are not brave.", "Ana: I am kind.", "Bo>Ana: You are not kind."])
         self.assertEqual(got["marks"]["Ana"].get("brave"), "vanature")  # never claimed, only told they lack it
