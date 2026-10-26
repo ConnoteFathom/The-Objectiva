@@ -206,6 +206,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #imp .row label.check { font-size: 13px; display: flex; gap: 5px; align-items: center; }
 #imp .msg { font-size: 13px; color: var(--muted); min-height: 1.2em; margin: 0; }
 #imp .msg.bad { color: var(--eclipse); }
+#imp .impItem { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 0 2px 0 8px; margin: 1px 0; white-space: nowrap; }
+#imp .impItem button { border: 0; background: none; padding: 0 5px; font-size: 11px; color: var(--muted); cursor: pointer; }
+#imp .impItem button:hover { color: var(--eclipse); }
 #imp .src { font-size: 12px; max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
 #imp .src table { border-collapse: collapse; width: 100%; }
 #imp .src td { padding: 3px 8px; border-top: 1px solid var(--line); vertical-align: top; }
@@ -413,7 +416,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       </select></div>
     <div class="row" id="impSongRow" hidden><span style="font-size:13px">By</span><input id="impSpeaker" placeholder="Singer" aria-label="Who sings or speaks it"><span style="font-size:13px">“You” is</span><input id="impListener" placeholder="Listener" aria-label="Who you is"><label class="check" title="Off: a chorus or line that comes back is read only the first time, since singing it again says nothing new. On: every time counts, and [Chorus] on its own or (x2) brings the words back."><input type="checkbox" id="impRepeats"> Count a repeated chorus every time</label></div>
     <textarea id="impText" spellcheck="false" placeholder="Sam: Honestly I think I'm a decent writer.&#10;Riley: No offence, but you're not a good writer.&#10;Sam: Ok... maybe I'm not." aria-label="Conversation to import"></textarea>
-    <div class="row"><button id="impRead">Read the pasted text</button><input id="impName" placeholder="Name for this conversation, such as forum-1" aria-label="Conversation name"><input id="impSource" placeholder="Where it came from (link or file)" aria-label="Where it came from"></div>
+    <div class="row"><button id="impRead">Read the pasted text</button><button id="impClearText" title="Empty the box and the lines found, to paste something else">Clear</button><input id="impName" placeholder="Name for this conversation, such as forum-1" aria-label="Conversation name"><input id="impSource" placeholder="Where it came from (link or file)" aria-label="Where it came from"></div>
     <p class="msg" id="impMsg"></p>
     <div id="impOut" hidden>
       <label>The lines it found (edit them freely, for example to use one word for one thing)
@@ -1538,7 +1541,10 @@ try { impList = JSON.parse(recall("importList") || "[]"); } catch (e) { impList 
 function impSave() { store("importList", JSON.stringify(impList)); impCountShow(); }
 function impCountShow() {
   const n = impList.length;
-  $("impCount").textContent = n ? `${n} conversation${n === 1 ? "" : "s"} in the import list: ${impList.map(c => c.id).join(", ")}` : "The import list is empty. Add conversations to code them together.";
+  // each one with its own ✕, so one can go without emptying the list
+  $("impCount").innerHTML = n ? `${n} in the import list: ` + impList.map((c, k) =>
+    `<span class="impItem">${esc(c.id)}<button data-drop="${k}" title="Remove ${esc(c.id)} from the import list" aria-label="Remove ${esc(c.id)}">✕</button></span>`).join(" ") :
+    "The import list is empty. Add conversations to code them together.";
   for (const b of ["impSheet", "impBatch", "impClear"]) $(b).disabled = !n;
 }
 function impMsg(text, bad) {
@@ -1590,6 +1596,15 @@ async function impRead(fromLink, saved) {
 }
 function impLinesNow() { return $("impLines").value.split("\n").map(x => x.trim()).filter(Boolean); }
 $("impBtn").onclick = () => { impCountShow(); $("imp").showModal(); };
+$("impCount").onclick = e => {
+  const b = e.target.closest("[data-drop]"); if (!b) return;
+  const [gone] = impList.splice(+b.dataset.drop, 1); impSave();
+  impMsg(`Removed ${gone.id} from the import list.`);
+};
+$("impClearText").onclick = () => {
+  $("impText").value = ""; $("impName").value = ""; $("impSource").value = ""; $("impLines").value = "";
+  $("impOut").hidden = true; impMsg(""); $("impText").focus();
+};
 $("impClose").onclick = () => $("imp").close();
 $("impRead").onclick = () => impRead(false);
 $("impLink").onclick = () => impRead(true);
