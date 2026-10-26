@@ -474,6 +474,10 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
             break
         except OSError:
             continue
+    try:
+        pieces.clear_auto()  # base mode: every start begins without the marker's marks
+    except OSError:
+        pass
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"The Objectiva is running at {url}")
     print("Leave this window open while you use the page. Close it (or press Ctrl+C) to stop.")

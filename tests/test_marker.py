@@ -106,6 +106,17 @@ class Saved(Home):
         self.assertEqual(pieces.set_auto("Song", before)[0]["auto"], before)
         self.assertNotIn("auto", pieces.set_auto("Song", None)[0])
 
+    def test_each_start_is_base_mode(self):
+        pieces.save({"name": "Song", "lines": ["Me: I am kind."], "observed": {"Me": {"kind": "asis"}}})
+        pieces.save({"name": "Two", "lines": ["Me: I am calm."]})
+        pieces.set_auto("Song", {"method": "words", "marks": {"Me": {"kind": "eclipse"}}})
+        pieces.add_test("Song", {"Me": {"kind": "vanature"}})
+        self.assertEqual(pieces.clear_auto(), 1)
+        p = pieces.load()[0]
+        self.assertNotIn("auto", p)
+        self.assertEqual((p["observed"], len(p["blind"])), ({"Me": {"kind": "asis"}}, 1))  # your marks and tests stay
+        self.assertEqual(pieces.clear_auto(), 0)
+
     def test_endpoint_is_guarded(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()

@@ -14,7 +14,8 @@ back (undo_tests, for the set just done) or cleared (reset_tests); either puts "
 was before the piece's first test, so its next test counts again.
 
 "auto" holds the marks of the second coder (marker.py), with its reasons.
-They are kept apart from your own marks and never count in a blind test.
+They are kept apart from your own marks and never count in a blind test, and they last only until
+the app closes: each start clears them (clear_auto), so the app always begins in base mode.
 """
 
 from __future__ import annotations
@@ -99,6 +100,17 @@ def set_auto(name: str, auto) -> list[dict]:
         p.pop("auto", None)
     _write(pieces)
     return pieces
+
+
+def clear_auto() -> int:
+    """Base mode: take the second coder's marks off every piece, so each start of the app begins
+    without them. The marker always gives the same marks for the same words, so nothing is lost:
+    Mark every piece for me brings them back."""
+    pieces = load()
+    n = sum(1 for p in pieces if p.pop("auto", None) is not None)
+    if n:
+        _write(pieces)
+    return n
 
 
 def _clean_test(test: dict) -> dict:
