@@ -16,6 +16,9 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 import urllib.error
 import urllib.request
 import zipfile
@@ -63,6 +66,44 @@ def save_key(key: str) -> None:
         pass
 
 
+def _refused(code: int, key: str | None) -> Exception:
+    if code in (401, 403, 404):
+        return NeedsKey("GitHub needs a key that can read the repository" if not key else
+                        "GitHub refused the key: it may have expired, or it cannot read this repository")
+    return ValueError(f"GitHub answered {code}; try again in a minute")
+
+
+def _curl(url: str, key: str | None) -> bytes:
+    """The same request through curl, which ships with Windows 10 and 11 and uses Windows' own
+    certificates and proxy settings, for when Python's own connection is refused."""
+    exe = shutil.which("curl")
+    if not exe:
+        raise FileNotFoundError("curl is not installed")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "body")
+        # the settings go in on stdin, so the key never shows on a command line
+        conf = [f'url = "{url}"', 'header = "Accept: application/vnd.github+json"', 'user-agent = "objectiva-updater"',
+                "location", "silent", "show-error", 'max-time = 120', f'output = "{out}"', 'write-out = "%{http_code}"']
+        if os.name == "nt":
+            conf.append("ssl-revoke-best-effort")  # antivirus that checks HTTPS often blocks Windows' revocation check
+        if key:
+            conf.append(f'header = "Authorization: Bearer {key}"')  # curl drops it when GitHub redirects elsewhere
+        def ask(lines):
+            return subprocess.run([exe, "--config", "-"], input="\n".join(lines) + "\n", capture_output=True, text=True,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+        done = ask(conf)
+        if done.returncode != 0 and "ssl-revoke-best-effort" in conf:  # an old curl that lacks the option
+            done = ask([c for c in conf if c != "ssl-revoke-best-effort"])
+        code = int(done.stdout.strip() or 0) if done.stdout.strip().isdigit() else 0
+        if done.returncode != 0 or not code:
+            raise ConnectionError(done.stderr.strip() or f"curl stopped with code {done.returncode}")
+        if code >= 400:
+            raise _refused(code, key)
+        with open(out, "rb") as f:
+            return f.read()
+
+
 def fetch(url: str, key: str | None) -> bytes:
     req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "objectiva-updater"})
     if key:
@@ -72,12 +113,13 @@ def fetch(url: str, key: str | None) -> bytes:
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.read()
     except urllib.error.HTTPError as e:
-        if e.code in (401, 403, 404):
-            raise NeedsKey("GitHub needs a key that can read the repository" if not key else
-                           "GitHub refused the key: it may have expired, or it cannot read this repository") from e
-        raise ValueError(f"GitHub answered {e.code}; try again in a minute") from e
-    except urllib.error.URLError as e:
-        raise ValueError("could not reach GitHub; check the internet connection") from e
+        raise _refused(e.code, key) from e
+    except (urllib.error.URLError, OSError) as e:
+        first = getattr(e, "reason", e)
+    try:
+        return _curl(url, key)
+    except (FileNotFoundError, ConnectionError, OSError) as e:
+        raise ValueError(f"could not reach GitHub. Python said: {first}. curl said: {e}") from e
 
 
 def installed(root: Path = ROOT) -> dict:

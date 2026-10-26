@@ -122,6 +122,29 @@ class Updates(unittest.TestCase):
         self.assertNotIn("Authorization", req["r"].headers)
 
 
+    def test_falls_back_to_curl_and_says_why_when_both_fail(self):
+        calls = []
+
+        def run(cmd, input, **kw):
+            calls.append(input)
+            out = Path(next(l for l in input.splitlines() if l.startswith("output")).split('"')[1])
+            out.write_bytes(b'{"sha": "s9"}')
+            return mock.Mock(returncode=0, stdout="200", stderr="")
+
+        refused = urllib.error.URLError("CERTIFICATE_VERIFY_FAILED")
+        with mock.patch("urllib.request.urlopen", side_effect=refused), mock.patch("shutil.which", return_value="curl"), \
+                mock.patch("subprocess.run", side_effect=run):
+            self.assertEqual(json.loads(update.fetch("https://api.github.com/x", "github_pat_abc")), {"sha": "s9"})
+        self.assertIn('header = "Authorization: Bearer github_pat_abc"', calls[0])
+        with mock.patch("urllib.request.urlopen", side_effect=refused), mock.patch("shutil.which", return_value="curl"), \
+                mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout="401", stderr="")):
+            with self.assertRaises(update.NeedsKey):
+                update.fetch("https://api.github.com/x", None)
+        with mock.patch("urllib.request.urlopen", side_effect=refused), mock.patch("shutil.which", return_value=None):
+            with self.assertRaisesRegex(ValueError, "CERTIFICATE_VERIFY_FAILED.*curl is not installed"):
+                update.fetch("https://api.github.com/x", None)
+
+
 class Icon(unittest.TestCase):
     def test_icon_is_a_valid_png_inside_an_ico(self):
         png = app.icon_png(32)
