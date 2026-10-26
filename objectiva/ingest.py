@@ -54,7 +54,7 @@ VOCATIVES = {"friend", "mate", "man", "dude", "bro", "buddy", "pal", "sir", "fam
 # words ending in -ing that describe someone rather than say what they are doing
 QUALITIES = {"caring", "loving", "boring", "amazing", "charming", "interesting", "annoying", "outstanding", "willing",
              "daring", "trusting", "forgiving", "understanding", "demanding", "giving", "promising", "striking",
-             "easygoing", "outgoing", "hardworking", "uncaring", "unwilling", "disgusting", "inspiring", "lacking"}
+             "easygoing", "outgoing", "hardworking", "uncaring", "unwilling", "disgusting", "inspiring"}
 CUT = re.compile(r"\s+(?:because|since|when|if|so that|unless|every|each|until|who|which|that|than|and|or|for|to|at|in|on|with|of|about|by)\b.*",
                  re.I)
 SENTENCES = re.compile(r"[^.!?;:\n]+[.!?;:\n]*")
@@ -74,7 +74,10 @@ def expand(text: str) -> str:
 
 def _description(rest: str) -> str | None:
     """"a really good writer, I think" -> "a good writer"; "" when nothing follows; None when it is not a description."""
-    rest = CUT.sub("", rest.strip())
+    if re.match(r"\s*\d", rest):
+        return None  # "I am 5 years older than you", "I am 20": ages and amounts
+    full = rest.strip()
+    rest = CUT.sub("", full)
     words = [w.lower() for w in WORD.findall(rest)]
     article = words.pop(0) if words and words[0] in ARTICLES else None
     while words and words[0] in FILLERS | ARTICLES:
@@ -87,6 +90,8 @@ def _description(rest: str) -> str | None:
         return "" if not rest.strip(" .!?") or not article else None
     if words[0] in NOT_A_DESCRIPTION or len(words) > MAX_WORDS:
         return None
+    if article == "the" and rest != full:
+        return None  # "the plain version of her sister": only says something with what was cut
     if words[-1] in PLACES:
         return None
     if any(w.endswith(("ing", "in'")) and w not in QUALITIES for w in (words[0], words[-1])):
