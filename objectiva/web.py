@@ -35,7 +35,7 @@ from .scenarios import SCENARIOS
 from . import concepts
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
-from . import marker, pieces, update
+from . import marker, pieces, talk, update
 
 PAGE = Path(__file__).with_name("web.html")
 LIMITS = {"lines": 200, "gap": 1e4, "t_end": 1e4, "levels": 50}
@@ -455,7 +455,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
             return
         handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request, "/batch": _batch_request,
-                  "/ingest": _ingest_request, "/coding-sheet": _sheet_request}.get(self.path)
+                  "/ingest": _ingest_request, "/coding-sheet": _sheet_request,
+                  "/talk": lambda b: talk.turn(lambda r: _run_request(r, playback=False), b)}.get(self.path)
         if handle is None:
             self._send(404, b"not found", "text/plain")
             return
