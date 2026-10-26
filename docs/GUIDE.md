@@ -169,7 +169,7 @@ Pasting picks one for you (the note under the box says when it is a guess), and 
 
 No words of your own yet? Pick one under **Or try an example** and press **Load** (see *Scenarios* below).
 
-**Step 2: see the predictions and mark what really happened.** Each self-description gets a row with who it is about ("Ana is “kind”"), a line on who said what ("Ana said it; Ben said twice that Ana is not"), and the predicted end in plain words: **Holds** (asis), **Let go** (vanature), **Defined by what it is not** (eclipse) or **Undecided** (unresolved). Under it, press what you think really happened, or **Not sure** to take a mark away. A ✓ or ✗ shows at once whether the engine agrees. The coding guide says how to decide.
+**Step 2: see the predictions and mark what really happened.** Each self-description gets a row with who it is about ("Ana is “kind”"), a line on who said what ("Ana said it; Ben said twice that Ana is not"), and the predicted end in plain words: **Holds** (asis), **Let go** (vanature), **Defined by what it is not** (eclipse) or **Undecided** (unresolved). Under it, press what you think really happened, or **Not sure** to take a mark away. A ✓ or ✗ shows at once whether the engine agrees. If you take a line out and press Predict again, the marks on self-descriptions that are no longer there are removed by themselves. The coding guide says how to decide.
 
 **Step 3: how well it agreed.** The bottom counts your marks that agree, such as **2 of 3**, says how many are left to mark, and gives the percentage and Cohen's kappa (lucky guesses taken out: 0 is chance, 1 is perfect).
 
