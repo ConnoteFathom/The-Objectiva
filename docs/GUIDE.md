@@ -156,7 +156,7 @@ From the terminal the same thing is `py -m objectiva update` (add `--key YOUR_KE
 
 1. Open the `The-Objectiva-main` folder.
 2. Double-click **Start Objectiva.bat**. The first time, this also puts a **The Objectiva** shortcut (a blue ring) on your desktop and in the Start menu, so from then on you can start it from there. A black window opens, minimized when you use the shortcut. Leave it open.
-3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The top bar has **My pieces**, **Blind test**, **Advanced**, **Update** and **? Help**. Under it are the three steps.
+3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The top bar has **My pieces**, **Talk**, **Blind test**, **Advanced**, **Update** and **? Help**. Under it are the three steps.
 
 **Step 1: bring in the words.** Paste or type into the box, or press **Open a file…** for a text file (a song, poem, script or conversation) or a Reddit or Hacker News thread saved from the browser as `.json`. Above the box, say what the words are:
 
@@ -185,6 +185,21 @@ The setlist shows your **blind score**, kept apart from the marks in My pieces. 
 
 The marker is built into the app. It runs on this computer only, needs no key or account, and sends nothing anywhere. It checks who said what about each self-description and looks in the words for a loss or a "not" that still marks the speaker ("I finally got out", "I used to be"). **How it marks**, next to the button, lists its rules. It reads words, not meaning, so anything said indirectly, sarcasm and jokes pass it by, and when a speaker simply left with the last word unanswered it leaves the mark out. Treat its marks as a rough second opinion and let "You and the marker agree on …" tell you how far to trust it.
 
+**Talk with the engine.** **Talk** in the top bar opens a conversation between you and the engine, in a simulation you set up. On the left, give the engine a name, write what it says about itself at the start (`I am kind. I am calm.`), and choose the outside force (a number, or a shape written as Advanced shows it, such as `ramp:0,0.05,0,200`), any rivals, and how long it thinks between turns. The constants come from Advanced. **Its own replies count** is on at first: each `I am X.` in its reply is one more thing it said about itself, for good, as the Lexomorphia answer "permanently once said" has it. Press **Start**; the setup is then fixed until **Start over**.
+
+Type a line and press **Send** (or Enter), or press **GOD** or **DEMON**. Your line is read exactly like a ready line (`You>Engine: …`): "you" is the engine, "I" is you, "we" is both of you. Under your line is what the engine heard, and anything read as being about you. Then time runs for the thinking time, and the engine answers by fixed rules built into the app, from where each self-description it holds now stands:
+
+| Badge | When | It says |
+|---|---|---|
+| Holds | nothing stands against it | I am kind. |
+| Unsettled | still held, but rated against | You say I am not kind. I am kind. |
+| Losing hold | the rating is above its hold and it is heading to let go | I do not know if I am kind. |
+| Let go | its own hold is gone | I was told I am not kind. |
+| Defined by what it is not | the rating is above its hold, and it is not letting go | I am not kind, and I am still kind. (For its very self: I am not what I am. I am what you are.) |
+| Displaced | a rival took its place | I am not cold now. I am kind. |
+
+It speaks about what your line touched (everything, for GOD, DEMON or a line about everything) and about anything whose badge changed while it thought. Each reply has a bar and badge per self-description, with its self and rating numbers, and **Why this reply** gives the rule it used. Only plain `I am X.` claims count when it hears itself; what it repeats back, reports or does not know never counts. **Take back the last turn** undoes one turn. **Save to My pieces** keeps the talk as its ready lines (with the thinking time as the gap), so it opens on the main screen like any piece and predicts exactly where the talk left it; **Open a saved talk…** brings one back to carry on.
+
 **Advanced.** The **Advanced** button opens the full instrument under the three steps. It works on the same words as step 1, and your marks show up there too. You can ignore it day to day.
 
 4. On the left, the **Force** tab picks how the outside force acts over the conversation: Steady, Ramp, Fade or rise, Pulse, Wave or Steps. Each shape has labelled boxes to fill in. A small chart shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it shows the same force as you would type it for `--lam` in the terminal.
@@ -196,7 +211,7 @@ The marker is built into the app. It runs on this computer only, needs no key or
    - **Time series (CSV)**: every cell at every playback moment, for your own charts.
    - **Full run (JSON)**: every input and result together. Open it again with **⋯ → Open a file** next to the examples to repeat the run exactly.
 9. The **Sweep** tab runs the words many times while one setting changes, and shows where each end flips. The **Batch** tab runs a whole spreadsheet of conversations, and **Import list…** collects conversations for a coding sheet. See *Sweeps*, *Batch runs* and *Importing real conversations* below.
-10. Press **? Help** at the top right for a short manual in eight tabs: The three steps, Bringing words in, Examples, Playback, The numbers, Force and settings, Sweeps, and Batch.
+10. Press **? Help** at the top right for a short manual in nine tabs: The three steps, Bringing words in, Talk, Examples, Playback, The numbers, Force and settings, Sweeps, and Batch.
 11. When you are done, close the page's window and then the black window (it may be minimized on the taskbar).
 
 #### Observed against predicted

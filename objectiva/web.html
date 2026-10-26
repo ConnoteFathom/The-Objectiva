@@ -243,6 +243,31 @@ label.check input { width: auto; }
   border-radius: 6px; padding: 4px 8px; font-size: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .15); white-space: nowrap; }
 
 /* help dialog */
+#tk { width: min(1040px, calc(100vw - 32px)); }
+#tk .body { display: grid; grid-template-columns: 250px 1fr; gap: 14px; padding: 10px 18px 18px; max-height: calc(100vh - 110px); }
+#tk .setup { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+#tk .setup input, #tk .setup textarea { padding: 4px 8px; }
+#tk .setup textarea { min-height: 54px; resize: vertical; }
+#tk .chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+#tkLog { flex: 1; overflow-y: auto; min-height: 260px; max-height: calc(100vh - 230px); padding-right: 4px; }
+#tk .msg { display: flex; gap: 10px; margin: 8px 0; }
+#tk .msg .who { flex: none; width: 64px; font-weight: 600; color: var(--muted); font-size: 12px; padding-top: 7px; overflow: hidden; text-overflow: ellipsis; }
+#tk .bub { border-radius: 8px; padding: 7px 10px; min-width: 0; max-width: 680px; background: var(--sunk); border: 1px solid var(--line); }
+#tk .msg.eng .bub { background: var(--accent-soft); }
+#tk .msg.force .bub { border-style: dashed; }
+#tk .say { font-size: 14.5px; font-weight: 500; overflow-wrap: anywhere; }
+#tk .heard, #tk .why { font-size: 12px; color: var(--muted); margin-top: 4px; }
+#tk .why summary { cursor: pointer; color: var(--accent); }
+#tk .why ul { margin: 4px 0 0; padding-left: 18px; }
+#tk .cellrow { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 12px; margin-top: 4px; }
+#tk .cellrow b { min-width: 52px; overflow-wrap: anywhere; }
+#tk .cellrow .track { width: 90px; height: 7px; }
+#tk .cellrow .num { font: 11px var(--mono); color: var(--muted); }
+#tk .input { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+#tk .input input { flex: 1 1 220px; padding: 6px 8px; }
+#tk .note { font-size: 12px; color: var(--muted); min-height: 1.4em; margin-top: 6px; }
+#tk .note.bad { color: var(--eclipse); }
+@media (max-width: 720px) { #tk .body { grid-template-columns: 1fr; max-height: none; overflow-y: auto; } #tkLog { max-height: 55vh; } }
 dialog { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--line);
   border-radius: 12px; background: var(--panel); color: var(--ink); font-size: 14px; }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
@@ -346,6 +371,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="32" cy="32" r="8" fill="currentColor"/></svg><b>The Objectiva</b></div>
   <span class="grow"></span>
   <button id="piecesBtn" title="Everything you have saved, and how well the engine agrees across all of it">My pieces<span id="piecesN"></span></button>
+  <button id="talkBtn" title="Talk with the engine in a simulation you set up">Talk</button>
   <button id="blindBtn" title="Mark your pieces before the engine's answers are shown, for a fair score">Blind test</button>
   <button id="advBtn" aria-pressed="false" title="Force, rivals, constants, sweeps, batch runs, number tables and downloads">Advanced</button>
   <button id="updBtn" title="Get the newest version">Update<span class="dot" aria-hidden="true"></span></button>
@@ -571,6 +597,35 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p class="caption" id="pcsMarkNote" style="margin-top:6px"></p>
   </div>
 </dialog>
+<dialog id="tk" aria-labelledby="tkTitle">
+  <div class="dhead"><h2 id="tkTitle" style="margin:0">Talk with the engine</h2><button id="tkClose">Close</button></div>
+  <div class="body">
+    <div class="setup" aria-label="Your simulation">
+      <b style="font-size:13px">Your simulation</b>
+      <label>The engine's name<input id="tkEngine" value="Engine" maxlength="40"></label>
+      <label>Your name<input id="tkYou" value="You" maxlength="40"></label>
+      <label>It starts out saying<textarea id="tkOpening" spellcheck="false">I am kind. I am calm.</textarea></label>
+      <label title="A number such as 0.01, or a shape written the way Advanced shows it, such as ramp:0,0.05,0,200">Outside force (λ)<input id="tkForce" value="0.01"></label>
+      <label title="Words that compete for the same place, such as: kind cold. One group per line.">Rivals<input id="tkRivals" placeholder="such as: kind cold"></label>
+      <label title="How long time runs between one line and the next, the same as the gap in Advanced">Time it thinks between turns<input id="tkThink" type="number" min="0" max="1000" step="any" value="40"></label>
+      <label class="check" title="On: each “I am X.” in its reply is one more thing it said about itself, for good."><input type="checkbox" id="tkCounts" checked> Its own replies count</label>
+      <p class="caption" style="margin:0">Constants come from Advanced. These settings are fixed once the talk starts; <b>Start over</b> frees them.</p>
+      <div class="row"><button class="primary" id="tkStart">Start</button><button id="tkReset">Start over</button></div>
+      <div class="row"><button id="tkSave">Save to My pieces</button><button id="tkOpen">Open a saved talk…</button></div>
+      <select id="tkSaved" hidden aria-label="Saved talks"></select>
+    </div>
+    <div class="chat">
+      <div id="tkLog" aria-live="polite"><p class="empty">Set up the simulation on the left and press <b>Start</b>. The engine says its opening words, then you talk to it.</p></div>
+      <div class="input">
+        <input id="tkSay" placeholder="Say something to the engine…" disabled aria-label="Your line">
+        <button id="tkGod" disabled title="God restates each self-description the engine holds">GOD</button>
+        <button id="tkDemon" disabled title="Demon tells the engine it is not each thing it holds">DEMON</button>
+        <button class="primary" id="tkSend" disabled>Send</button>
+      </div>
+      <div class="row" style="margin-top:6px"><button id="tkUndo" disabled>Take back the last turn</button><span class="note" id="tkNote" role="status"></span></div>
+    </div>
+  </div>
+</dialog>
 <dialog id="bt" aria-labelledby="btTitle">
   <div class="dhead"><h2 id="btTitle" style="margin:0">Blind test</h2><button id="btClose">Close</button></div>
   <div class="body">
@@ -719,6 +774,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="start" aria-selected="true">The three steps</button>
     <button role="tab" data-tab="words" aria-selected="false">Bringing words in</button>
+    <button role="tab" data-tab="talk" aria-selected="false">Talk</button>
     <button role="tab" data-tab="scenarios" aria-selected="false">Examples</button>
     <button role="tab" data-tab="play" aria-selected="false">Playback</button>
     <button role="tab" data-tab="read" aria-selected="false">The numbers</button>
@@ -754,9 +810,29 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p>Your <b>blind score</b> is kept apart from My pieces, and only the first test of each piece counts, since after Reveal you have seen the answers. Retakes are kept but marked <i>retake</i>. Pieces you had already predicted on the main screen are tagged <i>answers seen before</i>. <b>Add new words for a blind test…</b> saves words without ever showing a prediction, so their test is <i>fresh</i>: the strongest evidence, with a score of its own.</p>
     <p>Changed your mind? When a set is finished, <b>Undo this blind test</b> takes back every test in it, and each piece goes back to how it was before (a fresh piece is fresh again). <b>Reset blind tests…</b> under the setlist clears the tests of the ticked pieces, or of every piece when none are ticked. Neither touches your marks in My pieces. The app always opens on the main screen, never in the middle of a test.</p>
     <h3>Advanced</h3>
+    <p><b>Talk</b> at the top opens a conversation with the engine in a simulation you set up; the <i>Talk</i> tab says how.</p>
     <p><b>Advanced</b> at the top opens the full instrument under the three steps: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs, downloads and the import list. It works on the same words as step 1, and your marks show up there too. You can ignore all of it day to day. The other tabs here explain it.</p>
     <h3>Updating</h3>
     <p>Press <b>Update</b> at the top (a dot on it means a newer version is out). The first time, it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app. Your pieces, saved examples and files are kept.</p>
+  </div>
+  <div class="tabpage" data-page="talk" hidden>
+    <h3>Talking with the engine</h3>
+    <p><b>Talk</b> at the top opens a conversation between you and the engine, in a simulation you set up. It answers by fixed rules built into the app, from where each of its self-descriptions stands. Nothing is sent anywhere.</p>
+    <h3>Setting it up</h3>
+    <p>On the left, give the engine a name, write what it says about itself at the start (such as <i>I am kind. I am calm.</i>), and choose the outside force, any rivals, and how long it thinks between turns (time runs, as between the lines of a conversation). The constants come from Advanced. <b>Its own replies count</b> is on at first: each <i>I am X.</i> in a reply is one more thing it said about itself, for good, so a word it keeps restating grows stronger. Press <b>Start</b>. The setup is then fixed for the talk; <b>Start over</b> frees it.</p>
+    <h3>Each turn</h3>
+    <p>Type a line and press <b>Send</b> (or Enter), or press <b>GOD</b> (restates what it holds) or <b>DEMON</b> (tells it it is not each thing it holds). Your line is read exactly like a ready line: “you” is the engine, “I” is you, “we” is both of you. Under your line is what the engine heard. Then it thinks, and answers:</p>
+    <table>
+      <tr><td><span class="badge asis">Holds</span></td><td>nothing stands against it: <i>I am kind.</i></td></tr>
+      <tr><td><span class="badge unresolved">Unsettled</span></td><td>held, but rated against: <i>You say I am not kind. I am kind.</i></td></tr>
+      <tr><td><span class="badge unresolved">Losing hold</span></td><td>the rating is winning and it is heading to let go: <i>I do not know if I am kind.</i></td></tr>
+      <tr><td><span class="badge vanature">Let go</span></td><td>its own hold is gone: <i>I was told I am not kind.</i></td></tr>
+      <tr><td><span class="badge eclipse">Defined by what it is not</span></td><td>the rating is above its hold, yet it does not let go: <i>I am not kind, and I am still kind.</i> For its very self: <i>I am not what I am. I am what you are.</i></td></tr>
+      <tr><td><span class="badge displaced">Displaced</span></td><td>a rival took its place: <i>I am not cold now. I am kind.</i></td></tr>
+    </table>
+    <p>It speaks about what your line touched, and about anything that changed while it thought. Each reply shows a bar and a badge for every self-description (self = its own hold, rating = the push against it), and <b>Why this reply</b> gives the rule it used. Only plain <i>I am X.</i> claims count when it hears itself; what it repeats back, reports or does not know never does.</p>
+    <h3>Keeping a talk</h3>
+    <p><b>Take back the last turn</b> undoes one turn at a time. <b>Save to My pieces</b> keeps the talk as ready lines, so you can open it on the main screen and mark what you think really happened, like any piece. <b>Open a saved talk…</b> brings one back to carry on.</p>
   </div>
   <div class="tabpage" data-page="words" hidden>
     <h3>Ready lines</h3>
@@ -2842,6 +2918,118 @@ fetch("/defaults").then(r => r.json()).then(d => { defaults = d; }).catch(() => 
   }
   run();
 });
+// Talk (objectiva/talk.py): you and the engine in a simulation you set up. Each turn replays the talk so far
+// on the server, so the page keeps the lines; the engine answers by fixed rules from where each self-description stands.
+const TK_BADGE = { holds: ["asis", "Holds"], unsettled: ["unresolved", "Unsettled"], losing: ["unresolved", "Losing hold"],
+  letgo: ["vanature", "Let go"], eclipse: ["eclipse", "Defined by what it is not"], displaced: ["displaced", "Displaced"] };
+const TK_COLOR = { holds: "var(--asis)", unsettled: "var(--unresolved)", losing: "var(--unresolved)", letgo: "var(--vanature)", eclipse: "var(--eclipse)", displaced: "var(--displaced)" };
+let tk = { setup: null, lines: [], turns: [], prev: {}, undo: [], busy: false };
+function tkSetupNow() {
+  return { engine: $("tkEngine").value.trim() || "Engine", you: $("tkYou").value.trim() || "You", opening: $("tkOpening").value.trim(),
+           think: parseFloat($("tkThink").value), counts: $("tkCounts").checked };
+}
+function tkRun() {
+  const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value)), fv = $("tkForce").value.trim();
+  const run = { force: fv === "" ? 0.01 : (isFinite(+fv) ? +fv : fv), rivals: $("tkRivals").value, params,
+                kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value), t_end: parseFloat($("tend").value) };
+  for (const k of ["kappa", "rho", "t_end"]) if (Number.isNaN(run[k])) delete run[k];
+  if (params.some(Number.isNaN)) delete run.params;
+  return run;
+}
+function tkLock(on) {
+  for (const id of ["tkEngine", "tkYou", "tkOpening", "tkForce", "tkRivals", "tkThink", "tkCounts"]) $(id).disabled = on;
+  $("tkStart").disabled = on;
+  for (const id of ["tkSay", "tkGod", "tkDemon", "tkSend"]) $(id).disabled = !on || tk.busy;
+  $("tkUndo").disabled = !on || tk.busy || !tk.undo.length;
+}
+function tkNote(msg, bad) { $("tkNote").textContent = msg || ""; $("tkNote").className = "note" + (bad ? " bad" : ""); }
+function tkHeard(t) {
+  if (t.force === "GOD") return "God restated each self-description it holds.";
+  if (t.force === "DEMON") return "Demon told it it is not each thing it holds.";
+  const mine = t.mine && t.mine.length ? `Read as about you: ${t.mine.map(esc).join(", ")}` : "";
+  if (!t.heard || !t.heard.length) return mine || "Nothing in it was read as saying what anyone is.";
+  const what = t.heard.map(h => h.axiom === "omniture" ? "a word about everything"
+    : h.record === "imposed_modal" ? `an identity pressed on it twice (“must”)` : h.record === "imposed" ? "an identity pressed on it"
+    : `an outside word ${h.negated || h.record === "told_false" ? "against" : "for"} <b>${esc(h.attribute)}</b>`);
+  return `${esc(tk.setup.engine)} heard: ${[...new Set(what)].join("; ")}` + (mine ? `<br>${mine}` : "");
+}
+function tkCells(cells) {
+  return cells.map(c => { const [cls, label] = TK_BADGE[c.standing] || ["unresolved", c.standing];
+    return `<div class="cellrow"><b>${esc(c.attribute)}</b><div class="track" title="its own hold"><div class="fill" style="width:${Math.max(0, Math.min(1, c.state[0])) * 100}%;background:${TK_COLOR[c.standing] || "var(--accent)"}"></div></div>`
+      + `<span class="num">self ${c.state[0].toFixed(2)} · rating ${c.state[1].toFixed(2)}</span><span class="badge ${cls}">${label}</span></div>`; }).join("");
+}
+function tkDraw() {
+  const log = $("tkLog");
+  if (!tk.turns.length) { log.innerHTML = '<p class="empty">Set up the simulation on the left and press <b>Start</b>. The engine says its opening words, then you talk to it.</p>'; return; }
+  log.innerHTML = tk.turns.map(t => t.by === "engine"
+    ? `<div class="msg eng"><div class="who" title="${esc(tk.setup.engine)}">${esc(tk.setup.engine)}</div><div class="bub"><div class="say">${esc(t.text)}</div>${tkCells(t.cells || [])}`
+      + (t.why && t.why.length ? `<details class="why"><summary>Why this reply</summary><ul>${t.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul></details>` : "")
+      + (t.claims && t.claims.length ? `<div class="heard">${tk.setup.counts ? "It heard itself say" : "It would count, if replies counted"}: ${esc(t.claims.join(" "))}</div>` : "") + "</div></div>"
+    : `<div class="msg ${t.force ? "force" : ""}"><div class="who" title="${esc(t.force || tk.setup.you)}">${esc(t.force || tk.setup.you)}</div><div class="bub"><div class="say">${esc(t.force ? (t.force === "GOD" ? "GOD (sustain)" : "DEMON (negate)") : t.text)}</div>`
+      + `<div class="heard">${tkHeard(t)}</div></div></div>`).join("");
+  log.scrollTop = log.scrollHeight;
+}
+async function tkAsk(say) {
+  if (tk.busy) return;
+  const body = { setup: tk.setup || tkSetupNow(), run: tkRun(), lines: tk.lines, prev: tk.prev };
+  if (say) body.say = say;
+  tk.busy = true; tkLock(!!tk.setup); tkNote(say ? `${body.setup.engine} is thinking…` : "Starting…");
+  try {
+    const r = await fetch("/talk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "something went wrong");
+    if (tk.setup) tk.undo.push({ lines: tk.lines, prev: tk.prev, n: tk.turns.length });
+    tk.setup = d.setup; tk.lines = d.lines; tk.prev = d.reply.standings;
+    if (say) tk.turns.push({ by: "you", text: say, force: d.force, heard: d.heard, mine: d.about_you });
+    tk.turns.push({ by: "engine", text: d.reply.text, why: d.reply.why, claims: d.reply.claims, cells: d.cells });
+    tkNote(`Time ${+d.clock.toPrecision(4)} · force ${+Number(d.lam).toPrecision(3)} (lets go above ${+Number(d.lam_c).toPrecision(3)})`);
+    $("tkSay").value = "";
+  } catch (e) { tkNote(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message, true); }
+  finally { tk.busy = false; tkLock(!!tk.setup); tkDraw(); if (tk.setup) $("tkSay").focus(); }
+}
+function tkReset() { tk = { setup: null, lines: [], turns: [], prev: {}, undo: [], busy: false }; tkLock(false); tkNote(""); tkDraw(); }
+$("talkBtn").onclick = () => { $("tk").showModal(); tkLock(!!tk.setup); tkDraw(); };
+$("tkClose").onclick = () => $("tk").close();
+$("tkStart").onclick = () => { if (!tk.setup) tkAsk(""); };
+$("tkReset").onclick = () => { if (!tk.turns.length || tk.turns.length < 2 || confirm("Start over? This talk goes, unless you saved it.")) tkReset(); };
+$("tkSend").onclick = () => { const v = $("tkSay").value.trim(); if (v) tkAsk(v); };
+$("tkSay").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("tkSend").onclick(); } });
+$("tkGod").onclick = () => tkAsk("GOD");
+$("tkDemon").onclick = () => tkAsk("DEMON");
+$("tkUndo").onclick = () => {
+  const u = tk.undo.pop(); if (!u) return;
+  tk.lines = u.lines; tk.prev = u.prev; tk.turns = tk.turns.slice(0, u.n); tkLock(true); tkNote("Took back the last turn."); tkDraw();
+};
+$("tkSave").onclick = async () => {
+  if (!tk.setup) { tkNote("Start a talk first.", true); return; }
+  const name = (prompt("A name for this talk:", `Talk with ${tk.setup.engine}`) || "").trim();
+  if (!name) return;
+  try {
+    await piecesAsk("list");
+    if (pieces.some(p => p.name.toLowerCase() === name.toLowerCase()) && !confirm(`There is already a piece called “${name}”. Replace it?`)) return;
+    const run = tkRun();
+    await piecesAsk("save", { piece: { name, kind: "lines", text: tk.lines.join("\n"), lines: tk.lines, observed: {}, force: run.force, rivals: run.rivals,
+      settings: { gap: tk.setup.think, t_end: run.t_end, params: run.params, kappa: run.kappa, rho: run.rho },
+      talk: { setup: tk.setup, turns: tk.turns } } });
+    tkNote(`Saved as “${name}”. In My pieces it opens as ready lines, so you can mark what really happened.`);
+  } catch (e) { tkNote(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message, true); }
+};
+$("tkOpen").onclick = async () => {
+  try { await piecesAsk("list"); } catch (e) { tkNote(e.message, true); return; }
+  const talks = pieces.filter(p => p.talk);
+  if (!talks.length) { tkNote("No saved talks yet. Press Save to My pieces during a talk.", true); return; }
+  $("tkSaved").innerHTML = '<option value="">Pick a saved talk…</option>' + talks.map(p => `<option>${esc(p.name)}</option>`).join("");
+  $("tkSaved").hidden = false; $("tkSaved").focus();
+};
+$("tkSaved").onchange = () => {
+  const p = pieces.find(x => x.name === $("tkSaved").value && x.talk); if (!p) return;
+  const st = p.talk.setup;
+  $("tkEngine").value = st.engine; $("tkYou").value = st.you; $("tkOpening").value = st.opening; $("tkThink").value = st.think;
+  $("tkCounts").checked = st.counts; $("tkForce").value = typeof p.force === "object" ? "0.01" : String(p.force ?? 0.01); $("tkRivals").value = p.rivals || "";
+  const last = [...p.talk.turns].reverse().find(t => t.by === "engine");
+  tk = { setup: st, lines: p.lines, turns: p.talk.turns, prev: last ? Object.fromEntries((last.cells || []).map(c => [c.attribute, c.standing])) : {}, undo: [], busy: false };
+  $("tkSaved").hidden = true; tkLock(true); tkDraw(); tkNote(`Opened “${p.name}”. Carry on talking.`);
+};
 </script>
 </body>
 </html>
