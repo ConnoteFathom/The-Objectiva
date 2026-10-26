@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Objectiva</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#4353c4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='25' fill='none' stroke='%232563eb' stroke-width='8'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%232563eb'/%3E%3C/svg%3E">
 <style>
 /* Three steps on top (words in, predictions to mark, agreement); the full instrument below, under Advanced. */
@@ -364,6 +366,30 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #upd .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 #upd .msg { font-size: 13px; color: var(--muted); min-height: 1.4em; }
 #upd .msg.bad { color: var(--eclipse); }
+
+/* phone: the laptop's Phone dialog, and on a phone the bar that offers a new version */
+#phn .body { padding: 10px 18px 18px; }
+#phn .body p { margin: 0 0 10px; }
+#phn .switch { display: flex; flex-direction: row; gap: 10px; align-items: center; font-weight: 600; font-size: 14px; color: var(--ink); margin-bottom: 12px; }
+#phn .switch input { width: 18px; height: 18px; }
+#phn .join { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; align-items: start; }
+#phn .qr { background: #fff; border-radius: 8px; line-height: 0; }
+#phn .qr svg { width: 180px; height: 180px; }
+#phn .code { font: 600 26px/1.2 var(--mono); letter-spacing: .12em; margin: 2px 0 6px; }
+#phn .url { font-family: var(--mono); word-break: break-all; }
+#phn ol { padding-left: 20px; margin: 0; font-size: 13px; }
+#phn ol li { margin-bottom: 4px; }
+#phn .phones { list-style: none; padding: 0; margin: 6px 0 0; }
+#phn .phones li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+#phn .msg { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+#phn .msg.bad { color: var(--eclipse); }
+#phn h3 { font-size: 13px; margin: 16px 0 4px; }
+@media (max-width: 560px) { #phn .join { grid-template-columns: minmax(0, 1fr); } }
+.phonebar { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px;
+  background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+.phonebar[hidden] { display: none; }
+.phonebar span { flex: 1 1 200px; }
+.phonebar.bad { background: var(--sunk); }
 /* terms (concept directory) */
 #terms { width: min(860px, calc(100vw - 32px)); }
 #terms .body { padding: 10px 18px 18px; overflow-y: auto; max-height: calc(100vh - 120px); }
@@ -394,6 +420,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 </style>
 </head>
 <body>
+<div class="phonebar" id="phoneBar" role="status" hidden><span id="phoneBarText"></span><button id="phoneBarGo" class="primary"></button><button id="phoneBarLater">Later</button></div>
 <header class="topbar">
   <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="32" cy="32" r="8" fill="currentColor"/></svg><b>The Objectiva</b></div>
   <span class="grow"></span>
@@ -401,6 +428,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <button id="talkBtn" title="Talk with the engine in a simulation you set up">Talk</button>
   <button id="blindBtn" title="Mark your pieces before the engine's answers are shown, for a fair score">Blind test</button>
   <button id="advBtn" aria-pressed="false" title="Force, rivals, constants, sweeps, batch runs, number tables and downloads">Advanced</button>
+  <button id="phoneBtn" title="Open The Objectiva on your phone over home Wi-Fi">Phone</button>
   <button id="updBtn" title="Get the newest version">Update<span class="dot" aria-hidden="true"></span></button>
   <button id="termsBtn" title="Every term the app uses: what it means and where it comes from">Terms</button>
   <button id="helpBtn" title="How to use this page" style="white-space:nowrap">? Help</button>
@@ -798,6 +826,38 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   </div>
 </dialog>
 
+<dialog id="phn" aria-labelledby="phnTitle">
+  <div class="dhead"><h2 id="phnTitle" style="margin:0">Open The Objectiva on your phone</h2><button id="phnClose">Close</button></div>
+  <div class="body">
+    <p>Your phone uses this laptop's engine and your saved pieces over your home Wi-Fi. Nothing goes outside your home network. The laptop must be on with The Objectiva open.</p>
+    <label class="switch"><input type="checkbox" id="phnOn"> Let my phone open The Objectiva</label>
+    <div id="phnJoin" hidden>
+      <div class="join">
+        <div class="qr" id="phnQr"></div>
+        <div>
+          <div style="color:var(--muted);font-size:12.5px">Pairing code</div>
+          <div class="code" id="phnCode"></div>
+          <button id="phnNew">New code</button>
+          <div style="color:var(--muted);font-size:12.5px;margin-top:12px">Address</div>
+          <div class="url" id="phnUrl"></div>
+        </div>
+      </div>
+      <h3>On your Android phone</h3>
+      <ol>
+        <li>Make sure the phone is on the same Wi-Fi as this laptop.</li>
+        <li>Point the camera at the square code and tap the link (or type the address into Chrome).</li>
+        <li>Type the pairing code. You only do this once per phone.</li>
+        <li>In Chrome, tap the <b>⋮</b> menu, then <b>Add to Home screen</b> (it may say <b>Install app</b>). The Objectiva now opens from its own icon.</li>
+      </ol>
+    </div>
+    <p class="msg" id="phnMsg"></p>
+    <div id="phnList" hidden>
+      <h3>Paired phones</h3>
+      <ul class="phones" id="phnPhones"></ul>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="updNew" aria-labelledby="updNewTitle">
   <div class="dhead"><h2 id="updNewTitle" style="margin:0">A new version is ready</h2></div>
   <div class="body">
@@ -863,6 +923,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <h3>Updating</h3>
     <p>Press <b>Update</b> at the top (a dot on it means a newer version is out). The first time, it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app. Your pieces, saved examples and files are kept.</p>
     <p>It also looks on its own when the app opens and every half hour. When a newer version is out, a window shows what is new and waits for you: <b>Update now</b>, <b>Not now</b> (asks again next time the app opens) or <b>Skip this version</b> (waits for the next one). Nothing is installed without your say. Untick <b>Look for new versions on its own</b> in the Update window to turn it off.</p>
+    <h3>On your phone</h3>
+    <p>Press <b>Phone</b> at the top and tick <b>Let my phone open The Objectiva</b>. On your Android phone, on the same Wi-Fi, scan the square code with the camera and type the six-digit pairing code (once per phone). Then in Chrome tap <b>⋮</b> → <b>Add to Home screen</b>. The phone uses this laptop's engine and your saved pieces, so the laptop must be on with The Objectiva open. Nothing leaves your home network.</p>
+    <p>When the laptop updates, the phone notices and asks <i>Load it now?</i> before switching to the new version. <b>Forget</b> beside a paired phone makes it need the code again. Untick the box to stop all phone access.</p>
   </div>
   <div class="tabpage" data-page="talk" hidden>
     <h3>Talking with the engine</h3>
@@ -3025,14 +3088,97 @@ $("updKeySave").onclick = async () => {
   try { const d = await updAsk("key", { key }); if (!d.error) $("updKeyIn").value = ""; updShow(d); }
   catch (e) { updShow({ error: "could not reach the Objectiva server", needs_key: true }); }
 };
-setTimeout(updLook, 1500);
-setInterval(updLook, 30 * 60 * 1000);
+setTimeout(() => { if (!defaults.phone) updLook(); }, 1500);
+setInterval(() => { if (!defaults.phone) updLook(); }, 30 * 60 * 1000);
+
+// phone access (phone.py): the laptop turns it on and shows the code; a phone watches for a newer version on the laptop
+async function phnAsk(action, body) {
+  const r = await fetch("/phone/" + action, { method: "POST", ...UPD, body: JSON.stringify(body || {}) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "phone access could not be changed");
+  return d;
+}
+let phnTimer = null;
+function phnShow(d) {
+  $("phnOn").checked = d.on;
+  $("phnJoin").hidden = !d.url;
+  if (d.url) {
+    if ($("phnUrl").textContent !== d.url) { $("phnQr").innerHTML = d.qr; $("phnUrl").textContent = d.url; }
+    $("phnCode").textContent = d.code.slice(0, 3) + " " + d.code.slice(3);
+  }
+  const m = $("phnMsg");
+  m.classList.toggle("bad", !!(d.error || d.no_network));
+  m.textContent = d.error ? d.error[0].toUpperCase() + d.error.slice(1) + "." :
+    d.no_network ? "This laptop is not on a network right now. Connect it to your Wi-Fi, then close and open this window." :
+    d.on ? "If the phone cannot connect: when Windows asks whether Python may use the network, tick Private networks and press Allow, and make sure your Wi-Fi is set as a private network." : "Off: only this laptop can open The Objectiva.";
+  $("phnList").hidden = !d.phones.length;
+  const ul = $("phnPhones");
+  ul.textContent = "";
+  for (const p of d.phones) {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = `${p.name} · paired ${new Date(p.at).toLocaleDateString([], { dateStyle: "medium" })}`;
+    const b = document.createElement("button");
+    b.textContent = "Forget";
+    b.title = "This phone will need the code again";
+    b.onclick = () => phnAsk("forget", { id: p.id }).then(phnShow).catch(e => phnShow({ ...d, error: e.message }));
+    li.append(name, b);
+    ul.append(li);
+  }
+}
+async function phnRefresh(action) {
+  try { phnShow(await phnAsk(action || "status")); }
+  catch (e) { $("phnMsg").classList.add("bad"); $("phnMsg").textContent = "Could not reach the Objectiva server."; }
+}
+$("phoneBtn").onclick = () => {
+  $("phn").showModal(); phnRefresh();
+  clearInterval(phnTimer); phnTimer = setInterval(() => phnRefresh(), 4000);  // a new code after wrong tries, a newly paired phone
+};
+$("phn").addEventListener("close", () => clearInterval(phnTimer));
+$("phnClose").onclick = () => $("phn").close();
+$("phnOn").onchange = () => phnRefresh($("phnOn").checked ? "on" : "off");
+$("phnNew").onclick = () => phnRefresh("code");
+
+let phoneBarSkip = null;
+function phoneBar(text, go, onGo) {
+  $("phoneBar").hidden = !text;
+  $("phoneBar").classList.toggle("bad", go === "Try again");
+  if (!text) return;
+  $("phoneBarText").textContent = text;
+  $("phoneBarGo").textContent = go;
+  $("phoneBarGo").onclick = onGo;
+}
+async function phoneWatch(build) {
+  let d;
+  try {
+    const r = await fetch("/defaults", { cache: "no-store" });
+    if (r.status === 401) return location.replace("/pair");  // this phone was forgotten on the laptop
+    d = await r.json();
+  } catch (e) {
+    return phoneBar("Cannot reach the laptop. Is The Objectiva open on it, and is this phone on your home Wi-Fi?", "Try again", () => phoneWatch(build));
+  }
+  if (d.build !== build && d.build !== phoneBarSkip) {
+    phoneBar("The laptop has a new version of The Objectiva. Load it now? Anything not saved on this page is lost.", "Load it",
+             () => location.reload());
+    $("phoneBarLater").onclick = () => { phoneBarSkip = d.build; phoneBar(null); };  // asked again next time the app is opened
+  } else phoneBar(null);
+}
+function phoneMode(d) {
+  $("updBtn").hidden = true;  // updates are installed on the laptop, and the phone follows
+  $("phoneBtn").hidden = true;
+  $("phoneBarLater").onclick = () => phoneBar(null);
+  setInterval(() => phoneWatch(d.build), 60000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") { phoneBarSkip = null; phoneWatch(d.build); }
+  });
+  if (window.isSecureContext && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
 
 mine = readMine();
 fetch("/scenarios").then(r => r.json()).then(list => { builtIn = list.map(clean).filter(Boolean); })
   .catch(() => {}).finally(() => { renderScenarios(recall("scenario") || "b:0"); $("scAbout").textContent = ""; });
 
-fetch("/defaults").then(r => r.json()).then(d => { defaults = d; }).catch(() => {}).finally(() => {
+fetch("/defaults").then(r => r.json()).then(d => { defaults = d; if (d.phone) phoneMode(d); }).catch(() => {}).finally(() => {
   sweepVars(defaults.sweep || { lam: "steady force λ" });
   $("lines").value = recall("lines") || FIRST_LINES;
   for (const [id, k] of [["songBy", "songBy"], ["songYou", "songYou"]]) $(id).value = recall(k) || "";
