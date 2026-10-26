@@ -152,11 +152,27 @@ The page has an **Update** button at the top right. A small dot appears on it wh
 
 From the terminal the same thing is `py -m objectiva update` (add `--key YOUR_KEY` the first time, or `--check` to only look).
 
+### On your phone
+
+Your Android phone can open The Objectiva over your home Wi-Fi. The laptop does the work, so the phone sees your saved pieces and always has the laptop's version. Nothing leaves your home network, and nothing outside your home is used.
+
+1. On the laptop, start The Objectiva and press **Phone** at the top. Tick **Let my phone open The Objectiva**. The first time, Windows may ask whether Python may use the network: tick **Private networks** and press **Allow**. (If the phone still cannot connect, check that your Wi-Fi is set as a *Private* network in Windows Settings → Network & internet → Wi-Fi.)
+2. The window shows a square code, an address such as `http://192.168.1.23:8766/` and a six-digit pairing code.
+3. On the phone (same Wi-Fi), point the camera at the square code and tap the link, or type the address into Chrome.
+4. Type the pairing code and press **Pair**. You only do this once per phone. Wrong codes are counted, and after five the laptop shows a new code.
+5. In Chrome, tap the **⋮** menu, then **Add to Home screen** (it may say **Install app**). The Objectiva now has its own icon. Because the connection stays inside your home, Chrome may still show its address bar at the top; everything works the same.
+
+Phone access stays on after the laptop restarts until you untick the box. **Forget** beside a paired phone means that phone needs the code again.
+
+**Updates on the phone.** You update on the laptop as usual. The next time the phone looks (every minute, and whenever you open the app), it says *The laptop has a new version of The Objectiva. Load it now?* Press **Load it** to switch, or **Later** to keep working (it asks again the next time you open the app). Updates themselves can only be installed from the laptop.
+
+**If the phone says it cannot reach the laptop**: check The Objectiva is open on the laptop, the phone is on your home Wi-Fi (not mobile data), and the laptop is awake. If your router gives the laptop a new address, the phone's icon points at the old one: open **Phone** on the laptop again and scan the new code.
+
 ### The browser page (no terminal needed)
 
 1. Open the `The-Objectiva-main` folder.
 2. Double-click **Start Objectiva.bat**. The first time, this also puts a **The Objectiva** shortcut (a blue ring) on your desktop and in the Start menu, so from then on you can start it from there. A black window opens, minimized when you use the shortcut. Leave it open.
-3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The top bar has **My pieces**, **Blind test**, **Advanced**, **Update** and **? Help**. Under it are the three steps.
+3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The top bar has **My pieces**, **Blind test**, **Advanced**, **Phone**, **Update** and **? Help**. Under it are the three steps.
 
 **Step 1: bring in the words.** Paste or type into the box, or press **Open a file…** for a text file (a song, poem, script or conversation) or a Reddit or Hacker News thread saved from the browser as `.json`. Above the box, say what the words are:
 
