@@ -10,10 +10,15 @@ command line takes (ramp, fade, pulse, sine, steps), picked from a list and fill
 by field. Words typed under Rivals compete as self-descriptions for every speaker. Ready-made scenarios
 (scenarios.py) fill everything in at once, and your own are saved in the browser or to a file. Each run replays the whole conversation from
 nothing, so the page holds no state of its own. Standard library only.
+
+When phone access is turned on (the page's Phone button, phone.py), a second server answers
+phones on the home network, each paired once with a code shown here.
 """
 
 from __future__ import annotations
 
+import functools
+import hashlib
 import json
 import math
 import os
@@ -36,9 +41,12 @@ from . import concepts
 from .paths import word_paths
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
-from . import marker, pieces, update
+from . import marker, phone, pieces, talk, update
 
 PAGE = Path(__file__).with_name("web.html")
+# this version of the code, so a phone that loaded an older page can tell the laptop has updated
+BUILD = hashlib.sha256(b"".join(f.read_bytes() for f in sorted(Path(__file__).parent.glob("*.py")) + [PAGE])).hexdigest()[:12]
+_store = threading.Lock()  # the laptop and a phone may both save pieces at once
 LIMITS = {"lines": 200, "gap": 1e4, "t_end": 1e4, "levels": 50}
 FRAMES = {"per_gap": 12, "tail": 60}  # playback moments between two lines, and after the last one
 
@@ -428,7 +436,78 @@ def _marker_request(action: str, body: dict) -> dict:
     return marker.mark(cells, out["steps"], str(body.get("text") or ""), out["rivals"])
 
 
+MANIFEST = {"name": "The Objectiva", "short_name": "Objectiva", "start_url": "/", "scope": "/", "display": "standalone",
+            "background_color": "#ffffff", "theme_color": "#4353c4",
+            "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                      {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}
+PAIR_PAGE = Path(__file__).with_name("pair.html")
+
+
+@functools.lru_cache(maxsize=None)
+def _icon(size: int) -> bytes:
+    from .app import icon_png
+    return icon_png(size)
+
+
+_phone_server: ThreadingHTTPServer | None = None
+_phone_error: str | None = None
+
+
+def phone_start() -> None:
+    """Start answering paired phones on the home network (phone.py), if it is not already."""
+    global _phone_server, _phone_error
+    if _phone_server is not None:
+        return
+    port = phone.load()["port"]
+    try:
+        _phone_server = ThreadingHTTPServer(("0.0.0.0", port), PhoneHandler)
+    except OSError:
+        _phone_error = f"port {port} is busy, so the phone cannot connect; close other Objectiva windows and try again"
+        return
+    _phone_error = None
+    threading.Thread(target=_phone_server.serve_forever, daemon=True).start()
+
+
+def phone_stop() -> None:
+    global _phone_server
+    if _phone_server is not None:
+        server, _phone_server = _phone_server, None
+        server.shutdown()
+        server.server_close()
+
+
+def _phone_request(action: str, body: dict) -> dict:
+    """The laptop's Phone dialog: "status", "on", "off", "code" (a new pairing code), "forget" ({"id"}, or every phone)."""
+    if action == "on":
+        phone.set_on(True)
+        phone_start()
+    elif action == "off":
+        phone.set_on(False)
+        phone_stop()
+    elif action == "code":
+        phone.new_code()
+    elif action == "forget":
+        phone.forget(body.get("id"))
+    elif action != "status":
+        raise ValueError("unknown phone action")
+    d = phone.load()
+    ip = phone.lan_address()
+    url = f"http://{ip}:{_phone_server.server_address[1]}/" if ip and _phone_server else None
+    return {"on": d["on"], "running": _phone_server is not None, "url": url,
+            "error": _phone_error if d["on"] else None,
+            "no_network": d["on"] and _phone_server is not None and not ip,
+            "code": phone.code() if url else None, "qr": phone.qr_svg(url) if url else None,
+            "phones": [{k: p.get(k) for k in ("id", "name", "at")} for p in d["phones"]]}
+
+
 class Handler(BaseHTTPRequestHandler):
+    phone = False  # PhoneHandler: a paired phone on the home network
+
+    def _write_ok(self) -> bool:
+        # only this page may ask, since these write files: a page from elsewhere can neither send this header nor pass the host check
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+        return self.headers.get("X-Objectiva") == "1" and host in ("127.0.0.1", "localhost")
+
     def _send(self, code: int, body: bytes, kind: str) -> None:
         self.send_response(code)
         self.send_header("Content-Type", kind)
@@ -439,8 +518,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path in ("/", "/index.html"):
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path == "/manifest.webmanifest":
+            self._send(200, json.dumps(MANIFEST).encode(), "application/manifest+json")
+        elif self.path in ("/icon-192.png", "/icon-512.png"):
+            self._send(200, _icon(int(self.path[6:9])), "image/png")
+        elif self.path == "/sw.js":  # lets Chrome install the page as an app; it passes every request straight through
+            self._send(200, b'self.addEventListener("fetch", () => {});', "text/javascript")
         elif self.path == "/defaults":
-            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO, "sweep": VARIABLES,
+            self._send(200, json.dumps({"build": BUILD, "phone": self.phone, "params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO, "sweep": VARIABLES,
                                                  "version": update.installed() and {k: update.installed().get(k) for k in ("sha", "date", "message")},
                                                  "app": bool(os.environ.get("OBJECTIVA_SUPERVISED"))}).encode(), "application/json")
         elif self.path == "/batch-template.csv":
@@ -453,18 +538,19 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:
-        if self.path.startswith(("/update/", "/pieces/", "/marker/")):
-            # only this page may ask, since these write files: a page from elsewhere can neither send this header nor pass the host check
-            host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
-            if self.headers.get("X-Objectiva") != "1" or host not in ("127.0.0.1", "localhost"):
+        if self.path.startswith(("/update/", "/pieces/", "/marker/", "/phone/")):
+            if not self._write_ok():
                 self._send(403, b"forbidden", "text/plain")
                 return
             try:
                 size = int(self.headers.get("Content-Length", 0))
                 if self.path.startswith("/pieces/"):
-                    out = _pieces_request(self.path[len("/pieces/"):], json.loads(self.rfile.read(min(size, 4_000_000)) or b"{}"))
+                    with _store:
+                        out = _pieces_request(self.path[len("/pieces/"):], json.loads(self.rfile.read(min(size, 4_000_000)) or b"{}"))
                 elif self.path.startswith("/marker/"):
                     out = _marker_request(self.path[len("/marker/"):], json.loads(self.rfile.read(min(size, 4_000_000)) or b"{}"))
+                elif self.path.startswith("/phone/"):
+                    out = _phone_request(self.path[len("/phone/"):], json.loads(self.rfile.read(min(size, 10_000)) or b"{}"))
                 else:
                     out = _update_request(self, self.path[len("/update/"):], json.loads(self.rfile.read(min(size, 10_000)) or b"{}"))
                 self._send(200, json.dumps(out).encode(), "application/json")
@@ -472,7 +558,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
             return
         handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request, "/batch": _batch_request,
-                  "/ingest": _ingest_request, "/paths": _paths_request, "/coding-sheet": _sheet_request}.get(self.path)
+                  "/ingest": _ingest_request, "/paths": _paths_request, "/coding-sheet": _sheet_request,
+                  "/talk": lambda b: talk.turn(lambda r: _run_request(r, playback=False), b)}.get(self.path)
         if handle is None:
             self._send(404, b"not found", "text/plain")
             return
@@ -485,6 +572,58 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self, *args) -> None:  # keep the window quiet
         pass
+
+
+class PhoneHandler(Handler):
+    """The same page for a phone on the home network, once it has paired with the code on the laptop.
+
+    A phone can do everything the page does except install updates and change phone access,
+    which stay on the laptop."""
+    phone = True
+    OPEN = ("/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/sw.js")
+
+    def _paired(self) -> bool:
+        return phone.known(phone.cookie_key(self.headers.get("Cookie")))
+
+    def _write_ok(self) -> bool:
+        # the key is a SameSite cookie and the header cannot be sent from another site's page
+        return self.headers.get("X-Objectiva") == "1" and self._paired()
+
+    def do_GET(self) -> None:
+        self.path = self.path.split("?", 1)[0]
+        if self.path == "/pair":
+            self._send(200, PAIR_PAGE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path in self.OPEN or self._paired():
+            super().do_GET()
+        elif self.path in ("/", "/index.html"):
+            self.send_response(303)
+            self.send_header("Location", "/pair")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        else:
+            self._send(401, json.dumps({"error": "pair this phone first", "pair": True}).encode(), "application/json")
+
+    def do_POST(self) -> None:
+        if self.path == "/pair":
+            try:
+                body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 10_000)) or b"{}")
+                key = phone.pair(body.get("code", ""), body.get("name", ""))
+            except (ValueError, TypeError, AttributeError) as e:
+                self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
+                return
+            out = b'{"paired": true}'
+            self.send_response(200)
+            self.send_header("Set-Cookie", f"{phone.COOKIE}={key}; Max-Age=315360000; Path=/; HttpOnly; SameSite=Strict")
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+        elif not self._paired():
+            self._send(401, json.dumps({"error": "pair this phone first", "pair": True}).encode(), "application/json")
+        elif self.path.startswith(("/update/", "/phone/")):
+            self._send(403, json.dumps({"error": "that is only done on the laptop"}).encode(), "application/json")
+        else:
+            super().do_POST()
 
 
 def _reread(piece: dict) -> list[str]:
@@ -505,6 +644,8 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
         pieces.upgrade_left_behind(_reread)
     except OSError:
         pass
+    if phone.load()["on"]:
+        phone_start()
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"The Objectiva is running at {url}")
     print("Leave this window open while you use the page. Close it (or press Ctrl+C) to stop.")
@@ -516,5 +657,6 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
         pass
     finally:
         server.server_close()
+        phone_stop()
     if getattr(server, "restart", False):
         raise SystemExit(3)  # app.py starts the new version
