@@ -144,7 +144,8 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
 
 1. Open the `The-Objectiva-main` folder.
 2. Double-click **Start Objectiva.bat**. A black window opens. Leave it open.
-3. Your browser opens a page. Type one line per turn, for example:
+3. Your browser opens the page. Across the top is a bar with the scenario list, **Load**, a **⋯** menu for your own scenarios, and **? Help**. Below it, the inputs are on the left and the results on the right, each in tabs.
+4. In the **Conversation** tab, type one line per turn, for example:
 
    ```
    Ana: I am kind.
@@ -153,17 +154,20 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
    ```
 
    `NAME: text` speaks to the whole room, `NAME>OTHER: text` speaks to one person, and `GOD` or `DEMON` on its own line brings in an outside force.
-4. Press **Run**. For every speaker you see each attribute with its C, E and A, its verdict and where it ends. Click any line to see everyone's state right after it.
-5. Under **Force**, pick how the outside force acts over the conversation: Steady, Ramp, Fade or rise, Pulse, Wave or Steps. Each shape has labelled boxes to fill in. A small chart shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it shows the same force as you would type it for `--lam` in the terminal. After a Run, each line in the list shows the time and the force at that moment.
-6. Under **Rivals**, type the words that compete, such as `kind, calm`. Separate groups with `;`, as in `kind, calm; strong, weak`. Leave it empty to keep every word on its own. The scenarios *A rival takes over* and *A rival pushed out* fill in the story above.
-7. **Settings** holds the time between lines, α to η, the rivalry strength κ and the rehearsal strength ρ (0 is off; about 0.01 is the strength measured on the language model).
-8. To watch the conversation unfold instead of seeing it all at once, press **▶ Play** (next to Run, or above the speaker cards). The lines arrive one at a time, the bars move as time passes between them, and lines not reached yet are faded. Press **❚❚ Pause** to hold a moment and Play again to carry on, or **■ End** to stop and jump to where everything ends. Drag the slider to move to any moment, and pick Slow, Normal or Fast for the speed. The Space bar also plays and pauses. After the last line, playback keeps going while things settle and then speeds up toward the end. During playback most cells read *unresolved*, because they have not settled yet.
-9. Press **? Help** at the top right for a short manual in five tabs: Start here, Run and Play, Reading the results, Force and settings, and Scenarios.
-10. Close the black window when you are done.
+5. Press **Run** (bottom left, or Ctrl+Enter). On the right, the **Speakers** tab shows a card per speaker: each attribute with small C, E and A bars, its verdict and where it ends. The **Table** tab shows every cell in one table, and the **Lines** tab shows what each line did. Click a line there to see everyone right after it.
+6. In the **Force** tab, pick how the outside force acts over the conversation: Steady, Ramp, Fade or rise, Pulse, Wave or Steps. Each shape has labelled boxes to fill in. A small chart shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it shows the same force as you would type it for `--lam` in the terminal. After a Run, each line in the Lines tab shows the time and the force at that moment.
+7. The **Rivals and settings** tab holds the rivals, the timing and the constants. For rivals, type the words that compete, such as `kind, calm`, and separate groups with `;`, as in `kind, calm; strong, weak`. Leave it empty to keep every word on its own. The scenarios *A rival takes over* and *A rival pushed out* fill in the story above. The constants are α to η, the rivalry strength κ and the rehearsal strength ρ (0 is off; about 0.01 is the strength measured on the language model).
+8. To watch the conversation unfold instead of seeing it all at once, press **▶ Play** (next to Run, or at the top of the results). The lines arrive one at a time, the bars move as time passes between them, and lines not reached yet are faded. Press **❚❚ Pause** to hold a moment and Play again to carry on, or **■ End** to stop and jump to where everything ends. Drag the slider to move to any moment, and pick Slow, Normal or Fast for the speed. The Space bar also plays and pauses. After the last line, playback keeps going while things settle and then speeds up toward the end. During playback most cells read *unresolved*, because they have not settled yet.
+9. **Download ▾** (bottom left) saves the run into your Downloads folder. If you changed anything since the last Run, it runs again first, so the file always matches the page.
+   - **Results table (CSV)**: every cell right after every line, and at the end. Opens in Excel or Google Sheets.
+   - **Time series (CSV)**: every cell at every playback moment, for your own charts.
+   - **Full run (JSON)**: every input and result together. Open it again with **⋯ → Open a file** to repeat the run exactly.
+10. Press **? Help** at the top right for a short manual in five tabs: Start here, Run and Play, Reading the results, Force and settings, and Scenarios.
+11. Close the black window when you are done.
 
 #### Scenarios
 
-The **Scenario** box at the top of the page holds ready-made situations. Pick one from the list, read the line under it, and press **Load**. It fills in the conversation, the force, the rivals and the settings, and runs. Then change anything you like and press Run again to see what moves.
+The scenario list in the bar at the top of the page holds ready-made situations. Pick one, read the line under the bar, and press **Load**. It fills in the conversation, the force, the rivals and the settings, and runs. Then change anything you like and press Run again to see what moves.
 
 | Scenario | What happens |
 | --- | --- |
@@ -180,12 +184,12 @@ The **Scenario** box at the top of the page holds ready-made situations. Pick on
 
 Every ready-made scenario is rerun by the tests, so the descriptions stay true if the engine changes.
 
-To keep your own:
+To keep your own, open the **⋯** menu next to Load:
 
 - **Save as mine…** asks for a name and keeps everything on the page now. It shows under *Yours* in the list. Saving under a name you already used replaces it.
-- **Delete** removes the one you picked. The ready-made ones always stay.
+- **Delete this one** removes the one you picked. The ready-made ones always stay.
 - Your scenarios are kept in this browser on this computer. A different browser, or clearing the browser's data, will not have them.
-- **Save to a file** downloads all of yours as `objectiva-scenarios.json` (it lands in your Downloads folder). Keep it as a backup, or send it to someone. **Open a file** adds the scenarios from such a file to *Yours*.
+- **Save mine to a file** downloads all of yours as `objectiva-scenarios.json` (it lands in your Downloads folder). Keep it as a backup, or send it to someone. **Open a file** adds the scenarios from such a file to *Yours*. It also opens a *Full run* file from Download, as one scenario.
 
 The page runs only on your own computer. Nothing is sent anywhere.
 

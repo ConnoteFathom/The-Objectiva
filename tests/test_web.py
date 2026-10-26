@@ -180,7 +180,8 @@ class Server(unittest.TestCase):
         out = json.load(urllib.request.urlopen(self.url + "/scenarios"))
         self.assertEqual([s["id"] for s in out], [s["id"] for s in SCENARIOS])
         page = urllib.request.urlopen(self.url + "/").read().decode()
-        self.assertIn('id="scenario"', page)
+        for el in ('id="scenario"', 'id="dlTable"', 'id="dlSeries"', 'id="dlRun"', 'data-pane="table"'):
+            self.assertIn(el, page)
 
     def test_bad_line_is_a_readable_error(self):
         with self.assertRaises(urllib.error.HTTPError) as e:
