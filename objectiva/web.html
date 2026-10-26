@@ -105,12 +105,8 @@ code { font: 12px var(--mono); background: var(--sunk); border: 1px solid var(--
 #mk { width: min(620px, calc(100vw - 32px)); }
 #mk .body { padding: 10px 18px 18px; }
 #mk .body p { margin: 0 0 10px; }
-#mk ol { padding-left: 20px; margin: 0 0 10px; font-size: 13px; }
+#mk ol { padding-left: 20px; margin: 0 0 10px; }
 #mk ol li { margin-bottom: 4px; }
-#mk .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-#mk .msg { font-size: 13px; color: var(--muted); min-height: 1.4em; }
-#mk .msg.bad { color: var(--eclipse); }
-#mk [hidden] { display: none; }
 #score .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 8px; }
 #score .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #score .more { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
@@ -406,7 +402,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <span class="badge unresolved">Undecided</span> still in the balance
     </p>
     <div class="markrow"><button id="markBtn" title="A second coder, apart from the engine, marks what really happened">Mark for me</button>
-      <a href="#" id="markerSet">Which marker?</a><span class="caption" id="markNote"></span></div>
+      <a href="#" id="markerSet">How it marks</a><span class="caption" id="markNote"></span></div>
     <div id="preds"><p class="empty">Press <b>Predict</b> to see where each self-description ends.</p></div>
     <div class="stephead" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><span class="num">3</span><h2>How well it agreed</h2></div>
     <div id="score"><p class="empty">Mark what really happened for at least one self-description above.</p></div>
@@ -676,22 +672,18 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 </dialog>
 
 <dialog id="mk" aria-labelledby="mkTitle">
-  <div class="dhead"><h2 id="mkTitle" style="margin:0">The marker</h2><button id="mkClose">Close</button></div>
+  <div class="dhead"><h2 id="mkTitle" style="margin:0">How the marker works</h2><button id="mkClose">Close</button></div>
   <div class="body">
-    <p><b>Mark for me</b> asks a second coder to mark what really happened. It reads the words with the coding guide and never sees the engine's prediction, since the engine marking itself would always agree with itself. Its marks sit beside yours. They never count as your marks and never count in the blind test.</p>
-    <p id="mkNow">…</p>
-    <div id="mkKeyBox">
-      <p>To use Claude instead, paste an Anthropic API key once:</p>
-      <ol>
-        <li>Open the <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console's API keys page</a> and sign in, or make an account.</li>
-        <li>Under <b>Billing</b>, add a little credit, such as $5. It is paid to Anthropic, apart from any Claude or Google subscription. A piece costs a few cents, and the page says what each one cost.</li>
-        <li>Press <b>Create key</b>, name it <code>Objectiva</code>, copy the key (it starts <code>sk-ant-</code>) and paste it here.</li>
-      </ol>
-      <div class="row"><input id="mkKeyIn" type="password" placeholder="sk-ant-…" autocomplete="off" aria-label="Anthropic key"><button id="mkKeySave" class="primary">Save key</button></div>
-      <p style="font-size:12px;color:var(--muted);margin-top:8px">It stays on this computer, outside the project folder, and is only ever sent to Anthropic.</p>
-    </div>
-    <div class="row" id="mkHasKey" hidden><button id="mkForget">Remove the key and use the free marker</button></div>
-    <p class="msg" id="mkMsg"></p>
+    <p><b>Mark for me</b> asks a second coder, built into the app, to mark what really happened. It runs on this computer only and sends nothing anywhere. It never sees the engine's prediction, since the engine marking itself would always agree with itself.</p>
+    <p>It asks the coding guide's questions in order and stops at the first yes:</p>
+    <ol>
+      <li><b>Pushed out by a rival</b>: the speaker dropped it and took up a word named as its rival.</li>
+      <li><b>Let go</b>: the speaker claimed it and then said they are not, or never claimed it and was only told they are not.</li>
+      <li><b>Defined by what it is not</b>: the speaker carries a loss or a “not” (“I finally got out”, “I used to be”), or an outside “you are not” or “you must” had the last say while the speaker stayed but never answered it.</li>
+      <li><b>Holds</b>: the speaker's claim is the last word, or others agreed, or a kind word went unargued.</li>
+      <li><b>Undecided</b>: the speaker and someone else went back and forth with neither giving way.</li>
+    </ol>
+    <p>It reads words, not meaning, so it misses anything said indirectly, sarcasm and jokes. When the speaker simply left with the last word unanswered, it leaves the mark out. Its marks sit beside yours, never count as your marks and never count in the blind test. The score “You and the marker agree on …” shows how far to trust it.</p>
   </div>
 </dialog>
 
@@ -744,7 +736,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p>Each self-description gets a row: who it is about, a line on who said what, and the end the engine predicts. Under it, press what you think really happened: <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b>. <b>Not sure</b> takes a mark away. A ✓ or ✗ shows at once whether the engine agrees.</p>
     <h3>Mark for me</h3>
     <p>The engine cannot mark its own predictions, because then it would always agree with itself. <b>Mark for me</b> asks a second coder instead. It reads the words with the coding guide and never sees the engine's answers. Under each prediction it shows its mark and a short reason. Step 3 then counts how many of its marks agree with the engine, and how many of yours agree with its marks, which tells you how far to trust it. Its marks never count as yours and never count in the blind test.</p>
-    <p><b>Which marker?</b> picks the marker. The free word marker runs on this computer and only checks the words, so it misses anything said indirectly. Claude reads the whole piece like a person, for a few cents a piece, once you paste an Anthropic API key. <b>Mark every piece for me</b> in My pieces marks everything not marked yet.</p>
+    <p>The marker is built into the app and runs on this computer only. It reads words, not meaning, so it misses anything said indirectly; <b>How it marks</b> lists its rules. <b>Mark every piece for me</b> in My pieces marks everything not marked yet.</p>
     <h3>Step 3: how well it agreed</h3>
     <p>The bottom counts your marks that agree with the engine, such as <b>2 of 3</b>, and how many are left to mark. Underneath is the same score as a percentage, plus <b>Cohen's kappa</b>, which takes lucky guesses out (0 is chance, 1 is perfect).</p>
     <h3>My pieces</h3>
@@ -1313,7 +1305,7 @@ function renderSimple() {
   // the second coder, scored on its own: against the engine, and against you
   const am = autoScores(result.final);
   if (am.engine) {
-    const who = MARKER[auto.method];
+    const who = "the marker";
     html += `<div class="line second"><span class="big">${am.engine.matched} of ${am.engine.n}</span>
       <span>of ${who}'s marks agree with the engine.</span></div>
       <div class="more">${Math.round(am.engine.rate * 100)}% · kappa ${kap(am.engine.kappa)}`
@@ -1323,9 +1315,8 @@ function renderSimple() {
   $("score").innerHTML = html;
   markNoteNow();
 }
-// The second coder (objectiva/marker.py): free word rules, or Claude once a key is saved. Its marks are kept
-// apart from yours ("observed") and from blind tests, with the lines it marked so a change of words shows.
-const MARKER = { words: "the word marker", claude: "Claude" };
+// The second coder (objectiva/marker.py), on this computer only. Its marks are kept apart from yours
+// ("observed") and from blind tests, with the lines it marked so a change of words shows.
 let auto = null;
 try { auto = JSON.parse(recall("auto") || "null"); } catch (e) { auto = null; }
 function setAuto(a) { auto = a && a.marks ? a : null; store("auto", JSON.stringify(auto)); }
@@ -1334,7 +1325,7 @@ function nowLines() { return engineLines().filter(l => l.trim()); }
 function autoStale() { return !!(auto && auto.lines && JSON.stringify(auto.lines) !== JSON.stringify(nowLines())); }
 function autoHtml(n, a, end) {
   if (!auto) return "";
-  const who = auto.method === "claude" ? "Claude" : "Word marker", m = autoOf(n, a);
+  const who = "Marker", m = autoOf(n, a);
   if (!m) return `<div class="auto">${who}: left unmarked, since the words do not show how it ended.</div>`;
   const o = obsOf(n, a), why = (auto.reasons[n] || {})[a] || "";
   const vs = (m === end ? "agrees with the engine" : "differs from the engine") + (o ? (o === m ? ", agrees with you" : ", differs from you") : "");
@@ -1354,8 +1345,7 @@ function markNoteNow() {
   if (!auto) { $("markNote").textContent = ""; return; }
   const n = Object.values(auto.marks).reduce((k, c) => k + Object.keys(c).length, 0);
   $("markNote").textContent = autoStale() ? "The words changed since they were marked. Press Mark for me again."
-    : `Marked by ${MARKER[auto.method]}${auto.model ? ` (${auto.model})` : ""}: ${n} mark${n === 1 ? "" : "s"}.`
-      + (auto.cost !== undefined ? ` It cost ${auto.cost < 0.01 ? "under 1" : "about " + Math.round(auto.cost * 100)}¢.` : "");
+    : `The marker made ${n} mark${n === 1 ? "" : "s"}.`;
 }
 async function markerAsk(action, body) {
   const r = await fetch("/marker/" + action, { method: "POST", ...UPD, body: JSON.stringify(body || {}) });
@@ -1364,21 +1354,19 @@ async function markerAsk(action, body) {
   return d;
 }
 // What to send for one piece: the words as they are, how they were read, and the settings, never an answer.
-function markBody(lines, settings, text, k, song) {
+function markBody(lines, settings, text) {
   const run = { ...settings, lines };
   delete run.observed;
-  return { run, text, kind: k, song, use: "auto" };
+  return { run, text };
 }
 async function markForMe() {
   if (!(await freshResult())) return;
   let base;
   try { base = requestBody(); } catch (e) { $("error").textContent = e.message; return; }
   const b = $("markBtn");
-  b.disabled = true; $("markNote").textContent = "Marking… (Claude can take up to a minute)";
+  b.disabled = true; $("markNote").textContent = "Marking…";
   try {
-    const d = await markerAsk("mark", markBody(base.lines, base, $("lines").value, kind,
-      { speaker: $("songBy").value.trim(), listener: $("songYou").value.trim() }));
-    if (d.needs_key) { showMarker(d.error); $("markNote").textContent = ""; return; }
+    const d = await markerAsk("mark", markBody(base.lines, base, $("lines").value));
     setAuto({ ...d, at: new Date().toISOString(), lines: nowLines() });
     if (currentPiece) piecesAsk("auto", { name: currentPiece, auto }).catch(() => {});  // kept with the piece at once
     renderSimple();
@@ -1386,27 +1374,9 @@ async function markForMe() {
     $("markNote").textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message;
   } finally { b.disabled = false; }
 }
-function mkShow(d) {
-  $("mkNow").innerHTML = d.key ? `<b>Now in use: Claude</b> (${esc(d.model)}). It reads the whole piece the way a person does and gives a reason for each mark.`
-    : `<b>Now in use: the free word marker.</b> It runs on this computer at no cost. It checks the guide's questions on who said what, and looks for a loss or a “not” in the words (“I finally got out”, “I used to be”). It misses anything said indirectly, so treat its marks as a rough guide.`;
-  $("mkKeyBox").hidden = !!d.key; $("mkHasKey").hidden = !d.key || d.from_env;
-}
-async function showMarker(msg) {
-  $("mk").showModal();
-  $("mkMsg").classList.toggle("bad", !!msg); $("mkMsg").textContent = msg ? msg + "." : "";
-  try { mkShow(await markerAsk("status")); } catch (e) { $("mkMsg").textContent = "Could not reach the Objectiva server."; }
-}
 $("markBtn").onclick = markForMe;
-$("markerSet").onclick = e => { e.preventDefault(); showMarker(); };
+$("markerSet").onclick = e => { e.preventDefault(); $("mk").showModal(); };
 $("mkClose").onclick = () => $("mk").close();
-$("mkKeySave").onclick = async () => {
-  try { mkShow(await markerAsk("key", { key: $("mkKeyIn").value })); $("mkKeyIn").value = ""; $("mkMsg").classList.remove("bad"); $("mkMsg").textContent = "Saved. Mark for me now uses Claude."; }
-  catch (e) { $("mkMsg").classList.add("bad"); $("mkMsg").textContent = e.message; }
-};
-$("mkForget").onclick = async () => {
-  try { mkShow(await markerAsk("forget")); $("mkMsg").classList.remove("bad"); $("mkMsg").textContent = "Removed. Mark for me now uses the free word marker."; }
-  catch (e) { $("mkMsg").textContent = e.message; }
-};
 $("score").addEventListener("click", e => {
   if (e.target.id !== "autoClear") return;
   e.preventDefault(); setAuto(null);
@@ -1806,9 +1776,6 @@ function youVsMarker() {
 $("pcsMark").onclick = async () => {
   const todo = pieces.filter(p => !(p.auto && p.auto.marks) || (p.auto.lines && JSON.stringify(p.auto.lines) !== JSON.stringify(p.lines.filter(l => l.trim()))));
   if (!todo.length) { $("pcsMarkNote").textContent = "Every piece is marked already. Open one and press Mark for me to mark it again."; return; }
-  let st = {};
-  try { st = await markerAsk("status"); } catch (e) {}
-  if (st.key && !confirm(`Mark ${todo.length} piece${todo.length === 1 ? "" : "s"} with Claude? It costs a few cents a piece (most songs 2 to 5 cents), paid to Anthropic.`)) return;
   let base = {};
   try { base = requestBody(); delete base.lines; delete base.observed; } catch (e) {}
   $("pcsMark").disabled = true;
@@ -1817,8 +1784,7 @@ $("pcsMark").onclick = async () => {
     for (const p of todo) {
       $("pcsMarkNote").textContent = `Marking “${p.name}” (${done + 1} of ${todo.length})…`;
       const d = await markerAsk("mark", markBody(p.lines, { ...base, ...(p.settings || {}), force: p.force || base.force, rivals: p.rivals || "" },
-        p.text || p.lines.join("\n"), p.kind, p.song));
-      if (d.needs_key) { $("pcs").close(); showMarker(d.error); return; }
+        p.text || p.lines.join("\n")));
       await piecesAsk("auto", { name: p.name, auto: { ...d, lines: p.lines.filter(l => l.trim()) } });
       if (p.name === currentPiece) { setAuto(pieces.find(x => x.name === p.name).auto); if (result) renderSimple(); }
       done++;
@@ -1870,9 +1836,9 @@ $("pcsList").onclick = async e => {
 };
 $("pcsCsv").onclick = () => {
   if (!piecesOut) return;
-  const rows = [["piece", "speaker", "attribute", "predicted", "observed", "agrees", "marker", "marker_by", "marker_reason"]];
+  const rows = [["piece", "speaker", "attribute", "predicted", "observed", "agrees", "marker", "marker_reason"]];
   const autoOfPiece = (name, n, a) => { const p = pieces.find(x => x.name === name), au = p && p.auto;
-    return au && (au.marks[n] || {})[a] ? [au.marks[n][a], au.model || au.method, (au.reasons[n] || {})[a] || ""] : ["", "", ""]; };
+    return au && (au.marks[n] || {})[a] ? [au.marks[n][a], (au.reasons[n] || {})[a] || ""] : ["", ""]; };
   for (const c of piecesOut.cells) rows.push([c.conversation, c.speaker, c.attribute, c.end, c.observed, c.match === null ? "" : c.match ? "yes" : "no", ...autoOfPiece(c.conversation, c.speaker, c.attribute)]);
   download(`objectiva-my-pieces-${stamp()}.csv`, csv(rows), "text/csv");
 };

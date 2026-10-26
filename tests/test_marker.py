@@ -5,10 +5,10 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from unittest import mock
 
-from objectiva import marker, net, pieces
+from objectiva import marker, pieces
 from objectiva.web import Handler, _run_request
 
 WORKED = ["Sam: I am a good writer.", "Riley>Sam: You are not a good writer.", "Sam: I am a good writer.",
@@ -27,8 +27,6 @@ class Home(unittest.TestCase):
         self.home = tempfile.TemporaryDirectory()
         self.env = mock.patch.dict(os.environ, {"APPDATA": self.home.name}, clear=False)
         self.env.start()
-        for var in ("OBJECTIVA_ANTHROPIC_KEY", "ANTHROPIC_API_KEY"):
-            os.environ.pop(var, None)
 
     def tearDown(self):
         self.env.stop()
@@ -61,6 +59,12 @@ class WordMarker(unittest.TestCase):
         self.assertEqual(words(lines, rivals="kind, calm")["marks"]["Ana"]["kind"], "displaced")
         self.assertEqual(words(lines)["marks"]["Ana"]["kind"], "vanature")
 
+    def test_works_on_its_own(self):
+        import inspect
+        src = inspect.getsource(marker)
+        for outside in ("import net", "urllib", "http", "api."):  # nothing leaves the computer
+            self.assertNotIn(outside, src)
+
     def test_never_reads_the_engine_ends(self):
         out = _run_request({"lines": WORKED}, playback=False)
         for cs in out["final"].values():
@@ -72,82 +76,16 @@ class WordMarker(unittest.TestCase):
         self.assertEqual(marker.mark_words(cells, out["steps"])["marks"], words(WORKED)["marks"])
 
 
-class ClaudeMarker(Home):
-    def reply(self, cells, model="claude-opus-5-5", stop="end_turn"):
-        return json.dumps({"model": model, "stop_reason": stop, "usage": {"input_tokens": 900, "output_tokens": 120},
-                           "content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": json.dumps({"cells": cells})}]}).encode()
-
-    def test_request_and_answer(self):
-        sent = {}
-
-        def post(url, headers, secret, timeout, data):
-            sent.update(url=url, headers=headers, secret=secret, body=json.loads(data))
-            return self.reply([{"number": 1, "end": "vanature", "reason": "Sam conceded."},
-                               {"number": 2, "end": "skip", "reason": "Cannot tell."}, {"number": 9, "end": "asis", "reason": "?"}])
-
-        cells = [("Sam", "good writer"), ("Sam", "hard worker")]
-        got = marker.ask_claude(cells, "Sam: I'm a decent writer", "chat", WORKED, key="sk-ant-test", post=post)
-        self.assertEqual(got["marks"], {"Sam": {"good writer": "vanature"}})
-        self.assertEqual(got["reasons"]["Sam"]["good writer"], "Sam conceded.")
-        self.assertEqual(got["method"], "claude")
-        self.assertEqual(got["cost"], 0.006)  # 900 tokens in at $4 and 120 out at $20 a million
-        self.assertEqual(sent["url"], marker.API)
-        self.assertEqual(sent["secret"], {"x-api-key": "sk-ant-test"})  # the key only ever goes as a secret header
-        b = sent["body"]
-        self.assertEqual(b["model"], "claude-opus-5-5")
-        self.assertEqual(b["output_config"]["format"]["type"], "json_schema")
-        self.assertEqual(b["fallbacks"], "default")
-        self.assertIn("server-side-fallback-2026-07-01", sent["headers"]["anthropic-beta"])
-        self.assertNotIn("thinking", b)
-        text = b["messages"][0]["content"]
-        self.assertIn("1. Sam: good writer", text)
-        self.assertIn("I'm a decent writer", text)
-        for end in ("unresolved", "predict"):  # nothing of the engine's answer goes in
-            self.assertNotIn(end, text)
-        self.assertIn("defines itself by what it is not", b["system"])
-
-    def test_errors(self):
-        def refuse(code, body=b""):
-            def post(*a):
-                raise net.Refused(code, body)
-            return post
-        cells = [("A", "kind")]
-        with self.assertRaises(marker.NeedsKey):
-            marker.ask_claude(cells, "A: I am kind", key=None, post=refuse(401))
-        with self.assertRaises(marker.NeedsKey):
-            marker.ask_claude(cells, "A: I am kind", key="sk-ant-x", post=refuse(401))
-        with self.assertRaisesRegex(ValueError, "no credit"):
-            marker.ask_claude(cells, "A: I am kind", key="sk-ant-x",
-                              post=refuse(400, b'{"error": {"message": "Your credit balance is too low"}}'))
-        with self.assertRaisesRegex(ValueError, "declined"):
-            marker.ask_claude(cells, "A: I am kind", key="sk-ant-x", post=lambda *a: self.reply([], stop="refusal"))
-
-    def test_key_and_auto_choice(self):
-        self.assertFalse(marker.status()["key"])
-        with self.assertRaises(ValueError):
-            marker.save_key("github_pat_123")
-        out = _run_request({"lines": WORKED}, playback=False)
-        cells = [(n, c["attribute"]) for n, cs in out["final"].items() for c in cs]
-        self.assertEqual(marker.mark(cells, out["steps"], post=None)["method"], "words")
-        marker.save_key("  sk-ant-abc  ")
-        self.assertEqual(marker.read_key(), "sk-ant-abc")
-        got = marker.mark(cells, out["steps"], post=lambda *a: self.reply([{"number": 1, "end": "asis", "reason": "r"}]))
-        self.assertEqual(got["method"], "claude")
-        self.assertEqual(marker.mark(cells, out["steps"], use="words", post=None)["method"], "words")
-        marker.forget_key()
-        self.assertFalse(marker.status()["key"])
-
-
 class Saved(Home):
     def test_auto_marks_kept_apart(self):
         pieces.save({"name": "Song", "lines": ["Me: I am kind."], "observed": {"Me": {"kind": "asis"}}})
         pieces.add_test("Song", {"Me": {"kind": "vanature"}})
-        p = pieces.set_auto("Song", {"method": "claude", "model": "claude-opus-5-5", "marks": {"Me": {"kind": "eclipse"}},
-                                     "reasons": {"Me": {"kind": "a loss"}}, "lines": ["Me: I am kind."], "tokens": {"in": 1}})[0]
+        p = pieces.set_auto("Song", {"method": "words", "marks": {"Me": {"kind": "eclipse"}},
+                                     "reasons": {"Me": {"kind": "a loss"}}, "lines": ["Me: I am kind."], "extra": {"in": 1}})[0]
         self.assertEqual(p["auto"]["marks"], {"Me": {"kind": "eclipse"}})
         self.assertEqual(p["observed"], {"Me": {"kind": "asis"}})  # your marks are untouched
         self.assertEqual(p["blind"][0]["marks"], {"Me": {"kind": "vanature"}})
-        self.assertNotIn("tokens", p["auto"])
+        self.assertNotIn("extra", p["auto"])
         # saving from the page keeps them; marks of nothing are refused
         pieces.save({**p, "observed": {}})
         self.assertEqual(pieces.load()[0]["auto"]["reasons"]["Me"]["kind"], "a loss")
@@ -169,45 +107,13 @@ class Saved(Home):
             got = post("mark", {"run": {"lines": WORKED}, "text": ""}, {"X-Objectiva": "1"})
             self.assertEqual(got["method"], "words")
             self.assertEqual(got["marks"]["Sam"]["good writer"], "vanature")
-            self.assertTrue(post("key", {"key": "sk-ant-zzz"}, {"X-Objectiva": "1"})["key"])
-            self.assertFalse(post("forget", {}, {"X-Objectiva": "1"})["key"])
+            for gone in ("key", "status"):  # nothing outside the app: no keys, no other markers
+                with self.assertRaises(urllib.error.HTTPError) as e:
+                    post(gone, {"key": "sk-ant-zzz"}, {"X-Objectiva": "1"})
+                self.assertEqual(e.exception.code, 400)
             with self.assertRaises(urllib.error.HTTPError) as e:
                 post("mark", {"run": {"lines": []}}, {"X-Objectiva": "1"})
             self.assertEqual(e.exception.code, 400)
-        finally:
-            server.shutdown()
-            server.server_close()
-
-
-class Post(unittest.TestCase):
-    def test_net_posts_and_keeps_error_bodies(self):
-        seen = {}
-
-        class Echo(BaseHTTPRequestHandler):
-            def do_POST(self):
-                seen["body"] = self.rfile.read(int(self.headers["Content-Length"]))
-                seen["key"] = self.headers.get("x-api-key")
-                code = 400 if b"bad" in seen["body"] else 200
-                self.send_response(code)
-                self.end_headers()
-                self.wfile.write(b'{"error": {"message": "nope"}}' if code == 400 else b"ok")
-
-            def log_message(self, *a):
-                pass
-
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Echo)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        url = f"http://127.0.0.1:{server.server_address[1]}/"
-        try:
-            self.assertEqual(net.get(url, {}, {"x-api-key": "k"}, 10, b'{"a": 1}'), b"ok")
-            self.assertEqual((seen["body"], seen["key"]), (b'{"a": 1}', "k"))
-            with self.assertRaises(net.Refused) as e:
-                net.get(url, {}, None, 10, b"bad")
-            self.assertIn(b"nope", e.exception.body)
-            if net.shutil.which("curl"):
-                with mock.patch.dict(os.environ, {"NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"}):
-                    self.assertEqual(net.curl(url, {}, {"x-api-key": "c"}, b"via curl"), b"ok")
-                self.assertEqual((seen["body"], seen["key"]), (b"via curl", "c"))
         finally:
             server.shutdown()
             server.server_close()
