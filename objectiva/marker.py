@@ -26,7 +26,7 @@ SENTENCES = re.compile(r"[^.!?\n]+[.!?]*")
 
 
 def _events(steps: list[dict]) -> dict[tuple[str, str], list[tuple]]:
-    """Every record about each cell, in order: ("own", i, True|False), ("other", i, who, "agree"|"deny"|"impose"),
+    """Every record about each cell, in order: ("own", i, True|False, left behind?), ("other", i, who, "agree"|"deny"|"impose"),
     ("god", i) or ("demon", i). Only what the words said, never the engine's states or ends."""
     out: dict[tuple[str, str], list[tuple]] = {}
     for i, st in enumerate(steps):
@@ -42,8 +42,8 @@ def _events(steps: list[dict]) -> dict[tuple[str, str], list[tuple]]:
                 for a in attrs:
                     ev = out.setdefault((n, a), [])
                     if st["speaker"] == n:
-                        if rec in ("told_true", "told_false"):
-                            ev.append(("own", i, rec == "told_true"))
+                        if rec in ("told_true", "told_false", "left_behind"):
+                            ev.append(("own", i, rec == "told_true", rec == "left_behind"))
                     elif rec == "told_true":
                         ev.append(("other", i, st["speaker"], "agree"))
                     elif rec == "told_false":
@@ -111,7 +111,9 @@ def mark_words(cells: list[tuple[str, str]], steps: list[dict], text: str = "",
             continue
         # 2 and 3. the speaker's own last word is "not"
         if not own[-1][2]:
-            if loss:
+            if own[-1][3] and not loss:  # "I am no longer X": left behind, said in so many words
+                put(n, a, "eclipse", f"{n} is marked by what they left behind: they are no longer {a}.")
+            elif loss:
                 put(n, a, "eclipse", f"{n} is marked by what they left behind: “{loss}”.")
             elif not any(e[2] for e in own):
                 put(n, a, "eclipse", f"{n} only ever says what they are not, so the “not” is part of who they are.")

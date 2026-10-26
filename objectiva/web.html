@@ -787,7 +787,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li><b>A play, screenplay or interview</b> takes the name in front of each speech: <code>HAMLET: …</code>, <code>HAMLET. …</code>, or a name in capitals on its own line. Scene headings, stage directions and action are left out, and <code>(to Ben)</code> says who a speech is to. Q and A become Interviewer and Interviewee.</li>
       <li>Songs and scripts are read a little more loosely than talk: a line may set a scene before “I am”, and “I am the god of the gaps” is kept whole.</li>
       <li>Every line about I, you or we that gave nothing is listed under the box as <b>lines about I, you or we gave nothing</b>. Press <b>Add</b> to put one in the lines, then rewrite it the way you read it.</li>
-      <li>What someone has left behind is kept as a “not”, as in conversations: “I used to be afraid” becomes <code>I am not afraid.</code> and “I used to know myself” becomes <code>I am not knowing myself.</code> A self described by what it is not is how an eclipse starts.</li>
+      <li>What someone has left behind is kept as “no longer”, as in conversations: “I used to be afraid” becomes <code>I am no longer afraid.</code> and “I used to know myself” becomes <code>I am no longer knowing myself.</code> The engine predicts <b>Defined by what it is not</b> for these lines. You can type “I am no longer …” yourself too.</li>
     </ul>
     <h3>Collecting many at once</h3>
     <p>To read a thread from its link, collect several conversations, or download a coding sheet for the Batch tab, open <b>Advanced</b> and press <b>Import list…</b>. For everyday use, My pieces does the same job.</p>
@@ -1238,7 +1238,7 @@ function whoSaid(res = result) {
     for (const [n, rs] of Object.entries(st.heard)) for (const r of rs) {
       const as = r.attribute ? [r.attribute] : (st.cells[n] || []).map(c => c.attribute);
       for (const a of as) {
-        const w = get(n, a), t = r.record === "told_true", f = r.record === "told_false";
+        const w = get(n, a), t = r.record === "told_true", f = r.record === "told_false" || r.record === "left_behind";
         if (st.speaker === n) { if (t) w.own.t++; if (f) w.own.f++; if (!w.first && (t || f)) w.first = t ? "t" : "f"; continue; }
         const o = w.others[st.speaker] = w.others[st.speaker] || { t: 0, f: 0, imp: 0 };
         if (t) o.t++; else if (f) o.f++; else if (r.record.startsWith("imposed")) o.imp++;
@@ -1447,7 +1447,7 @@ function renderSteps() {
 const KINDS = {
   lines: { hint: "<code>Ana: I am kind.</code> Ana says it to everyone · <code>Ben&gt;Ana: You are not kind.</code> Ben says it to Ana",
     ph: "Ana: I am kind.\nBen>Ana: You are not kind." },
-  chat: { hint: "One turn per line, as <code>Name: what they said</code>. Only what someone says they are or are not is kept, and “I used to be …” becomes “I am not …”.",
+  chat: { hint: "One turn per line, as <code>Name: what they said</code>. Only what someone says they are or are not is kept, and “I used to be …” becomes “I am no longer …”.",
     ph: "Sam: Honestly I think I'm a decent writer.\nRiley: No offence, but you're not a good writer.\nSam: Ok... I used to be good." },
   song: { hint: "One voice. Verses are separated by a blank line, and “you” is the listener.",
     ph: "[Verse 1]\nI used to be afraid\nYou are the light\n\n[Chorus]\nI am free" },
