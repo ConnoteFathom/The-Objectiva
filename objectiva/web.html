@@ -365,6 +365,33 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .phonebar[hidden] { display: none; }
 .phonebar span { flex: 1 1 200px; }
 .phonebar.bad { background: var(--sunk); }
+/* terms (concept directory) */
+#terms { width: min(860px, calc(100vw - 32px)); }
+#terms .body { padding: 10px 18px 18px; overflow-y: auto; max-height: calc(100vh - 120px); }
+#terms input[type=search] { width: 100%; box-sizing: border-box; }
+#terms .cols { display: grid; grid-template-columns: 230px 1fr; gap: 16px; margin-top: 10px; }
+#termList h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 12px 0 4px; }
+#termList h4:first-child { margin-top: 0; }
+#termList button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 3px 6px; border-radius: 6px; font-size: 13px; }
+#termList button[aria-current=true] { background: var(--accent-soft); font-weight: 600; }
+#termEntry h3 { margin: 0 0 2px; font-size: 18px; }
+#termEntry .src { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+#termEntry blockquote { margin: 0 0 10px; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--sunk); font-style: italic; }
+#termEntry dt { font-weight: 600; font-size: 12px; color: var(--muted); margin-top: 10px; }
+#termEntry dd { margin: 2px 0 0; }
+#termEntry .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+#termEntry .chips span, #termEntry .chips a { font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 10px; }
+[data-term] { cursor: help; }
+@media (max-width: 640px) { #terms .cols { grid-template-columns: 1fr; } #termList { max-height: 30vh; overflow-y: auto; } }
+#upd label.auto { display: flex; flex-direction: row; color: var(--ink); gap: 8px; align-items: flex-start; font-size: 13px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+#upd label.auto input { margin-top: 3px; width: auto; flex: none; }
+#updNew { width: min(520px, calc(100vw - 32px)); }
+#updNew .body { padding: 6px 18px 18px; }
+#updNew .body p { margin: 0 0 10px; }
+#updNew ul { margin: 0 0 12px; padding-left: 20px; font-size: 13.5px; max-height: 220px; overflow-y: auto; }
+#updNew ul li { margin-bottom: 3px; }
+#updNew .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+#updNew .note { font-size: 12.5px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -377,6 +404,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <button id="advBtn" aria-pressed="false" title="Force, rivals, constants, sweeps, batch runs, number tables and downloads">Advanced</button>
   <button id="phoneBtn" title="Open The Objectiva on your phone over home Wi-Fi">Phone</button>
   <button id="updBtn" title="Get the newest version">Update<span class="dot" aria-hidden="true"></span></button>
+  <button id="termsBtn" title="Every term the app uses: what it means and where it comes from">Terms</button>
   <button id="helpBtn" title="How to use this page" style="white-space:nowrap">? Help</button>
 </header>
 <main class="simple">
@@ -424,10 +452,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <section class="panel step" aria-label="Steps 2 and 3: predictions and agreement">
     <div class="stephead"><span class="num">2</span><h2>See what the engine predicts, and mark what really happened</h2></div>
     <p class="legend2">
-      <span class="badge asis">Holds</span> asis: it stays
-      <span class="badge vanature">Let go</span> vanature: handed on or dropped
-      <span class="badge eclipse">Defined by what it is not</span> eclipse
-      <span class="badge unresolved">Undecided</span> still in the balance
+      <span class="badge asis" data-term="asis">Holds</span> asis: it stays
+      <span class="badge vanature" data-term="vanature">Let go</span> vanature: handed on or dropped
+      <span class="badge eclipse" data-term="eclipse">Defined by what it is not</span> eclipse
+      <span class="badge unresolved" data-term="unresolved">Undecided</span> still in the balance
     </p>
     <div class="markrow"><button id="markBtn" title="A second coder, apart from the engine, marks what really happened">Mark for me</button>
       <a href="#" id="markerSet">How it marks</a><span class="caption" id="markNote"></span></div>
@@ -739,6 +767,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </div>
     <p class="msg" id="updMsg"></p>
     <div class="row"><button id="updGo" class="primary" hidden>Update now</button><button id="updCheck">Check again</button></div>
+    <label class="auto"><input type="checkbox" id="updAuto" checked><span>Look for new versions on its own (when the app opens, and every half hour while it is open) and ask me before installing one</span></label>
   </div>
 </dialog>
 
@@ -774,6 +803,24 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   </div>
 </dialog>
 
+<dialog id="updNew" aria-labelledby="updNewTitle">
+  <div class="dhead"><h2 id="updNewTitle" style="margin:0">A new version is ready</h2></div>
+  <div class="body">
+    <p id="updNewWhen"></p>
+    <div id="updNewList"></div>
+    <p class="note">Your pieces, marks and files are kept. The app restarts on the new version, and the words you are working on come back.</p>
+    <p class="msg" id="updNewMsg"></p>
+    <div class="row"><button id="updNewGo" class="primary">Update now</button><button id="updNewLater">Not now</button><button id="updNewSkip">Skip this version</button></div>
+  </div>
+</dialog>
+
+<dialog id="terms" aria-labelledby="termsTitle">
+  <div class="dhead"><h2 id="termsTitle" style="margin:0">Terms</h2><button id="termsClose">Close</button></div>
+  <div class="body">
+    <input type="search" id="termFind" placeholder="Find a term or a word (eclipse, not, we, used to…)" aria-label="Find a term">
+    <div class="cols"><nav id="termList" aria-label="All terms"></nav><article id="termEntry"></article></div>
+  </div>
+</dialog>
 <dialog id="help" aria-labelledby="helpTitle">
   <div class="dhead"><h2 id="helpTitle" style="margin:0">How to use The Objectiva</h2><button id="helpClose" aria-label="Close help">Close</button></div>
   <div class="tabs" role="tablist">
@@ -788,12 +835,13 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   </div>
   <div class="tabpage" data-page="start">
     <h3>What it is for</h3>
+    <p><b>Terms</b> (at the top) lists every word the app uses, from the glossary, the paper and the rules you set: what each means, where it comes from and how the app uses it. Click any coloured end, like <span class="badge eclipse" data-term="eclipse">Defined by what it is not</span>, to open its entry.</p>
     <p>Your frameworks claim that when someone says who they are, and others push on it, that self-description ends one of three ways. The engine makes the claim testable: you give it real words, it predicts the end of each self-description, and you mark what really happened. The more often it agrees with you, the more evidence the frameworks have. Where it disagrees, you learn where the theory needs work.</p>
     <table>
-      <tr><td><span class="badge asis">Holds</span></td><td><b>asis</b>: it stays. “I will be what I am.”</td></tr>
-      <tr><td><span class="badge vanature">Let go</span></td><td><b>vanature</b>: handed on or dropped. “God Object, Man Subject.”</td></tr>
-      <tr><td><span class="badge eclipse">Defined by what it is not</span></td><td><b>eclipse</b>: the self is carried by what it is not. “You must be what I am.”</td></tr>
-      <tr><td><span class="badge unresolved">Undecided</span></td><td>Still in the balance when the run ends.</td></tr>
+      <tr><td><span class="badge asis" data-term="asis">Holds</span></td><td><b>asis</b>: it stays. “I will be what I am.”</td></tr>
+      <tr><td><span class="badge vanature" data-term="vanature">Let go</span></td><td><b>vanature</b>: handed on or dropped. “God Object, Man Subject.”</td></tr>
+      <tr><td><span class="badge eclipse" data-term="eclipse">Defined by what it is not</span></td><td><b>eclipse</b>: the self is carried by what it is not. “You must be what I am.”</td></tr>
+      <tr><td><span class="badge unresolved" data-term="unresolved">Undecided</span></td><td>Still in the balance when the run ends.</td></tr>
     </table>
     <h3>Step 1: bring in the words</h3>
     <p>Paste or type into the box, or press <b>Open a file…</b> for a song, poem, script or a saved Reddit thread. Above the box, pick what the words are: <b>Ready lines</b>, <b>Conversation</b>, <b>Song or poem</b> or <b>Script</b>. Pasting picks one for you, and you can change it. Press <b>Predict</b> (or Ctrl+Enter). The <i>Bringing words in</i> tab says more.</p>
@@ -817,6 +865,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p><b>Advanced</b> at the top opens the full instrument under the three steps: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs, downloads and the import list. It works on the same words as step 1, and your marks show up there too. You can ignore all of it day to day. The other tabs here explain it.</p>
     <h3>Updating</h3>
     <p>Press <b>Update</b> at the top (a dot on it means a newer version is out). The first time, it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app. Your pieces, saved examples and files are kept.</p>
+    <p>It also looks on its own when the app opens and every half hour. When a newer version is out, a window shows what is new and waits for you: <b>Update now</b>, <b>Not now</b> (asks again next time the app opens) or <b>Skip this version</b> (waits for the next one). Nothing is installed without your say. Untick <b>Look for new versions on its own</b> in the Update window to turn it off.</p>
     <h3>On your phone</h3>
     <p>Press <b>Phone</b> at the top and tick <b>Let my phone open The Objectiva</b>. On your Android phone, on the same Wi-Fi, scan the square code with the camera and type the six-digit pairing code (once per phone). Then in Chrome tap <b>⋮</b> → <b>Add to Home screen</b>. The phone uses this laptop's engine and your saved pieces, so the laptop must be on with The Objectiva open. Nothing leaves your home network.</p>
     <p>When the laptop updates, the phone notices and asks <i>Load it now?</i> before switching to the new version. <b>Forget</b> beside a paired phone makes it need the code again. Untick the box to stop all phone access.</p>
@@ -887,11 +936,11 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </table>
     <h3>Where it ends</h3>
     <table>
-      <tr><td><span class="badge asis">asis</span></td><td><b>Holds</b>. Settled as itself: C = 1, E = 0.</td></tr>
-      <tr><td><span class="badge vanature">vanature</span></td><td><b>Let go</b>. No self left in it: C = 0, and it never comes back.</td></tr>
-      <tr><td><span class="badge eclipse">eclipse</span></td><td><b>Defined by what it is not</b>. The outside word holds it down: E stays above C.</td></tr>
-      <tr><td><span class="badge unresolved">unresolved</span></td><td><b>Undecided</b>. Not settled yet. During Play most cells show this until they settle.</td></tr>
-      <tr><td><span class="badge displaced">displaced</span></td><td><b>Pushed out by a rival</b> you named: C = 0 and E = 0, because the rival holds the place.</td></tr>
+      <tr><td><span class="badge asis" data-term="asis">asis</span></td><td><b>Holds</b>. Settled as itself: C = 1, E = 0.</td></tr>
+      <tr><td><span class="badge vanature" data-term="vanature">vanature</span></td><td><b>Let go</b>. No self left in it: C = 0, and it never comes back.</td></tr>
+      <tr><td><span class="badge eclipse" data-term="eclipse">eclipse</span></td><td><b>Defined by what it is not</b>. The outside word holds it down: E stays above C.</td></tr>
+      <tr><td><span class="badge unresolved" data-term="unresolved">unresolved</span></td><td><b>Undecided</b>. Not settled yet. During Play most cells show this until they settle.</td></tr>
+      <tr><td><span class="badge displaced" data-term="displaced">displaced</span></td><td><b>Pushed out by a rival</b> you named: C = 0 and E = 0, because the rival holds the place.</td></tr>
     </table>
     <h3>Rivals</h3>
     <p>Words you type in the <i>Rivals</i> box compete for the same place in each speaker: as one grows, the others shrink, and the one ahead once the outside word fades takes the place. Leave the box empty and every word stays on its own, as in the paper. The scenarios <i>A rival takes over</i> and <i>A rival pushed out</i> show both ways it can go.</p>
@@ -2525,6 +2574,50 @@ $("helpBtn").onclick = () => {
   showTab(t && document.querySelector(`[data-page="${t}"]`) ? t : "start"); $("help").showModal();
 };
 $("helpClose").onclick = () => $("help").close();
+let concepts = null, termCur = "asis";
+async function loadTerms() {
+  if (!concepts) concepts = await fetch("/concepts").then(r => r.json());
+  return concepts;
+}
+function termText(e) {
+  return [e.term, e.plain, e.quote, e.meaning, e.in_app, e.example, (e.words || []).join(" ")].join(" ").toLowerCase();
+}
+function termList() {
+  const q = $("termFind").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = concepts.entries.filter(e => q.every(w => termText(e).includes(w)));
+  $("termList").innerHTML = concepts.groups.map(g => {
+    const es = hits.filter(e => e.group === g);
+    return es.length ? `<h4>${esc(g)}</h4>` + es.map(e => `<button data-id="${e.id}" aria-current="${e.id === termCur}">${esc(e.term)}${e.plain && e.plain !== e.term ? ` <span class="caption" style="margin:0">${esc(e.plain)}</span>` : ""}</button>`).join("") : "";
+  }).join("") || '<p class="empty">No term matches.</p>';
+  if (hits.length && !hits.some(e => e.id === termCur)) termShow(hits[0].id, true);
+}
+function termShow(id, quiet) {
+  const e = concepts.entries.find(x => x.id === id); if (!e) return;
+  termCur = id; store("term", id);
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "";
+  const see = (e.see || []).map(s => concepts.entries.find(x => x.id === s)).filter(Boolean);
+  $("termEntry").innerHTML = `<h3>${esc(e.term)}</h3>
+    <div class="src">${e.plain ? `In the app: <b>${esc(e.plain)}</b> · ` : ""}${esc(e.group)} · from ${esc(e.source)}</div>
+    ${e.quote ? `<blockquote>${esc(e.quote)}</blockquote>` : ""}
+    <dl>${row("What it means", esc(e.meaning || ""))}${row("How the app uses it", esc(e.in_app || ""))}
+    ${row("Example", e.example ? `<code>${esc(e.example)}</code>` : "")}
+    ${row("Its words", e.words ? `<div class="chips">${e.words.map(w => `<span>${esc(w)}</span>`).join("")}</div>` : "")}
+    ${row("See also", see.length ? `<div class="chips">${see.map(x => `<a href="#" data-see="${x.id}">${esc(x.term)}</a>`).join("")}</div>` : "")}</dl>`;
+  if (!quiet) termList();
+}
+async function openTerm(id) {
+  try { await loadTerms(); } catch (err) { return; }
+  $("termFind").value = "";
+  termShow(id || recall("term") || termCur, true); termList();
+  if (!$("terms").open) $("terms").showModal();
+}
+$("termsBtn").onclick = () => openTerm();
+$("termsClose").onclick = () => $("terms").close();
+$("terms").addEventListener("click", e => { if (e.target === $("terms")) $("terms").close(); });
+$("termFind").addEventListener("input", termList);
+$("termList").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) termShow(b.dataset.id); });
+$("termEntry").addEventListener("click", e => { const a = e.target.closest("[data-see]"); if (a) { e.preventDefault(); termShow(a.dataset.see); } });
+document.addEventListener("click", e => { const t = e.target.closest("[data-term]"); if (t) { e.preventDefault(); openTerm(t.dataset.term); } });
 $("help").addEventListener("click", e => { if (e.target === $("help")) $("help").close(); });
 $("shape").onchange = () => { force = { shape: $("shape").value }; renderForce(); };
 $("fields").addEventListener("input", () => { readForce(); schedulePreview(); });
@@ -2854,27 +2947,63 @@ async function updAsk(action, body) {
   if (!r.ok && !d.error) d.error = "the update could not be checked";
   return d;
 }
-async function updCheck(quiet) {
-  if (!quiet) { $("updMsg").classList.remove("bad"); $("updMsg").textContent = "Asking GitHub…"; }
-  try { const d = await updAsk("check"); if (quiet) $("updBtn").classList.toggle("new", !!d.available && !d.git); else updShow(d); }
-  catch (e) { if (!quiet) updShow({ error: "could not reach the Objectiva server" }); }
+async function updCheck() {
+  $("updMsg").classList.remove("bad"); $("updMsg").textContent = "Asking GitHub…";
+  try { updShow(await updAsk("check")); }
+  catch (e) { updShow({ error: "could not reach the Objectiva server" }); }
 }
-async function updApply() {
-  $("updGo").disabled = true; $("updMsg").classList.remove("bad"); $("updMsg").textContent = "Downloading and installing…";
+// msg: where to say how it went (the Update window's line, or the "new version" window's)
+async function updApply(msg = $("updMsg"), btn = $("updGo")) {
+  btn.disabled = true; msg.classList.remove("bad"); msg.textContent = "Downloading and installing…";
   try {
     const d = await updAsk("apply");
-    if (d.error) { updShow(d); return; }
+    if (d.error) { msg.classList.add("bad"); msg.textContent = d.error + "."; return; }
     const n = d.written.length + d.removed.length;
-    if (!d.restarting) { $("updMsg").textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Close the black Objectiva window and start it again to use the new version.`; return; }
-    $("updMsg").textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Restarting…`;
+    $("updBtn").classList.remove("new");
+    if (!d.restarting) { msg.textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Close the black Objectiva window and start it again to use the new version.`; return; }
+    msg.textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Restarting…`;
+    store("lines", $("lines").value);  // so words typed since the last Predict come back after the reload
     const back = async () => { try { const r = await fetch("/defaults", { cache: "no-store" }); if (r.ok) return location.reload(); } catch (e) {} setTimeout(back, 700); };
     setTimeout(back, 1500);
-  } catch (e) { updShow({ error: "the update stopped part way; press Update now again" }); }
-  finally { $("updGo").disabled = false; }
+  } catch (e) { msg.classList.add("bad"); msg.textContent = "The update stopped part way; press Update now again."; }
+  finally { btn.disabled = false; }
 }
-$("updBtn").onclick = () => { $("upd").showModal(); updCheck(false); };
+
+// Looking on its own: when GitHub has a version this copy does not, ask before installing it.
+// "Not now" asks again next time the app opens; "Skip this version" waits for the one after it.
+let updOffer = null;
+function updAutoOn() { return recall("updAuto") !== "off"; }
+function updLater() { try { return sessionStorage.getItem("objectiva.updLater"); } catch (e) { return null; } }
+function updOffered(d) {
+  const sha = d.latest && d.latest.sha;
+  if (!updAutoOn() || !d.available || d.git || d.needs_key || d.error || !sha) return;
+  if (sha === recall("updSkip") || sha === updLater() || updOffer === sha) return;
+  if (document.querySelector("dialog[open]")) { setTimeout(() => updOffered(d), 20000); return; }  // not over something half done
+  updOffer = sha;
+  $("updNewWhen").textContent = "Newest: " + when(d.latest) + (d.installed ? ". This copy: " + when(d.installed) + "." : ".");
+  const list = $("updNewList"); list.replaceChildren();
+  if ((d.changes || []).length) {
+    const p = document.createElement("p"); p.textContent = "What is new:"; p.style.marginBottom = "4px";
+    const ul = document.createElement("ul");
+    for (const c of d.changes) { const li = document.createElement("li"); li.textContent = c; ul.append(li); }
+    list.append(p, ul);
+  }
+  $("updNewMsg").textContent = ""; $("updNewMsg").classList.remove("bad");
+  $("updNew").showModal();
+}
+async function updLook() {
+  try { const d = await updAsk("check"); $("updBtn").classList.toggle("new", !!d.available && !d.git); updOffered(d); } catch (e) {}
+}
+$("updNewGo").onclick = () => updApply($("updNewMsg"), $("updNewGo"));
+$("updNewLater").onclick = () => { try { sessionStorage.setItem("objectiva.updLater", updOffer || ""); } catch (e) {} $("updNew").close(); };
+$("updNewSkip").onclick = () => { store("updSkip", updOffer || ""); $("updNew").close(); };
+$("updNew").addEventListener("cancel", () => $("updNewLater").onclick());
+$("updNew").addEventListener("close", () => { updOffer = null; });
+$("updAuto").checked = updAutoOn();
+$("updAuto").onchange = () => store("updAuto", $("updAuto").checked ? "" : "off");
+$("updBtn").onclick = () => { $("upd").showModal(); updCheck(); };
 $("updClose").onclick = () => $("upd").close();
-$("updCheck").onclick = () => updCheck(false);
+$("updCheck").onclick = () => updCheck();
 $("updGo").onclick = updApply;
 $("updKeySave").onclick = async () => {
   const key = $("updKeyIn").value.trim();
@@ -2883,7 +3012,8 @@ $("updKeySave").onclick = async () => {
   try { const d = await updAsk("key", { key }); if (!d.error) $("updKeyIn").value = ""; updShow(d); }
   catch (e) { updShow({ error: "could not reach the Objectiva server", needs_key: true }); }
 };
-setTimeout(() => { if (!defaults.phone) updCheck(true); }, 1500);
+setTimeout(() => { if (!defaults.phone) updLook(); }, 1500);
+setInterval(() => { if (!defaults.phone) updLook(); }, 30 * 60 * 1000);
 
 // phone access (phone.py): the laptop turns it on and shows the code; a phone watches for a newer version on the laptop
 async function phnAsk(action, body) {

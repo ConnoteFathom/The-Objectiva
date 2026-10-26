@@ -33,6 +33,8 @@ class GitHub:
 
     def __init__(self, sha: str, files: dict[str, str], key: str | None = None):
         self.sha, self.zip, self.key, self.asked = sha, zipball(files), key, []
+        self.since = ["Fix a thing", "Merge pull request #7 from x/y\n\nAsk before installing updates", "Tidy",
+                      "Merge pull request #8 from x/z\n\nKeep words across a restart"]
 
     def __call__(self, url: str, key: str | None) -> bytes:
         self.asked.append((url, key))
@@ -42,6 +44,8 @@ class GitHub:
             return json.dumps({"sha": self.sha, "commit": {"message": "Add things\n\nmore", "committer": {"date": "2026-10-26T01:00:00Z"}}}).encode()
         if url.endswith("/zipball/" + self.sha):
             return self.zip
+        if "/compare/" in url:
+            return json.dumps({"commits": [{"commit": {"message": m}} for m in self.since]}).encode()
         raise AssertionError(url)
 
 
@@ -90,6 +94,31 @@ class Updates(unittest.TestCase):
         self.assertEqual(out["removed"], ["old.txt"])
         self.assertNotIn("Start Objectiva.bat", out["written"])
         self.assertEqual(bat.stat().st_mtime_ns, before - 10**9)  # untouched
+
+    def test_check_lists_what_is_new_since_this_copy(self):
+        self.assertEqual(update.check(GitHub("s1", V1), self.root)["changes"], [])  # no version recorded yet
+        update.apply(GitHub("s1", V1), self.root)
+        hub = GitHub("s2", V2)
+        info = update.check(hub, self.root)
+        self.assertTrue(info["available"])
+        self.assertEqual(info["changes"], ["Keep words across a restart", "Ask before installing updates"])
+        self.assertTrue(hub.asked[-1][0].endswith("/compare/s1...s2"))
+        hub.since = ["Fix a thing", "Tidy"]
+        self.assertEqual(update.check(hub, self.root)["changes"], ["Tidy", "Fix a thing"])
+        self.assertEqual(update.check(GitHub("s1", V1), self.root)["changes"], [])  # up to date
+
+    def test_a_failed_list_of_changes_does_not_stop_the_check(self):
+        update.apply(GitHub("s1", V1), self.root)
+        hub = GitHub("s2", V2)
+        real = hub.__call__
+
+        def no_compare(url, key):
+            if "/compare/" in url:
+                raise ValueError("GitHub answered 500; try again in a minute")
+            return real(url, key)
+        info = update.check(no_compare, self.root)
+        self.assertTrue(info["available"])
+        self.assertEqual(info["changes"], [])
 
     def test_refuses_unsafe_or_foreign_downloads_and_git_checkouts(self):
         bad = GitHub("s1", {**V1, "../escape.txt": "x"})

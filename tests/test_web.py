@@ -211,6 +211,11 @@ class Server(unittest.TestCase):
             self.post(dict(body, vary="zeta"), "/sweep")
         self.assertIn("can vary", json.load(e.exception)["error"])
 
+    def test_concepts(self):
+        out = json.load(urllib.request.urlopen(self.url + "/concepts"))
+        self.assertIn("Axioms", out["groups"])
+        self.assertIn("eclipse", [e["id"] for e in out["entries"]])
+
     def test_bad_line_is_a_readable_error(self):
         with self.assertRaises(urllib.error.HTTPError) as e:
             self.post({"lines": ["no colon"]})
