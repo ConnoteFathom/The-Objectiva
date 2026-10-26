@@ -244,7 +244,7 @@ In the **Batch** tab on the right:
 
 From the terminal: `py -m objectiva ingest LINK_OR_FILE ... --sheet sheet.csv`.
 
-Reddit may refuse very busy threads or hide comments behind "load more", and the message says how many were not read. Other forums go through the paste box.
+Reddit sometimes refuses to give a thread to an app without an account. When it does, the message gives an address to open in your browser instead. Open it, save the page with Ctrl+S, then press **Open a saved thread…** and pick the saved file. Reddit also hides parts of very long threads behind "load more", and the message says how many comments were not read. Other forums go through the paste box.
 
 #### Scenarios
 

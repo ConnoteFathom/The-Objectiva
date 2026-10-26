@@ -98,24 +98,55 @@ def hacker_news(item: dict, source: str) -> dict:
     return {"title": item.get("title") or "", "source": source, "turns": turns, "skipped": skipped, "not_loaded": 0}
 
 
+def _reddit_json(u, get) -> list:
+    """The thread behind any form of Reddit link, through the first address Reddit answers.
+
+    Links come as /r/<sub>/comments/<id>/<title>/, with a comment on the end (/comment/<cid>/),
+    as app share links (/r/<sub>/s/<code>, which redirect to the thread) or as redd.it/<id>.
+    The thread's id is all Reddit's .json view needs, so that is what is asked for, on www and
+    then on old.reddit."""
+    m = re.search(r"/comments/([a-z0-9]+)", u.path, re.I)
+    post = m.group(1) if m else u.path.strip("/") if u.hostname == "redd.it" else None
+    if post is None and "/s/" in u.path:  # a share link: the thread's address is in the page it leads to
+        page = get(u.geturl(), {"Accept": "text/html"}).decode("utf-8", "replace")
+        found = re.search(r"/comments/([a-z0-9]+)", page)
+        post = found.group(1) if found else None
+    if not post or not re.fullmatch(r"[a-z0-9]+", post, re.I):
+        raise ValueError("that Reddit link is not a thread; open the post and copy its link")
+    tried = []
+    for site in ("www.reddit.com", "old.reddit.com", "api.reddit.com"):
+        try:
+            return json.loads(get(f"https://{site}/comments/{post}.json?limit=500&raw_json=1", {"Accept": "application/json"}))
+        except net.Refused as e:
+            tried.append(f"{site} {e.code}")
+            if e.code not in (403, 404, 429):
+                raise
+    raise ValueError(f"Reddit would not give the thread to this app ({', '.join(tried)}). Your browser can still get it: "
+                     f"open https://www.reddit.com/comments/{post}.json in your browser, save the page with Ctrl+S, then "
+                     "press \"Open a saved thread\" here and pick the saved file")
+
+
+def read_saved(text: str, source: str = "a saved file") -> dict:
+    """A thread saved from the browser: Reddit's .json view or a Hacker News API item."""
+    try:
+        data = json.loads(text)
+        if isinstance(data, list) and data and data[0].get("kind") == "Listing":
+            return reddit(data, source)
+        if isinstance(data, dict) and "children" in data and "author" in data:
+            return hacker_news(data, source)
+    except (KeyError, IndexError, TypeError, AttributeError, json.JSONDecodeError) as e:
+        raise ValueError("that file is not a saved Reddit or Hacker News thread") from e
+    raise ValueError("that file is not a saved Reddit or Hacker News thread")
+
+
 def read_link(url: str, get=None) -> dict:
     """The thread at a Reddit or Hacker News link. `get` fetches a URL (net.get unless given)."""
     get = get or net.get
     u = urlparse(url.strip() if "://" in url else "https://" + url.strip())
     host = (u.hostname or "").lower()
     try:
-        if host.endswith("reddit.com"):
-            if "/comments/" not in u.path:
-                raise ValueError("that Reddit link is not a thread; open the post and copy its link")
-            path = u.path.rstrip("/")
-            for site in ("www.reddit.com", "old.reddit.com"):
-                try:
-                    data = json.loads(get(f"https://{site}{path}.json?limit=500&raw_json=1", {"Accept": "application/json"}))
-                    break
-                except net.Refused as e:
-                    if e.code not in (403, 429) or site == "old.reddit.com":
-                        raise
-            return reddit(data, url)
+        if host.endswith("reddit.com") or host == "redd.it":
+            return reddit(_reddit_json(u, get), url)
         if host == "news.ycombinator.com":
             ids = parse_qs(u.query).get("id")
             if not ids or not ids[0].isdigit():

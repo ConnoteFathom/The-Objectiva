@@ -401,6 +401,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <div class="body">
     <p class="msg" style="color:var(--ink)">Give a <b>Reddit</b> or <b>Hacker News</b> thread link, or paste any conversation with one turn per line as <code>Name: what they said</code>. Only the statements about who someone is are kept, rewritten the way the coding guide asks, and replies are addressed to whoever they answer. Check them before using them.</p>
     <div class="row"><input id="impUrl" type="url" placeholder="https://www.reddit.com/r/…/comments/…" aria-label="Thread link"><button id="impLink" class="primary">Read the thread</button></div>
+    <div class="row" style="margin-top:-4px"><button id="impSaved" title="A thread saved from the browser as .json, for when the site will not give it to the app">Open a saved thread…</button><input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></div>
     <textarea id="impText" spellcheck="false" placeholder="Sam: Honestly I think I'm a decent writer.&#10;Riley: No offence, but you're not a good writer.&#10;Sam: Ok... maybe I'm not." aria-label="Conversation to import"></textarea>
     <div class="row"><button id="impRead">Read the pasted text</button><input id="impName" placeholder="Name for this conversation, such as forum-1" aria-label="Conversation name"><input id="impSource" placeholder="Where it came from (link or file)" aria-label="Where it came from"></div>
     <p class="msg" id="impMsg"></p>
@@ -1517,23 +1518,28 @@ function impCountShow() {
   $("impCount").textContent = n ? `${n} conversation${n === 1 ? "" : "s"} in the import list: ${impList.map(c => c.id).join(", ")}` : "The import list is empty. Add conversations to code them together.";
   for (const b of ["impSheet", "impBatch", "impClear"]) $(b).disabled = !n;
 }
-function impMsg(text, bad) { $("impMsg").textContent = text; $("impMsg").classList.toggle("bad", !!bad); }
-async function impRead(fromLink) {
+function impMsg(text, bad) {
+  // addresses in a message become links, so a browser can open them
+  $("impMsg").innerHTML = esc(text).replace(/https?:\/\/[^\s<]+[^\s<.,)]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  $("impMsg").classList.toggle("bad", !!bad);
+}
+async function impRead(fromLink, saved) {
   const url = $("impUrl").value.trim(), text = $("impText").value;
-  if (fromLink ? !url : !text.trim()) { impMsg(fromLink ? "Paste a thread link first." : "Paste a conversation first.", true); return; }
-  impMsg(fromLink ? "Fetching the thread…" : "Reading…");
+  if (!saved && (fromLink ? !url : !text.trim())) { impMsg(fromLink ? "Paste a thread link first." : "Paste a conversation first.", true); return; }
+  impMsg(saved ? "Reading the saved thread…" : fromLink ? "Fetching the thread…" : "Reading…");
   try {
-    const r = await fetch("/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fromLink ? { url } : { text }) });
+    const ask = saved ? { saved: saved.text, name: saved.name } : fromLink ? { url } : { text };
+    const r = await fetch("/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ask) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "something went wrong");
     $("impLines").value = d.lines.map(l => l.line).join("\n");
     $("impSrc").innerHTML = `<table>${d.lines.map(l => `<tr><td>${esc(l.line)}</td><td>turn ${l.turn + 1}: “${esc(l.source)}”</td></tr>`).join("")}</table>`;
     $("impOut").hidden = !d.lines.length;
     let found = `${d.turns} turn${d.turns === 1 ? "" : "s"} by ${d.speakers.length} speaker${d.speakers.length === 1 ? "" : "s"}, ${d.lines.length} statement${d.lines.length === 1 ? "" : "s"} about who someone is.`;
-    if (fromLink) {
+    if (fromLink || saved) {
       found = `“${d.title}”: ` + found + (d.skipped ? ` ${d.skipped} deleted or bot comment${d.skipped === 1 ? "" : "s"} left out.` : "") +
         (d.not_loaded ? ` ${d.not_loaded} more comment${d.not_loaded === 1 ? "" : "s"} were hidden behind “load more” on the site and not read.` : "");
-      $("impSource").value = url;
+      $("impSource").value = saved ? saved.name : url;
       if (!$("impName").value) $("impName").value = (d.title || "thread").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "thread";
     }
     impMsg(d.lines.length ? found + (d.problems.length ? " Left out: " + d.problems.join("; ") + "." : "") : found + " Nothing to run: no turn says what someone is or is not.", !d.lines.length);
@@ -1544,6 +1550,11 @@ $("impBtn").onclick = () => { impCountShow(); $("imp").showModal(); };
 $("impClose").onclick = () => $("imp").close();
 $("impRead").onclick = () => impRead(false);
 $("impLink").onclick = () => impRead(true);
+$("impSaved").onclick = () => $("impFile").click();
+$("impFile").onchange = async () => {
+  const f = $("impFile").files[0]; $("impFile").value = "";
+  if (f) impRead(false, { text: await f.text(), name: f.name });
+};
 $("impUrl").onkeydown = e => { if (e.key === "Enter") impRead(true); };
 $("impUse").onclick = () => {
   const lines = impLinesNow(); if (!lines.length) return;
