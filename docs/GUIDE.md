@@ -237,12 +237,12 @@ In the **Batch** tab on the right:
 **Import a real conversation…** (under the Conversation box) turns a real discussion into lines.
 
 1. Paste a **Reddit** or **Hacker News** thread link and press **Read the thread**. Or paste any conversation as text, one turn per line as `Name: what they said`, and press **Read the pasted text**. Chat exports with a date in front of each name work too.
-2. Only the statements about who someone is are kept: "I am…", "you are (not)…", "we are…", or a participant's name followed by "is (not)…". They are rewritten the way the coding guide asks. Contractions are written out, hedges like "maybe" or "honestly" are dropped, and a reply's "you" goes to whoever it answers. Questions, past tense, "he" and "she", and long descriptions are left out. Deleted comments, bots and quoted text are skipped.
+2. Only the statements about who someone is are kept: "I am…", "you are (not)…", "we are…", or a participant's name followed by "is (not)…". What someone has left behind is kept as a "not": "I stopped drinking" becomes `I am not drinking.` and "I used to be a bartender" becomes `I am not a bartender.` They are rewritten the way the coding guide asks. Contractions are written out, hedges like "maybe" or "honestly" are dropped, and a reply's "you" goes to whoever it answers. Questions, past tense, "he" and "she", and long descriptions are left out. Deleted comments, bots and quoted text are skipped.
 3. Check the lines, and edit them where needed, for example to use one word for one thing ("decent writer" and "good writer"). **Where each line came from** shows the original words.
 4. **Use in the conversation** puts the lines in the Conversation box. **Add to the import list** collects conversations for coding.
 5. With conversations in the list, **Download coding sheet** saves a spreadsheet with every line, plus one empty `observed` row for each speaker and attribute. Fill in `observed` using the coding guide, then open the sheet in the Batch tab. **Run them as a batch** runs the list right away, without observations.
 
-From the terminal: `py -m objectiva ingest LINK_OR_FILE ... --sheet sheet.csv`.
+From the terminal: `py -m objectiva ingest LINK_OR_FILE ... --sheet sheet.csv`. A file can be a thread saved from the browser (`.json`) or a `Name: text` transcript.
 
 Reddit sometimes refuses to give a thread to an app without an account. When it does, the message gives an address to open in your browser instead. Open it, save the page with Ctrl+S, then press **Open a saved thread…** and pick the saved file. Reddit also hides parts of very long threads behind "load more", and the message says how many comments were not read. Other forums go through the paste box.
 

@@ -232,13 +232,16 @@ def ingest_cmd(args: argparse.Namespace) -> None:
 
     from .batch import coding_sheet
     from .ingest import parse_transcript, to_lines
-    from .threads import read_link
+    from .threads import read_link, read_saved
     from .web import _run_request
 
     convs = []
     for i, src in enumerate(args.sources, start=1):
         if re.match(r"(https?://)?([\w-]+\.)*(reddit\.com|news\.ycombinator\.com)/", src):
             thread = read_link(src)
+            got, name = to_lines(thread["turns"]), thread["title"]
+        elif src.lower().endswith(".json"):  # a thread saved from the browser
+            thread = read_saved(pathlib.Path(src).read_text(encoding="utf-8-sig"), src)
             got, name = to_lines(thread["turns"]), thread["title"]
         else:
             got, name = to_lines(parse_transcript(pathlib.Path(src).read_text(encoding="utf-8-sig"))), pathlib.Path(src).stem
@@ -368,7 +371,7 @@ def main() -> None:
     wb.add_argument("--port", type=int, default=8765)
     wb.add_argument("--no-browser", action="store_true", help="start the page without opening a browser")
     ig = sub.add_parser("ingest", help="turn Reddit or Hacker News threads, or 'Name: text' transcripts, into lines")
-    ig.add_argument("sources", nargs="+", help="thread links or transcript files")
+    ig.add_argument("sources", nargs="+", help="thread links, threads saved from the browser (.json) or transcript files")
     ig.add_argument("--sheet", help="write a coding sheet (CSV) with every line and an empty observed column")
     ap_ = sub.add_parser("app", help="open the page in its own window, restarting it after an update")
     ap_.add_argument("--port", type=int, default=8765)

@@ -74,6 +74,23 @@ class Statements(unittest.TestCase):
             got = [("not " if s["negated"] else "") + s["what"] for s in statements(text, [])]
             self.assertEqual(got, want, text)
 
+    def test_what_was_left_behind_is_kept_as_a_not(self):
+        # from the owner's r/selfimprovement thread: a self described by what it is not
+        cases = {
+            "I stopped drinking, I had no idea what I was spending": ["not drinking"],
+            "I stopped using social media in 2012": ["not using social media"],
+            "I quit smoking last year": ["not smoking"], "I have finally stopped rushing": ["not rushing"],
+            "I stopped mentally fighting with people in my own head": ["not fighting"],
+            "I stopped taking things personally": ["not taking things personally"],
+            "I used to be a bartender and had to card people": ["not a bartender"],
+            "I just quit": [], "I stopped trying to manage everyone's feelings": [],
+            "If I stopped drinking I would sleep": [], "she stopped drinking": [],
+        }
+        for text, want in cases.items():
+            got = [("not " if s["negated"] else "") + s["what"] for s in statements(text, [])]
+            self.assertEqual(got, want, text)
+        self.assertEqual(lines("Sam: I'm happier. I quit smoking."), ["Sam: I am happier.", "Sam: I am not smoking."])
+
     def test_anchors_and_universal_lines_stay_whole(self):
         self.assertEqual(lines("Cy: You must be what I am.\nDee: I will be what I am. Nothing is certain."),
                          ["Cy>Dee: You must be what I am.", "Dee: I will be what I am.", "Dee: Nothing is certain."])

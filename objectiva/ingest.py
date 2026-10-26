@@ -17,7 +17,10 @@ are or is, an optional not, and a short description (four words at most, after f
 person, when there are two); a name goes to that person. Statements about "he", "she" or
 "they", in the past tense, or longer than a description are left out, and so are statements
 inside a condition or side remark ("if you are tired", "the part where I am behind"): only
-words like "so", "honestly" or "I think" may come before the subject. Every line keeps the
+words like "so", "honestly" or "I think" may come before the subject. What someone has left
+behind is kept as a "not", since a self described by what it is not is how an Eclipse starts:
+"I stopped drinking" -> Sam: I am not drinking., "I used to be a bartender" -> Sam: I am not
+a bartender. Every line keeps the
 text it came from, so it can be checked by eye. The anchor forms ("I will be what I am", "You
 must be what I am") are kept as they are.
 
@@ -95,6 +98,12 @@ CLAUSES = re.compile(r",\s*(?:but|and|so|though)?\s*|\s+\bbut\b\s+|\s+\bthough\b
 ANCHOR = re.compile(r"^(i|you)\s+(will|must)\s+be\s+what\s+(i|you)\s+(am|are)$", re.I)
 UNIVERSAL = re.compile(r"^(nothing|everything)\s+is\s+(not\s+)?([a-z]+)$", re.I)
 WORD = re.compile(r"[a-z][a-z'-]*", re.I)
+# "I stopped drinking", "I have quit smoking", "I used to be a bartender": what someone no longer is
+LEFT_BEHIND = re.compile(r"\bi\s+(?:have\s+|had\s+)?(?:(?:finally|just|completely|already|totally|eventually|recently)\s+)?"
+                         r"(stopped|quit|gave\s+up|used\s+to\s+be)\b(.*)$", re.I)
+# "I stopped trying to ...", "I quit going ...": the doing that was left behind is in the part that was cut
+VAGUE_DOING = {"trying", "going", "getting", "doing", "being", "having"}
+WHEN = re.compile(r"\s+(?:last|ago|over|after|years?|months?|weeks?|days?|yesterday|today|recently|altogether|cold)\b.*", re.I)
 
 
 def expand(text: str) -> str:
@@ -143,6 +152,20 @@ def _description(rest: str) -> str | None:
     return " ".join([article, *words] if article in ("a", "an") else words)
 
 
+def _left_behind(verb: str, rest: str) -> str | None:
+    """"drinking, I had no idea" -> "drinking"; "a bartender and had to" -> "a bartender"."""
+    if verb.lower() == "used to be":
+        return _description(rest)
+    words = [w.lower() for w in WORD.findall(WHEN.sub("", CUT.sub("", rest.strip())))]
+    while words and words[0].endswith("ly") and len(words) > 1:
+        words.pop(0)  # "mentally fighting"
+    while words and words[-1] in TRAILING:  # "taking things personally" keeps its personally
+        words.pop()
+    if not words or not words[0].endswith("ing") or words[0] in VAGUE_DOING | ING_NOUNS or len(words) > MAX_WORDS:
+        return None
+    return " ".join(words)
+
+
 def statements(text: str, names: list[str], prev: str | None = None) -> list[dict]:
     """The identity statements in one turn: [{"subject", "negated", "what", "source"}].
 
@@ -183,6 +206,14 @@ def statements(text: str, names: list[str], prev: str | None = None) -> list[dic
                 last = what
                 out.append({"subject": by_lower.get(subj, subj), "negated": bool(m.group(3)), "what": what, "source": clause})
                 break
+        else:
+            m = LEFT_BEHIND.search(clause)
+            lead = OPINION.sub(" ", COORDINATE.split(clause[:m.start()])[-1]) if m else ""
+            if m and all(w in LEAD_INS or w in by_lower for w in (x.lower() for x in WORD.findall(lead))):
+                what = _left_behind(re.sub(r"\s+", " ", m.group(1)), m.group(2))
+                if what:
+                    last = what
+                    out.append({"subject": "i", "negated": True, "what": what, "source": clause})
     return out
 
 
