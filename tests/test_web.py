@@ -147,6 +147,7 @@ class Server(unittest.TestCase):
     def test_page_and_run(self):
         page = urllib.request.urlopen(self.url + "/").read().decode()
         self.assertIn("<title>The Objectiva</title>", page)
+        self.assertNotIn('onclick = updApply;', page)  # the click event would arrive as its msg and freeze Update now
         out = self.post({"lines": ["Ana: I will be what I am."], "lam": 0.01, "gap": 1, "t_end": 400})
         self.assertEqual(out["final"]["Ana"][0]["end"], "asis")
 
