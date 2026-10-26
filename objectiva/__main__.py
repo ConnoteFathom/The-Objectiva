@@ -259,6 +259,8 @@ def ingest_cmd(args: argparse.Namespace) -> None:
         if not args.sheet:
             for x in got["lines"]:
                 print(f"  {x['line']:<50}  <- {x['source']}")
+            for x in got.get("left_out", []):
+                print(f"  {'(left out)':<50}  <- {x['source']}")
         if lines:
             convs.append({"id": cid, "lines": lines, "source": src})
     if args.sheet:

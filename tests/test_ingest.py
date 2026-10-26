@@ -385,3 +385,12 @@ class FigurativeLines(unittest.TestCase):
             "Singer: I am not empty."])
         self.assertEqual(statements("I am in town", [], loose=True), [])
         self.assertEqual(statements("I am in a frenzy", []), [])  # talk is read as before
+
+    def test_nothing_about_the_self_is_dropped_without_a_word(self):
+        from objectiva.works import parse_song
+        text = "Wake up alone and I'll be forgotten\nI know these chords are boring\nThe river runs dry\n\nWill you be what I am"
+        got = to_lines(parse_song(text)["turns"], ["Listener"], loose=True)
+        self.assertEqual([x["line"] for x in got["lines"]], ["Singer: I am forgotten."])
+        self.assertEqual([x["source"] for x in got["left_out"]], ["I know these chords are boring", "Will you be what I am"])
+        self.assertNotIn("left_out", to_lines(parse_transcript("Sam: I know it")))
+        self.assertEqual(statements("I will be forgotten", []), [])  # talk is read as before
