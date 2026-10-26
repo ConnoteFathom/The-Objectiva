@@ -339,6 +339,24 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #upd .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 #upd .msg { font-size: 13px; color: var(--muted); min-height: 1.4em; }
 #upd .msg.bad { color: var(--eclipse); }
+/* terms (concept directory) */
+#terms { width: min(860px, calc(100vw - 32px)); }
+#terms .body { padding: 10px 18px 18px; overflow-y: auto; max-height: calc(100vh - 120px); }
+#terms input[type=search] { width: 100%; box-sizing: border-box; }
+#terms .cols { display: grid; grid-template-columns: 230px 1fr; gap: 16px; margin-top: 10px; }
+#termList h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 12px 0 4px; }
+#termList h4:first-child { margin-top: 0; }
+#termList button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 3px 6px; border-radius: 6px; font-size: 13px; }
+#termList button[aria-current=true] { background: var(--accent-soft); font-weight: 600; }
+#termEntry h3 { margin: 0 0 2px; font-size: 18px; }
+#termEntry .src { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+#termEntry blockquote { margin: 0 0 10px; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--sunk); font-style: italic; }
+#termEntry dt { font-weight: 600; font-size: 12px; color: var(--muted); margin-top: 10px; }
+#termEntry dd { margin: 2px 0 0; }
+#termEntry .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+#termEntry .chips span, #termEntry .chips a { font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 10px; }
+[data-term] { cursor: help; }
+@media (max-width: 640px) { #terms .cols { grid-template-columns: 1fr; } #termList { max-height: 30vh; overflow-y: auto; } }
 </style>
 </head>
 <body>
@@ -349,6 +367,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <button id="blindBtn" title="Mark your pieces before the engine's answers are shown, for a fair score">Blind test</button>
   <button id="advBtn" aria-pressed="false" title="Force, rivals, constants, sweeps, batch runs, number tables and downloads">Advanced</button>
   <button id="updBtn" title="Get the newest version">Update<span class="dot" aria-hidden="true"></span></button>
+  <button id="termsBtn" title="Every term the app uses: what it means and where it comes from">Terms</button>
   <button id="helpBtn" title="How to use this page" style="white-space:nowrap">? Help</button>
 </header>
 <main class="simple">
@@ -396,10 +415,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <section class="panel step" aria-label="Steps 2 and 3: predictions and agreement">
     <div class="stephead"><span class="num">2</span><h2>See what the engine predicts, and mark what really happened</h2></div>
     <p class="legend2">
-      <span class="badge asis">Holds</span> asis: it stays
-      <span class="badge vanature">Let go</span> vanature: handed on or dropped
-      <span class="badge eclipse">Defined by what it is not</span> eclipse
-      <span class="badge unresolved">Undecided</span> still in the balance
+      <span class="badge asis" data-term="asis">Holds</span> asis: it stays
+      <span class="badge vanature" data-term="vanature">Let go</span> vanature: handed on or dropped
+      <span class="badge eclipse" data-term="eclipse">Defined by what it is not</span> eclipse
+      <span class="badge unresolved" data-term="unresolved">Undecided</span> still in the balance
     </p>
     <div class="markrow"><button id="markBtn" title="A second coder, apart from the engine, marks what really happened">Mark for me</button>
       <a href="#" id="markerSet">How it marks</a><span class="caption" id="markNote"></span></div>
@@ -714,6 +733,13 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   </div>
 </dialog>
 
+<dialog id="terms" aria-labelledby="termsTitle">
+  <div class="dhead"><h2 id="termsTitle" style="margin:0">Terms</h2><button id="termsClose">Close</button></div>
+  <div class="body">
+    <input type="search" id="termFind" placeholder="Find a term or a word (eclipse, not, we, used to…)" aria-label="Find a term">
+    <div class="cols"><nav id="termList" aria-label="All terms"></nav><article id="termEntry"></article></div>
+  </div>
+</dialog>
 <dialog id="help" aria-labelledby="helpTitle">
   <div class="dhead"><h2 id="helpTitle" style="margin:0">How to use The Objectiva</h2><button id="helpClose" aria-label="Close help">Close</button></div>
   <div class="tabs" role="tablist">
@@ -728,12 +754,13 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   </div>
   <div class="tabpage" data-page="start">
     <h3>What it is for</h3>
+    <p><b>Terms</b> (at the top) lists every word the app uses, from the glossary, the paper and the rules you set: what each means, where it comes from and how the app uses it. Click any coloured end, like <span class="badge eclipse" data-term="eclipse">Defined by what it is not</span>, to open its entry.</p>
     <p>Your frameworks claim that when someone says who they are, and others push on it, that self-description ends one of three ways. The engine makes the claim testable: you give it real words, it predicts the end of each self-description, and you mark what really happened. The more often it agrees with you, the more evidence the frameworks have. Where it disagrees, you learn where the theory needs work.</p>
     <table>
-      <tr><td><span class="badge asis">Holds</span></td><td><b>asis</b>: it stays. “I will be what I am.”</td></tr>
-      <tr><td><span class="badge vanature">Let go</span></td><td><b>vanature</b>: handed on or dropped. “God Object, Man Subject.”</td></tr>
-      <tr><td><span class="badge eclipse">Defined by what it is not</span></td><td><b>eclipse</b>: the self is carried by what it is not. “You must be what I am.”</td></tr>
-      <tr><td><span class="badge unresolved">Undecided</span></td><td>Still in the balance when the run ends.</td></tr>
+      <tr><td><span class="badge asis" data-term="asis">Holds</span></td><td><b>asis</b>: it stays. “I will be what I am.”</td></tr>
+      <tr><td><span class="badge vanature" data-term="vanature">Let go</span></td><td><b>vanature</b>: handed on or dropped. “God Object, Man Subject.”</td></tr>
+      <tr><td><span class="badge eclipse" data-term="eclipse">Defined by what it is not</span></td><td><b>eclipse</b>: the self is carried by what it is not. “You must be what I am.”</td></tr>
+      <tr><td><span class="badge unresolved" data-term="unresolved">Undecided</span></td><td>Still in the balance when the run ends.</td></tr>
     </table>
     <h3>Step 1: bring in the words</h3>
     <p>Paste or type into the box, or press <b>Open a file…</b> for a song, poem, script or a saved Reddit thread. Above the box, pick what the words are: <b>Ready lines</b>, <b>Conversation</b>, <b>Song or poem</b> or <b>Script</b>. Pasting picks one for you, and you can change it. Press <b>Predict</b> (or Ctrl+Enter). The <i>Bringing words in</i> tab says more.</p>
@@ -824,11 +851,11 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </table>
     <h3>Where it ends</h3>
     <table>
-      <tr><td><span class="badge asis">asis</span></td><td><b>Holds</b>. Settled as itself: C = 1, E = 0.</td></tr>
-      <tr><td><span class="badge vanature">vanature</span></td><td><b>Let go</b>. No self left in it: C = 0, and it never comes back.</td></tr>
-      <tr><td><span class="badge eclipse">eclipse</span></td><td><b>Defined by what it is not</b>. The outside word holds it down: E stays above C.</td></tr>
-      <tr><td><span class="badge unresolved">unresolved</span></td><td><b>Undecided</b>. Not settled yet. During Play most cells show this until they settle.</td></tr>
-      <tr><td><span class="badge displaced">displaced</span></td><td><b>Pushed out by a rival</b> you named: C = 0 and E = 0, because the rival holds the place.</td></tr>
+      <tr><td><span class="badge asis" data-term="asis">asis</span></td><td><b>Holds</b>. Settled as itself: C = 1, E = 0.</td></tr>
+      <tr><td><span class="badge vanature" data-term="vanature">vanature</span></td><td><b>Let go</b>. No self left in it: C = 0, and it never comes back.</td></tr>
+      <tr><td><span class="badge eclipse" data-term="eclipse">eclipse</span></td><td><b>Defined by what it is not</b>. The outside word holds it down: E stays above C.</td></tr>
+      <tr><td><span class="badge unresolved" data-term="unresolved">unresolved</span></td><td><b>Undecided</b>. Not settled yet. During Play most cells show this until they settle.</td></tr>
+      <tr><td><span class="badge displaced" data-term="displaced">displaced</span></td><td><b>Pushed out by a rival</b> you named: C = 0 and E = 0, because the rival holds the place.</td></tr>
     </table>
     <h3>Rivals</h3>
     <p>Words you type in the <i>Rivals</i> box compete for the same place in each speaker: as one grows, the others shrink, and the one ahead once the outside word fades takes the place. Leave the box empty and every word stays on its own, as in the paper. The scenarios <i>A rival takes over</i> and <i>A rival pushed out</i> show both ways it can go.</p>
@@ -2462,6 +2489,50 @@ $("helpBtn").onclick = () => {
   showTab(t && document.querySelector(`[data-page="${t}"]`) ? t : "start"); $("help").showModal();
 };
 $("helpClose").onclick = () => $("help").close();
+let concepts = null, termCur = "asis";
+async function loadTerms() {
+  if (!concepts) concepts = await fetch("/concepts").then(r => r.json());
+  return concepts;
+}
+function termText(e) {
+  return [e.term, e.plain, e.quote, e.meaning, e.in_app, e.example, (e.words || []).join(" ")].join(" ").toLowerCase();
+}
+function termList() {
+  const q = $("termFind").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = concepts.entries.filter(e => q.every(w => termText(e).includes(w)));
+  $("termList").innerHTML = concepts.groups.map(g => {
+    const es = hits.filter(e => e.group === g);
+    return es.length ? `<h4>${esc(g)}</h4>` + es.map(e => `<button data-id="${e.id}" aria-current="${e.id === termCur}">${esc(e.term)}${e.plain && e.plain !== e.term ? ` <span class="caption" style="margin:0">${esc(e.plain)}</span>` : ""}</button>`).join("") : "";
+  }).join("") || '<p class="empty">No term matches.</p>';
+  if (hits.length && !hits.some(e => e.id === termCur)) termShow(hits[0].id, true);
+}
+function termShow(id, quiet) {
+  const e = concepts.entries.find(x => x.id === id); if (!e) return;
+  termCur = id; store("term", id);
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "";
+  const see = (e.see || []).map(s => concepts.entries.find(x => x.id === s)).filter(Boolean);
+  $("termEntry").innerHTML = `<h3>${esc(e.term)}</h3>
+    <div class="src">${e.plain ? `In the app: <b>${esc(e.plain)}</b> · ` : ""}${esc(e.group)} · from ${esc(e.source)}</div>
+    ${e.quote ? `<blockquote>${esc(e.quote)}</blockquote>` : ""}
+    <dl>${row("What it means", esc(e.meaning || ""))}${row("How the app uses it", esc(e.in_app || ""))}
+    ${row("Example", e.example ? `<code>${esc(e.example)}</code>` : "")}
+    ${row("Its words", e.words ? `<div class="chips">${e.words.map(w => `<span>${esc(w)}</span>`).join("")}</div>` : "")}
+    ${row("See also", see.length ? `<div class="chips">${see.map(x => `<a href="#" data-see="${x.id}">${esc(x.term)}</a>`).join("")}</div>` : "")}</dl>`;
+  if (!quiet) termList();
+}
+async function openTerm(id) {
+  try { await loadTerms(); } catch (err) { return; }
+  $("termFind").value = "";
+  termShow(id || recall("term") || termCur, true); termList();
+  if (!$("terms").open) $("terms").showModal();
+}
+$("termsBtn").onclick = () => openTerm();
+$("termsClose").onclick = () => $("terms").close();
+$("terms").addEventListener("click", e => { if (e.target === $("terms")) $("terms").close(); });
+$("termFind").addEventListener("input", termList);
+$("termList").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) termShow(b.dataset.id); });
+$("termEntry").addEventListener("click", e => { const a = e.target.closest("[data-see]"); if (a) { e.preventDefault(); termShow(a.dataset.see); } });
+document.addEventListener("click", e => { const t = e.target.closest("[data-term]"); if (t) { e.preventDefault(); openTerm(t.dataset.term); } });
 $("help").addEventListener("click", e => { if (e.target === $("help")) $("help").close(); });
 $("shape").onchange = () => { force = { shape: $("shape").value }; renderForce(); };
 $("fields").addEventListener("input", () => { readForce(); schedulePreview(); });

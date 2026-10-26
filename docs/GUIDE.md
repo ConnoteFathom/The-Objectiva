@@ -156,7 +156,7 @@ From the terminal the same thing is `py -m objectiva update` (add `--key YOUR_KE
 
 1. Open the `The-Objectiva-main` folder.
 2. Double-click **Start Objectiva.bat**. The first time, this also puts a **The Objectiva** shortcut (a blue ring) on your desktop and in the Start menu, so from then on you can start it from there. A black window opens, minimized when you use the shortcut. Leave it open.
-3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The top bar has **My pieces**, **Blind test**, **Advanced**, **Update** and **? Help**. Under it are the three steps.
+3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The top bar has **My pieces**, **Blind test**, **Advanced**, **Update**, **Terms** and **? Help**. Under it are the three steps.
 
 **Step 1: bring in the words.** Paste or type into the box, or press **Open a file…** for a text file (a song, poem, script or conversation) or a Reddit or Hacker News thread saved from the browser as `.json`. Above the box, say what the words are:
 
@@ -198,6 +198,10 @@ The marker is built into the app. It runs on this computer only, needs no key or
 9. The **Sweep** tab runs the words many times while one setting changes, and shows where each end flips. The **Batch** tab runs a whole spreadsheet of conversations, and **Import list…** collects conversations for a coding sheet. See *Sweeps*, *Batch runs* and *Importing real conversations* below.
 10. Press **? Help** at the top right for a short manual in eight tabs: The three steps, Bringing words in, Examples, Playback, The numbers, Force and settings, Sweeps, and Batch.
 11. When you are done, close the page's window and then the black window (it may be minimized on the taskbar).
+
+#### Terms
+
+**Terms** in the top bar is the concept directory: every term the app uses, grouped as the three ends, core terms, the five axioms (with their word lists), recursive tools, archetypes, applied constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the glossary's or the paper's own words where they have them, what the term means, how the app uses it, an example and related terms. Type in the box to find a term or a word ("whom" finds Ambiture). Clicking a coloured end anywhere on the page, such as **Defined by what it is not**, opens its entry.
 
 #### Observed against predicted
 
