@@ -392,32 +392,17 @@ def _pieces_request(action: str, body: dict) -> dict:
 
 
 def _marker_request(action: str, body: dict) -> dict:
-    """The second coder (marker.py): "status", "key" ({"key"}), "forget", or "mark" ({"run": the /run request,
-    "text", "kind", "song"?, "use": "auto"|"words"|"claude"}). It is told the cells, never the engine's ends."""
-    try:
-        if action == "status":
-            return marker.status()
-        if action == "key":
-            marker.save_key(str(body.get("key") or ""))
-            return marker.status()
-        if action == "forget":
-            marker.forget_key()
-            return marker.status()
-        if action == "mark":
-            run = body.get("run")
-            if not isinstance(run, dict):
-                raise ValueError("there are no words to mark")
-            out = _run_request(run, playback=False)
-            cells = [(n, c["attribute"]) for n, cs in out["final"].items() for c in cs]
-            if not cells:
-                raise ValueError("these words make no self-descriptions to mark")
-            use = body.get("use") if body.get("use") in ("words", "claude") else "auto"
-            song = body.get("song") if isinstance(body.get("song"), dict) else None
-            return marker.mark(cells, out["steps"], str(body.get("text") or ""), str(body.get("kind") or "chat"),
-                               [str(x) for x in run.get("lines") or []], song, out["rivals"], use)
-    except marker.NeedsKey as e:
-        return {"needs_key": True, "error": str(e), **marker.status()}
-    raise ValueError("unknown marker action")
+    """The second coder (marker.py): "mark" ({"run": the /run request, "text"}). It is told the cells, never the engine's ends."""
+    if action != "mark":
+        raise ValueError("unknown marker action")
+    run = body.get("run")
+    if not isinstance(run, dict):
+        raise ValueError("there are no words to mark")
+    out = _run_request(run, playback=False)
+    cells = [(n, c["attribute"]) for n, cs in out["final"].items() for c in cs]
+    if not cells:
+        raise ValueError("these words make no self-descriptions to mark")
+    return marker.mark(cells, out["steps"], str(body.get("text") or ""), out["rivals"])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -444,7 +429,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if self.path.startswith(("/update/", "/pieces/", "/marker/")):
-            # only this page may ask, since these write files or spend money: a page from elsewhere can neither send this header nor pass the host check
+            # only this page may ask, since these write files: a page from elsewhere can neither send this header nor pass the host check
             host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
             if self.headers.get("X-Objectiva") != "1" or host not in ("127.0.0.1", "localhost"):
                 self._send(403, b"forbidden", "text/plain")
