@@ -114,26 +114,59 @@ class Links(unittest.TestCase):
             return __import__("json").dumps(REDDIT).encode()
 
         t = read_link("https://www.reddit.com/r/writing/comments/abc/ten_years_in/?utm_source=share", get)
-        self.assertEqual(asked, ["https://www.reddit.com/r/writing/comments/abc/ten_years_in.json?limit=500&raw_json=1"])
+        self.assertEqual(asked, ["https://www.reddit.com/comments/abc.json?limit=500&raw_json=1"])
         self.assertEqual([x["speaker"] for x in t["turns"]], ["sam_writes", "riley", "sam_writes", "riley"])
         self.assertEqual((t["skipped"], t["not_loaded"]), (2, 7))
         self.assertEqual([x["line"] for x in to_lines(t["turns"])["lines"]], [
             "riley>sam_writes: You are not a good writer.",
             "sam_writes: I am a good writer.", "riley>sam_writes: You are a hard worker."])
 
-    def test_reddit_falls_back_to_old_reddit(self):
+    def test_every_form_of_reddit_link(self):
+        from objectiva import net
+        from objectiva.threads import read_link
+        body = __import__("json").dumps(REDDIT).encode()
+        for link in ("reddit.com/r/writing/comments/abc/x", "https://www.reddit.com/r/writing/comments/abc/x/comment/c3/?share_id=1",
+                     "https://old.reddit.com/r/writing/comments/abc/", "https://redd.it/abc"):
+            asked = []
+            read_link(link, lambda url, h: asked.append(url) or body)
+            self.assertEqual(asked, ["https://www.reddit.com/comments/abc.json?limit=500&raw_json=1"], link)
+        asked = []
+
+        def share(url, h):
+            asked.append(url)
+            return b'<link rel="canonical" href="https://www.reddit.com/r/writing/comments/abc/ten_years/">' if "/s/" in url else body
+
+        read_link("https://www.reddit.com/r/writing/s/Xy12Ab", share)
+        self.assertEqual(asked[1], "https://www.reddit.com/comments/abc.json?limit=500&raw_json=1")
+
+    def test_reddit_falls_back_and_says_what_each_answered(self):
         from objectiva import net
         from objectiva.threads import read_link
         asked = []
 
         def get(url, headers):
             asked.append(url)
-            if "www." in url:
-                raise net.Refused(403)
+            if "old." not in url:
+                raise net.Refused(404)
             return __import__("json").dumps(REDDIT).encode()
 
         read_link("reddit.com/r/writing/comments/abc/x", get)
-        self.assertTrue(asked[1].startswith("https://old.reddit.com/r/writing/comments/abc/x.json"))
+        self.assertTrue(asked[1].startswith("https://old.reddit.com/comments/abc.json"))
+        with self.assertRaisesRegex(ValueError, r"www.reddit.com 404, old.reddit.com 403, api.reddit.com 429.*reddit.com/comments/abc.json in your browser"):
+            codes = iter([404, 403, 429])
+            read_link("reddit.com/r/writing/comments/abc/x", lambda u, h: (_ for _ in ()).throw(net.Refused(next(codes))))
+
+    def test_a_thread_saved_from_the_browser(self):
+        import json
+        from objectiva.threads import read_saved
+        from objectiva.web import _ingest_request
+        self.assertEqual(len(read_saved(json.dumps(REDDIT))["turns"]), 4)
+        self.assertEqual(read_saved(json.dumps(HN))["title"], "Ask HN: Am I a good founder?")
+        out = _ingest_request({"saved": json.dumps(REDDIT), "name": "abc.json"})
+        self.assertEqual((out["source"], len(out["lines"])), ("abc.json", 3))
+        for bad in ("not json", "[]", '{"a": 1}'):
+            with self.assertRaisesRegex(ValueError, "not a saved"):
+                read_saved(bad)
 
     def test_hacker_news_thread(self):
         from objectiva.threads import read_link

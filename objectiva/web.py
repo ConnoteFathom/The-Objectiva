@@ -26,7 +26,7 @@ from .bath import Bath
 from .batch import TEMPLATE, coding_sheet, parse_csv, run_batch
 from .dynamics import KAPPA, RHO, Params, lambda_c
 from .ingest import parse_transcript, to_lines
-from .threads import read_link
+from .threads import read_link, read_saved
 from .force import Constant, Piecewise, Schedule, parse
 from .lexomorph import parse_rivals
 from .observe import agreement
@@ -306,8 +306,8 @@ def _batch_request(body: dict) -> dict:
 def _ingest_request(body: dict) -> dict:
     """A real conversation turned into lines, each with the text it came from: from a Reddit or Hacker News
     link ("url", threads.py) or pasted text ("text": one "Name: text" per turn)."""
-    if body.get("url"):
-        thread = read_link(str(body["url"]))
+    if body.get("url") or body.get("saved"):
+        thread = read_link(str(body["url"])) if body.get("url") else read_saved(str(body["saved"]), str(body.get("name") or "a saved file"))
         if not thread["turns"]:
             raise ValueError("that thread has no comments to read")
         return {**to_lines(thread["turns"]), **{k: thread[k] for k in ("title", "source", "skipped", "not_loaded")}}
