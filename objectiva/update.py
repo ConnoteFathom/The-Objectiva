@@ -82,12 +82,15 @@ def _curl(url: str, key: str | None) -> bytes:
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "body")
         # the settings go in on stdin, so the key never shows on a command line
-        conf = [f'url = "{url}"', 'header = "Accept: application/vnd.github+json"', 'user-agent = "objectiva-updater"',
-                "location", "silent", "show-error", 'max-time = 120', f'output = "{out}"', 'write-out = "%{http_code}"']
+        def q(v: str) -> str:  # a quoted curl config value: inside quotes a backslash starts an escape
+            return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+        conf = [f"url = {q(url)}", 'header = "Accept: application/vnd.github+json"', 'user-agent = "objectiva-updater"',
+                "location", "silent", "show-error", 'max-time = 120', f"output = {q(out)}", 'write-out = "%{http_code}"']
         if os.name == "nt":
             conf.append("ssl-revoke-best-effort")  # antivirus that checks HTTPS often blocks Windows' revocation check
         if key:
-            conf.append(f'header = "Authorization: Bearer {key}"')  # curl drops it when GitHub redirects elsewhere
+            conf.append(f"header = {q('Authorization: Bearer ' + key)}")  # curl drops it when GitHub redirects elsewhere
         def ask(lines):
             return subprocess.run([exe, "--config", "-"], input="\n".join(lines) + "\n", capture_output=True, text=True,
                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -100,6 +103,8 @@ def _curl(url: str, key: str | None) -> bytes:
             raise ConnectionError(done.stderr.strip() or f"curl stopped with code {done.returncode}")
         if code >= 400:
             raise _refused(code, key)
+        if not os.path.isfile(out):
+            raise ConnectionError("curl answered but saved nothing")
         with open(out, "rb") as f:
             return f.read()
 
