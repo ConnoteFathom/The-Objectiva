@@ -3195,7 +3195,7 @@ $("updAuto").onchange = () => store("updAuto", $("updAuto").checked ? "" : "off"
 $("updBtn").onclick = () => { $("upd").showModal(); updCheck(); };
 $("updClose").onclick = () => $("upd").close();
 $("updCheck").onclick = () => updCheck();
-$("updGo").onclick = updApply;
+$("updGo").onclick = () => updApply();  // not updApply itself: the click event would arrive as msg
 $("updKeySave").onclick = async () => {
   const key = $("updKeyIn").value.trim();
   if (!key) return;
