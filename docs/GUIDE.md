@@ -162,8 +162,8 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
    - **Results table (CSV)**: every cell right after every line, and at the end. Opens in Excel or Google Sheets.
    - **Time series (CSV)**: every cell at every playback moment, for your own charts.
    - **Full run (JSON)**: every input and result together. Open it again with **⋯ → Open a file** to repeat the run exactly.
-10. The **Sweep** tab on the right runs the conversation many times while one setting changes, and shows where each end flips. See *Sweeps* below.
-11. Press **? Help** at the top right for a short manual in six tabs: Start here, Run and Play, Reading the results, Force and settings, Scenarios, and Sweeps.
+10. The **Sweep** tab on the right runs the conversation many times while one setting changes, and shows where each end flips. The **Batch** tab runs a whole spreadsheet of conversations. See *Sweeps* and *Batch runs* below.
+11. Press **? Help** at the top right for a short manual in seven tabs: Start here, Run and Play, Reading the results, Force and settings, Scenarios, Sweeps, and Batch.
 12. Close the black window when you are done.
 
 #### Observed against predicted
@@ -193,6 +193,34 @@ For example, sweeping λ from 0.001 to 2 on *The three anchor sentences* shows D
 With observations marked, the sweep map gets an **agreement** row: the darker a square, the more of your observations the engine gets right at that value. Under the map the page names the best agreement and the values that reach it, which is how to fit a setting to what really happened. For example, observing that Dee came out of the eclipse in *The three anchor sentences* gives 100% agreement only for λ above about 0.03.
 
 **Download ▾** in the Sweep tab saves the sweep grid or the list of flips as CSV files. With observations, the grid also has an agreement column.
+
+#### Batch runs
+
+A batch runs many coded conversations at once and scores them all against what was observed, with one agreement and one Cohen's kappa over every observed cell. Three cells make kappa jump in big steps; with 20 or more it becomes a fine-grained number worth reporting.
+
+Make the spreadsheet in Excel or Google Sheets and save it as **CSV**. The first row names the columns. Each conversation line gets a row, and so does each observation:
+
+| conversation | line | speaker | attribute | observed | force | rivals |
+| --- | --- | --- | --- | --- | --- | --- |
+| c1 | Ana: I am kind. | | | | | |
+| c1 | Ben>Ana: You are not kind. | | | | | |
+| c1 | | Ana | kind | unresolved | | |
+| c2 | Cy>Dee: You must be what I am. | | | | 0.3 | |
+| c2 | | Dee | self | asis | | |
+
+- **conversation** names the conversation. Left empty, the row belongs to the one above.
+- **line** is written as on the page, and lines are said in row order.
+- **speaker, attribute, observed** record how that speaker's attribute really ended (asis, vanature, eclipse, unresolved or displaced).
+- **force** and **rivals** are optional and give one conversation its own force (a number, or a shape such as `ramp:0.01,2,0,20`) or rivals (`kind, calm`). Everything else comes from the settings on the left of the page.
+
+Column names ignore capitals and spaces, and `id` or `text` also work. Semicolon-separated files, as some versions of Excel save them, work too.
+
+In the **Batch** tab on the right:
+
+1. **Download ▾ → Template spreadsheet** gives an example to copy.
+2. **Open a spreadsheet…** runs your file. **Run all my scenarios** runs every scenario under *Yours* instead, each with its own settings and observations.
+3. You get the pooled score, the observed-against-predicted table and one row per conversation. A problem in one conversation, such as a line the page cannot read, is shown on its row and does not stop the others. Click a conversation to open it on the page.
+4. **Download ▾** saves every cell, or one summary row per conversation, as CSV.
 
 #### Scenarios
 
@@ -238,6 +266,7 @@ To open a terminal in the right place: open the `The-Objectiva-main` folder in F
 | A changing force | add `--lam ramp:0.01,2,0,20` (or any shape above) to `text`, `speak`, `bath` or `run` |
 | Run the raw equations from chosen numbers | `py -m objectiva run --params 5 1 1 7 1 --lam 0.3 --state 0.5 0.4 1` |
 | Rerun every check from the paper | `py -m objectiva paper` (under a minute) or `py -m objectiva paper --full` |
+| Run and score a spreadsheet of conversations | `py -m objectiva batch sheet.csv --out cells.csv` (`--template` writes an example sheet; `--lam`, `--params`, `--rho` set the settings) |
 | Run the test suite | `py -m unittest` |
 | Open the browser page | `py -m objectiva web` |
 

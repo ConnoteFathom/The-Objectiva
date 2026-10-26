@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .bath import Bath
+from .batch import TEMPLATE, parse_csv, run_batch
 from .dynamics import KAPPA, RHO, Params, lambda_c
 from .force import Constant, Piecewise, Schedule, parse
 from .lexomorph import parse_rivals
@@ -275,6 +276,28 @@ def _sweep_request(body: dict) -> dict:
                  int(_num(body.get("refine", 6), "the refinement")))
 
 
+def _batch_request(body: dict) -> dict:
+    """Many conversations with the page's settings in "run": from a spreadsheet ("csv": its text)
+    or already split up ("conversations": [{"id", "lines", "observed", "force"?, "rivals"?, "settings"?}])."""
+    base = body.get("run")
+    if not isinstance(base, dict):
+        raise ValueError("a batch needs the settings to run with")
+    if body.get("csv") is not None:
+        convs = parse_csv(str(body["csv"]))
+    else:
+        convs = body.get("conversations")
+        if not isinstance(convs, list) or not convs:
+            raise ValueError("a batch needs a spreadsheet or a list of conversations")
+        convs = [{"id": str(c.get("id") or f"#{i + 1}"), "lines": [str(x) for x in c.get("lines") or []],
+                  "observed": c.get("observed") or {}, "force": c.get("force"), "rivals": c.get("rivals"),
+                  "settings": {k: v for k, v in (c.get("settings") or {}).items() if k in ("gap", "t_end", "params", "kappa", "rho")},
+                  "problems": []} for i, c in enumerate(convs[:500])]
+    out = run_batch(lambda b: _run_request(b, playback=False), base, convs)
+    # what was read, so the page can open any one conversation on its own
+    out["inputs"] = [{k: c[k] for k in ("id", "lines", "observed", "force", "rivals", "settings") if c.get(k)} for c in convs]
+    return out
+
+
 def _force_request(body: dict) -> dict:
     """The force on its own, for the picture under the shape picker before anything is run."""
     horizon = _num(body.get("horizon", 400.0), "the time span")
@@ -298,19 +321,21 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/defaults":
             self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO, "sweep": VARIABLES}).encode(), "application/json")
+        elif self.path == "/batch-template.csv":
+            self._send(200, TEMPLATE.encode(), "text/csv; charset=utf-8")
         elif self.path == "/scenarios":
             self._send(200, json.dumps(SCENARIOS).encode(), "application/json")
         else:
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:
-        handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request}.get(self.path)
+        handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request, "/batch": _batch_request}.get(self.path)
         if handle is None:
             self._send(404, b"not found", "text/plain")
             return
         try:
             size = int(self.headers.get("Content-Length", 0))
-            out = handle(json.loads(self.rfile.read(min(size, 1_000_000)) or b"{}"))
+            out = handle(json.loads(self.rfile.read(min(size, 8_000_000)) or b"{}"))
             self._send(200, json.dumps(out).encode(), "application/json")
         except (ValueError, TypeError, KeyError, AttributeError, IndexError) as e:
             self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
