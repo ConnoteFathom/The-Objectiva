@@ -150,6 +150,14 @@ The page has an **Update** button at the top right. A small dot appears on it wh
 2. The first time, it asks for a key, because the repository is private. Follow the five steps it shows: on GitHub's new key page, name the key `Objectiva updates`, choose the longest expiry, pick *Only select repositories* → **The-Objectiva**, set *Repository permissions* → **Contents** to **Read-only**, press **Generate token**, then copy the key (it starts `github_pat_`) and paste it in. The key is saved on your computer only (in your AppData folder, not the project folder) and can only read this one repository. When it expires, the window asks for a new one.
 3. Press **Update now**. The new version is written over the folder and the app restarts by itself, so the page reloads on the new version. Your saved scenarios, downloads and any files of your own are kept.
 
+**It also looks on its own.** When the app opens, and every half hour while it is open, it asks GitHub whether there is a newer version. If there is, a window called **A new version is ready** shows the date and a short list of what is new, and nothing is installed until you choose:
+
+- **Update now** installs it and restarts the app. Words you were typing in step 1 come back after the restart.
+- **Not now** closes the window. It asks again the next time you open the app.
+- **Skip this version** stops asking about this one. It asks again when a later version comes out (the dot on **Update** still shows, so you can install it by hand any time).
+
+It never pops up over another window you have open; it waits until that one is closed. To stop it looking on its own, press **Update** and untick **Look for new versions on its own**. It only looks once the key is saved.
+
 From the terminal the same thing is `py -m objectiva update` (add `--key YOUR_KEY` the first time, or `--check` to only look).
 
 ### The browser page (no terminal needed)

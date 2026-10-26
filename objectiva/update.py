@@ -116,7 +116,21 @@ def check(get: Fetch = fetch, root: Path = ROOT) -> dict:
     return {"installed": {k: here.get(k) for k in ("sha", "date", "message")} if here else None,
             "latest": {"sha": sha, "date": commit.get("committer", {}).get("date"),
                        "message": _title(commit.get("message") or "")},
-            "available": here.get("sha") != sha, "git": _git(root)}
+            "available": here.get("sha") != sha, "git": _git(root),
+            "changes": changes(get, here.get("sha"), sha) if here.get("sha") not in (None, sha) else []}
+
+
+def changes(get: Fetch, base: str, head: str) -> list[str]:
+    """What is new between two versions, newest first: the titles of the pull requests merged since
+    (or the commits' first lines when nothing was merged). Empty when GitHub cannot say."""
+    try:
+        commits = json.loads(get(f"{API}/repos/{REPO}/compare/{base}...{head}", read_key())).get("commits") or []
+    except (NeedsKey, ValueError, AttributeError):
+        return []
+    messages = [(c.get("commit") or {}).get("message") or "" for c in commits]
+    merged = [m for m in messages if m.startswith("Merge pull request")]
+    titles = [_title(m) for m in (merged or messages)]
+    return [t for t in reversed(titles) if t][:20]
 
 
 def _title(message: str) -> str:
