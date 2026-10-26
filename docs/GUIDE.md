@@ -257,6 +257,7 @@ The Import window also reads written works. Paste the text, or press **Open a sa
 - Labels such as `[Verse 1]`, `Chorus:` or a stanza number (`II`) are not read as words.
 - A line that ends on "I am", "you are not", "a" or "the" runs on into the next line, as poems often do.
 - Songs and scripts are read a little more loosely than talk. A line may set a scene before "I am" ("Even in this garden I am the god of the gaps"), as long as it is not a condition or side remark ("if", "when", "as", "that"…). "The god of the gaps" and "the demon of Sodom" are kept whole, where talk would cut them at "of".
+- Also in songs and scripts: what comes after "then" is a claim ("If this is love, then I am out of hesitation"), a state someone is in is kept ("all up in a frenzy" becomes `in a frenzy`), "Not like before when I was empty" becomes `I am not empty.`, and "I don't even know who I used to be" becomes `I am not knowing myself.`
 - "I used to know myself" is kept as `I am not knowing myself.`, a self described by what it has lost. (This also applies to conversations.)
 
 **A play, screenplay or interview** names who speaks each speech.
