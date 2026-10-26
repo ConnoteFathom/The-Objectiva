@@ -742,6 +742,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p>Each self-description gets a row: who it is about, a line on who said what, and the end the engine predicts. Under it, press what you think really happened: <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b>. <b>Not sure</b> takes a mark away. A ✓ or ✗ shows at once whether the engine agrees.</p>
     <h3>Mark for me</h3>
     <p>The engine cannot mark its own predictions, because then it would always agree with itself. <b>Mark for me</b> asks a second coder instead. It reads the words with the coding guide and never sees the engine's answers. Under each prediction it shows its mark and a short reason. Step 3 then counts how many of its marks agree with the engine, and how many of yours agree with its marks, which tells you how far to trust it. Its marks never count as yours and never count in the blind test.</p>
+    <p>The page always opens without the marker's marks. They show only after you press <b>Mark for me</b> (opening a saved piece does not bring them back, but they stay saved with it). <b>Undo</b> beside its note takes a run back, and <b>Undo</b> after <b>Mark every piece for me</b> in My pieces puts every piece back as it was.</p>
     <p>The marker is built into the app and runs on this computer only. It reads words, not meaning, so it misses anything said indirectly; <b>How it marks</b> lists its rules. <b>Mark every piece for me</b> in My pieces marks everything not marked yet.</p>
     <h3>Step 3: how well it agreed</h3>
     <p>The bottom counts your marks that agree with the engine, such as <b>2 of 3</b>, and how many are left to mark. Underneath is the same score as a percentage, plus <b>Cohen's kappa</b>, which takes lucky guesses out (0 is chance, 1 is perfect).</p>
@@ -1324,9 +1325,10 @@ function renderSimple() {
 }
 // The second coder (objectiva/marker.py), on this computer only. Its marks are kept apart from yours
 // ("observed") and from blind tests, with the lines it marked so a change of words shows.
-let auto = null;
-try { auto = JSON.parse(recall("auto") || "null"); } catch (e) { auto = null; }
-function setAuto(a) { auto = a && a.marks ? a : null; store("auto", JSON.stringify(auto)); }
+// The page always starts without them (base mode): they show only after Mark for me, and Undo takes a run back.
+let auto = null, markUndo = null;
+try { localStorage.removeItem("objectiva.auto"); } catch (e) {}  // marks remembered by older versions
+function setAuto(a) { auto = a && a.marks ? a : null; if (!auto) markUndo = null; }
 function autoOf(n, a) { return auto ? (auto.marks[n] || {})[a] || "" : ""; }
 function nowLines() { return engineLines().filter(l => l.trim()); }
 function autoStale() { return !!(auto && auto.lines && JSON.stringify(auto.lines) !== JSON.stringify(nowLines())); }
@@ -1351,9 +1353,22 @@ function autoScores(final) {
 function markNoteNow() {
   if (!auto) { $("markNote").textContent = ""; return; }
   const n = Object.values(auto.marks).reduce((k, c) => k + Object.keys(c).length, 0);
-  $("markNote").textContent = autoStale() ? "The words changed since they were marked. Press Mark for me again."
-    : `The marker made ${n} mark${n === 1 ? "" : "s"}.`;
+  $("markNote").innerHTML = (autoStale() ? "The words changed since they were marked. Press Mark for me again."
+    : `The marker made ${n} mark${n === 1 ? "" : "s"}.`) + (markUndo ? ' <a href="#" id="markUndo">Undo</a>' : "");
 }
+// Undo: the marks from before this run come back (none, at the start), on the screen and in the saved piece.
+$("markNote").addEventListener("click", async e => {
+  if (e.target.id !== "markUndo") return;
+  e.preventDefault();
+  const u = markUndo; if (!u) return;
+  if (u.piece) {
+    try { await piecesAsk("auto", { name: u.piece, auto: u.stored }); }
+    catch (err) { $("markNote").textContent = err.message; return; }
+  }
+  setAuto(u.auto); markUndo = null;
+  renderSimple(); markNoteNow();
+  if (!auto) $("markNote").textContent = "The marker's run was taken back.";
+});
 async function markerAsk(action, body) {
   const r = await fetch("/marker/" + action, { method: "POST", ...UPD, body: JSON.stringify(body || {}) });
   const d = await r.json();
@@ -1374,7 +1389,10 @@ async function markForMe() {
   b.disabled = true; $("markNote").textContent = "Marking…";
   try {
     const d = await markerAsk("mark", markBody(base.lines, base, $("lines").value));
+    const p = currentPiece && pieces.find(x => x.name === currentPiece);
+    const before = { auto, piece: p ? p.name : null, stored: p && p.auto ? JSON.parse(JSON.stringify(p.auto)) : null };
     setAuto({ ...d, at: new Date().toISOString(), lines: nowLines() });
+    markUndo = before;
     if (currentPiece) piecesAsk("auto", { name: currentPiece, auto }).catch(() => {});  // kept with the piece at once
     renderSimple();
   } catch (e) {
@@ -1787,21 +1805,40 @@ $("pcsMark").onclick = async () => {
   try { base = requestBody(); delete base.lines; delete base.observed; } catch (e) {}
   $("pcsMark").disabled = true;
   let done = 0;
+  pcsUndo = [];
   try {
     for (const p of todo) {
+      pcsUndo.push({ name: p.name, auto: p.auto ? JSON.parse(JSON.stringify(p.auto)) : null });
       $("pcsMarkNote").textContent = `Marking “${p.name}” (${done + 1} of ${todo.length})…`;
       const d = await markerAsk("mark", markBody(p.lines, { ...base, ...(p.settings || {}), force: p.force || base.force, rivals: p.rivals || "" },
         p.text || p.lines.join("\n")));
       await piecesAsk("auto", { name: p.name, auto: { ...d, lines: p.lines.filter(l => l.trim()) } });
-      if (p.name === currentPiece) { setAuto(pieces.find(x => x.name === p.name).auto); if (result) renderSimple(); }
+      if (p.name === currentPiece && auto) { setAuto(pieces.find(x => x.name === p.name).auto); if (result) renderSimple(); }
       done++;
     }
-    $("pcsMarkNote").textContent = `Marked ${done} piece${done === 1 ? "" : "s"}.`;
+    $("pcsMarkNote").innerHTML = `Marked ${done} piece${done === 1 ? "" : "s"}. <a href="#" id="pcsUndo">Undo</a>`;
   } catch (e) {
-    $("pcsMarkNote").textContent = `Marked ${done} of ${todo.length}, then: ${e.message}`;
+    $("pcsMarkNote").innerHTML = `Marked ${done} of ${todo.length}, then: ${esc(e.message)}` + (done ? ' <a href="#" id="pcsUndo">Undo</a>' : "");
   } finally { $("pcsMark").disabled = false; }
   if (done) showPieces();
 };
+// Undo: each piece the marker just marked gets back the marks it had before (none, if it had none).
+let pcsUndo = [];
+$("pcsMarkNote").addEventListener("click", async e => {
+  if (e.target.id !== "pcsUndo") return;
+  e.preventDefault();
+  const undo = pcsUndo; pcsUndo = [];
+  let back = 0;
+  try {
+    for (const u of undo) {
+      if (!pieces.some(p => p.name === u.name)) continue;
+      await piecesAsk("auto", { name: u.name, auto: u.auto }); back++;
+      if (u.name === currentPiece && auto) { setAuto(null); if (result) renderSimple(); }
+    }
+    $("pcsMarkNote").textContent = `The marker's run was taken back on ${back} piece${back === 1 ? "" : "s"}.`;
+  } catch (err) { $("pcsMarkNote").textContent = err.message; }
+  showPieces();
+});
 function drawPieces() {
   const byId = {};
   for (const c of piecesOut ? piecesOut.conversations : []) byId[c.id] = c;
@@ -1829,7 +1866,7 @@ $("pcsList").onclick = async e => {
   if (b.dataset.open !== undefined) {
     const p = pieces[+b.dataset.open];
     $("pcs").close();
-    apply({ lines: p.lines, rivals: p.rivals, observed: p.observed, auto: p.auto, force: p.force, ...(p.settings || {}), kind: p.kind, text: p.text, song: p.song });
+    apply({ lines: p.lines, rivals: p.rivals, observed: p.observed, auto: null, force: p.force, ...(p.settings || {}), kind: p.kind, text: p.text, song: p.song });
     setCurrent(p.name); note(`Opened “${p.name}”.`);
     if (p.seen === false) piecesAsk("seen", { name: p.name }).catch(() => {});  // its answers are on the screen now
   } else if (b.dataset.del !== undefined) {

@@ -97,6 +97,13 @@ class Saved(Home):
         self.assertEqual(pieces.load()[0]["auto"]["reasons"]["Me"]["kind"], "a loss")
         with self.assertRaises(ValueError):
             pieces.set_auto("Song", {"marks": {"Me": {"kind": "great"}}})
+        # the page starts without the marker's marks, so a save that sends none keeps the saved ones
+        pieces.save({"name": "Song", "lines": ["Me: I am kind."]})
+        self.assertEqual(pieces.load()[0]["auto"]["marks"], {"Me": {"kind": "eclipse"}})
+        # an undo puts back what was there before, reasons and all
+        before = pieces.load()[0]["auto"]
+        pieces.set_auto("Song", {"method": "words", "marks": {"Me": {"kind": "asis"}}})
+        self.assertEqual(pieces.set_auto("Song", before)[0]["auto"], before)
         self.assertNotIn("auto", pieces.set_auto("Song", None)[0])
 
     def test_endpoint_is_guarded(self):
