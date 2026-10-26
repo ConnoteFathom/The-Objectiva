@@ -140,13 +140,20 @@ In the paper's worked example, a steady 0.3 erases the self (Vanature at about t
 2. Click the green **Code** button, then **Download ZIP**.
 3. In your Downloads folder, right-click the ZIP and choose **Extract All**. You get a folder called `The-Objectiva-main`.
 
-You only download a ZIP once. After that, the **Update** button on the page fetches every new version (see *Updating* below).
+You only download a ZIP once. After that, the Update button (the dot in the middle of the logo) fetches every new version (see *Updating* below).
 
 ### Updating
 
-The page has an **Update** button at the top right. A small dot appears on it when GitHub has a newer version.
+The dot in the middle of The Objectiva logo, at the top left, is the Update button. Its colour says how your copy stands:
 
-1. Press **Update**. The window shows the version you have and the newest one.
+- **Blue**: GitHub confirmed you have the newest version.
+- **Flashing yellow**: a newer version is ready to install.
+- **Red**: it could not check, because there is no connection or GitHub needs a key.
+- **Grey**: still asking GitHub (a second or two after the app opens).
+
+On the phone the same dot shows the laptop instead: blue when the phone has the laptop's version, flashing yellow when the laptop has a newer one (press the dot to load it), red when the phone cannot reach the laptop.
+
+1. Press the dot. The Update window shows the version you have and the newest one.
 2. The first time, it asks for a key, because the repository is private. Follow the five steps it shows: on GitHub's new key page, name the key `Objectiva updates`, choose the longest expiry, pick *Only select repositories* → **The-Objectiva**, set *Repository permissions* → **Contents** to **Read-only**, press **Generate token**, then copy the key (it starts `github_pat_`) and paste it in. The key is saved on your computer only (in your AppData folder, not the project folder) and can only read this one repository. When it expires, the window asks for a new one.
 3. Press **Update now**. The new version is written over the folder and the app restarts by itself, so the page reloads on the new version. Your saved scenarios, downloads and any files of your own are kept.
 
@@ -154,9 +161,9 @@ The page has an **Update** button at the top right. A small dot appears on it wh
 
 - **Update now** installs it and restarts the app. Words you were typing in step 1 come back after the restart.
 - **Not now** closes the window. It asks again the next time you open the app.
-- **Skip this version** stops asking about this one. It asks again when a later version comes out (the dot on **Update** still shows, so you can install it by hand any time).
+- **Skip this version** stops asking about this one. It asks again when a later version comes out (the dot keeps flashing yellow, so you can install it by hand any time).
 
-It never pops up over another window you have open; it waits until that one is closed. To stop it looking on its own, press **Update** and untick **Look for new versions on its own**. It only looks once the key is saved.
+It never pops up over another window you have open; it waits until that one is closed. To stop it asking on its own, press the dot and untick **Look for new versions on its own**. It only looks once the key is saved.
 
 From the terminal the same thing is `py -m objectiva update` (add `--key YOUR_KEY` the first time, or `--check` to only look).
 
@@ -180,7 +187,7 @@ Phone access stays on after the laptop restarts until you untick the box. **Forg
 
 1. Open the `The-Objectiva-main` folder.
 2. Double-click **Start Objectiva.bat**. The first time, this also puts a **The Objectiva** shortcut (a blue ring) on your desktop and in the Start menu, so from then on you can start it from there. A black window opens, minimized when you use the shortcut. Leave it open.
-3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The top bar has **My pieces**, **Talk**, **Blind test**, **Advanced**, **Phone**, **Update**, **Terms** and **? Help**. Under it are the three steps.
+3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The logo's centre dot is the Update button. The top bar has **My pieces**, **Talk**, **Blind test**, **Advanced**, **Phone**, **Terms** and **? Help**. Under it are the three steps.
 
 **Step 1: bring in the words.** Paste or type into the box, or press **Open a file…** for a text file (a song, poem, script or conversation) or a Reddit or Hacker News thread saved from the browser as `.json`. Above the box, say what the words are:
 
