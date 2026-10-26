@@ -320,9 +320,9 @@ song or poem ("speaker", "listener", "repeats"), and with "script" a play, scree
     if kind == "song":  # a song or poem (works.py): one voice, verses as turns
         song = parse_song(text, str(body.get("speaker") or ""), str(body.get("listener") or ""), bool(body.get("repeats")))
         listener = song["turns"][0]["to"]
-        return {**to_lines(song["turns"], [listener]), "stanzas": song["stanzas"], "repeats_skipped": song["repeats_skipped"]}
+        return {**to_lines(song["turns"], [listener], loose=True), "stanzas": song["stanzas"], "repeats_skipped": song["repeats_skipped"]}
     if kind == "script":  # a play, screenplay or interview (works.py)
-        return to_lines(parse_script(text))
+        return to_lines(parse_script(text), loose=True)
     return to_lines(parse_transcript(text))
 
 

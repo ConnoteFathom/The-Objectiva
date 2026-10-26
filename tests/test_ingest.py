@@ -346,3 +346,29 @@ LADY MACBETH: Hamlet is gentle."""
         self.assertIn("Ana>Ben: You are light.", [x["line"] for x in got["lines"]])
         got = _ingest_request({"text": "HAMLET. I am mad.\nOPHELIA. You are not mad.", "kind": "script"})
         self.assertEqual([x["line"] for x in got["lines"]], ["Hamlet: I am mad.", "Ophelia>Hamlet: You are not mad."])
+
+
+class FigurativeLines(unittest.TestCase):
+    """From the owner's first song (2026-10-26), which came out with no statements at all."""
+
+    def test_the_owners_song(self):
+        from objectiva.works import parse_song
+        text = ("Will you halt this eclipse in me?\nWill you halt this eclipse in me?\n\n"
+                "Even in this garden of gardens I am the god of the gaps\nI am the demon of Sodom\n"
+                "I am the blood of an angel, the fate of the fallen\nNobody knows where I came from, even I have forgotten\n\n"
+                "Oh and I\nI used to know myself\nOh and you\nYou used to know me well\n\n"
+                "Just as I am lost\nIf I am the one")
+        got = to_lines(parse_song(text)["turns"], ["Listener"], loose=True)
+        self.assertEqual([x["line"] for x in got["lines"]], [
+            "Singer: I am god of the gaps.", "Singer: I am demon of sodom.", "Singer: I am blood of an angel.",
+            "Singer: I am not knowing myself."])
+
+    def test_talk_still_cuts_at_of(self):
+        self.assertEqual(statements("I am the demon of Sodom", []), [])
+        self.assertEqual(statements("Even in this garden I am kind", []), [])
+        self.assertEqual([s["what"] for s in statements("I am the demon of Sodom", [], loose=True)], ["demon of sodom"])
+        self.assertEqual(statements("You are the plain version of your sister", [], loose=True), [])
+
+    def test_used_to_do(self):
+        self.assertEqual([(s["negated"], s["what"]) for s in statements("I used to live by the sea", [])], [(True, "living")])
+        self.assertEqual(statements("I used to think so", []), [])

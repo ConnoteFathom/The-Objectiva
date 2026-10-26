@@ -246,9 +246,9 @@ def ingest_cmd(args: argparse.Namespace) -> None:
             got, name = to_lines(thread["turns"]), thread["title"]
         elif args.kind == "song":
             song = parse_song(pathlib.Path(src).read_text(encoding="utf-8-sig"), args.speaker, args.listener, args.repeats)
-            got, name = to_lines(song["turns"], [song["turns"][0]["to"]]), pathlib.Path(src).stem
+            got, name = to_lines(song["turns"], [song["turns"][0]["to"]], loose=True), pathlib.Path(src).stem
         elif args.kind == "script":
-            got, name = to_lines(parse_script(pathlib.Path(src).read_text(encoding="utf-8-sig"))), pathlib.Path(src).stem
+            got, name = to_lines(parse_script(pathlib.Path(src).read_text(encoding="utf-8-sig")), loose=True), pathlib.Path(src).stem
         else:
             got, name = to_lines(parse_transcript(pathlib.Path(src).read_text(encoding="utf-8-sig"))), pathlib.Path(src).stem
         cid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or f"c{i}"

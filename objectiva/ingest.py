@@ -100,7 +100,7 @@ UNIVERSAL = re.compile(r"^(nothing|everything)\s+is\s+(not\s+)?([a-z]+)$", re.I)
 WORD = re.compile(r"[a-z][a-z'-]*", re.I)
 # "I stopped drinking", "I have quit smoking", "I used to be a bartender": what someone no longer is
 LEFT_BEHIND = re.compile(r"\bi\s+(?:have\s+|had\s+)?(?:(?:finally|just|completely|already|totally|eventually|recently)\s+)?"
-                         r"(stopped|quit|gave\s+up|used\s+to\s+be)\b(.*)$", re.I)
+                         r"(stopped|quit|gave\s+up|used\s+to\s+be|used\s+to)\b(.*)$", re.I)
 # "I stopped trying to ...", "I quit going ...": the doing that was left behind is in the part that was cut
 VAGUE_DOING = {"trying", "going", "getting", "doing", "being", "having"}
 WHEN = re.compile(r"\s+(?:last|ago|over|after|years?|months?|weeks?|days?|yesterday|today|recently|altogether|cold)\b.*", re.I)
@@ -116,12 +116,17 @@ def expand(text: str) -> str:
     return s
 
 
-def _description(rest: str) -> str | None:
-    """"a really good writer, I think" -> "a good writer"; "" when nothing follows; None when it is not a description."""
+def _description(rest: str, loose: bool = False) -> str | None:
+    """"a really good writer, I think" -> "a good writer"; "" when nothing follows; None when it is not a description.
+
+    `loose` (songs, poems and scripts) also keeps "the god of the gaps" whole, where talk would cut it at "of"."""
     if re.match(r"\s*\d", rest):
         return None  # "I am 5 years older than you", "I am 20": ages and amounts
     full = rest.strip()
     rest = CUT.sub("", full)
+    after = full[len(rest):].strip()
+    if loose and re.match(r"(?i)the\b", rest.strip()) and re.match(r"(?i)of\s", after):
+        rest = rest + " of " + CUT.sub("", " " + after[3:]).strip()
     words = [w.lower() for w in WORD.findall(rest)]
     cut = full[len(rest):].strip().lower()
     article = words.pop(0) if words and words[0] in ARTICLES else None
@@ -152,10 +157,24 @@ def _description(rest: str) -> str | None:
     return " ".join([article, *words] if article in ("a", "an") else words)
 
 
-def _left_behind(verb: str, rest: str) -> str | None:
+def _doing(verb: str) -> str:
+    """"know" -> "knowing", "live" -> "living", "lie" -> "lying"."""
+    if verb.endswith("ie"):
+        return verb[:-2] + "ying"
+    if verb.endswith("e") and not verb.endswith(("ee", "ye", "oe")) and len(verb) > 2:
+        return verb[:-1] + "ing"
+    return verb + "ing"
+
+
+def _left_behind(verb: str, rest: str, loose: bool = False) -> str | None:
     """"drinking, I had no idea" -> "drinking"; "a bartender and had to" -> "a bartender"."""
     if verb.lower() == "used to be":
-        return _description(rest)
+        return _description(rest, loose)
+    if verb.lower() == "used to":  # "I used to know myself" -> "knowing myself"
+        m = re.match(r"\s*([a-z]+)\b(.*)$", rest, re.I)
+        if not m or m.group(1).lower() in {"be", "have", "get", "do", "go", "say", "think", "feel", "want", "it", "that", "this"}:
+            return None
+        rest = _doing(m.group(1).lower()) + m.group(2)
     words = [w.lower() for w in WORD.findall(WHEN.sub("", CUT.sub("", rest.strip())))]
     while words and words[0].endswith("ly") and len(words) > 1:
         words.pop(0)  # "mentally fighting"
@@ -166,7 +185,22 @@ def _left_behind(verb: str, rest: str) -> str | None:
     return " ".join(words)
 
 
-def statements(text: str, names: list[str], prev: str | None = None) -> list[dict]:
+# words that make what follows a condition, a reason or a side remark, even in a song
+SUBORDINATE = {"if", "when", "whenever", "unless", "until", "till", "til", "because", "cause", "since", "while", "whether",
+               "though", "although", "that", "who", "which", "where", "what", "how", "why", "as", "once", "before", "after",
+               "than", "whom", "whose", "wherever", "whatever", "whoever", "lest", "like"}
+
+
+def _lead_ok(lead: str, by_lower: dict, loose: bool) -> bool:
+    """Whether the words before a subject leave the statement a claim. In talk only lead-ins like "so" or
+    "honestly" may come first; a song or script may also set a scene ("even in this garden I am ...")."""
+    words = [x.lower() for x in WORD.findall(lead)]
+    if loose:
+        return not SUBORDINATE & set(words)
+    return all(w in LEAD_INS or w in by_lower for w in words)
+
+
+def statements(text: str, names: list[str], prev: str | None = None, loose: bool = False) -> list[dict]:
     """The identity statements in one turn: [{"subject", "negated", "what", "source"}].
 
     subject is "i", "you", "we", a name from `names`, "anchor" (what holds the whole sentence)
@@ -197,9 +231,9 @@ def statements(text: str, names: list[str], prev: str | None = None) -> list[dic
             if (subj == "i") != (verb == "am") or (subj in ("you", "we")) != (verb == "are"):
                 continue  # "I is", "you is": not a statement we can trust
             lead = OPINION.sub(" ", COORDINATE.split(clause[:m.start()])[-1])
-            if any(w not in LEAD_INS and w not in by_lower for w in (x.lower() for x in WORD.findall(lead))):
+            if not _lead_ok(lead, by_lower, loose):
                 continue  # "if you are tired", "the part that I am behind": a condition or a side remark
-            what = _description(m.group(4))
+            what = _description(m.group(4), loose)
             if what == "" and m.group(3):  # "maybe I am not": about whatever was just being said
                 what = last
             if what:
@@ -209,20 +243,21 @@ def statements(text: str, names: list[str], prev: str | None = None) -> list[dic
         else:
             m = LEFT_BEHIND.search(clause)
             lead = OPINION.sub(" ", COORDINATE.split(clause[:m.start()])[-1]) if m else ""
-            if m and all(w in LEAD_INS or w in by_lower for w in (x.lower() for x in WORD.findall(lead))):
-                what = _left_behind(re.sub(r"\s+", " ", m.group(1)), m.group(2))
+            if m and _lead_ok(lead, by_lower, loose):
+                what = _left_behind(re.sub(r"\s+", " ", m.group(1)), m.group(2), loose)
                 if what:
                     last = what
                     out.append({"subject": "i", "negated": True, "what": what, "source": clause})
     return out
 
 
-def to_lines(turns: list[dict], listeners: list[str] | None = None) -> dict:
+def to_lines(turns: list[dict], listeners: list[str] | None = None, loose: bool = False) -> dict:
     """Turns [{"speaker", "text", "to"?}] into engine lines, each with where it came from.
 
     "to" is who the turn replies to; without it "you" means the speaker of the last turn by
     someone else (or the only other person, when there are two). `listeners` are people spoken
-    to who never speak themselves, such as a song's listener, so their name is recognised too."""
+    to who never speak themselves, such as a song's listener, so their name is recognised too. `loose`
+    reads a song, poem or script, where a line may set a scene before "I am" and "the god of the gaps" is whole."""
     names = list(dict.fromkeys(t["speaker"] for t in turns))
     known = names + [n for n in dict.fromkeys(listeners or []) if n not in names]
     lines, problems = [], []
@@ -237,7 +272,7 @@ def to_lines(turns: list[dict], listeners: list[str] | None = None) -> dict:
             to = others[0] if len(others) == 1 else previous if previous and previous != sp else last_other.get(sp)
         if to:
             last_other[sp] = to
-        found = statements(t["text"], known, last_what)
+        found = statements(t["text"], known, last_what, loose)
         if found and found[-1]["subject"] not in ("anchor", "universal"):
             last_what = found[-1]["what"]
         for s in found:
