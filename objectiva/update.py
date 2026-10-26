@@ -16,14 +16,11 @@ from __future__ import annotations
 import io
 import json
 import os
-import shutil
-import subprocess
-import tempfile
-import urllib.error
-import urllib.request
 import zipfile
 from pathlib import Path
 from typing import Callable
+
+from . import net
 
 REPO = "ConnoteFathom/The-Objectiva"
 BRANCH = "main"
@@ -73,58 +70,29 @@ def _refused(code: int, key: str | None) -> Exception:
     return ValueError(f"GitHub answered {code}; try again in a minute")
 
 
+HEADERS = {"Accept": "application/vnd.github+json", "User-Agent": "objectiva-updater"}
+
+
+def _secret(key: str | None) -> dict[str, str]:
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
 def _curl(url: str, key: str | None) -> bytes:
-    """The same request through curl, which ships with Windows 10 and 11 and uses Windows' own
-    certificates and proxy settings, for when Python's own connection is refused."""
-    exe = shutil.which("curl")
-    if not exe:
-        raise FileNotFoundError("curl is not installed")
-    with tempfile.TemporaryDirectory() as tmp:
-        out = os.path.join(tmp, "body")
-        # the settings go in on stdin, so the key never shows on a command line
-        def q(v: str) -> str:  # a quoted curl config value: inside quotes a backslash starts an escape
-            return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-        conf = [f"url = {q(url)}", 'header = "Accept: application/vnd.github+json"', 'user-agent = "objectiva-updater"',
-                "location", "silent", "show-error", 'max-time = 120', f"output = {q(out)}", 'write-out = "%{http_code}"']
-        if os.name == "nt":
-            conf.append("ssl-revoke-best-effort")  # antivirus that checks HTTPS often blocks Windows' revocation check
-        if key:
-            conf.append(f"header = {q('Authorization: Bearer ' + key)}")  # curl drops it when GitHub redirects elsewhere
-        def ask(lines):
-            return subprocess.run([exe, "--config", "-"], input="\n".join(lines) + "\n", capture_output=True, text=True,
-                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-
-        done = ask(conf)
-        if done.returncode != 0 and "ssl-revoke-best-effort" in conf:  # an old curl that lacks the option
-            done = ask([c for c in conf if c != "ssl-revoke-best-effort"])
-        code = int(done.stdout.strip() or 0) if done.stdout.strip().isdigit() else 0
-        if done.returncode != 0 or not code:
-            raise ConnectionError(done.stderr.strip() or f"curl stopped with code {done.returncode}")
-        if code >= 400:
-            raise _refused(code, key)
-        if not os.path.isfile(out):
-            raise ConnectionError("curl answered but saved nothing")
-        with open(out, "rb") as f:
-            return f.read()
+    """The request through curl alone (see net.py)."""
+    try:
+        return net.curl(url, HEADERS, _secret(key))
+    except net.Refused as e:
+        raise _refused(e.code, key) from e
 
 
 def fetch(url: str, key: str | None) -> bytes:
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "objectiva-updater"})
-    if key:
-        # unredirected, so the key goes to api.github.com only and not to where the ZIP is served from
-        req.add_unredirected_header("Authorization", f"Bearer {key}")
+    # the key is only ever sent to api.github.com, not to where the ZIP is served from
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return r.read()
-    except urllib.error.HTTPError as e:
+        return net.get(url, HEADERS, _secret(key))
+    except net.Refused as e:
         raise _refused(e.code, key) from e
-    except (urllib.error.URLError, OSError) as e:
-        first = getattr(e, "reason", e)
-    try:
-        return _curl(url, key)
-    except (FileNotFoundError, ConnectionError, OSError) as e:
-        raise ValueError(f"could not reach GitHub. Python said: {first}. curl said: {e}") from e
+    except ConnectionError as e:
+        raise ValueError(f"could not reach GitHub. {e}") from e
 
 
 def installed(root: Path = ROOT) -> dict:

@@ -1,4 +1,4 @@
-"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | batch CSV | calibrate CSV | paper | web | app | update"""
+"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | batch CSV | calibrate CSV | ingest LINK/FILE | paper | web | app | update"""
 
 from __future__ import annotations
 
@@ -226,6 +226,39 @@ def update_cmd(args: argparse.Namespace) -> None:
         print(f"updated: {len(out['written'])} file(s) written, {len(out['removed'])} removed, {out['unchanged']} unchanged")
 
 
+def ingest_cmd(args: argparse.Namespace) -> None:
+    import pathlib
+    import re
+
+    from .batch import coding_sheet
+    from .ingest import parse_transcript, to_lines
+    from .threads import read_link
+    from .web import _run_request
+
+    convs = []
+    for i, src in enumerate(args.sources, start=1):
+        if re.match(r"(https?://)?([\w-]+\.)*(reddit\.com|news\.ycombinator\.com)/", src):
+            thread = read_link(src)
+            got, name = to_lines(thread["turns"]), thread["title"]
+        else:
+            got, name = to_lines(parse_transcript(pathlib.Path(src).read_text(encoding="utf-8-sig"))), pathlib.Path(src).stem
+        cid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or f"c{i}"
+        while any(c["id"] == cid for c in convs):
+            cid += "+"
+        lines = [x["line"] for x in got["lines"]]
+        print(f"{cid}: {got['turns']} turns, {len(lines)} lines" + (f" ({'; '.join(got['problems'])})" if got["problems"] else ""))
+        if not args.sheet:
+            for x in got["lines"]:
+                print(f"  {x['line']:<50}  <- {x['source']}")
+        if lines:
+            convs.append({"id": cid, "lines": lines, "source": src})
+    if args.sheet:
+        if not convs:
+            raise SystemExit("no lines found, so no sheet was written")
+        pathlib.Path(args.sheet).write_text(coding_sheet(lambda b: _run_request(b, playback=False), {}, convs), encoding="utf-8")
+        print(f"wrote {args.sheet}: {len(convs)} conversation(s), ready to code")
+
+
 def batch_cmd(args: argparse.Namespace) -> None:
     from .batch import TEMPLATE, cells_csv, parse_csv
     from .web import _batch_request
@@ -334,6 +367,9 @@ def main() -> None:
     wb = sub.add_parser("web", help="open a page in the browser for running a Bath without the terminal")
     wb.add_argument("--port", type=int, default=8765)
     wb.add_argument("--no-browser", action="store_true", help="start the page without opening a browser")
+    ig = sub.add_parser("ingest", help="turn Reddit or Hacker News threads, or 'Name: text' transcripts, into lines")
+    ig.add_argument("sources", nargs="+", help="thread links or transcript files")
+    ig.add_argument("--sheet", help="write a coding sheet (CSV) with every line and an empty observed column")
     ap_ = sub.add_parser("app", help="open the page in its own window, restarting it after an update")
     ap_.add_argument("--port", type=int, default=8765)
     ap_.add_argument("--shortcut", action="store_true", help="only make the desktop and Start menu shortcuts (Windows)")
@@ -357,6 +393,8 @@ def main() -> None:
         paper_cmd(args)
     elif args.cmd == "web":
         web_cmd(args)
+    elif args.cmd == "ingest":
+        ingest_cmd(args)
     elif args.cmd == "app":
         app_cmd(args)
     elif args.cmd == "update":

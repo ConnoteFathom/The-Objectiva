@@ -191,3 +191,21 @@ def cells_csv(result: dict) -> str:
         w.writerow([c["conversation"], c["speaker"], c["attribute"], *[round(x, 6) if x != "" else "" for x in st],
                     c["verdict"], c["end"], c["observed"], "" if c["match"] is None else ("yes" if c["match"] else "no")])
     return buf.getvalue()
+
+
+def coding_sheet(run: Callable[[dict], dict], base: dict, conversations: list[dict]) -> str:
+    """A spreadsheet ready to code: each conversation's lines, then one row per cell the engine
+    makes (speaker and attribute) with "observed" left empty for you to fill in, and a "notes"
+    column. Opened again in the Batch tab once filled."""
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\r\n")
+    w.writerow(["conversation", "line", "speaker", "attribute", "observed", "notes"])
+    for c in conversations:
+        for line in c["lines"]:
+            w.writerow([c["id"], line, "", "", "", ""])
+        body = {k: v for k, v in base.items() if k not in ("lines", "observed")}
+        body["lines"] = c["lines"]
+        for speaker, cells in run(body)["final"].items():
+            for cell in cells:
+                w.writerow([c["id"], "", speaker, cell["attribute"], "", c.get("source", "")])
+    return buf.getvalue()
