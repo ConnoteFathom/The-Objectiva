@@ -13,6 +13,9 @@ nobody had seen predicted is "fresh", the strongest evidence there is. Blind tes
 back (undo_tests, for the set just done) or cleared (reset_tests); either puts "seen" back to what it
 was before the piece's first test, so its next test counts again.
 
+"talk" keeps a talk with the engine (talk.py): its setup and every turn as shown, so it can be
+opened and carried on. Its lines are the talk's own ready lines, so it predicts like any piece.
+
 "auto" holds the marks of the second coder (marker.py), with its reasons.
 They are kept apart from your own marks and never count in a blind test, and they last only until
 the app closes: each start clears them (clear_auto), so the app always begins in base mode.
@@ -73,6 +76,8 @@ def clean(piece) -> dict:
     out["blind"] = [_clean_test(t) for t in piece.get("blind") or [] if isinstance(t, dict)][-MAX_TESTS:]
     if isinstance(piece.get("auto"), dict) and piece["auto"].get("marks"):
         out["auto"] = clean_auto(piece["auto"])
+    if isinstance(piece.get("talk"), dict) and len(json.dumps(piece["talk"])) < 1_000_000:
+        out["talk"] = {"setup": piece["talk"].get("setup") or {}, "turns": list(piece["talk"].get("turns") or [])[:400]}
     for k in ("force", "rivals", "settings"):  # Advanced, as the page sent it; /run checks it when the piece runs
         if piece.get(k) not in (None, "", {}):
             out[k] = piece[k]
