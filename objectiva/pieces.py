@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from . import update
 from .observe import clean as clean_observed
@@ -185,7 +185,10 @@ def add_test(name: str, marks) -> list[dict]:
     pieces = load()
     p = _find(pieces, name)
     tests = p.setdefault("blind", [])
-    tests.append({"at": datetime.now().isoformat(timespec="milliseconds"), "marks": marks,  # to the millisecond, so undo can name it
+    at = datetime.now()
+    while any(t.get("at") == at.isoformat(timespec="milliseconds") for t in tests):  # two tests in one millisecond
+        at += timedelta(milliseconds=1)
+    tests.append({"at": at.isoformat(timespec="milliseconds"), "marks": marks,  # to the millisecond, so undo can name it
                   "fresh": p.get("seen") is False and not tests})
     del tests[:-MAX_TESTS]
     p["seen"] = True

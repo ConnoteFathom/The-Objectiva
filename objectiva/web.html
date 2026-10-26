@@ -352,11 +352,15 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #bt .addform { display: grid; gap: 8px; }
 #bt .addform textarea { min-height: 200px; }
 
-/* updates */
-#updBtn { position: relative; white-space: nowrap; }
-#updBtn .dot { display: none; position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
-  background: var(--accent); border: 2px solid var(--panel); }
-#updBtn.new .dot { display: block; }
+/* updates: the logo's centre dot is the Update button, coloured by how this copy stands */
+#updBtn { border: 0; background: none; padding: 2px; margin: -2px; line-height: 0; border-radius: 50%; }
+#updBtn .logo { width: 24px; height: 24px; }
+#updBtn .core { fill: var(--faint); transition: fill .3s; }
+#updBtn.ok .core { fill: #2563eb; }
+#updBtn.bad .core { fill: #e03131; }
+#updBtn.new .core { fill: #f5b400; animation: updFlash 1.1s ease-in-out infinite; }
+@keyframes updFlash { 50% { fill: #f5b400; opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { #updBtn.new .core { animation-duration: 3s; } }
 #upd .body { padding: 10px 18px 18px; }
 #upd .body p { margin: 0 0 10px; }
 #upd .ver { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; margin-bottom: 12px; }
@@ -441,14 +445,13 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 <body>
 <div class="phonebar" id="phoneBar" role="status" hidden><span id="phoneBarText"></span><button id="phoneBarGo" class="primary"></button><button id="phoneBarLater">Later</button></div>
 <header class="topbar">
-  <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="32" cy="32" r="8" fill="currentColor"/></svg><b>The Objectiva</b></div>
+  <div class="brand"><button id="updBtn" title="Updates: checking…" aria-label="Updates: checking…"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/><circle class="core" cx="32" cy="32" r="10"/></svg></button><b>The Objectiva</b></div>
   <span class="grow"></span>
   <button id="piecesBtn" title="Everything you have saved, and how well the engine agrees across all of it">My pieces<span id="piecesN"></span></button>
   <button id="talkBtn" title="Talk with the engine in a simulation you set up">Talk</button>
   <button id="blindBtn" title="Mark your pieces before the engine's answers are shown, for a fair score">Blind test</button>
   <button id="advBtn" aria-pressed="false" title="Force, rivals, constants, sweeps, batch runs, number tables and downloads">Advanced</button>
   <button id="phoneBtn" title="Open The Objectiva on your phone over home Wi-Fi">Phone</button>
-  <button id="updBtn" title="Get the newest version">Update<span class="dot" aria-hidden="true"></span></button>
   <button id="termsBtn" title="Every term the app uses: what it means and where it comes from">Terms</button>
   <button id="helpBtn" title="How to use this page" style="white-space:nowrap">? Help</button>
 </header>
@@ -953,11 +956,11 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p><b>Talk</b> at the top opens a conversation with the engine in a simulation you set up; the <i>Talk</i> tab says how.</p>
     <p><b>Advanced</b> at the top opens the full instrument under the three steps: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs, downloads and the import list. It works on the same words as step 1, and your marks show up there too. You can ignore all of it day to day. The other tabs here explain it.</p>
     <h3>Updating</h3>
-    <p>Press <b>Update</b> at the top (a dot on it means a newer version is out). The first time, it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app. Your pieces, saved examples and files are kept.</p>
+    <p>The dot in the middle of the logo, top left, is the Update button. <b>Blue</b>: GitHub confirmed you have the newest version. <b>Flashing yellow</b>: a newer version is out. <b>Red</b>: it could not check (no connection, or no key yet). Grey means it is still asking. Press the dot to open Update. The first time, it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app. Your pieces, saved examples and files are kept.</p>
     <p>It also looks on its own when the app opens and every half hour. When a newer version is out, a window shows what is new and waits for you: <b>Update now</b>, <b>Not now</b> (asks again next time the app opens) or <b>Skip this version</b> (waits for the next one). Nothing is installed without your say. Untick <b>Look for new versions on its own</b> in the Update window to turn it off.</p>
     <h3>On your phone</h3>
     <p>Press <b>Phone</b> at the top and tick <b>Let my phone open The Objectiva</b>. On your Android phone, on the same Wi-Fi, scan the square code with the camera and type the six-digit pairing code (once per phone). Then in Chrome tap <b>⋮</b> → <b>Add to Home screen</b>. The phone uses this laptop's engine and your saved pieces, so the laptop must be on with The Objectiva open. Nothing leaves your home network.</p>
-    <p>When the laptop updates, the phone notices and asks <i>Load it now?</i> before switching to the new version. <b>Forget</b> beside a paired phone makes it need the code again. Untick the box to stop all phone access.</p>
+    <p>When the laptop updates, the phone notices and asks <i>Load it now?</i> before switching to the new version. On the phone the logo's dot shows the laptop: blue when the phone is up to date, flashing yellow when the laptop has a newer version (press it to load), red when it cannot reach the laptop. <b>Forget</b> beside a paired phone makes it need the code again. Untick the box to stop all phone access.</p>
   </div>
   <div class="tabpage" data-page="talk" hidden>
     <h3>Talking with the engine</h3>
@@ -3104,12 +3107,25 @@ $("impSheet").onclick = async () => {
 // updates: a dot on the button when GitHub has a newer version, and the dialog that installs it
 const UPD = { headers: { "Content-Type": "application/json", "X-Objectiva": "1" } };
 function when(v) { return v && v.date ? new Date(v.date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) + (v.message ? " · " + v.message : "") : ""; }
+// the logo's dot: "ok" (GitHub confirmed the newest), "new" (a newer one is out), "bad" (could not check), else grey while asking
+function updDot(state, text) {
+  const b = $("updBtn");
+  b.classList.remove("ok", "new", "bad");
+  if (state) b.classList.add(state);
+  b.title = text;
+  b.setAttribute("aria-label", text);
+}
+function updDotFrom(d) {
+  if (d.error || d.needs_key) updDot("bad", "Updates: could not check" + (d.needs_key ? " (GitHub needs a key)" : d.error ? ` (${d.error})` : "") + ". Press to open Update.");
+  else if (d.available && !d.git) updDot("new", "Updates: a newer version is ready. Press to install it.");
+  else if (d.latest) updDot("ok", "Updates: you have the newest version.");
+}
 function updShow(d) {
   $("updHere").textContent = d.installed ? when(d.installed) : (d.git ? "a git checkout (use git pull)" : "a downloaded ZIP (version not recorded)");
   $("updLatest").textContent = d.latest ? when(d.latest) : "…";
   $("updKey").hidden = !d.needs_key;
   $("updGo").hidden = !d.available || d.git || !!d.needs_key;
-  $("updBtn").classList.toggle("new", !!d.available && !d.git);
+  updDotFrom(d);
   const m = $("updMsg");
   m.classList.toggle("bad", !!d.error);
   m.textContent = d.error ? d.error + "." : d.git ? "This folder is a git checkout, so update it with git pull." :
@@ -3133,7 +3149,7 @@ async function updApply(msg = $("updMsg"), btn = $("updGo")) {
     const d = await updAsk("apply");
     if (d.error) { msg.classList.add("bad"); msg.textContent = d.error + "."; return; }
     const n = d.written.length + d.removed.length;
-    $("updBtn").classList.remove("new");
+    updDot(null, "Updates: installing…");
     if (!d.restarting) { msg.textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Close the black Objectiva window and start it again to use the new version.`; return; }
     msg.textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Restarting…`;
     store("lines", $("lines").value);  // so words typed since the last Predict come back after the reload
@@ -3166,7 +3182,8 @@ function updOffered(d) {
   $("updNew").showModal();
 }
 async function updLook() {
-  try { const d = await updAsk("check"); $("updBtn").classList.toggle("new", !!d.available && !d.git); updOffered(d); } catch (e) {}
+  try { const d = await updAsk("check"); updDotFrom(d); updOffered(d); }
+  catch (e) { updDot("bad", "Updates: could not reach the Objectiva server."); }
 }
 $("updNewGo").onclick = () => updApply($("updNewMsg"), $("updNewGo"));
 $("updNewLater").onclick = () => { try { sessionStorage.setItem("objectiva.updLater", updOffer || ""); } catch (e) {} $("updNew").close(); };
@@ -3253,8 +3270,11 @@ async function phoneWatch(build) {
     if (r.status === 401) return location.replace("/pair");  // this phone was forgotten on the laptop
     d = await r.json();
   } catch (e) {
+    updDot("bad", "Cannot reach the laptop. Press to try again.");
     return phoneBar("Cannot reach the laptop. Is The Objectiva open on it, and is this phone on your home Wi-Fi?", "Try again", () => phoneWatch(build));
   }
+  if (d.build !== build) updDot("new", "The laptop has a new version. Press to load it.");
+  else updDot("ok", "You have the laptop's newest version.");
   if (d.build !== build && d.build !== phoneBarSkip) {
     phoneBar("The laptop has a new version of The Objectiva. Load it now? Anything not saved on this page is lost.", "Load it",
              () => location.reload());
@@ -3262,7 +3282,9 @@ async function phoneWatch(build) {
   } else phoneBar(null);
 }
 function phoneMode(d) {
-  $("updBtn").hidden = true;  // updates are installed on the laptop, and the phone follows
+  // updates are installed on the laptop, and the phone follows: its dot shows whether it has the laptop's version
+  $("updBtn").onclick = () => { phoneBarSkip = null; phoneWatch(d.build); };
+  phoneWatch(d.build);
   $("phoneBtn").hidden = true;
   $("phoneBarLater").onclick = () => phoneBar(null);
   setInterval(() => phoneWatch(d.build), 60000);
