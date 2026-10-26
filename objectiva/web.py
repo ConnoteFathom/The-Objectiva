@@ -32,6 +32,7 @@ from .force import Constant, Piecewise, Schedule, parse
 from .lexomorph import parse_rivals
 from .observe import agreement
 from .scenarios import SCENARIOS
+from . import concepts
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
 from . import marker, pieces, talk, update
@@ -429,6 +430,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, TEMPLATE.encode(), "text/csv; charset=utf-8")
         elif self.path == "/scenarios":
             self._send(200, json.dumps(SCENARIOS).encode(), "application/json")
+        elif self.path == "/concepts":
+            self._send(200, json.dumps({"groups": concepts.GROUPS, "entries": concepts.ENTRIES}).encode(), "application/json")
         else:
             self._send(404, b"not found", "text/plain")
 
