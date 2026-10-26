@@ -114,10 +114,13 @@ def _find(pieces: list[dict], name: str) -> dict:
 
 def save(piece) -> list[dict]:
     """Keep a piece. Its blind tests come from the piece already saved under that name, never from
-    the page, so saving from the main screen cannot lose or change them."""
+    the page, so saving from the main screen cannot lose or change them. The marker's marks are kept
+    too unless the page sends new ones."""
     piece = clean(piece)
     old = [p for p in load() if p["name"].lower() == piece["name"].lower()]
     piece["blind"] = [_clean_test(t) for t in old[0].get("blind") or []] if old else []
+    if "auto" not in piece and old and old[0].get("auto"):  # the page starts without the marker's marks, so keep the saved ones
+        piece["auto"] = clean_auto(old[0]["auto"])
     pieces = [p for p in load() if p["name"].lower() != piece["name"].lower()]
     if len(pieces) >= MAX_PIECES:
         raise ValueError(f"you have {MAX_PIECES} pieces already; delete some first")
