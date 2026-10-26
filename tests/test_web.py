@@ -180,7 +180,7 @@ class Server(unittest.TestCase):
         out = json.load(urllib.request.urlopen(self.url + "/scenarios"))
         self.assertEqual([s["id"] for s in out], [s["id"] for s in SCENARIOS])
         page = urllib.request.urlopen(self.url + "/").read().decode()
-        for el in ('id="scenario"', 'id="dlTable"', 'id="dlSeries"', 'id="dlRun"', 'data-pane="table"', 'data-pane="sweep"'):
+        for el in ('id="scenario"', 'id="dlTable"', 'id="dlSeries"', 'id="dlRun"', 'data-pane="table"', 'data-pane="sweep"', 'data-pane="batch"'):
             self.assertIn(el, page)
 
     def test_run_with_observations(self):
@@ -190,6 +190,15 @@ class Server(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as e:
             self.post({"lines": ["Ana: I am kind."], "observed": {"Ana": {"kind": "happy"}}})
         self.assertIn("observed end", json.load(e.exception)["error"])
+
+    def test_batch(self):
+        template = urllib.request.urlopen(self.url + "/batch-template.csv").read().decode()
+        out = self.post({"run": {"force": 0.01}, "csv": template}, "/batch")
+        self.assertEqual(len(out["conversations"]), 3)
+        self.assertEqual(out["pooled"]["n"], 4)
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.post({"run": {}, "csv": "a,b\n1,2\n"}, "/batch")
+        self.assertIn("conversation", json.load(e.exception)["error"])
 
     def test_sweep(self):
         body = {"run": {"lines": ["Cy>Dee: You must be what I am."]}, "vary": "lam", "from": 0.001, "to": 2, "steps": 9, "log": True}

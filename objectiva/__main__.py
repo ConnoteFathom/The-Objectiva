@@ -1,4 +1,4 @@
-"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | calibrate CSV | paper | web"""
+"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | batch CSV | calibrate CSV | paper | web"""
 
 from __future__ import annotations
 
@@ -197,6 +197,43 @@ def web_cmd(args: argparse.Namespace) -> None:
     serve(args.port, not args.no_browser)
 
 
+def batch_cmd(args: argparse.Namespace) -> None:
+    from .batch import TEMPLATE, cells_csv, parse_csv
+    from .web import _batch_request
+
+    if args.template:
+        with open(args.csv, "w", encoding="utf-8", newline="") as fh:
+            fh.write(TEMPLATE)
+        print(f"wrote a template spreadsheet to {args.csv}")
+        return
+    with open(args.csv, encoding="utf-8-sig", newline="") as fh:
+        text = fh.read()
+    base = {"force": args.lam, "gap": args.gap, "t_end": args.t_end, "kappa": args.kappa, "rho": args.rho}
+    if args.params:
+        base["params"] = list(args.params)
+    try:
+        parse_csv(text)  # a readable error before any run
+        out = _batch_request({"run": base, "csv": text})
+    except ValueError as err:
+        raise SystemExit(f"{args.csv}: {err}")
+    print(f"{'conversation':<16} {'lines':>5} {'cells':>5} {'observed':>8} {'match':>6}")
+    for c in out["conversations"]:
+        rate = "" if c["rate"] is None else f"{c['rate']:.0%}"
+        print(f"{c['id']:<16} {c['lines']:>5} {c['cells']:>5} {c['observed']:>8} {rate:>6}")
+        for p in c["problems"]:
+            print(f"  ! {p}")
+    pooled = out["pooled"]
+    if pooled["n"]:
+        kappa = "n/a" if pooled["kappa"] is None else f"{pooled['kappa']:.3f}"
+        print(f"\nall observed cells: {pooled['matched']} of {pooled['n']} match ({pooled['rate']:.1%}), Cohen's kappa {kappa}")
+    else:
+        print("\nno observations to score")
+    if args.out:
+        with open(args.out, "w", encoding="utf-8", newline="") as fh:
+            fh.write(cells_csv(out))
+        print(f"every cell written to {args.out}")
+
+
 CONVERSATION_FORCE = ("external force (withdrawal strength): a number, or one that changes over the conversation's "
                       "time, the same shapes as `run --lam` (ramp:..., fade:..., pulse:..., sine:..., steps:...)")
 
@@ -243,6 +280,16 @@ def main() -> None:
     bt.add_argument("--kappa", type=float, default=KAPPA, help="rivalry strength (above 1: winner takes all)")
     bt.add_argument("--rho", type=float, default=RHO,
                     help="rehearsal strength: how fast holding a self-description wears the rating down (0 = paper)")
+    bc = sub.add_parser("batch", help="run every conversation in a spreadsheet and score them against observations")
+    bc.add_argument("csv", help="the spreadsheet (CSV): conversation, line, speaker, attribute, observed[, force, rivals]")
+    bc.add_argument("--out", help="write every cell, with its observed end, to this CSV file")
+    bc.add_argument("--template", action="store_true", help="write an example spreadsheet to CSV instead of reading it")
+    bc.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"))
+    bc.add_argument("--lam", default="0.01", metavar="FORCE", help=CONVERSATION_FORCE + "; a 'force' column wins")
+    bc.add_argument("--gap", type=float, default=1.0, help="time that passes between lines")
+    bc.add_argument("--t-end", type=float, default=400.0, help="time to run after the last line")
+    bc.add_argument("--kappa", type=float, default=KAPPA, help="rivalry strength (above 1: winner takes all)")
+    bc.add_argument("--rho", type=float, default=RHO, help="rehearsal strength (0 = paper)")
     cb = sub.add_parser("calibrate", help="fit alpha..eta to measured (lam, t, C, E) readings")
     cb.add_argument("csv")
     cb.add_argument("--fit-beta", action="store_true",
@@ -267,6 +314,8 @@ def main() -> None:
         speak_cmd(args)
     elif args.cmd == "bath":
         bath_cmd(args)
+    elif args.cmd == "batch":
+        batch_cmd(args)
     elif args.cmd == "calibrate":
         calibrate_cmd(args)
     elif args.cmd == "paper":
