@@ -357,6 +357,15 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #termEntry .chips span, #termEntry .chips a { font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 10px; }
 [data-term] { cursor: help; }
 @media (max-width: 640px) { #terms .cols { grid-template-columns: 1fr; } #termList { max-height: 30vh; overflow-y: auto; } }
+#upd label.auto { display: flex; flex-direction: row; color: var(--ink); gap: 8px; align-items: flex-start; font-size: 13px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+#upd label.auto input { margin-top: 3px; width: auto; flex: none; }
+#updNew { width: min(520px, calc(100vw - 32px)); }
+#updNew .body { padding: 6px 18px 18px; }
+#updNew .body p { margin: 0 0 10px; }
+#updNew ul { margin: 0 0 12px; padding-left: 20px; font-size: 13.5px; max-height: 220px; overflow-y: auto; }
+#updNew ul li { margin-bottom: 3px; }
+#updNew .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+#updNew .note { font-size: 12.5px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -730,6 +739,18 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </div>
     <p class="msg" id="updMsg"></p>
     <div class="row"><button id="updGo" class="primary" hidden>Update now</button><button id="updCheck">Check again</button></div>
+    <label class="auto"><input type="checkbox" id="updAuto" checked><span>Look for new versions on its own (when the app opens, and every half hour while it is open) and ask me before installing one</span></label>
+  </div>
+</dialog>
+
+<dialog id="updNew" aria-labelledby="updNewTitle">
+  <div class="dhead"><h2 id="updNewTitle" style="margin:0">A new version is ready</h2></div>
+  <div class="body">
+    <p id="updNewWhen"></p>
+    <div id="updNewList"></div>
+    <p class="note">Your pieces, marks and files are kept. The app restarts on the new version, and the words you are working on come back.</p>
+    <p class="msg" id="updNewMsg"></p>
+    <div class="row"><button id="updNewGo" class="primary">Update now</button><button id="updNewLater">Not now</button><button id="updNewSkip">Skip this version</button></div>
   </div>
 </dialog>
 
@@ -784,6 +805,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p><b>Advanced</b> at the top opens the full instrument under the three steps: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs, downloads and the import list. It works on the same words as step 1, and your marks show up there too. You can ignore all of it day to day. The other tabs here explain it.</p>
     <h3>Updating</h3>
     <p>Press <b>Update</b> at the top (a dot on it means a newer version is out). The first time, it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app. Your pieces, saved examples and files are kept.</p>
+    <p>It also looks on its own when the app opens and every half hour. When a newer version is out, a window shows what is new and waits for you: <b>Update now</b>, <b>Not now</b> (asks again next time the app opens) or <b>Skip this version</b> (waits for the next one). Nothing is installed without your say. Untick <b>Look for new versions on its own</b> in the Update window to turn it off.</p>
   </div>
   <div class="tabpage" data-page="words" hidden>
     <h3>Ready lines</h3>
@@ -2862,27 +2884,63 @@ async function updAsk(action, body) {
   if (!r.ok && !d.error) d.error = "the update could not be checked";
   return d;
 }
-async function updCheck(quiet) {
-  if (!quiet) { $("updMsg").classList.remove("bad"); $("updMsg").textContent = "Asking GitHub…"; }
-  try { const d = await updAsk("check"); if (quiet) $("updBtn").classList.toggle("new", !!d.available && !d.git); else updShow(d); }
-  catch (e) { if (!quiet) updShow({ error: "could not reach the Objectiva server" }); }
+async function updCheck() {
+  $("updMsg").classList.remove("bad"); $("updMsg").textContent = "Asking GitHub…";
+  try { updShow(await updAsk("check")); }
+  catch (e) { updShow({ error: "could not reach the Objectiva server" }); }
 }
-async function updApply() {
-  $("updGo").disabled = true; $("updMsg").classList.remove("bad"); $("updMsg").textContent = "Downloading and installing…";
+// msg: where to say how it went (the Update window's line, or the "new version" window's)
+async function updApply(msg = $("updMsg"), btn = $("updGo")) {
+  btn.disabled = true; msg.classList.remove("bad"); msg.textContent = "Downloading and installing…";
   try {
     const d = await updAsk("apply");
-    if (d.error) { updShow(d); return; }
+    if (d.error) { msg.classList.add("bad"); msg.textContent = d.error + "."; return; }
     const n = d.written.length + d.removed.length;
-    if (!d.restarting) { $("updMsg").textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Close the black Objectiva window and start it again to use the new version.`; return; }
-    $("updMsg").textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Restarting…`;
+    $("updBtn").classList.remove("new");
+    if (!d.restarting) { msg.textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Close the black Objectiva window and start it again to use the new version.`; return; }
+    msg.textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Restarting…`;
+    store("lines", $("lines").value);  // so words typed since the last Predict come back after the reload
     const back = async () => { try { const r = await fetch("/defaults", { cache: "no-store" }); if (r.ok) return location.reload(); } catch (e) {} setTimeout(back, 700); };
     setTimeout(back, 1500);
-  } catch (e) { updShow({ error: "the update stopped part way; press Update now again" }); }
-  finally { $("updGo").disabled = false; }
+  } catch (e) { msg.classList.add("bad"); msg.textContent = "The update stopped part way; press Update now again."; }
+  finally { btn.disabled = false; }
 }
-$("updBtn").onclick = () => { $("upd").showModal(); updCheck(false); };
+
+// Looking on its own: when GitHub has a version this copy does not, ask before installing it.
+// "Not now" asks again next time the app opens; "Skip this version" waits for the one after it.
+let updOffer = null;
+function updAutoOn() { return recall("updAuto") !== "off"; }
+function updLater() { try { return sessionStorage.getItem("objectiva.updLater"); } catch (e) { return null; } }
+function updOffered(d) {
+  const sha = d.latest && d.latest.sha;
+  if (!updAutoOn() || !d.available || d.git || d.needs_key || d.error || !sha) return;
+  if (sha === recall("updSkip") || sha === updLater() || updOffer === sha) return;
+  if (document.querySelector("dialog[open]")) { setTimeout(() => updOffered(d), 20000); return; }  // not over something half done
+  updOffer = sha;
+  $("updNewWhen").textContent = "Newest: " + when(d.latest) + (d.installed ? ". This copy: " + when(d.installed) + "." : ".");
+  const list = $("updNewList"); list.replaceChildren();
+  if ((d.changes || []).length) {
+    const p = document.createElement("p"); p.textContent = "What is new:"; p.style.marginBottom = "4px";
+    const ul = document.createElement("ul");
+    for (const c of d.changes) { const li = document.createElement("li"); li.textContent = c; ul.append(li); }
+    list.append(p, ul);
+  }
+  $("updNewMsg").textContent = ""; $("updNewMsg").classList.remove("bad");
+  $("updNew").showModal();
+}
+async function updLook() {
+  try { const d = await updAsk("check"); $("updBtn").classList.toggle("new", !!d.available && !d.git); updOffered(d); } catch (e) {}
+}
+$("updNewGo").onclick = () => updApply($("updNewMsg"), $("updNewGo"));
+$("updNewLater").onclick = () => { try { sessionStorage.setItem("objectiva.updLater", updOffer || ""); } catch (e) {} $("updNew").close(); };
+$("updNewSkip").onclick = () => { store("updSkip", updOffer || ""); $("updNew").close(); };
+$("updNew").addEventListener("cancel", () => $("updNewLater").onclick());
+$("updNew").addEventListener("close", () => { updOffer = null; });
+$("updAuto").checked = updAutoOn();
+$("updAuto").onchange = () => store("updAuto", $("updAuto").checked ? "" : "off");
+$("updBtn").onclick = () => { $("upd").showModal(); updCheck(); };
 $("updClose").onclick = () => $("upd").close();
-$("updCheck").onclick = () => updCheck(false);
+$("updCheck").onclick = () => updCheck();
 $("updGo").onclick = updApply;
 $("updKeySave").onclick = async () => {
   const key = $("updKeyIn").value.trim();
@@ -2891,7 +2949,8 @@ $("updKeySave").onclick = async () => {
   try { const d = await updAsk("key", { key }); if (!d.error) $("updKeyIn").value = ""; updShow(d); }
   catch (e) { updShow({ error: "could not reach the Objectiva server", needs_key: true }); }
 };
-setTimeout(() => updCheck(true), 1500);
+setTimeout(updLook, 1500);
+setInterval(updLook, 30 * 60 * 1000);
 
 mine = readMine();
 fetch("/scenarios").then(r => r.json()).then(list => { builtIn = list.map(clean).filter(Boolean); })
