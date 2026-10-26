@@ -67,6 +67,21 @@ code { font: 12px var(--mono); background: var(--sunk); border: 1px solid var(--
 .about { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
 .about:empty { display: none; }
 .about .note { color: var(--accent); margin-left: 6px; }
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.kinds button { border-radius: 999px; font-size: 12.5px; padding: 3px 11px; }
+.kinds button[aria-checked=true] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.songopts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-bottom: 8px; }
+.songopts[hidden] { display: none; }
+.songopts label.check { grid-column: 1 / -1; font-size: 12.5px; }
+.readnote { font-size: 12.5px; margin-top: 8px; }
+.readnote:empty { display: none; }
+.readnote details { margin-top: 4px; }
+.readnote summary { cursor: pointer; color: var(--accent); }
+.readnote table { border-collapse: collapse; width: 100%; margin-top: 4px; }
+.readnote td { padding: 3px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.readnote td.l { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.readnote td.s { color: var(--muted); }
+.readnote .row { margin-top: 6px; }
 .legend2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: var(--muted); margin: 6px 0 4px; }
 .legend2 .badge { margin-left: 8px; } .legend2 .badge:first-child { margin-left: 0; }
 .pred { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -276,15 +291,26 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 <main class="simple">
   <section class="panel step" aria-label="Step 1: bring in the words">
     <div class="stephead"><span class="num">1</span><h2>Bring in the words</h2></div>
-    <p class="sub">Type or paste a conversation, one line per turn. For a song, poem, script or saved Reddit thread, press <b>Open a song, script or thread</b>.</p>
-    <textarea id="lines" spellcheck="false" aria-label="Conversation, one line per turn"></textarea>
-    <div class="hint">
-      <code>Ana: I am kind.</code> Ana says it to everyone · <code>Ben&gt;Ana: You are not kind.</code> Ben says it to Ana
+    <p class="sub">Paste or type here, or open a file. Then say what kind of words they are (it makes a guess when you paste).</p>
+    <div class="kinds" role="radiogroup" aria-label="What the words are">
+      <button role="radio" data-kind="lines" title="Already written as Name: I am …, one per line, read exactly as they are">Ready lines</button>
+      <button role="radio" data-kind="chat" title="Real talk, one Name: text per turn; only what someone says they are (or are not) is kept">Conversation</button>
+      <button role="radio" data-kind="song" title="One voice; each verse is a turn and “you” is the listener">Song or poem</button>
+      <button role="radio" data-kind="script" title="A play, screenplay or interview">Script</button>
     </div>
+    <div class="songopts" id="songRow" hidden>
+      <label>Who sings it<input id="songBy" placeholder="Singer"></label>
+      <label>Who “you” is<input id="songYou" placeholder="Listener"></label>
+      <label class="check" title="Off: a chorus or line that comes back is read only the first time, since singing it again says nothing new."><input type="checkbox" id="songRepeats"> Count a repeated chorus every time</label>
+    </div>
+    <textarea id="lines" spellcheck="false" aria-label="The words"></textarea>
+    <div class="hint" id="kindHint"></div>
+    <div class="readnote" id="readNote"></div>
     <div class="error" id="error"></div>
     <div class="row" style="margin-top:12px">
       <button class="primary" id="run" title="Predict (Ctrl+Enter)">Predict</button>
-      <button id="impBtn" title="Turn a song, poem, script or real conversation into lines">Open a song, script or thread…</button>
+      <button id="openBtn" title="A text file (conversation, song, poem or script), or a Reddit or Hacker News thread saved from the browser as .json">Open a file…</button>
+      <input type="file" id="openIn" accept=".json,.txt,.text,.md,application/json,text/plain" hidden>
     </div>
     <div class="scen">
       <span class="lab">Or try an example</span>
@@ -371,6 +397,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <p><code>DEMON</code> tells everyone “you are not” about everything they hold, from outside.</p>
     </div>
     <div class="actions">
+      <button id="impBtn" title="Read a thread from its link, collect several conversations, download a coding sheet">Import list…</button>
       <button id="play2" title="Watch the conversation unfold in time">▶ Play</button>
       <span class="grow"></span>
       <details class="menu up" id="dlMenu">
@@ -561,9 +588,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li><b>Advanced</b> at the top right opens the full instrument under them: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs and downloads. It uses the same words as step 1, and your marks show up there too.</li>
     </ul>
     <h3>Real conversations</h3>
-    <p><b>Open a song, script or thread…</b> under the box reads a Reddit or Hacker News thread from its link, or any pasted <code>Name: text</code> conversation. It keeps only the statements about who someone is and rewrites them as lines. Check them, then use them, or collect several and download a coding sheet to fill in and open in the Batch tab.</p>
+    <p>Paste a real conversation into the box (one <code>Name: what they said</code> per turn) and pick <b>Conversation</b> above it, or press <b>Open a file…</b> and pick a text file or a Reddit or Hacker News thread saved from the browser as .json. Pasting makes a guess at the kind. Predict keeps only the statements about who someone is and rewrites them as lines. <b>What the engine read</b> under the box shows each one and the words it came from, and <b>Edit these lines by hand</b> turns them into ready lines you can change (<b>Back to the original words</b> undoes it).</p>
+    <p>To read a thread from its link, collect several conversations, or download a coding sheet for the Batch tab, open <b>Advanced</b> and press <b>Import list…</b>.</p>
     <h3>Songs, poems and scripts</h3>
-    <p>In the Import window, pick what the pasted text is, or open it as a text file.</p>
+    <p>Pick <b>Song or poem</b> or <b>Script</b> above the box, or open the words as a text file.</p>
     <ul>
       <li><b>A song or poem</b> is one voice. Each verse (lines between blank lines) is one turn, and “you” goes to the listener. Fill in who sings it and who “you” is, or leave them as Singer and Listener.</li>
       <li>A chorus or line that comes back is read only the <b>first time</b>, since singing it again says nothing new. Tick <b>Count a repeated chorus every time</b> to count each one. Then <code>[Chorus]</code> on its own, or <code>(x2)</code>, brings the words back.</li>
@@ -817,7 +845,7 @@ function forceBody() {
   return body;
 }
 
-function lineCount() { return $("lines").value.split("\n").filter(l => l.trim()).length; }
+function lineCount() { return engineLines().filter(l => l.trim()).length; }
 
 // The span the picture shows: long enough for the shape to play out and for every line, not the whole run on.
 function previewHorizon() {
@@ -1032,7 +1060,7 @@ function saidLine(n, w) {
   if (!w) return "";
   const bits = [];
   if (w.own.t) bits.push(`${n} said it${times(w.own.t)}`);
-  if (w.own.f) bits.push(`${n} said${times(w.own.f)} that they are not`);
+  if (w.own.f) bits.push(`${n} said${times(w.own.f)} they are not this (or no longer)`);
   let pushed = false;
   for (const [sp, o] of Object.entries(w.others)) {
     if (o.t) bits.push(`${sp} agreed${times(o.t)}`);
@@ -1043,7 +1071,8 @@ function saidLine(n, w) {
   if (w.demon) { bits.push(`the Demon denied it${times(w.demon)}`); pushed = true; }
   if (!pushed) bits.push("nobody pushed against it");
   const text = bits.join("; ");
-  return text.charAt(0).toUpperCase() + text.slice(1) + ".";
+  // names keep their own spelling; only "the Demon" and "nobody" need a capital
+  return (/^(the|nobody)\b/.test(text) ? text.charAt(0).toUpperCase() + text.slice(1) : text) + ".";
 }
 
 function predTitle(n, a, w) {
@@ -1121,9 +1150,163 @@ function renderSteps() {
     + (links.length ? "<br>Linked by “we”: " + links.map(([a, ps]) => `${esc(a)} (${ps.map(x => x.map(esc).join(" & ")).join(", ")})`).join("; ") : "");
 }
 
+// Step 1: what the words in the box are. Ready lines go to the engine as they are; a conversation, song or script
+// is first read by the importer (objectiva/ingest.py, works.py), which keeps what someone says they are or are not.
+const KINDS = {
+  lines: { hint: "<code>Ana: I am kind.</code> Ana says it to everyone · <code>Ben&gt;Ana: You are not kind.</code> Ben says it to Ana",
+    ph: "Ana: I am kind.\nBen>Ana: You are not kind." },
+  chat: { hint: "One turn per line, as <code>Name: what they said</code>. Only what someone says they are or are not is kept, and “I used to be …” becomes “I am not …”.",
+    ph: "Sam: Honestly I think I'm a decent writer.\nRiley: No offence, but you're not a good writer.\nSam: Ok... I used to be good." },
+  song: { hint: "One voice. Verses are separated by a blank line, and “you” is the listener.",
+    ph: "[Verse 1]\nI used to be afraid\nYou are the light\n\n[Chorus]\nI am free" },
+  script: { hint: "Each speech starts with its speaker: <code>HAMLET: …</code>, <code>HAMLET. …</code> or a name in capitals on its own line. Stage directions are left out.",
+    ph: "BEN\n(to Ana)\nYou're not kind.\n\nANA\nI'm kind. I used to be afraid of you." },
+};
+const KIND_WORDS = { chat: "a conversation", song: "a song or poem", script: "a script" };
+let kind = KINDS[recall("kind")] ? recall("kind") : "lines", read = null, opened = null, original = null, guessed = false;
+
+function guessKind(text) {
+  const ls = text.split("\n").map(l => l.trim()).filter(Boolean);
+  if (!ls.length) return kind;
+  const named = ls.filter(l => /^[^:>\n]{1,40}(>[^:\n]{1,40})?:\s/.test(l) || /^(GOD|DEMON)$/.test(l));
+  const cues = ls.filter(l => /^[A-Z][A-Z .'\-]{1,30}$/.test(l) || /^[A-Z][A-Z'\-]{1,20}\.\s/.test(l) || /^(INT|EXT)\./.test(l));
+  if (cues.length >= 2 && named.length < ls.length * 0.6) return "script";
+  if (named.length < ls.length * 0.6) return "song";
+  const plain = named.every(l => {
+    if (/^(GOD|DEMON)$/.test(l)) return true;
+    const t = l.replace(/^[^:]*:\s*/, "");
+    return t.split(/\s+/).length <= 8 && !/[’']|\bused to\b|\bstopped\b|\bquit\b/i.test(t) && (t.match(/[.!?]+/g) || []).length <= 1;
+  });
+  return plain ? "lines" : "chat";
+}
+
+function setKind(k, byGuess) {
+  kind = k; guessed = !!byGuess; store("kind", k);
+  document.querySelectorAll(".kinds [data-kind]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.kind === k)));
+  $("songRow").hidden = k !== "song";
+  $("kindHint").innerHTML = KINDS[k].hint;
+  $("lines").placeholder = KINDS[k].ph;
+  renderReadNote();
+}
+document.querySelector(".kinds").onclick = e => { const b = e.target.closest("[data-kind]"); if (b) setKind(b.dataset.kind); };
+
+function readKey() {
+  return JSON.stringify([kind, $("lines").value, kind === "song" ? [$("songBy").value.trim(), $("songYou").value.trim(), $("songRepeats").checked] : 0]);
+}
+
+// The lines the engine runs on now: the box itself, or what was read from it (empty until it is read again).
+function engineLines() {
+  if (kind === "lines") return $("lines").value.split("\n");
+  return read && read.key === readKey() ? read.lines.map(l => l.line) : [];
+}
+
+// Read the box with the importer when it is not ready lines. Returns false when it could not be read.
+async function ensureRead() {
+  if (kind === "lines") return true;
+  const key = readKey();
+  if (read && read.key === key) return true;
+  if (!$("lines").value.trim()) { $("error").textContent = "Put some words in the box first."; return false; }
+  try {
+    const ask = { text: $("lines").value, kind, speaker: $("songBy").value.trim(), listener: $("songYou").value.trim(), repeats: $("songRepeats").checked };
+    const r = await fetch("/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ask) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "something went wrong");
+    read = { key, ...d };
+    renderReadNote();
+    return true;
+  } catch (e) {
+    read = null; renderReadNote();
+    $("error").textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message;
+    return false;
+  }
+}
+
+function plural(n, one, many) { return `${n} ${n === 1 ? one : many || one + "s"}`; }
+
+// Under the box: what the importer made of the words, what it left out, and a way back to the original.
+function renderReadNote() {
+  let html = "";
+  if (opened && opened.text === $("lines").value) html += `<div>${esc(opened.note)}</div>`;
+  if (original && kind === "lines")
+    html += `<div class="row"><span>These lines were read from ${KIND_WORDS[original.kind]}.</span><button id="backOrig">Back to the original words</button></div>`;
+  if (kind !== "lines") {
+    const fresh = read && read.key === readKey();
+    if (!fresh) html += `<div style="color:var(--muted)">Read as ${KIND_WORDS[kind]}${guessed ? " (a guess: pick another kind above if it is wrong)" : ""}. Press Predict to read it.</div>`;
+    else {
+      const d = read, n = d.lines.length, left = d.left_out || [];
+      const what = d.stanzas !== undefined ? plural(d.stanzas, "verse") : `${plural(d.turns, "turn")} by ${plural(d.speakers.length, "person", "people")}`;
+      html += `<div>Read as ${KIND_WORDS[kind]}${guessed ? " (a guess)" : ""}: ${what}, ${plural(n, "statement")} about who someone is.`
+        + (d.repeats_skipped ? ` ${plural(d.repeats_skipped, "repeated line")} read only the first time.` : "") + "</div>";
+      if (d.problems && d.problems.length) html += `<div style="color:var(--muted)">Left out: ${esc(d.problems.join("; "))}.</div>`;
+      if (n) html += `<details><summary>What the engine read</summary><table>${d.lines.map(l =>
+          `<tr><td class="l">${esc(l.line)}</td><td class="s">from “${esc(l.source)}”</td></tr>`).join("")}</table>
+        <div class="row"><button id="editRead">Edit these lines by hand</button></div></details>`;
+      if (left.length) html += `<details${n ? "" : " open"}><summary>${plural(left.length, "line")} about I, you or we gave nothing</summary><table>${left.map((l, k) =>
+          `<tr><td class="s" style="color:var(--ink)">${esc(l.speaker)}: “${esc(l.source)}”</td><td style="width:1%"><button data-left="${k}">Add</button></td></tr>`).join("")}</table></details>`;
+    }
+  }
+  $("readNote").innerHTML = html;
+}
+
+// Turn what was read into ready lines in the box, keeping the original words to go back to.
+function toReadyLines(extra) {
+  const lines = read.lines.map(l => l.line).concat(extra ? [extra] : []);
+  original = { kind, text: $("lines").value, by: $("songBy").value, you: $("songYou").value, repeats: $("songRepeats").checked };
+  $("lines").value = lines.join("\n"); store("lines", $("lines").value);
+  setKind("lines");
+}
+$("readNote").addEventListener("click", e => {
+  const t = e.target;
+  if (t.id === "editRead") { toReadyLines(); $("lines").focus(); }
+  else if (t.id === "backOrig" && original) {
+    $("lines").value = original.text; $("songBy").value = original.by; $("songYou").value = original.you; $("songRepeats").checked = original.repeats;
+    const k = original.kind; original = null; setKind(k); run();
+  } else if (t.dataset.left !== undefined && read) {
+    const l = read.left_out[+t.dataset.left], add = `${l.speaker}: ${l.source}`;
+    toReadyLines(add);
+    const box = $("lines"); box.focus(); box.setSelectionRange(box.value.length - l.source.length, box.value.length);
+    note("Added at the end. Rewrite it as “I am …” or “You are …”, then press Predict.");
+  }
+});
+
+$("lines").addEventListener("paste", () => setTimeout(() => {
+  const k = guessKind($("lines").value);
+  if (k !== kind) setKind(k, true); else renderReadNote();
+}, 0));
+$("lines").addEventListener("input", () => { if (opened || kind !== "lines") renderReadNote(); });
+for (const id of ["songBy", "songYou", "songRepeats"]) $(id).addEventListener("change", () => {
+  store(id, id === "songRepeats" ? ($(id).checked ? "1" : "") : $(id).value); renderReadNote();
+});
+
+// Open a file: a text file goes in the box as it is; a saved thread comes in as a conversation.
+$("openBtn").onclick = () => $("openIn").click();
+$("openIn").onchange = async () => {
+  const f = $("openIn").files[0]; $("openIn").value = "";
+  if (!f) return;
+  const text = await f.text();
+  $("error").textContent = ""; original = null;
+  if (/\.json$/i.test(f.name) || /^\s*[\[{]/.test(text)) {
+    try {
+      const r = await fetch("/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ saved: text, name: f.name, as_text: true }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "something went wrong");
+      $("lines").value = d.text;
+      opened = { text: d.text, note: `Opened “${d.title}” (${plural(d.turns, "comment")}).`
+        + (d.skipped ? ` ${plural(d.skipped, "deleted or bot comment")} left out.` : "")
+        + (d.not_loaded ? ` ${d.not_loaded} more ${d.not_loaded === 1 ? "was" : "were"} hidden behind “load more” on the site and not read.` : "") };
+      setKind("chat");
+    } catch (e) { $("error").textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message; return; }
+  } else {
+    $("lines").value = text;
+    opened = { text, note: `Opened ${f.name}.` };
+    setKind(guessKind(text), true);
+  }
+  run();
+};
+
 function requestBody() {
   const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value));
-  const body = { lines: $("lines").value.split("\n"), force: forceBody(), gap: parseFloat($("gap").value),
+  const body = { lines: engineLines(), force: forceBody(), gap: parseFloat($("gap").value),
                  t_end: parseFloat($("tend").value), params, rivals: $("rivals").value,
                  kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value) };
   if (obsCount()) body.observed = JSON.parse(JSON.stringify(observed));
@@ -1136,6 +1319,7 @@ async function fetchRun() {
   $("error").textContent = "";
   store("lines", $("lines").value);
   store("rivals", $("rivals").value);
+  if (!(await ensureRead())) return false;
   let body;
   try { body = requestBody(); } catch (e) { $("error").textContent = e.message; return false; }
   $("run").disabled = true; $("run").textContent = "Running…";
@@ -1594,7 +1778,7 @@ function snapshot(name) {
   const force = f.shape === "steps" ? { shape: "steps", levels: f.levels.map(r => r.map(num)) }
     : Object.fromEntries(Object.entries(f).map(([k, v]) => [k, k === "shape" ? v : num(v)]));
   return { name, saved: new Date().toISOString().slice(0, 10),
-    lines: $("lines").value.split("\n").filter(l => l.trim()), rivals: $("rivals").value.trim(), force,
+    lines: engineLines().filter(l => l.trim()), rivals: $("rivals").value.trim(), force,
     gap: num($("gap").value), t_end: num($("tend").value), params: [0, 1, 2, 3, 4].map(i => num($("p" + i).value)),
     kappa: num($("kappa").value), rho: num($("rho").value),
     ...(obsCount() ? { observed: JSON.parse(JSON.stringify(observed)) } : {}) };
@@ -1603,7 +1787,7 @@ function snapshot(name) {
 function apply(s) {
   stopTimer();
   setDefaults();
-  $("lines").value = s.lines.join("\n");
+  $("lines").value = s.lines.join("\n"); original = null; setKind("lines");
   $("rivals").value = s.rivals || "";
   observed = s.observed ? JSON.parse(JSON.stringify(s.observed)) : {};
   store("observed", JSON.stringify(observed));
@@ -1805,7 +1989,7 @@ impKindShow();
 $("impUrl").onkeydown = e => { if (e.key === "Enter") impRead(true); };
 $("impUse").onclick = () => {
   const lines = impLinesNow(); if (!lines.length) return;
-  $("lines").value = lines.join("\n"); store("lines", $("lines").value);
+  $("lines").value = lines.join("\n"); store("lines", $("lines").value); original = null; setKind("lines");
   $("imp").close(); note("Imported " + lines.length + " lines."); run();
 };
 $("impAdd").onclick = () => {
@@ -1886,11 +2070,14 @@ setTimeout(() => updCheck(true), 1500);
 
 mine = readMine();
 fetch("/scenarios").then(r => r.json()).then(list => { builtIn = list.map(clean).filter(Boolean); })
-  .catch(() => {}).finally(() => renderScenarios(recall("scenario") || "b:0"));
+  .catch(() => {}).finally(() => { renderScenarios(recall("scenario") || "b:0"); $("scAbout").textContent = ""; });
 
 fetch("/defaults").then(r => r.json()).then(d => { defaults = d; }).catch(() => {}).finally(() => {
   sweepVars(defaults.sweep || { lam: "steady force λ" });
   $("lines").value = recall("lines") || FIRST_LINES;
+  for (const [id, k] of [["songBy", "songBy"], ["songYou", "songYou"]]) $(id).value = recall(k) || "";
+  $("songRepeats").checked = recall("songRepeats") === "1";
+  setKind(kind);
   $("rivals").value = recall("rivals") || "";
   let saved = null;
   try { saved = JSON.parse(recall("force") || "null"); } catch (e) {}
