@@ -35,10 +35,15 @@ class Statements(unittest.TestCase):
                      "You are here.", "I'm sure."):
             self.assertEqual(statements(text, ["Sam"]), [], text)
         self.assertEqual(statements("Am I a good writer? I'm a good writer?", []), [])
-        for text in ("You are thinking.", "I'm kidding", "you are just trolling"):
+        for text in ("You are thinking.", "I'm kidding", "you are just trolling", "You are putin' a smile",
+                     "You are who you are", "I am a message away", "I am only 19"):
             self.assertEqual(statements(text, []), [], text)
         self.assertEqual([s["what"] for s in statements("I am completely stumped. You are a caring person. You're amazing", [])],
                          ["stumped", "a caring person", "amazing"])
+        self.assertEqual([s["what"] for s in statements(
+            "You are okay my friend. You are alright mate. You are a good man. You are a damn firefighter. "
+            "You are a perfectly valid person. I am thankful every day. I am only human", [])],
+            ["okay", "alright", "a good man", "a firefighter", "a valid person", "thankful", "human"])
         self.assertEqual([s["what"] for s in statements("I'm really very proud of you honestly", [])], ["proud"])
 
     def test_anchors_and_universal_lines_stay_whole(self):
