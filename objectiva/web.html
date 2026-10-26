@@ -475,7 +475,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
           </div>
         </details>
       </div>
-      <div id="swOut"><p class="empty" style="margin-top:12px">Runs the conversation on the left once for each value, with everything else as set, and shows where each cell ends. Then it narrows down every place an end changes.</p></div>
+      <div id="swOut"><p class="empty" style="margin-top:12px">Runs the words from step 1 once for each value, with everything else as set, and shows where each cell ends. Then it narrows down every place an end changes.</p></div>
     </div>
     <div class="pane" data-pane="batch" hidden>
       <div class="row">
@@ -495,7 +495,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       </div>
       <div id="bOut"><p class="empty" style="margin-top:12px">Runs many conversations at once and scores them all against what was observed.
         A spreadsheet has one row per line (<code>conversation</code>, <code>line</code>) and one row per observation (<code>conversation</code>, <code>speaker</code>, <code>attribute</code>, <code>observed</code>).
-        The settings on the left apply to every conversation, unless a row gives its conversation its own <code>force</code> or <code>rivals</code>.
+        The settings in the Advanced panel on the left apply to every conversation, unless a row gives its conversation its own <code>force</code> or <code>rivals</code>.
         Download the template to see one.</p></div>
     </div>
     <div class="foot">
@@ -576,18 +576,42 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 <dialog id="help" aria-labelledby="helpTitle">
   <div class="dhead"><h2 id="helpTitle" style="margin:0">How to use The Objectiva</h2><button id="helpClose" aria-label="Close help">Close</button></div>
   <div class="tabs" role="tablist">
-    <button role="tab" data-tab="start" aria-selected="true">Start here</button>
-    <button role="tab" data-tab="play" aria-selected="false">Predict and Play</button>
-    <button role="tab" data-tab="read" aria-selected="false">Reading the results</button>
+    <button role="tab" data-tab="start" aria-selected="true">The three steps</button>
+    <button role="tab" data-tab="words" aria-selected="false">Bringing words in</button>
+    <button role="tab" data-tab="scenarios" aria-selected="false">Examples</button>
+    <button role="tab" data-tab="play" aria-selected="false">Playback</button>
+    <button role="tab" data-tab="read" aria-selected="false">The numbers</button>
     <button role="tab" data-tab="force" aria-selected="false">Force and settings</button>
-    <button role="tab" data-tab="scenarios" aria-selected="false">Scenarios</button>
     <button role="tab" data-tab="sweeps" aria-selected="false">Sweeps</button>
     <button role="tab" data-tab="batch" aria-selected="false">Batch</button>
   </div>
   <div class="tabpage" data-page="start">
-    <h3>What this is</h3>
-    <p>The engine runs your two frameworks together. <b>Lexomorphia Objectiva</b> reads each sentence: who says it, who it is about, and whether it says "is" or "is not". <b>The Exonegalysis</b> turns that into three numbers per attribute and lets them play out over time until each one settles.</p>
-    <h3>Writing a conversation</h3>
+    <h3>What it is for</h3>
+    <p>Your frameworks claim that when someone says who they are, and others push on it, that self-description ends one of three ways. The engine makes the claim testable: you give it real words, it predicts the end of each self-description, and you mark what really happened. The more often it agrees with you, the more evidence the frameworks have. Where it disagrees, you learn where the theory needs work.</p>
+    <table>
+      <tr><td><span class="badge asis">Holds</span></td><td><b>asis</b>: it stays. “I will be what I am.”</td></tr>
+      <tr><td><span class="badge vanature">Let go</span></td><td><b>vanature</b>: handed on or dropped. “God Object, Man Subject.”</td></tr>
+      <tr><td><span class="badge eclipse">Defined by what it is not</span></td><td><b>eclipse</b>: the self is carried by what it is not. “You must be what I am.”</td></tr>
+      <tr><td><span class="badge unresolved">Undecided</span></td><td>Still in the balance when the run ends.</td></tr>
+    </table>
+    <h3>Step 1: bring in the words</h3>
+    <p>Paste or type into the box, or press <b>Open a file…</b> for a song, poem, script or a saved Reddit thread. Above the box, pick what the words are: <b>Ready lines</b>, <b>Conversation</b>, <b>Song or poem</b> or <b>Script</b>. Pasting picks one for you, and you can change it. Press <b>Predict</b> (or Ctrl+Enter). The <i>Bringing words in</i> tab says more.</p>
+    <p>No words of your own yet? Pick one under <b>Or try an example</b> and press <b>Load</b>.</p>
+    <h3>Step 2: see the predictions and mark what really happened</h3>
+    <p>Each self-description gets a row: who it is about, a line on who said what, and the end the engine predicts. Under it, press what you think really happened: <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b>. <b>Not sure</b> takes a mark away. A ✓ or ✗ shows at once whether the engine agrees.</p>
+    <h3>Step 3: how well it agreed</h3>
+    <p>The bottom counts your marks that agree with the engine, such as <b>2 of 3</b>, and how many are left to mark. Underneath is the same score as a percentage, plus <b>Cohen's kappa</b>, which takes lucky guesses out (0 is chance, 1 is perfect).</p>
+    <h3>My pieces</h3>
+    <p><b>Save to My pieces</b> keeps the words, how they were read and your marks. Give it a name, such as the song's title. Once a piece is open, the button saves changes to it. <b>My pieces</b> at the top lists everything you have saved, with one total across all of it (“46 of 61 of your marks agree”) and a score for each piece. <b>Open</b> brings a piece back, and <b>Download every mark</b> gives a spreadsheet. The app keeps your pieces in a file on this computer, so updates and other browsers do not lose them.</p>
+    <p>New words (opening a file, pasting over the whole box, loading an example) start with no marks. A saved piece keeps its own.</p>
+    <h3>Advanced</h3>
+    <p><b>Advanced</b> at the top opens the full instrument under the three steps: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs, downloads and the import list. It works on the same words as step 1, and your marks show up there too. You can ignore all of it day to day. The other tabs here explain it.</p>
+    <h3>Updating</h3>
+    <p>Press <b>Update</b> at the top (a dot on it means a newer version is out). The first time, it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app. Your pieces, saved examples and files are kept.</p>
+  </div>
+  <div class="tabpage" data-page="words" hidden>
+    <h3>Ready lines</h3>
+    <p>Lines already written for the engine, one per line. They are read exactly as they are.</p>
     <table>
       <tr><td><code>Ana: I am kind.</code></td><td>Ana says it to the room.</td></tr>
       <tr><td><code>Ben&gt;Ana: You are not kind.</code></td><td>Ben says it to Ana.</td></tr>
@@ -601,18 +625,11 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li>A line about everything, like "Nothing is certain", reaches every speaker.</li>
       <li>"is" adds to C. "is not" adds to E.</li>
     </ul>
-    <h3>The three anchor sentences</h3>
-    <p>"I will be what I am" ends in <b>asis</b>, "God Object, Man Subject" in <b>vanature</b>, "You must be what I am" in <b>eclipse</b>. The scenario <i>The three anchor sentences</i> loads them, one per speaker.</p>
-    <h3>The quickest start</h3>
-    <p>The page works in three steps. <b>1</b>: put words in the box on the left, or pick an example under <i>Or try an example</i> and press <b>Load</b>. Press <b>Predict</b>. <b>2</b>: on the right, each self-description gets the end the engine predicts: <b>Holds</b> (asis), <b>Let go</b> (vanature) or <b>Defined by what it is not</b> (eclipse). Under each one, press what really happened. <b>3</b>: the bottom says how many of your marks agree with the engine.</p>
-    <h3>How the page is laid out</h3>
-    <ul>
-      <li><b>The three steps</b> at the top are all you need day to day.</li>
-      <li><b>Advanced</b> at the top right opens the full instrument under them: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs and downloads. It uses the same words as step 1, and your marks show up there too.</li>
-    </ul>
-    <h3>Real conversations</h3>
-    <p>Paste a real conversation into the box (one <code>Name: what they said</code> per turn) and pick <b>Conversation</b> above it, or press <b>Open a file…</b> and pick a text file or a Reddit or Hacker News thread saved from the browser as .json. Pasting makes a guess at the kind. Predict keeps only the statements about who someone is and rewrites them as lines. <b>What the engine read</b> under the box shows each one and the words it came from, and <b>Edit these lines by hand</b> turns them into ready lines you can change (<b>Back to the original words</b> undoes it).</p>
-    <p>To read a thread from its link, collect several conversations, or download a coding sheet for the Batch tab, open <b>Advanced</b> and press <b>Import list…</b>.</p>
+    <h3>Conversations</h3>
+    <p>Real talk, one <code>Name: what they said</code> per turn (<code>Name&gt;Other:</code> says who it is to). Predict keeps only what someone says they are or are not, and rewrites it as ready lines: “Honestly I think I'm a decent writer” becomes <code>Sam: I am a decent writer.</code>, and “I used to be a bartender” becomes <code>Sam: I am not a bartender.</code>. “You” goes to whoever the turn answers.</p>
+    <p>A Reddit or Hacker News thread saved from the browser as .json opens with <b>Open a file…</b> as a conversation, with each reply addressed to the comment it answers.</p>
+    <h3>Seeing what was read</h3>
+    <p>Under the box, <b>What the engine read</b> shows each line it made and the words it came from. <b>Edit these lines by hand</b> turns them into ready lines in the box so you can change them, and <b>Back to the original words</b> undoes that.</p>
     <h3>Songs, poems and scripts</h3>
     <p>Pick <b>Song or poem</b> or <b>Script</b> above the box, or open the words as a text file.</p>
     <ul>
@@ -620,15 +637,16 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li>A chorus or line that comes back is read only the <b>first time</b>, since singing it again says nothing new. Tick <b>Count a repeated chorus every time</b> to count each one. Then <code>[Chorus]</code> on its own, or <code>(x2)</code>, brings the words back.</li>
       <li><b>A play, screenplay or interview</b> takes the name in front of each speech: <code>HAMLET: …</code>, <code>HAMLET. …</code>, or a name in capitals on its own line. Scene headings, stage directions and action are left out, and <code>(to Ben)</code> says who a speech is to. Q and A become Interviewer and Interviewee.</li>
       <li>Songs and scripts are read a little more loosely than talk: a line may set a scene before “I am”, and “I am the god of the gaps” is kept whole.</li>
-      <li>Every line about I, you or we that gave nothing is listed under <b>lines that were left out</b>. Press <b>Add</b> to put one in the lines, then rewrite it the way you read it.</li>
+      <li>Every line about I, you or we that gave nothing is listed under the box as <b>lines about I, you or we gave nothing</b>. Press <b>Add</b> to put one in the lines, then rewrite it the way you read it.</li>
       <li>What someone has left behind is kept as a “not”, as in conversations: “I used to be afraid” becomes <code>I am not afraid.</code> and “I used to know myself” becomes <code>I am not knowing myself.</code> A self described by what it is not is how an eclipse starts.</li>
     </ul>
-    <h3>Updating</h3>
-    <p>Press <b>Update</b> at the top (a dot on it means a newer version is out). The first time it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app, keeping your saved scenarios and files.</p>
+    <h3>Collecting many at once</h3>
+    <p>To read a thread from its link, collect several conversations, or download a coding sheet for the Batch tab, open <b>Advanced</b> and press <b>Import list…</b>. For everyday use, My pieces does the same job.</p>
   </div>
   <div class="tabpage" data-page="play" hidden>
+    <p>These controls are under <b>Advanced</b>.</p>
     <h3>Predict</h3>
-    <p><b>Predict</b> works everything out at once and shows where each speaker ends. Click any line under the <i>Lines</i> tab to see everyone right after it. Ctrl+Enter in the box also predicts.</p>
+    <p><b>Predict</b> works everything out at once and shows where each speaker ends. Under Advanced, click any line in the <i>Lines</i> tab to see everyone right after it.</p>
     <h3>Play, Pause and End</h3>
     <ul>
       <li><b>▶ Play</b> runs the conversation in time. Lines arrive one by one, and the bars move as time passes between them. Lines not reached yet are faded.</li>
@@ -648,6 +666,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p>The chart under Force shows a dark line at the moment being played.</p>
   </div>
   <div class="tabpage" data-page="read" hidden>
+    <p>The <i>Speakers</i>, <i>Table</i> and <i>Lines</i> tabs under <b>Advanced</b> show the numbers behind each prediction.</p>
     <h3>The three bars</h3>
     <table>
       <tr><td>C</td><td>How much the speaker holds it true of itself (Candature).</td></tr>
@@ -656,16 +675,16 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </table>
     <h3>Where it ends</h3>
     <table>
-      <tr><td><span class="badge asis">asis</span></td><td>Settled as itself: C = 1, E = 0.</td></tr>
-      <tr><td><span class="badge vanature">vanature</span></td><td>No self left in it: C = 0, and it never comes back.</td></tr>
-      <tr><td><span class="badge eclipse">eclipse</span></td><td>The outside word holds it down: E stays above C.</td></tr>
-      <tr><td><span class="badge unresolved">unresolved</span></td><td>Not settled yet. During Play most cells show this until they settle.</td></tr>
-      <tr><td><span class="badge displaced">displaced</span></td><td>Pushed out by a rival you named: C = 0 and E = 0, because the rival holds the place.</td></tr>
+      <tr><td><span class="badge asis">asis</span></td><td><b>Holds</b>. Settled as itself: C = 1, E = 0.</td></tr>
+      <tr><td><span class="badge vanature">vanature</span></td><td><b>Let go</b>. No self left in it: C = 0, and it never comes back.</td></tr>
+      <tr><td><span class="badge eclipse">eclipse</span></td><td><b>Defined by what it is not</b>. The outside word holds it down: E stays above C.</td></tr>
+      <tr><td><span class="badge unresolved">unresolved</span></td><td><b>Undecided</b>. Not settled yet. During Play most cells show this until they settle.</td></tr>
+      <tr><td><span class="badge displaced">displaced</span></td><td><b>Pushed out by a rival</b> you named: C = 0 and E = 0, because the rival holds the place.</td></tr>
     </table>
     <h3>Rivals</h3>
     <p>Words you type in the <i>Rivals</i> box compete for the same place in each speaker: as one grows, the others shrink, and the one ahead once the outside word fades takes the place. Leave the box empty and every word stays on its own, as in the paper. The scenarios <i>A rival takes over</i> and <i>A rival pushed out</i> show both ways it can go.</p>
     <h3>Observed against predicted</h3>
-    <p>If you know how things really turned out for someone, open the <b>Table</b> tab and pick it under <b>observed</b> on their row. A ✓ or ✗ shows whether the engine's end matches, and under the table you get:</p>
+    <p>The marks you make in step 2 are the observations here, and picking one under <b>observed</b> in the <b>Table</b> tab does the same. A ✓ or ✗ shows whether the engine's end matches, and under the table you get:</p>
     <ul>
       <li>the <b>agreement</b>: the share of observed cells the engine gets right,</li>
       <li><b>Cohen's kappa</b>: the same agreement with lucky guesses taken out (1 perfect, 0 no better than chance),</li>
@@ -705,7 +724,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   </div>
   <div class="tabpage" data-page="sweeps" hidden>
     <h3>What a sweep does</h3>
-    <p>A sweep runs the conversation on the left many times, changing one setting each time and keeping everything else as set. It shows where each speaker's attribute ends at every value, and where that end changes.</p>
+    <p>A sweep runs the words from step 1 many times, changing one setting each time and keeping everything else as set. It shows where each speaker's attribute ends at every value, and where that end changes.</p>
     <h3>Running one</h3>
     <ul>
       <li>Open the <b>Sweep</b> tab on the right. Under <b>Vary</b>, pick the setting: the steady force λ, one of the constants α to η, rivalry κ, rehearsal ρ, or the timing.</li>
@@ -740,7 +759,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p><b>Download ▾ → Template spreadsheet</b> gives an example to copy.</p>
     <h3>Running it</h3>
     <ul>
-      <li><b>Open a spreadsheet…</b> runs the file. Everything not in the spreadsheet comes from the settings on the left.</li>
+      <li><b>Open a spreadsheet…</b> runs the file. Everything not in the spreadsheet comes from the settings in the Advanced panel on the left.</li>
       <li><b>Run all my scenarios</b> runs every scenario under <i>Yours</i> instead, each with its own settings and observations.</li>
       <li>You get the pooled score, the observed-against-predicted table, and one row per conversation. A problem in one conversation, such as a line the page cannot read, is shown on its row and does not stop the others.</li>
       <li>Click a conversation to open it on the page with its observations.</li>
@@ -749,9 +768,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p>The same runs from the terminal: <code>py -m objectiva batch sheet.csv --out cells.csv</code>.</p>
   </div>
   <div class="tabpage" data-page="scenarios" hidden>
-    <h3>What a scenario is</h3>
-    <p>A scenario is one whole situation: who says what to whom, how the outside force acts over time, which words are rivals, and the settings. Loading one fills all of that in at once and runs it.</p>
-    <h3>Ready-made scenarios</h3>
+    <h3>What an example is</h3>
+    <p>An example (also called a scenario) is one whole situation: who says what to whom, how the outside force acts over time, which words are rivals, and the settings. Pick one under <b>Or try an example</b> in step 1 and press <b>Load</b>: it fills all of that in and predicts. Several use settings from <b>Advanced</b>, so open it to see them.</p>
+    <h3>Ready-made examples</h3>
     <table>
       <tr><td>The three anchor sentences</td><td>Asis, vanature and eclipse, one per speaker.</td></tr>
       <tr><td>Named before speaking</td><td>A rating that arrives first holds Ana in an eclipse.</td></tr>
@@ -764,11 +783,12 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <tr><td>A rival pushed out</td><td>Kind takes the place back and calm is displaced.</td></tr>
       <tr><td>God and Demon</td><td>Both outside forces, and a line about everything.</td></tr>
     </table>
-    <p>The line under the list says what to look for. Try changing one thing, such as a line, the force or ρ, and press Run to see what moves.</p>
-    <h3>Your own scenarios</h3>
+    <p>The line under the list says what to look for. Try changing one thing, such as a line, the force or ρ, and press Predict to see what moves.</p>
+    <h3>Your own examples</h3>
+    <p>For your own songs and conversations, <b>Save to My pieces</b> in step 3 is the simpler way, and it keeps your marks in a file. The examples menu is for sharing whole set-ups with someone.</p>
     <p>These live in the <b>⋯</b> menu next to Load.</p>
     <ul>
-      <li><b>Save as mine…</b> keeps everything on the page now under a name you choose. It appears under <i>Yours</i> in the list. Saving under a name you already used replaces that one.</li>
+      <li><b>Save as mine…</b> keeps the lines and everything under Advanced now, under a name you choose. It appears under <i>Yours</i> in the list. Saving under a name you already used replaces that one.</li>
       <li><b>Delete this one</b> removes the one picked (only your own; the ready-made ones always stay).</li>
       <li>Your scenarios are kept in this browser on this computer. Another browser, or clearing the browser's data, will not have them.</li>
       <li><b>Save mine to a file</b> downloads all of yours as <code>objectiva-scenarios.json</code>, to keep or to send to someone. <b>Open a file</b> adds the scenarios from such a file to <i>Yours</i>. It also opens a <i>Full run</i> file you downloaded, as one scenario.</li>
@@ -1851,7 +1871,10 @@ function showTab(name) {
   store("helpTab", name);
 }
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-$("helpBtn").onclick = () => { showTab(recall("helpTab") || "start"); $("help").showModal(); };
+$("helpBtn").onclick = () => {
+  const t = recall("helpTab");
+  showTab(t && document.querySelector(`[data-page="${t}"]`) ? t : "start"); $("help").showModal();
+};
 $("helpClose").onclick = () => $("help").close();
 $("help").addEventListener("click", e => { if (e.target === $("help")) $("help").close(); });
 $("shape").onchange = () => { force = { shape: $("shape").value }; renderForce(); };

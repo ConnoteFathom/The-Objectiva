@@ -8,13 +8,9 @@ New here? Start with the [plain-language guide](docs/GUIDE.md), which explains w
 
 ## Use it without the terminal
 
-Double-click **Start Objectiva.bat** in this folder. The first time it also makes a **The Objectiva** shortcut on the desktop and in the Start menu. A black window opens (leave it open) and the page opens in its own window where you type what each speaker says, one line at a time, and press Run, or Play to watch it unfold line by line with Pause and End. The **? Help** button opens a short manual. Close the black window when you are done.
+Double-click **Start Objectiva.bat** in this folder. The first time it also makes a **The Objectiva** shortcut on the desktop and in the Start menu. A black window opens (leave it open) and the page opens in its own window. The **? Help** button opens a short manual, and [docs/GUIDE.md](docs/GUIDE.md) explains everything in plain language. Close the black window when you are done.
 
-The page takes the same lines as the `bath` command below (`Ana: I am kind.`, `Ben>Ana: You are not kind.`, `GOD`, `DEMON`). It shows, for every speaker, each attribute it holds with its C, E and A, its verdict and where it ends, plus what every line did. Click a line to see everyone's state right after it. Under Force you pick how the outside force acts over the conversation: steady, a ramp, a fade or rise, a pulse, a wave, or steps, and fill in its fields. A small picture shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it gives the same force as you would type it for `--lam`. After a Run, each line in the list shows the time and the force at that moment. The time between lines and α to η are under Settings. The page runs only on your own computer (it is served at 127.0.0.1), and nothing is sent anywhere.
-
-The **Update** button fetches each new version from GitHub, so a ZIP is only downloaded once. Because the repository is private, it asks once for a read-only key (the steps are in the window and in the guide).
-
-The same page starts from a terminal with `python -m objectiva app` (own window, restarts after an update) or `python -m objectiva web` (your usual browser), and `python -m objectiva update` updates from the terminal.
+The page is built around one loop in three steps. **1**: bring in words (ready lines such as `Ana: I am kind.`, a conversation, a song or poem, a script, or a saved Reddit/HN thread; anything but ready lines goes through the importer, `ingest.py`/`works.py`) and press Predict. **2**: each self-description shows its predicted end in plain words (Holds = asis, Let go = vanature, Defined by what it is not = eclipse, Undecided = unresolved) with buttons to mark what really happened. **3**: the marks are scored (agreement and Cohen's kappa, as in `observe.py`). **My pieces** saves the words, settings and marks to `pieces.json` next to the update key (`pieces.py`) and scores all of them together through the batch runner. **Advanced** opens the full instrument: the force picker (steady, ramp, fade or rise, pulse, wave, steps, drawn against λ꜀), rivals, constants, God and Demon, playback, the Speakers/Table/Lines views, sweeps, batch runs, the import list and downloads. The page runs only on your own computer (it is served at 127.0.0.1), and nothing is sent anywhere.
 
 ## Run it
 
@@ -117,6 +113,7 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | `objectiva/net.py` | | Fetching a page, through Python or, when Windows refuses Python's connection, through curl |
 | `objectiva/batch.py` | | Batch runs: a spreadsheet (CSV) of conversations and observations, run and scored together (`python -m objectiva batch`) |
 | `objectiva/observe.py` | | Observed against predicted: agreement and Cohen's kappa between real outcomes and the engine's ends |
+| `objectiva/pieces.py` | | My pieces: the words, settings and marks saved from the page, kept in `pieces.json` next to the update key |
 | `objectiva/sweep.py` | | Sweeps for the page: one setting varied across a range, with every change in a cell's end narrowed down |
 | `objectiva/scenarios.py` | | The ready-made scenarios in the page's scenario library, each with where it should end |
 | `objectiva/paper.py` | Step 3 §IV numerical checks | Every numerical check the paper reports, rerun against this engine (`python -m objectiva paper`) |
