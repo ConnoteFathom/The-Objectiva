@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -29,6 +31,7 @@ from .observe import agreement
 from .scenarios import SCENARIOS
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
+from . import update
 
 PAGE = Path(__file__).with_name("web.html")
 LIMITS = {"lines": 200, "gap": 1e4, "t_end": 1e4, "levels": 50}
@@ -308,6 +311,26 @@ def _force_request(body: dict) -> dict:
     return force_info(read_force(spec), horizon, Params(*(params or DEFAULT_PARAMS)), spec)
 
 
+def _update_request(handler, action: str, body: dict) -> dict:
+    """Check for, or install, a new version from GitHub (update.py), or save the key it needs."""
+    try:
+        if action == "key":
+            update.save_key(str(body.get("key", "")))
+            return {"saved": True, **update.check()}
+        if action == "check":
+            return update.check()
+        if action == "apply":
+            out = update.apply()
+            if os.environ.get("OBJECTIVA_SUPERVISED"):
+                out["restarting"] = True
+                handler.server.restart = True
+                threading.Timer(0.5, handler.server.shutdown).start()  # after this answer has gone out
+            return out
+    except update.NeedsKey as e:
+        return {"needs_key": True, "error": str(e), "steps": update.KEY_STEPS, "git": (update.ROOT / ".git").exists()}
+    raise ValueError("unknown update action")
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: bytes, kind: str) -> None:
         self.send_response(code)
@@ -320,7 +343,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/defaults":
-            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO, "sweep": VARIABLES}).encode(), "application/json")
+            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO, "sweep": VARIABLES,
+                                                 "version": update.installed() and {k: update.installed().get(k) for k in ("sha", "date", "message")},
+                                                 "app": bool(os.environ.get("OBJECTIVA_SUPERVISED"))}).encode(), "application/json")
         elif self.path == "/batch-template.csv":
             self._send(200, TEMPLATE.encode(), "text/csv; charset=utf-8")
         elif self.path == "/scenarios":
@@ -329,6 +354,19 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:
+        if self.path.startswith("/update/"):
+            # only this page may ask: a page from elsewhere can neither send this header nor pass the host check
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+            if self.headers.get("X-Objectiva") != "1" or host not in ("127.0.0.1", "localhost"):
+                self._send(403, b"forbidden", "text/plain")
+                return
+            try:
+                size = int(self.headers.get("Content-Length", 0))
+                out = _update_request(self, self.path[len("/update/"):], json.loads(self.rfile.read(min(size, 10_000)) or b"{}"))
+                self._send(200, json.dumps(out).encode(), "application/json")
+            except (ValueError, TypeError, KeyError, OSError) as e:
+                self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
+            return
         handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request, "/batch": _batch_request}.get(self.path)
         if handle is None:
             self._send(404, b"not found", "text/plain")
@@ -362,3 +400,5 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
         pass
     finally:
         server.server_close()
+    if getattr(server, "restart", False):
+        raise SystemExit(3)  # app.py starts the new version

@@ -1,0 +1,183 @@
+"""Updating from GitHub, the app window's icon, and the page's update endpoints, without the network."""
+
+import io
+import json
+import os
+import struct
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+import zipfile
+import zlib
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+from objectiva import app, update
+from objectiva.web import Handler
+
+
+def zipball(files: dict[str, str], top: str = "ConnoteFathom-The-Objectiva-abc1234/") -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr(top, "")
+        for name, body in files.items():
+            zf.writestr(top + name, body)
+    return buf.getvalue()
+
+
+class GitHub:
+    """A stand-in for api.github.com: one commit on main and its ZIP."""
+
+    def __init__(self, sha: str, files: dict[str, str], key: str | None = None):
+        self.sha, self.zip, self.key, self.asked = sha, zipball(files), key, []
+
+    def __call__(self, url: str, key: str | None) -> bytes:
+        self.asked.append((url, key))
+        if self.key and key != self.key:
+            raise update.NeedsKey("GitHub needs a key that can read the repository")
+        if url.endswith("/commits/main"):
+            return json.dumps({"sha": self.sha, "commit": {"message": "Add things\n\nmore", "committer": {"date": "2026-10-26T01:00:00Z"}}}).encode()
+        if url.endswith("/zipball/" + self.sha):
+            return self.zip
+        raise AssertionError(url)
+
+
+V1 = {"objectiva/__init__.py": "", "objectiva/web.py": "one", "Start Objectiva.bat": "bat", "old.txt": "gone soon"}
+V2 = {"objectiva/__init__.py": "", "objectiva/web.py": "two", "Start Objectiva.bat": "bat", "new.txt": "hello"}
+
+
+class Updates(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.home = tempfile.TemporaryDirectory()
+        self.env = mock.patch.dict(os.environ, {"APPDATA": self.home.name}, clear=False)
+        self.env.start()
+        os.environ.pop("OBJECTIVA_GITHUB_KEY", None)
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+        self.home.cleanup()
+
+    def test_a_fresh_zip_takes_the_newest_version_and_keeps_other_files(self):
+        (self.root / "objectiva").mkdir()
+        (self.root / "objectiva" / "web.py").write_text("zero")
+        (self.root / "my results.csv").write_text("mine")
+        info = update.check(GitHub("s1", V1), self.root)
+        self.assertTrue(info["available"])
+        self.assertIsNone(info["installed"])
+        self.assertEqual(info["latest"]["message"], "Add things")
+        out = update.apply(GitHub("s1", V1), self.root)
+        self.assertEqual((self.root / "objectiva" / "web.py").read_text(), "one")
+        self.assertEqual((self.root / "my results.csv").read_text(), "mine")
+        self.assertEqual(update.installed(self.root)["sha"], "s1")
+        self.assertEqual(len(out["written"]), 4)
+        self.assertFalse(update.check(GitHub("s1", V1), self.root)["available"])
+
+    def test_the_next_update_removes_what_the_last_one_wrote_and_leaves_same_files_alone(self):
+        update.apply(GitHub("s1", V1), self.root)
+        bat = self.root / "Start Objectiva.bat"
+        before = bat.stat().st_mtime_ns
+        os.utime(bat, ns=(before - 10**9, before - 10**9))
+        out = update.apply(GitHub("s2", V2), self.root)
+        self.assertEqual((self.root / "objectiva" / "web.py").read_text(), "two")
+        self.assertFalse((self.root / "old.txt").exists())
+        self.assertEqual((self.root / "new.txt").read_text(), "hello")
+        self.assertEqual(out["removed"], ["old.txt"])
+        self.assertNotIn("Start Objectiva.bat", out["written"])
+        self.assertEqual(bat.stat().st_mtime_ns, before - 10**9)  # untouched
+
+    def test_refuses_unsafe_or_foreign_downloads_and_git_checkouts(self):
+        bad = GitHub("s1", {**V1, "../escape.txt": "x"})
+        with self.assertRaises(ValueError):
+            update.apply(bad, self.root)
+        self.assertFalse((self.root.parent / "escape.txt").exists())
+        with self.assertRaises(ValueError):
+            update.apply(GitHub("s1", {"README.md": "something else"}), self.root)
+        (self.root / ".git").mkdir()
+        with self.assertRaisesRegex(ValueError, "git pull"):
+            update.apply(GitHub("s1", V1), self.root)
+
+    def test_the_key_is_kept_outside_the_folder_and_sent_with_every_request(self):
+        gh = GitHub("s1", V1, key="github_pat_abc")
+        with self.assertRaises(update.NeedsKey):
+            update.check(gh, self.root)
+        with self.assertRaises(ValueError):
+            update.save_key("not a key")
+        update.save_key("  github_pat_abc\n")
+        self.assertTrue(update.key_file().is_relative_to(Path(self.home.name)))
+        self.assertEqual(update.read_key(), "github_pat_abc")
+        update.apply(gh, self.root)
+        self.assertTrue(all(k == "github_pat_abc" for _, k in gh.asked[1:]))
+
+    def test_the_key_goes_to_github_only(self):
+        req = {}
+        with mock.patch("urllib.request.urlopen", side_effect=lambda r, timeout: req.setdefault("r", r) and io.BytesIO(b"{}")):
+            update.fetch("https://api.github.com/x", "github_pat_abc")
+        self.assertEqual(req["r"].unredirected_hdrs.get("Authorization"), "Bearer github_pat_abc")
+        self.assertNotIn("Authorization", req["r"].headers)
+
+
+class Icon(unittest.TestCase):
+    def test_icon_is_a_valid_png_inside_an_ico(self):
+        png = app.icon_png(32)
+        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
+        w, h = struct.unpack(">II", png[16:24])
+        self.assertEqual((w, h), (32, 32))
+        raw = zlib.decompress(png[png.index(b"IDAT") + 4:-16])
+        self.assertEqual(len(raw), 32 * (1 + 32 * 4))
+        ico = app.icon_ico(32)
+        self.assertEqual(struct.unpack("<HHH", ico[:6]), (0, 1, 1))
+        self.assertEqual(ico[22:], png)
+
+
+class Endpoints(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.url = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def post(self, path, body=None, headers=None):
+        req = urllib.request.Request(self.url + path, json.dumps(body or {}).encode(),
+                                     {"Content-Type": "application/json", **({"X-Objectiva": "1"} if headers is None else headers)})
+        return json.load(urllib.request.urlopen(req))
+
+    def test_only_the_page_may_ask(self):
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.post("/update/check", headers={})
+        self.assertEqual(e.exception.code, 403)
+
+    def test_check_and_a_missing_key(self):
+        with mock.patch.object(update, "check", return_value={"available": True, "latest": {"sha": "s"}}):
+            self.assertTrue(self.post("/update/check")["available"])
+        with mock.patch.object(update, "check", side_effect=update.NeedsKey("GitHub needs a key")):
+            out = self.post("/update/check")
+        self.assertTrue(out["needs_key"])
+        self.assertIn("personal-access-tokens", out["steps"])
+
+    def test_apply_restarts_only_under_the_app(self):
+        done = {"version": {"sha": "s"}, "written": ["a"], "removed": [], "unchanged": 3}
+        with mock.patch.object(update, "apply", return_value=dict(done)), mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("OBJECTIVA_SUPERVISED", None)
+            self.assertNotIn("restarting", self.post("/update/apply"))
+        self.assertFalse(getattr(self.server, "restart", False))
+        with mock.patch.object(update, "apply", return_value=dict(done)), \
+                mock.patch.dict(os.environ, {"OBJECTIVA_SUPERVISED": "1"}), mock.patch("threading.Timer") as timer:
+            self.assertTrue(self.post("/update/apply")["restarting"])
+        self.assertTrue(self.server.restart)
+        timer.assert_called_once()
+        self.server.restart = False
+
+
+if __name__ == "__main__":
+    unittest.main()

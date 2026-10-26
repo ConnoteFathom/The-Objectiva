@@ -1,4 +1,4 @@
-"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | batch CSV | calibrate CSV | paper | web"""
+"""Command line: python -m objectiva run ... | text "..." | speak "..." "..." | bath "A>B: ..." | batch CSV | calibrate CSV | paper | web | app | update"""
 
 from __future__ import annotations
 
@@ -197,6 +197,35 @@ def web_cmd(args: argparse.Namespace) -> None:
     serve(args.port, not args.no_browser)
 
 
+def app_cmd(args: argparse.Namespace) -> None:
+    from .app import make_shortcuts, run
+
+    if args.shortcut:
+        print("made the shortcuts" if make_shortcuts() else "shortcuts can only be made on Windows")
+        return
+    run(args.port)
+
+
+def update_cmd(args: argparse.Namespace) -> None:
+    from . import update
+
+    if args.key:
+        update.save_key(args.key)
+    try:
+        info = update.check()
+    except update.NeedsKey as e:
+        raise SystemExit(f"{e}. Make one at {update.KEY_STEPS} and run: python -m objectiva update --key YOUR_KEY")
+    print(f"this folder: {(info['installed'] or {}).get('date') or 'a downloaded ZIP (version not recorded)'}")
+    print(f"on GitHub:   {info['latest']['date']}  {info['latest']['message']}")
+    if info["git"]:
+        print("this folder is a git checkout; update it with git pull")
+    elif not info["available"]:
+        print("already up to date")
+    elif not args.check:
+        out = update.apply(latest=info["latest"])
+        print(f"updated: {len(out['written'])} file(s) written, {len(out['removed'])} removed, {out['unchanged']} unchanged")
+
+
 def batch_cmd(args: argparse.Namespace) -> None:
     from .batch import TEMPLATE, cells_csv, parse_csv
     from .web import _batch_request
@@ -305,6 +334,12 @@ def main() -> None:
     wb = sub.add_parser("web", help="open a page in the browser for running a Bath without the terminal")
     wb.add_argument("--port", type=int, default=8765)
     wb.add_argument("--no-browser", action="store_true", help="start the page without opening a browser")
+    ap_ = sub.add_parser("app", help="open the page in its own window, restarting it after an update")
+    ap_.add_argument("--port", type=int, default=8765)
+    ap_.add_argument("--shortcut", action="store_true", help="only make the desktop and Start menu shortcuts (Windows)")
+    up = sub.add_parser("update", help="get the newest version from GitHub")
+    up.add_argument("--key", help="save a read-only GitHub key first")
+    up.add_argument("--check", action="store_true", help="only say whether there is a newer version")
     args = ap.parse_args()
     if args.cmd == "run":
         run(args)
@@ -322,6 +357,10 @@ def main() -> None:
         paper_cmd(args)
     elif args.cmd == "web":
         web_cmd(args)
+    elif args.cmd == "app":
+        app_cmd(args)
+    elif args.cmd == "update":
+        update_cmd(args)
 
 
 if __name__ == "__main__":
