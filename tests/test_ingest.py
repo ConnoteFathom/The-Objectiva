@@ -74,7 +74,7 @@ class Statements(unittest.TestCase):
             got = [("not " if s["negated"] else "") + s["what"] for s in statements(text, [])]
             self.assertEqual(got, want, text)
 
-    def test_what_was_left_behind_is_kept_as_a_not(self):
+    def test_what_was_left_behind_is_kept_as_no_longer(self):
         # from the owner's r/selfimprovement thread: a self described by what it is not
         cases = {
             "I stopped drinking, I had no idea what I was spending": ["not drinking"],
@@ -89,7 +89,7 @@ class Statements(unittest.TestCase):
         for text, want in cases.items():
             got = [("not " if s["negated"] else "") + s["what"] for s in statements(text, [])]
             self.assertEqual(got, want, text)
-        self.assertEqual(lines("Sam: I'm happier. I quit smoking."), ["Sam: I am happier.", "Sam: I am not smoking."])
+        self.assertEqual(lines("Sam: I'm happier. I quit smoking."), ["Sam: I am happier.", "Sam: I am no longer smoking."])
 
     def test_anchors_and_universal_lines_stay_whole(self):
         self.assertEqual(lines("Cy: You must be what I am.\nDee: I will be what I am. Nothing is certain."),
@@ -280,8 +280,8 @@ class Songs(unittest.TestCase):
     def test_verses_are_turns_by_one_voice_to_a_listener(self):
         got, found = self.song(SONG, speaker="Ana", listener="Ben")
         self.assertEqual(got["stanzas"], 3)
-        self.assertEqual(found, ["Ana: I am not a dreamer.", "Ana>Ben: You are light.", "Ana: I am free.",
-                                 "Ana: I am not running.", "Ana: I am not afraid."])
+        self.assertEqual(found, ["Ana: I am no longer a dreamer.", "Ana>Ben: You are light.", "Ana: I am free.",
+                                 "Ana: I am no longer running.", "Ana: I am not afraid."])
 
     def test_a_chorus_counts_once_unless_asked(self):
         got, found = self.song(SONG)
@@ -325,7 +325,7 @@ I used to be afraid of you.
 She turns away. You are watching.
 
 CUT TO:"""
-        self.assertEqual(self.lines(text), ["Ben>Ana: You are not kind.", "Ana: I am kind.", "Ana: I am not afraid."])
+        self.assertEqual(self.lines(text), ["Ben>Ana: You are not kind.", "Ana: I am kind.", "Ana: I am no longer afraid."])
 
     def test_a_printed_play(self):
         text = """ACT I
@@ -340,7 +340,7 @@ LADY MACBETH: Hamlet is gentle."""
 
     def test_an_interview(self):
         self.assertEqual(self.lines("Q: Are you a fighter?\nA: I am a fighter. I used to be a coward.\nQ: You are brave."),
-                         ["Interviewee: I am a fighter.", "Interviewee: I am not a coward.", "Interviewer>Interviewee: You are brave."])
+                         ["Interviewee: I am a fighter.", "Interviewee: I am no longer a coward.", "Interviewer>Interviewee: You are brave."])
 
     def test_through_the_page(self):
         from objectiva.web import _ingest_request
@@ -364,7 +364,7 @@ class FigurativeLines(unittest.TestCase):
         got = to_lines(parse_song(text)["turns"], ["Listener"], loose=True)
         self.assertEqual([x["line"] for x in got["lines"]], [
             "Singer: I am god of the gaps.", "Singer: I am demon of sodom.", "Singer: I am blood of an angel.",
-            "Singer: I am not knowing myself."])
+            "Singer: I am no longer knowing myself."])
 
     def test_talk_still_cuts_at_of(self):
         self.assertEqual(statements("I am the demon of Sodom", []), [])
@@ -384,8 +384,8 @@ class FigurativeLines(unittest.TestCase):
                 "I just don't wanna be lost again\nIf I don't know who I am")
         got = to_lines(parse_song(text)["turns"], ["Listener"], loose=True)
         self.assertEqual([x["line"] for x in got["lines"]], [
-            "Singer: I am not knowing myself.", "Singer: I am out of hesitation.", "Singer: I am in a frenzy.",
-            "Singer: I am not empty."])
+            "Singer: I am no longer knowing myself.", "Singer: I am out of hesitation.", "Singer: I am in a frenzy.",
+            "Singer: I am no longer empty."])
         self.assertEqual(statements("I am in town", [], loose=True), [])
         self.assertEqual(statements("I am in a frenzy", []), [])  # talk is read as before
 

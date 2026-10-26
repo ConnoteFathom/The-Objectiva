@@ -72,7 +72,7 @@ class ClauseReading:
     source: str  # internal, external or collective
     negated: bool
     attribute: str | None
-    record: str  # told_true, told_false, imposed, or none
+    record: str  # told_true, told_false, left_behind, imposed, imposed_modal, or none
     pattern: str = "attribute"  # attribute, reflexive, imposed, subjected, object or universal
 
     @property
@@ -150,9 +150,15 @@ def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
                              "universal")
     content = [t for t in toks if t not in _LEXICON | INTERNAL | EXTERNAL | COLLECTIVE | NEGATIONS
                | REPORTING | FUNCTION and not t.endswith("n't")]
+    # "I am no longer empty" (from "I used to be empty"): a self left behind, which still marks the speaker
+    left = source == "internal" and any(a == "no" and b == "longer" for a, b in zip(toks, toks[1:]))
+    if left:
+        content = [t for t in content if t != "longer"]
     attribute = " ".join(content) if content else prev_attr
     if attribute is None:
         return ClauseReading(clause.strip(), source, negated, None, "none")
+    if left:
+        return ClauseReading(clause.strip(), source, True, attribute, "left_behind")
     return ClauseReading(clause.strip(), source, negated, attribute, "told_false" if negated else "told_true")
 
 
@@ -214,6 +220,11 @@ def state_from(trace: list[ClauseReading]) -> TextState:
         elif r.record.startswith("imposed"):
             told_true[r.attribute] += 1
             told_false[r.attribute] += 2 if r.record == "imposed_modal" else 1
+        elif r.record == "left_behind":
+            # Defined by what it is not (the owner's Eclipse, 2026-10-26): the self is still held,
+            # through the "not", and the "not" outweighs it, as in "you must be what I am"
+            told_true[r.attribute] += 1
+            told_false[r.attribute] += 2
         if r.source == "collective" and not r.negated:
             collective[r.attribute] += 1
 

@@ -467,6 +467,12 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def _reread(piece: dict) -> list[str]:
+    """A saved piece's words read again, the way the page reads them on Predict."""
+    body = {"text": piece["text"], "kind": piece["kind"], **(piece.get("song") or {})}
+    return [x["line"] for x in _ingest_request(body)["lines"]]
+
+
 def serve(port: int = 8765, open_browser: bool = True) -> None:
     for p in [port, *range(port + 1, port + 20), 0]:
         try:
@@ -476,6 +482,7 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
             continue
     try:
         pieces.clear_auto()  # base mode: every start begins without the marker's marks
+        pieces.upgrade_left_behind(_reread)
     except OSError:
         pass
     url = f"http://127.0.0.1:{server.server_address[1]}/"

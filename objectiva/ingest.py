@@ -18,9 +18,9 @@ person, when there are two); a name goes to that person. Statements about "he", 
 "they", in the past tense, or longer than a description are left out, and so are statements
 inside a condition or side remark ("if you are tired", "the part where I am behind"): only
 words like "so", "honestly" or "I think" may come before the subject. What someone has left
-behind is kept as a "not", since a self described by what it is not is how an Eclipse starts:
-"I stopped drinking" -> Sam: I am not drinking., "I used to be a bartender" -> Sam: I am not
-a bartender. Every line keeps the
+behind is kept as "no longer", a self described by what it is not, which the engine reads as
+Defined by what it is not (Eclipse): "I stopped drinking" -> Sam: I am no longer drinking.,
+"I used to be a bartender" -> Sam: I am no longer a bartender. Every line keeps the
 text it came from, so it can be checked by eye. The anchor forms ("I will be what I am", "You
 must be what I am") are kept as they are.
 
@@ -269,7 +269,7 @@ def statements(text: str, names: list[str], prev: str | None = None, loose: bool
                 what = "knowing myself"
             if what:
                 last = what
-                out.append({"subject": "i", "negated": True, "what": what, "source": clause})
+                out.append({"subject": "i", "negated": True, "left": True, "what": what, "source": clause})
                 continue
             m = LEFT_BEHIND.search(clause)
             lead = OPINION.sub(" ", COORDINATE.split(clause[:m.start()])[-1]) if m else ""
@@ -277,7 +277,7 @@ def statements(text: str, names: list[str], prev: str | None = None, loose: bool
                 what = _left_behind(re.sub(r"\s+", " ", m.group(1)), m.group(2), loose)
                 if what:
                     last = what
-                    out.append({"subject": "i", "negated": True, "what": what, "source": clause})
+                    out.append({"subject": "i", "negated": True, "left": True, "what": what, "source": clause})
     return out
 
 
@@ -313,7 +313,7 @@ def to_lines(turns: list[dict], listeners: list[str] | None = None, loose: bool 
         if found and found[-1]["subject"] not in ("anchor", "universal"):
             last_what = found[-1]["what"]
         for s in found:
-            neg = " not" if s["negated"] else ""
+            neg = " no longer" if s.get("left") else " not" if s["negated"] else ""
             subj = s["subject"]
             if subj == "anchor":
                 target = to if s["what"].lower().startswith("you") else None

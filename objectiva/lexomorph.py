@@ -125,8 +125,8 @@ class Lexomorph:
                     seen.append(r.attribute)
             else:
                 continue
-            tt = 1 if r.record == "told_true" or r.record.startswith("imposed") else 0
-            tf = {"told_false": 1, "imposed": 1, "imposed_modal": 2}.get(r.record, 0)
+            tt = 1 if r.record in ("told_true", "left_behind") or r.record.startswith("imposed") else 0
+            tf = {"told_false": 1, "imposed": 1, "imposed_modal": 2, "left_behind": 2}.get(r.record, 0)
             co = 1 if r.source == "collective" and not r.negated else 0
             for attr in targets:
                 cell = self.cells[attr]

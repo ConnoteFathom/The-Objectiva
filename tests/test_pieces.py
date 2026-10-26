@@ -112,6 +112,22 @@ class Pieces(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "list"):
             pieces.reset_tests("Old")
 
+    def test_used_to_lines_are_read_again(self):
+        from objectiva.web import _reread
+        song = {"name": "Past Self", "kind": "song", "text": "Not like before when I was empty\nI am in a frenzy",
+                "song": {"speaker": "Vessel", "listener": "You"},
+                "lines": ["Vessel: I am not empty.", "Vessel: I am in a frenzy.", "Vessel: I am not brave."],
+                "observed": {"Vessel": {"empty": "vanature"}}}
+        pieces.save(song)
+        pieces.save({"name": "Typed", "lines": ["Ana: I am not kind."]})
+        self.assertEqual(pieces.upgrade_left_behind(_reread), 1)
+        p = pieces.load()[0]
+        # only the line the reader now gives as "no longer"; "brave" was added by hand and stays
+        self.assertEqual(p["lines"], ["Vessel: I am no longer empty.", "Vessel: I am in a frenzy.", "Vessel: I am not brave."])
+        self.assertEqual(p["observed"], {"Vessel": {"empty": "vanature"}})  # your marks are untouched
+        self.assertEqual(pieces.load()[1]["lines"], ["Ana: I am not kind."])
+        self.assertEqual(pieces.upgrade_left_behind(_reread), 0)
+
     def test_only_this_page_may_save(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()

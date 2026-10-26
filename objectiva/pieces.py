@@ -113,6 +113,31 @@ def clear_auto() -> int:
     return n
 
 
+def upgrade_left_behind(reread) -> int:
+    """Pieces saved before the reader kept "I used to be X" as "I am no longer X" hold it as "I am not X".
+    `reread(piece)` reads a piece's words again into lines; a saved "I am not X" line that now comes
+    out as "I am no longer X" is swapped, and nothing else is touched (lines edited by hand stay)."""
+    pieces = load()
+    changed = 0
+    for p in pieces:
+        if p.get("kind") == "lines" or not p.get("text"):
+            continue
+        try:
+            fresh = set(reread(p))
+        except (ValueError, KeyError, TypeError):
+            continue
+        lines = []
+        for line in p.get("lines") or []:
+            left = line.replace(": I am not ", ": I am no longer ", 1)
+            if left != line and left in fresh:
+                line, changed = left, changed + 1
+            lines.append(line)
+        p["lines"] = lines
+    if changed:
+        _write(pieces)
+    return changed
+
+
 def _clean_test(test: dict) -> dict:
     return {"at": str(test.get("at") or "")[:40], "marks": clean_observed(test.get("marks")), "fresh": bool(test.get("fresh"))}
 
