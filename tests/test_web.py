@@ -180,8 +180,19 @@ class Server(unittest.TestCase):
         out = json.load(urllib.request.urlopen(self.url + "/scenarios"))
         self.assertEqual([s["id"] for s in out], [s["id"] for s in SCENARIOS])
         page = urllib.request.urlopen(self.url + "/").read().decode()
-        for el in ('id="scenario"', 'id="dlTable"', 'id="dlSeries"', 'id="dlRun"', 'data-pane="table"'):
+        for el in ('id="scenario"', 'id="dlTable"', 'id="dlSeries"', 'id="dlRun"', 'data-pane="table"', 'data-pane="sweep"'):
             self.assertIn(el, page)
+
+    def test_sweep(self):
+        body = {"run": {"lines": ["Cy>Dee: You must be what I am."]}, "vary": "lam", "from": 0.001, "to": 2, "steps": 9, "log": True}
+        out = self.post(body, "/sweep")
+        self.assertEqual(len(out["values"]), 9)
+        self.assertEqual([(f["from"], f["to"]) for f in out["flips"]], [("eclipse", "asis")])
+        defaults = json.load(urllib.request.urlopen(self.url + "/defaults"))
+        self.assertIn("lam", defaults["sweep"])
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.post(dict(body, vary="zeta"), "/sweep")
+        self.assertIn("can vary", json.load(e.exception)["error"])
 
     def test_bad_line_is_a_readable_error(self):
         with self.assertRaises(urllib.error.HTTPError) as e:
