@@ -46,6 +46,36 @@ class Pieces(unittest.TestCase):
                 pieces.save(bad)
         self.assertFalse(pieces.path().exists())
 
+    def test_blind_tests_are_kept_apart(self):
+        pieces.save({**SONG, "seen": False})
+        self.assertFalse(pieces.load()[0]["seen"])
+        out = pieces.add_test("river runs DRY", {"Me": {"afraid": "eclipse", "light": ""}})
+        first = out[0]["blind"][0]
+        self.assertEqual((first["marks"], first["fresh"], out[0]["seen"]), ({"Me": {"afraid": "eclipse"}}, True, True))
+        self.assertEqual(out[0]["observed"], {"Me": {"afraid": "eclipse"}})  # the ordinary marks are untouched
+        pieces.add_test("River runs dry", {"Me": {"afraid": "asis"}})
+        self.assertFalse(pieces.load()[0]["blind"][1]["fresh"])  # a retake has seen the answers
+        # saving from the main screen, which knows nothing of blind tests, keeps them
+        pieces.save({**SONG, "observed": {}, "blind": []})
+        p = pieces.load()[0]
+        self.assertEqual([t["marks"]["Me"]["afraid"] for t in p["blind"]], ["eclipse", "asis"])
+        self.assertTrue(p["seen"])
+        with self.assertRaisesRegex(ValueError, "no piece"):
+            pieces.add_test("Nothing", {"Me": {"afraid": "asis"}})
+        with self.assertRaisesRegex(ValueError, "at least one"):
+            pieces.add_test("River runs dry", {})
+        with self.assertRaisesRegex(ValueError, "observed end"):
+            pieces.add_test("River runs dry", {"Me": {"afraid": "happy"}})
+
+    def test_seen(self):
+        pieces.save({"name": "Old", "lines": ["Ana: I am kind."]})
+        self.assertTrue(pieces.load()[0]["seen"])  # saved from the main screen, so its answers were shown
+        pieces.save({"name": "New", "lines": ["Ana: I am kind."], "seen": False})
+        self.assertFalse(pieces.load()[1]["seen"])
+        self.assertTrue(pieces.mark_seen("new")[1]["seen"])
+        pieces.add_test("New", {"Ana": {"kind": "asis"}})
+        self.assertFalse(pieces.load()[1]["blind"][0]["fresh"])
+
     def test_only_this_page_may_save(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -59,6 +89,12 @@ class Pieces(unittest.TestCase):
             self.assertEqual(e.exception.code, 403)
             self.assertEqual(len(post("save", {"piece": SONG}, {"X-Objectiva": "1"})["pieces"]), 1)
             self.assertEqual(post("list", {}, {"X-Objectiva": "1"})["pieces"][0]["name"], "River runs dry")
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                post("blind", {"name": "River runs dry", "marks": {"Me": {"afraid": "asis"}}}, {})
+            self.assertEqual(e.exception.code, 403)
+            out = post("blind", {"name": "River runs dry", "marks": {"Me": {"afraid": "asis"}}}, {"X-Objectiva": "1"})
+            self.assertEqual(len(out["pieces"][0]["blind"]), 1)
+            self.assertTrue(post("seen", {"name": "River runs dry"}, {"X-Objectiva": "1"})["pieces"][0]["seen"])
         finally:
             server.shutdown()
             server.server_close()

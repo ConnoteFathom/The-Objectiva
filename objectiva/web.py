@@ -372,8 +372,13 @@ def _update_request(handler, action: str, body: dict) -> dict:
 
 
 def _pieces_request(action: str, body: dict) -> dict:
-    """My pieces (pieces.py): "list", "save" ({"piece"}) or "delete" ({"name"})."""
-    if action == "save":
+    """My pieces (pieces.py): "list", "save" ({"piece"}), "delete" ({"name"}), "blind" ({"name", "marks"}: one
+    blind test) or "seen" ({"name"}: its answers were shown)."""
+    if action == "blind":
+        out = pieces.add_test(str(body.get("name") or ""), body.get("marks"))
+    elif action == "seen":
+        out = pieces.mark_seen(str(body.get("name") or ""))
+    elif action == "save":
         out = pieces.save(body.get("piece"))
     elif action == "delete":
         out = pieces.delete(str(body.get("name") or ""))

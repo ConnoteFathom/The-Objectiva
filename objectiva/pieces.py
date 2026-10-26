@@ -5,19 +5,25 @@ they are ("lines", "chat", "song" or "script", with a song's singer and listener
 engine ran on, the settings from Advanced, and the observations (your marks, as in observe.py).
 They are kept in one file, pieces.json, next to the GitHub key (update.key_file), so they outlast
 the browser and every update. Saving a piece under a name that is already there replaces it.
+
+A piece also keeps its blind tests: marks made before the engine's answers were shown (the Blind
+test window on the page). They are kept apart from the ordinary marks and are never replaced by a
+save. "seen" says whether the engine's answers for the piece have ever been shown; a test of a piece
+nobody had seen predicted is "fresh", the strongest evidence there is.
 """
 
 from __future__ import annotations
 
 import json
 import os
-from datetime import date
+from datetime import date, datetime
 
 from . import update
 from .observe import clean as clean_observed
 
 KINDS = ("lines", "chat", "song", "script")
 MAX_PIECES = 1000
+MAX_TESTS = 200  # blind tests kept per piece
 
 
 def path():
@@ -57,14 +63,31 @@ def clean(piece) -> dict:
     if kind == "song":
         out["song"] = {k: (bool(v) if k == "repeats" else str(v)[:80]) for k, v in (piece.get("song") or {}).items()
                        if k in ("speaker", "listener", "repeats")}
+    out["seen"] = piece.get("seen", True) is not False  # pieces saved before blind tests existed had all been seen
+    out["blind"] = [_clean_test(t) for t in piece.get("blind") or [] if isinstance(t, dict)][-MAX_TESTS:]
     for k in ("force", "rivals", "settings"):  # Advanced, as the page sent it; /run checks it when the piece runs
         if piece.get(k) not in (None, "", {}):
             out[k] = piece[k]
     return out
 
 
+def _clean_test(test: dict) -> dict:
+    return {"at": str(test.get("at") or "")[:40], "marks": clean_observed(test.get("marks")), "fresh": bool(test.get("fresh"))}
+
+
+def _find(pieces: list[dict], name: str) -> dict:
+    for p in pieces:
+        if p["name"].lower() == str(name).lower():
+            return p
+    raise ValueError(f"there is no piece called {name!r}")
+
+
 def save(piece) -> list[dict]:
+    """Keep a piece. Its blind tests come from the piece already saved under that name, never from
+    the page, so saving from the main screen cannot lose or change them."""
     piece = clean(piece)
+    old = [p for p in load() if p["name"].lower() == piece["name"].lower()]
+    piece["blind"] = [_clean_test(t) for t in old[0].get("blind") or []] if old else []
     pieces = [p for p in load() if p["name"].lower() != piece["name"].lower()]
     if len(pieces) >= MAX_PIECES:
         raise ValueError(f"you have {MAX_PIECES} pieces already; delete some first")
@@ -76,4 +99,30 @@ def save(piece) -> list[dict]:
 def delete(name: str) -> list[dict]:
     pieces = [p for p in load() if p["name"].lower() != str(name).lower()]
     _write(pieces)
+    return pieces
+
+
+def add_test(name: str, marks) -> list[dict]:
+    """Keep one blind test of a piece. Its answers have now been shown, so the piece counts as seen."""
+    marks = clean_observed(marks)
+    if not marks:
+        raise ValueError("a blind test needs at least one mark")
+    pieces = load()
+    p = _find(pieces, name)
+    tests = p.setdefault("blind", [])
+    tests.append({"at": datetime.now().isoformat(timespec="seconds"), "marks": marks,
+                  "fresh": p.get("seen") is False and not tests})
+    del tests[:-MAX_TESTS]
+    p["seen"] = True
+    _write(pieces)
+    return pieces
+
+
+def mark_seen(name: str) -> list[dict]:
+    """The engine's answers for a piece were shown on the main screen."""
+    pieces = load()
+    p = _find(pieces, name)
+    if p.get("seen") is False:
+        p["seen"] = True
+        _write(pieces)
     return pieces
