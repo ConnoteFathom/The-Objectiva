@@ -232,6 +232,20 @@ In the **Batch** tab on the right:
 3. You get the pooled score, the observed-against-predicted table and one row per conversation. A problem in one conversation, such as a line the page cannot read, is shown on its row and does not stop the others. Click a conversation to open it on the page.
 4. **Download ▾** saves every cell, or one summary row per conversation, as CSV.
 
+#### Importing real conversations
+
+**Import a real conversation…** (under the Conversation box) turns a real discussion into lines.
+
+1. Paste a **Reddit** or **Hacker News** thread link and press **Read the thread**. Or paste any conversation as text, one turn per line as `Name: what they said`, and press **Read the pasted text**. Chat exports with a date in front of each name work too.
+2. Only the statements about who someone is are kept: "I am…", "you are (not)…", "we are…", or a participant's name followed by "is (not)…". They are rewritten the way the coding guide asks. Contractions are written out, hedges like "maybe" or "honestly" are dropped, and a reply's "you" goes to whoever it answers. Questions, past tense, "he" and "she", and long descriptions are left out. Deleted comments, bots and quoted text are skipped.
+3. Check the lines, and edit them where needed, for example to use one word for one thing ("decent writer" and "good writer"). **Where each line came from** shows the original words.
+4. **Use in the conversation** puts the lines in the Conversation box. **Add to the import list** collects conversations for coding.
+5. With conversations in the list, **Download coding sheet** saves a spreadsheet with every line, plus one empty `observed` row for each speaker and attribute. Fill in `observed` using the coding guide, then open the sheet in the Batch tab. **Run them as a batch** runs the list right away, without observations.
+
+From the terminal: `py -m objectiva ingest LINK_OR_FILE ... --sheet sheet.csv`.
+
+Reddit may refuse very busy threads or hide comments behind "load more", and the message says how many were not read. Other forums go through the paste box.
+
 #### Scenarios
 
 The scenario list in the bar at the top of the page holds ready-made situations. Pick one, read the line under the bar, and press **Load**. It fills in the conversation, the force, the rivals and the settings, and runs. Then change anything you like and press Run again to see what moves.
@@ -279,6 +293,7 @@ To open a terminal in the right place: open the `The-Objectiva-main` folder in F
 | Run and score a spreadsheet of conversations | `py -m objectiva batch sheet.csv --out cells.csv` (`--template` writes an example sheet; `--lam`, `--params`, `--rho` set the settings) |
 | Run the test suite | `py -m unittest` |
 | Open the app window | `py -m objectiva app` (`--shortcut` only remakes the desktop and Start menu shortcuts) |
+| Turn threads or transcripts into a coding sheet | `py -m objectiva ingest https://www.reddit.com/r/.../comments/... --sheet sheet.csv` (links or `Name: text` files, any number) |
 | Get the newest version | `py -m objectiva update` (`--key YOUR_KEY` the first time, `--check` to only look) |
 | Open the page in your usual browser | `py -m objectiva web` |
 

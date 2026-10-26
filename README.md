@@ -112,12 +112,15 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | `objectiva/web.py`, `web.html` | | The browser page (`python -m objectiva web`, or double-click `Start Objectiva.bat`) |
 | `objectiva/app.py` | | The page in its own window, the desktop shortcut, and the restart after an update (`python -m objectiva app`) |
 | `objectiva/update.py` | | Updating the folder from GitHub with a read-only key (`python -m objectiva update`) |
+| `objectiva/ingest.py` | | Real conversations to lines: keeps the identity statements and rewrites them as the coding guide asks (`python -m objectiva ingest`) |
+| `objectiva/threads.py` | | Reddit and Hacker News threads from a link, as turns addressed to whoever they reply to |
+| `objectiva/net.py` | | Fetching a page, through Python or, when Windows refuses Python's connection, through curl |
 | `objectiva/batch.py` | | Batch runs: a spreadsheet (CSV) of conversations and observations, run and scored together (`python -m objectiva batch`) |
 | `objectiva/observe.py` | | Observed against predicted: agreement and Cohen's kappa between real outcomes and the engine's ends |
 | `objectiva/sweep.py` | | Sweeps for the page: one setting varied across a range, with every change in a cell's end narrowed down |
 | `objectiva/scenarios.py` | | The ready-made scenarios in the page's scenario library, each with where it should end |
 | `objectiva/paper.py` | Step 3 §IV numerical checks | Every numerical check the paper reports, rerun against this engine (`python -m objectiva paper`) |
-| `tests/` | | 148 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
+| `tests/` | | 161 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
 
 ## Checked against the paper
 

@@ -23,8 +23,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .bath import Bath
-from .batch import TEMPLATE, parse_csv, run_batch
+from .batch import TEMPLATE, coding_sheet, parse_csv, run_batch
 from .dynamics import KAPPA, RHO, Params, lambda_c
+from .ingest import parse_transcript, to_lines
+from .threads import read_link
 from .force import Constant, Piecewise, Schedule, parse
 from .lexomorph import parse_rivals
 from .observe import agreement
@@ -301,6 +303,31 @@ def _batch_request(body: dict) -> dict:
     return out
 
 
+def _ingest_request(body: dict) -> dict:
+    """A real conversation turned into lines, each with the text it came from: from a Reddit or Hacker News
+    link ("url", threads.py) or pasted text ("text": one "Name: text" per turn)."""
+    if body.get("url"):
+        thread = read_link(str(body["url"]))
+        if not thread["turns"]:
+            raise ValueError("that thread has no comments to read")
+        return {**to_lines(thread["turns"]), **{k: thread[k] for k in ("title", "source", "skipped", "not_loaded")}}
+    text = str(body.get("text") or "")
+    if len(text) > 2_000_000:
+        raise ValueError("that conversation is too long; split it up")
+    return to_lines(parse_transcript(text))
+
+
+def _sheet_request(body: dict) -> dict:
+    """A coding spreadsheet for conversations [{"id", "lines", "source"?}], with "observed" left to fill in."""
+    base = body.get("run") if isinstance(body.get("run"), dict) else {}
+    convs = body.get("conversations")
+    if not isinstance(convs, list) or not convs:
+        raise ValueError("there are no conversations to put in a sheet")
+    convs = [{"id": str(c.get("id") or f"c{i + 1}"), "lines": [str(x) for x in c.get("lines") or []], "source": str(c.get("source") or "")}
+             for i, c in enumerate(convs[:500])]
+    return {"csv": coding_sheet(lambda b: _run_request(b, playback=False), base, convs)}
+
+
 def _force_request(body: dict) -> dict:
     """The force on its own, for the picture under the shape picker before anything is run."""
     horizon = _num(body.get("horizon", 400.0), "the time span")
@@ -367,7 +394,8 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, TypeError, KeyError, OSError) as e:
                 self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
             return
-        handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request, "/batch": _batch_request}.get(self.path)
+        handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request, "/batch": _batch_request,
+                  "/ingest": _ingest_request, "/coding-sheet": _sheet_request}.get(self.path)
         if handle is None:
             self._send(404, b"not found", "text/plain")
             return

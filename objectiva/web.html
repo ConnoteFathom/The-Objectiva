@@ -196,6 +196,19 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .tabpage td { border-top: 1px solid var(--line); padding: 5px 8px 5px 0; vertical-align: top; }
 .tabpage td:first-child { white-space: nowrap; font-weight: 600; }
 
+/* importing real conversations */
+#imp .body { padding: 10px 18px 18px; display: grid; gap: 10px; }
+#imp textarea { min-height: 150px; }
+#imp .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#imp .row input { flex: 1; min-width: 140px; }
+#imp .msg { font-size: 13px; color: var(--muted); min-height: 1.2em; margin: 0; }
+#imp .msg.bad { color: var(--eclipse); }
+#imp .src { font-size: 12px; max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+#imp .src table { border-collapse: collapse; width: 100%; }
+#imp .src td { padding: 3px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+#imp .src td:first-child { font-family: var(--mono); white-space: nowrap; }
+#imp .src td:last-child { color: var(--muted); }
+
 /* updates */
 #updBtn { position: relative; white-space: nowrap; }
 #updBtn .dot { display: none; position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
@@ -247,6 +260,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
         <code>Ana: I am kind.</code> to the room · <code>Ben&gt;Ana: You are not kind.</code> to Ana ·
         <code>GOD</code> restates what everyone holds · <code>DEMON</code> tells everyone "you are not"
       </div>
+      <div style="margin-top:8px"><button id="impBtn" title="Turn a real conversation into lines">Import a real conversation…</button></div>
     </div>
     <div class="pane" data-pane="force" hidden>
       <label>How the outside force acts over the conversation
@@ -382,6 +396,33 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </div>
   </section>
 </main>
+<dialog id="imp" aria-labelledby="impTitle">
+  <div class="dhead"><h2 id="impTitle" style="margin:0">Import a real conversation</h2><button id="impClose">Close</button></div>
+  <div class="body">
+    <p class="msg" style="color:var(--ink)">Give a <b>Reddit</b> or <b>Hacker News</b> thread link, or paste any conversation with one turn per line as <code>Name: what they said</code>. Only the statements about who someone is are kept, rewritten the way the coding guide asks, and replies are addressed to whoever they answer. Check them before using them.</p>
+    <div class="row"><input id="impUrl" type="url" placeholder="https://www.reddit.com/r/…/comments/…" aria-label="Thread link"><button id="impLink" class="primary">Read the thread</button></div>
+    <textarea id="impText" spellcheck="false" placeholder="Sam: Honestly I think I'm a decent writer.&#10;Riley: No offence, but you're not a good writer.&#10;Sam: Ok... maybe I'm not." aria-label="Conversation to import"></textarea>
+    <div class="row"><button id="impRead">Read the pasted text</button><input id="impName" placeholder="Name for this conversation, such as forum-1" aria-label="Conversation name"><input id="impSource" placeholder="Where it came from (link or file)" aria-label="Where it came from"></div>
+    <p class="msg" id="impMsg"></p>
+    <div id="impOut" hidden>
+      <label>The lines it found (edit them freely, for example to use one word for one thing)
+        <textarea id="impLines" spellcheck="false" style="min-height:120px"></textarea>
+      </label>
+      <details style="margin-top:6px"><summary style="font-size:12.5px;color:var(--muted);cursor:pointer">Where each line came from</summary><div class="src" id="impSrc"></div></details>
+      <div class="row" style="margin-top:10px">
+        <button id="impUse" class="primary">Use in the conversation</button>
+        <button id="impAdd">Add to the import list</button>
+      </div>
+    </div>
+    <div class="row" style="border-top:1px solid var(--line);padding-top:10px">
+      <span class="msg" id="impCount" style="flex:1"></span>
+      <button id="impSheet" title="A spreadsheet with every line and an empty observed column for each cell, ready to code">Download coding sheet</button>
+      <button id="impBatch" title="Run every conversation in the list in the Batch tab">Run them as a batch</button>
+      <button id="impClear">Empty the list</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="upd" aria-labelledby="updTitle">
   <div class="dhead"><h2 id="updTitle" style="margin:0">Update The Objectiva</h2><button id="updClose">Close</button></div>
   <div class="body">
@@ -440,6 +481,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li><b>Left, the inputs</b>, in three tabs: <i>Conversation</i> (the lines), <i>Force</i> (how the outside force acts over time) and <i>Rivals and settings</i>. Run, Play and Download sit at the bottom.</li>
       <li><b>Right, the results</b>, in five tabs: <i>Speakers</i> (a card per speaker), <i>Table</i> (every cell in one table), <i>Lines</i> (what each line did), <i>Sweep</i> (one setting varied across a range) and <i>Batch</i> (many conversations at once). The playback controls sit on top.</li>
     </ul>
+    <h3>Real conversations</h3>
+    <p><b>Import a real conversation…</b> under the Conversation box reads a Reddit or Hacker News thread from its link, or any pasted <code>Name: text</code> conversation. It keeps only the statements about who someone is and rewrites them as lines. Check them, then use them, or collect several and download a coding sheet to fill in and open in the Batch tab.</p>
     <h3>Updating</h3>
     <p>Press <b>Update</b> at the top (a dot on it means a newer version is out). The first time it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app, keeping your saved scenarios and files.</p>
   </div>
@@ -1464,6 +1507,73 @@ $("scDelete").onclick = deleteMine;
 $("scExport").onclick = exportMine;
 $("scImport").onclick = () => $("scFile").click();
 $("scFile").onchange = () => { const f = $("scFile").files[0]; if (f) importFile(f); $("scFile").value = ""; };
+
+// importing real conversations: pasted text in, the identity statements out as lines
+let impList = [];
+try { impList = JSON.parse(recall("importList") || "[]"); } catch (e) { impList = []; }
+function impSave() { store("importList", JSON.stringify(impList)); impCountShow(); }
+function impCountShow() {
+  const n = impList.length;
+  $("impCount").textContent = n ? `${n} conversation${n === 1 ? "" : "s"} in the import list: ${impList.map(c => c.id).join(", ")}` : "The import list is empty. Add conversations to code them together.";
+  for (const b of ["impSheet", "impBatch", "impClear"]) $(b).disabled = !n;
+}
+function impMsg(text, bad) { $("impMsg").textContent = text; $("impMsg").classList.toggle("bad", !!bad); }
+async function impRead(fromLink) {
+  const url = $("impUrl").value.trim(), text = $("impText").value;
+  if (fromLink ? !url : !text.trim()) { impMsg(fromLink ? "Paste a thread link first." : "Paste a conversation first.", true); return; }
+  impMsg(fromLink ? "Fetching the thread…" : "Reading…");
+  try {
+    const r = await fetch("/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fromLink ? { url } : { text }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "something went wrong");
+    $("impLines").value = d.lines.map(l => l.line).join("\n");
+    $("impSrc").innerHTML = `<table>${d.lines.map(l => `<tr><td>${esc(l.line)}</td><td>turn ${l.turn + 1}: “${esc(l.source)}”</td></tr>`).join("")}</table>`;
+    $("impOut").hidden = !d.lines.length;
+    let found = `${d.turns} turn${d.turns === 1 ? "" : "s"} by ${d.speakers.length} speaker${d.speakers.length === 1 ? "" : "s"}, ${d.lines.length} statement${d.lines.length === 1 ? "" : "s"} about who someone is.`;
+    if (fromLink) {
+      found = `“${d.title}”: ` + found + (d.skipped ? ` ${d.skipped} deleted or bot comment${d.skipped === 1 ? "" : "s"} left out.` : "") +
+        (d.not_loaded ? ` ${d.not_loaded} more comment${d.not_loaded === 1 ? "" : "s"} were hidden behind “load more” on the site and not read.` : "");
+      $("impSource").value = url;
+      if (!$("impName").value) $("impName").value = (d.title || "thread").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "thread";
+    }
+    impMsg(d.lines.length ? found + (d.problems.length ? " Left out: " + d.problems.join("; ") + "." : "") : found + " Nothing to run: no turn says what someone is or is not.", !d.lines.length);
+  } catch (e) { impMsg(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message, true); }
+}
+function impLinesNow() { return $("impLines").value.split("\n").map(x => x.trim()).filter(Boolean); }
+$("impBtn").onclick = () => { impCountShow(); $("imp").showModal(); };
+$("impClose").onclick = () => $("imp").close();
+$("impRead").onclick = () => impRead(false);
+$("impLink").onclick = () => impRead(true);
+$("impUrl").onkeydown = e => { if (e.key === "Enter") impRead(true); };
+$("impUse").onclick = () => {
+  const lines = impLinesNow(); if (!lines.length) return;
+  $("lines").value = lines.join("\n"); store("lines", $("lines").value);
+  $("imp").close(); showPane("in", "conv"); note("Imported " + lines.length + " lines. Press Run.");
+};
+$("impAdd").onclick = () => {
+  const lines = impLinesNow(); if (!lines.length) return;
+  let id = $("impName").value.trim() || `c${impList.length + 1}`;
+  while (impList.some(c => c.id === id)) id += "+";
+  impList.push({ id, lines, source: $("impSource").value.trim() }); impSave();
+  impMsg(`Added ${id}. Paste the next conversation, or download the coding sheet.`);
+  $("impText").value = ""; $("impUrl").value = ""; $("impName").value = ""; $("impSource").value = ""; $("impOut").hidden = true;
+};
+$("impClear").onclick = () => { if (confirm("Empty the import list?")) { impList = []; impSave(); } };
+$("impBatch").onclick = () => {
+  $("imp").close(); showPane("out", "batch");
+  runBatch({ conversations: impList.map(c => ({ id: c.id, lines: c.lines })) }, `${impList.length} imported conversation${impList.length === 1 ? "" : "s"}`);
+};
+$("impSheet").onclick = async () => {
+  let base = {};
+  try { base = requestBody(); delete base.lines; delete base.observed; } catch (e) {}
+  try {
+    const r = await fetch("/coding-sheet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ run: base, conversations: impList }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "something went wrong");
+    download("objectiva-coding-sheet.csv", d.csv, "text/csv");
+    impMsg("Saved objectiva-coding-sheet.csv. Fill in the observed column using the coding guide, then open it in the Batch tab.");
+  } catch (e) { impMsg(e.message, true); }
+};
 
 // updates: a dot on the button when GitHub has a newer version, and the dialog that installs it
 const UPD = { headers: { "Content-Type": "application/json", "X-Objectiva": "1" } };

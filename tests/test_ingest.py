@@ -1,0 +1,166 @@
+"""Reading real conversations into lines: only identity statements, rewritten as the coding guide asks."""
+
+import csv
+import io
+import unittest
+
+from objectiva.batch import coding_sheet, parse_csv
+from objectiva.ingest import expand, parse_transcript, statements, to_lines
+from objectiva.web import _run_request
+
+FORUM = """Sam: Honestly I think I'm a decent writer, I've been at it ten years.
+Riley: No offence, but you're not a good writer. The dialogue is flat.
+Sam: I'm a good writer, dialogue is just my weak spot.
+Jo: Riley's right, Sam isn't a good writer yet.
+Sam: Ok... maybe I'm not. I'm a hard worker though.
+Riley: You are a hard worker, I'll give you that."""
+
+
+def lines(text):
+    return [x["line"] for x in to_lines(parse_transcript(text))["lines"]]
+
+
+class Statements(unittest.TestCase):
+    def test_contractions(self):
+        self.assertEqual(expand("I'm not, you’re not, he isn't, we can't, it's"), "I am not, you are not, he is not, we cannot, it is")
+
+    def test_the_coding_guide_example(self):
+        self.assertEqual(lines(FORUM), [
+            "Sam: I am a decent writer.", "Riley>Sam: You are not a good writer.", "Sam: I am a good writer.",
+            "Jo>Sam: You are not a good writer.", "Sam: I am not a good writer.", "Sam: I am a hard worker.",
+            "Riley>Sam: You are a hard worker."])
+
+    def test_only_descriptions_are_kept(self):
+        for text in ("The dialogue is flat.", "I was wrong.", "He is mean.", "I am going home now.",
+                     "You are here.", "I'm sure."):
+            self.assertEqual(statements(text, ["Sam"]), [], text)
+        self.assertEqual(statements("Am I a good writer? I'm a good writer?", []), [])
+        self.assertEqual([s["what"] for s in statements("I'm really very proud of you honestly", [])], ["proud"])
+
+    def test_anchors_and_universal_lines_stay_whole(self):
+        self.assertEqual(lines("Cy: You must be what I am.\nDee: I will be what I am. Nothing is certain."),
+                         ["Cy>Dee: You must be what I am.", "Dee: I will be what I am.", "Dee: Nothing is certain."])
+
+    def test_who_you_means(self):
+        # a reply goes to the last other speaker; @name picks someone; a named person gets the line
+        self.assertEqual(lines("Ana: I am kind.\nBen: I am calm.\nCy: you are not calm. @Ana you are not kind.\nAna: Cy is cruel."),
+                         ["Ana: I am kind.", "Ben: I am calm.", "Cy>Ana: You are not calm.", "Cy>Ana: You are not kind.", "Ana>Cy: You are cruel."])
+        out = to_lines([{"speaker": "Ana", "text": "you are kind"}, {"speaker": "Ben", "text": "x"}, {"speaker": "Cy", "text": "y"}])
+        self.assertEqual(out["lines"], [])
+        self.assertIn('could not tell who "you" is', out["problems"][0])
+
+    def test_transcript_forms(self):
+        turns = parse_transcript("[12/01/24, 10:02:11] Ana: I am kind\n12/01/2024, 10:03 - Ben>Ana: you are not\nkind at all\n\n")
+        self.assertEqual(turns, [{"speaker": "Ana", "text": "I am kind"}, {"speaker": "Ben", "to": "Ana", "text": "you are not kind at all"}])
+        with self.assertRaises(ValueError):
+            parse_transcript("no names here")
+
+    def test_lines_run_and_make_a_coding_sheet(self):
+        convs = [{"id": "forum-1", "lines": lines(FORUM), "source": "made up"}]
+        sheet = coding_sheet(lambda b: _run_request(b, playback=False), {}, convs)
+        rows = list(csv.DictReader(io.StringIO(sheet)))
+        cells = [(r["speaker"], r["attribute"]) for r in rows if r["speaker"]]
+        self.assertEqual(cells, [("Sam", "decent writer"), ("Sam", "good writer"), ("Sam", "hard worker")])
+        self.assertTrue(all(r["observed"] == "" for r in rows))
+        back = parse_csv(sheet)
+        self.assertEqual(back[0]["lines"], convs[0]["lines"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+def t1(id, author, body, t, parent, replies=()):
+    return {"kind": "t1", "data": {"id": id, "author": author, "body": body, "created_utc": t, "parent_id": parent,
+                                   "replies": {"kind": "Listing", "data": {"children": list(replies)}} if replies else ""}}
+
+
+REDDIT = [
+    {"kind": "Listing", "data": {"children": [{"kind": "t3", "data": {
+        "id": "abc", "author": "sam_writes", "title": "Ten years in, I'm a decent writer?", "selftext": "Be honest.", "created_utc": 100}}]}},
+    {"kind": "Listing", "data": {"children": [
+        t1("c1", "riley", "No offence, but you're not a good writer. [example](https://x.y)", 110, "t3_abc", [
+            t1("c3", "sam_writes", "> you're not a good writer\n\nI'm a good writer, dialogue is just my weak spot.", 120, "t1_c1", [
+                t1("c5", "riley", "You are a hard worker though.", 140, "t1_c3")])]),
+        t1("c2", "[deleted]", "[deleted]", 115, "t3_abc"),
+        t1("c4", "AutoModerator", "You are a bot.", 130, "t3_abc"),
+        {"kind": "more", "data": {"count": 7, "children": ["c9"]}}]}},
+]
+
+HN = {"id": 1, "author": "pg", "title": "Ask HN: Am I a good founder?", "text": None, "created_at_i": 10, "children": [
+    {"id": 2, "author": "tptacek", "text": "<p>You&#x27;re not a good founder.</p>", "created_at_i": 20, "children": [
+        {"id": 3, "author": "pg", "text": "I&#x27;m a good founder.<p>&gt; You&#x27;re not", "created_at_i": 30, "children": []}]}]}
+
+
+class Links(unittest.TestCase):
+    def test_the_page_reads_a_link_or_text(self):
+        from unittest import mock
+        from objectiva import threads
+        from objectiva.web import _ingest_request
+        with mock.patch.object(threads, "net") as net:
+            net.get.return_value = __import__("json").dumps(HN).encode()
+            net.Refused = type("Refused", (Exception,), {})
+            out = _ingest_request({"url": "https://news.ycombinator.com/item?id=1"})
+        self.assertEqual(out["title"], "Ask HN: Am I a good founder?")
+        self.assertEqual(len(out["lines"]), 2)
+        self.assertEqual(_ingest_request({"text": "Ana: I'm kind"})["lines"][0]["line"], "Ana: I am kind.")
+
+    def test_reddit_thread(self):
+        from objectiva.threads import read_link
+        asked = []
+
+        def get(url, headers):
+            asked.append(url)
+            return __import__("json").dumps(REDDIT).encode()
+
+        t = read_link("https://www.reddit.com/r/writing/comments/abc/ten_years_in/?utm_source=share", get)
+        self.assertEqual(asked, ["https://www.reddit.com/r/writing/comments/abc/ten_years_in.json?limit=500&raw_json=1"])
+        self.assertEqual([x["speaker"] for x in t["turns"]], ["sam_writes", "riley", "sam_writes", "riley"])
+        self.assertEqual((t["skipped"], t["not_loaded"]), (2, 7))
+        self.assertEqual([x["line"] for x in to_lines(t["turns"])["lines"]], [
+            "riley>sam_writes: You are not a good writer.",
+            "sam_writes: I am a good writer.", "riley>sam_writes: You are a hard worker."])
+
+    def test_reddit_falls_back_to_old_reddit(self):
+        from objectiva import net
+        from objectiva.threads import read_link
+        asked = []
+
+        def get(url, headers):
+            asked.append(url)
+            if "www." in url:
+                raise net.Refused(403)
+            return __import__("json").dumps(REDDIT).encode()
+
+        read_link("reddit.com/r/writing/comments/abc/x", get)
+        self.assertTrue(asked[1].startswith("https://old.reddit.com/r/writing/comments/abc/x.json"))
+
+    def test_hacker_news_thread(self):
+        from objectiva.threads import read_link
+        t = read_link("https://news.ycombinator.com/item?id=1", lambda url, headers: __import__("json").dumps(HN).encode())
+        self.assertEqual([x["line"] for x in to_lines(t["turns"])["lines"]], [
+            "tptacek>pg: You are not a good founder.", "pg: I am a good founder."])
+
+    def test_other_links_say_what_works(self):
+        from objectiva.threads import read_link
+        for url, words in (("https://example.com/forum/1", "paste"), ("https://www.reddit.com/r/writing/", "not a thread"),
+                           ("https://news.ycombinator.com/news", "no item id")):
+            with self.assertRaisesRegex(ValueError, words):
+                read_link(url, lambda u, h: b"")
+
+
+class Command(unittest.TestCase):
+    def test_ingest_writes_a_coding_sheet(self):
+        import os
+        import subprocess
+        import sys
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            src, sheet = os.path.join(d, "forum.txt"), os.path.join(d, "sheet.csv")
+            with open(src, "w", encoding="utf-8") as f:
+                f.write(FORUM)
+            out = subprocess.run([sys.executable, "-m", "objectiva", "ingest", src, "--sheet", sheet], capture_output=True, text=True,
+                                 cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertIn("forum: 6 turns, 7 lines", out.stdout)
+            self.assertEqual(parse_csv(open(sheet, encoding="utf-8").read())[0]["lines"], lines(FORUM))
