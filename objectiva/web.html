@@ -366,6 +366,25 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #updNew ul li { margin-bottom: 3px; }
 #updNew .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 #updNew .note { font-size: 12.5px; color: var(--muted); }
+/* word paths */
+#wp { width: min(900px, calc(100vw - 32px)); }
+#wp .body { padding: 10px 18px 18px; overflow-y: auto; max-height: calc(100vh - 120px); }
+#wp .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+#wp .bar input[type=search] { flex: 1 1 200px; min-width: 0; }
+#wp .seg button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+#wp .turn { border-top: 1px solid var(--line); padding: 8px 0; line-height: 2; }
+#wp .turn .who { font-size: 12px; color: var(--muted); line-height: 1.4; }
+#wp mark { background: var(--accent-soft); color: var(--ink); border-radius: 4px; padding: 1px 3px; }
+#wp mark sub { font-size: 11px; color: var(--accent); font-weight: 600; margin-left: 2px; vertical-align: baseline; }
+#wp mark.none { background: var(--sunk); }
+#wp mark.none sub { color: var(--muted); font-weight: 400; }
+#wp mark.hit { outline: 2px solid var(--accent); }
+#wp table { border-collapse: collapse; width: 100%; font-size: 13px; }
+#wp th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 8px 4px 0; }
+#wp td { border-top: 1px solid var(--line); padding: 4px 8px 4px 0; vertical-align: top; }
+#wp td button { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+#wp .tablewrap { overflow-x: auto; }
+#wp .bar select { width: auto; }
 </style>
 </head>
 <body>
@@ -400,6 +419,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <div class="error" id="error"></div>
     <div class="row" style="margin-top:12px">
       <button class="primary" id="run" title="Predict (Ctrl+Enter)">Predict</button>
+      <button id="wpBtn" title="Every word in the box, and where each I, you, we, it, this or that lands">Word paths</button>
       <button id="openBtn" title="A text file (conversation, song, poem or script), or a Reddit or Hacker News thread saved from the browser as .json">Open a file…</button>
       <input type="file" id="openIn" accept=".json,.txt,.text,.md,application/json,text/plain" hidden>
     </div>
@@ -754,6 +774,18 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   </div>
 </dialog>
 
+<dialog id="wp" aria-labelledby="wpTitle">
+  <div class="dhead"><h2 id="wpTitle" style="margin:0">Word paths</h2><button id="wpClose">Close</button></div>
+  <div class="body">
+    <div class="bar">
+      <span class="seg"><button id="wpRefs" aria-pressed="true">Where references land</button> <button id="wpWords" aria-pressed="false">Every word</button></span>
+      <input type="search" id="wpFind" placeholder="Find a word" aria-label="Find a word">
+      <select id="wpSort" aria-label="Order" hidden><option value="first">In order of use</option><option value="count">Most used first</option><option value="az">A to Z</option></select>
+    </div>
+    <p class="caption" id="wpNote" style="margin:0 0 8px"></p>
+    <div id="wpBody"></div>
+  </div>
+</dialog>
 <dialog id="terms" aria-labelledby="termsTitle">
   <div class="dhead"><h2 id="termsTitle" style="margin:0">Terms</h2><button id="termsClose">Close</button></div>
   <div class="body">
@@ -808,6 +840,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p>It also looks on its own when the app opens and every half hour. When a newer version is out, a window shows what is new and waits for you: <b>Update now</b>, <b>Not now</b> (asks again next time the app opens) or <b>Skip this version</b> (waits for the next one). Nothing is installed without your say. Untick <b>Look for new versions on its own</b> in the Update window to turn it off.</p>
   </div>
   <div class="tabpage" data-page="words" hidden>
+    <h3>Word paths</h3>
+    <p><b>Word paths</b> (next to Predict) maps the words in the box as a whole, whatever kind they are. <i>Where references land</i> shows each turn with every reference word tagged with where it lands: I and me on the speaker, you on the one addressed (or the last other person who spoke, or in a song the listener), we on the speaker and the one addressed, he, she and they on the last person named outside the exchange, and it, this and that on the nearest earlier quality or thing (“Kind? That's me”: that → kind; “I was afraid. I got over it”: it → afraid). Hover a tag for the rule that placed it. <i>Every word</i> lists each word with how often it is used, its axiom, who said it, the turns it is in and where it lands; click a word to see it in its lines. These are simple built-in rules and can be wrong, and the map never changes the predictions.</p>
     <h3>Ready lines</h3>
     <p>Lines already written for the engine, one per line. They are read exactly as they are.</p>
     <table>
@@ -2548,6 +2582,70 @@ async function openTerm(id) {
   termShow(id || recall("term") || termCur, true); termList();
   if (!$("terms").open) $("terms").showModal();
 }
+// Word paths: the box as a whole, every word, and where each reference word lands. Only shown, never fed to the engine.
+let wp = null, wpView = "refs", wpWord = "";
+const WP_KIND = { self: "I, me", group: "we", you: "you", person: "he, she, they", thing: "it, this, that" };
+async function openPaths() {
+  if (!$("lines").value.trim()) { $("error").textContent = "Put some words in the box first."; return; }
+  try {
+    const ask = { text: $("lines").value, kind, speaker: $("songBy").value.trim(), listener: $("songYou").value.trim(), repeats: $("songRepeats").checked };
+    const r = await fetch("/paths", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ask) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "something went wrong");
+    wp = d; wpWord = ""; $("wpFind").value = ""; wpShow(recall("wpView") || "refs");
+    if (!$("wp").open) $("wp").showModal();
+  } catch (e) {
+    $("error").textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message;
+  }
+}
+function wpShow(view) {
+  wpView = view; store("wpView", view);
+  $("wpRefs").setAttribute("aria-pressed", String(view === "refs")); $("wpWords").setAttribute("aria-pressed", String(view === "words"));
+  $("wpSort").hidden = view !== "words";
+  const q = ($("wpFind").value || wpWord).toLowerCase().trim();
+  if (view === "refs") {
+    const landed = wp.refs.filter(r => r.lands).length;
+    $("wpNote").textContent = `${plural(wp.turns.length, "turn")}, ${plural(wp.refs.length, "reference word")}, ${landed} placed. Hover a word for the rule that placed it. These rules are simple and can be wrong; nothing here changes the predictions.`;
+    const turns = wp.turns.filter(t => !q || t.text.toLowerCase().includes(q));
+    $("wpBody").innerHTML = turns.map(t => {
+      const refs = wp.refs.filter(r => r.turn === t.n);
+      let html = "", at = 0;
+      for (const r of refs) {
+        html += wpHit(t.text.slice(at, r.start), q);
+        const cls = (r.lands ? "" : "none") + (q && r.word.toLowerCase() === q ? " hit" : "");
+        html += `<mark class="${cls}" title="${esc(wp.rules[r.rule])}">${esc(r.word)}<sub>→ ${esc(r.lands || (r.rule === "join" ? "joins" : "?"))}</sub></mark>`;
+        at = r.end;
+      }
+      html += wpHit(t.text.slice(at), q);
+      return `<div class="turn"><div class="who">${t.n} · ${esc(t.speaker)}${t.to ? " to " + esc(t.to) : ""}</div>${html.replace(/\n/g, "<br>")}</div>`;
+    }).join("") || '<p class="empty">No turn has that word.</p>';
+  } else {
+    let ws = wp.words.filter(w => !q || w.word.includes(q));
+    const sort = $("wpSort").value;
+    if (sort === "count") ws = ws.slice().sort((a, b) => b.count - a.count);
+    if (sort === "az") ws = ws.slice().sort((a, b) => a.word.localeCompare(b.word));
+    $("wpNote").textContent = `${plural(wp.words.length, "different word")}. Click a word to see it in its lines; click an axiom to read about it.`;
+    $("wpBody").innerHTML = ws.length ? `<div class="tablewrap"><table><tr><th>Word</th><th>Times</th><th>Axiom</th><th>Said by</th><th>In turns</th><th>Lands on</th></tr>${ws.map(w =>
+      `<tr><td><button data-word="${esc(w.word)}">${esc(w.word)}</button></td><td>${w.count}</td>
+        <td>${w.axiom ? `<a href="#" data-term="axiom-${w.axiom}">${w.axiom[0].toUpperCase() + w.axiom.slice(1)}</a>` : ""}</td>
+        <td>${esc(w.speakers.join(", "))}</td><td>${w.turns.slice(0, 12).join(", ")}${w.turns.length > 12 ? " …" : ""}</td>
+        <td>${Object.entries(w.lands).map(([k, v]) => esc(k) + (v > 1 ? ` ×${v}` : "")).join(", ")}</td></tr>`).join("")}</table></div>`
+      : '<p class="empty">No word matches.</p>';
+  }
+}
+function wpHit(text, q) {
+  if (!q) return esc(text);
+  const re = new RegExp(`\\b(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "gi");
+  return text.split(re).map((part, k) => k % 2 ? `<mark class="hit none">${esc(part)}</mark>` : esc(part)).join("");
+}
+$("wpBtn").onclick = openPaths;
+$("wpClose").onclick = () => $("wp").close();
+$("wp").addEventListener("click", e => { if (e.target === $("wp")) $("wp").close(); });
+$("wpRefs").onclick = () => wpShow("refs");
+$("wpWords").onclick = () => wpShow("words");
+$("wpFind").addEventListener("input", () => { wpWord = ""; wpShow(wpView); });
+$("wpSort").onchange = () => wpShow("words");
+$("wpBody").addEventListener("click", e => { const b = e.target.closest("[data-word]"); if (b) { $("wpFind").value = b.dataset.word; wpShow("refs"); } });
 $("termsBtn").onclick = () => openTerm();
 $("termsClose").onclick = () => $("terms").close();
 $("terms").addEventListener("click", e => { if (e.target === $("terms")) $("terms").close(); });

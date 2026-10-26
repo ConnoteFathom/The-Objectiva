@@ -211,6 +211,23 @@ The marker is built into the app. It runs on this computer only, needs no key or
 
 **Terms** in the top bar is the concept directory: every term the app uses, grouped as the three ends, core terms, the five axioms (with their word lists), recursive tools, archetypes, applied constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the glossary's or the paper's own words where they have them, what the term means, how the app uses it, an example and related terms. Type in the box to find a term or a word ("whom" finds Ambiture). Clicking a coloured end anywhere on the page, such as **Defined by what it is not**, opens its entry.
 
+#### Word paths
+
+**Word paths**, next to **Predict**, maps the words in the box as a whole, whatever kind they are. It has two views:
+
+- **Where references land** shows each turn with every reference word tagged with where it lands:
+  - I and me land on the speaker.
+  - You lands on the one the turn is to. If no one is named, it lands on the last other person who spoke. In a song it lands on the listener.
+  - We lands on the speaker and the one addressed, or on everyone here when no one is addressed.
+  - He, she and they land on the last person named who is not in this exchange.
+  - It, this and that land on the nearest earlier quality or thing. That can be what someone is ("I was afraid. I got over it": it lands on afraid), a thing after a, the or my ("my job"), a one-word question ("Kind? That's me": that lands on kind), or the last word of an earlier sentence. It looks back two turns at most.
+  - This or that before a word points to that word ("that dress"). In "the man that left", that points back to man. After say, think or know, or before I or you, that only joins two parts.
+
+  Hover a tag to see the rule that placed it.
+- **Every word** lists each word with how often it is used, its axiom (click it to open the Terms entry), who said it, the turns it is in and where it lands. Click a word to see it in its lines.
+
+These are simple built-in rules and can be wrong. The map is only shown: it does not change what the engine reads or predicts.
+
 #### Observed against predicted
 
 Your marks in step 2 are the observations. Under Advanced, the **Table** tab shows them too, with every end the engine can give:
