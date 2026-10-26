@@ -216,6 +216,11 @@ class Server(unittest.TestCase):
         self.assertIn("Axioms", out["groups"])
         self.assertIn("eclipse", [e["id"] for e in out["entries"]])
 
+    def test_paths(self):
+        out = self.post({"text": "Ana: I was afraid.\nGOD\nAna: I got over it.", "kind": "lines"}, "/paths")
+        self.assertEqual(len(out["turns"]), 2)
+        self.assertIn(["it", "afraid"], [[r["word"], r["lands"]] for r in out["refs"]])
+
     def test_bad_line_is_a_readable_error(self):
         with self.assertRaises(urllib.error.HTTPError) as e:
             self.post({"lines": ["no colon"]})
