@@ -306,12 +306,16 @@ def _batch_request(body: dict) -> dict:
 
 def _ingest_request(body: dict) -> dict:
     """A real conversation turned into lines, each with the text it came from: from a Reddit or Hacker News
-    link ("url", threads.py) or pasted text ("text": one "Name: text" per turn). With "kind" "song" the text is a
+    link ("url", threads.py) or pasted text ("text": one "Name: text" per turn). With "as_text" a thread comes back
+as that pasted form instead ("text"), so it can be read and edited like any conversation. With "kind" "song" the text is a
 song or poem ("speaker", "listener", "repeats"), and with "script" a play, screenplay or interview."""
     if body.get("url") or body.get("saved"):
         thread = read_link(str(body["url"])) if body.get("url") else read_saved(str(body["saved"]), str(body.get("name") or "a saved file"))
         if not thread["turns"]:
             raise ValueError("that thread has no comments to read")
+        if body.get("as_text"):  # the turns as a "Name>To: text" conversation, to read like pasted talk
+            text = "\n".join(f"{t['speaker']}{'>' + t['to'] if t.get('to') else ''}: {' '.join(t['text'].split())}" for t in thread["turns"])
+            return {"text": text, "turns": len(thread["turns"]), **{k: thread[k] for k in ("title", "source", "skipped", "not_loaded")}}
         return {**to_lines(thread["turns"]), **{k: thread[k] for k in ("title", "source", "skipped", "not_loaded")}}
     text = str(body.get("text") or "")
     if len(text) > 2_000_000:

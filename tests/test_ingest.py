@@ -218,6 +218,9 @@ class Links(unittest.TestCase):
         self.assertEqual(read_saved(json.dumps(HN))["title"], "Ask HN: Am I a good founder?")
         out = _ingest_request({"saved": json.dumps(REDDIT), "name": "abc.json"})
         self.assertEqual((out["source"], len(out["lines"])), ("abc.json", 3))
+        text = _ingest_request({"saved": json.dumps(REDDIT), "name": "abc.json", "as_text": True})
+        self.assertEqual(text["turns"], 4)
+        self.assertEqual([x["line"] for x in _ingest_request({"text": text["text"]})["lines"]], [x["line"] for x in out["lines"]])
         for bad in ("not json", "[]", '{"a": 1}'):
             with self.assertRaisesRegex(ValueError, "not a saved"):
                 read_saved(bad)
