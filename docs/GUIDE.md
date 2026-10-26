@@ -244,7 +244,28 @@ In the **Batch** tab on the right:
 
 From the terminal: `py -m objectiva ingest LINK_OR_FILE ... --sheet sheet.csv`. A file can be a thread saved from the browser (`.json`) or a `Name: text` transcript.
 
-Reddit sometimes refuses to give a thread to an app without an account. When it does, the message gives an address to open in your browser instead. Open it, save the page with Ctrl+S, then press **Open a saved thread…** and pick the saved file. Reddit also hides parts of very long threads behind "load more", and the message says how many comments were not read. Other forums go through the paste box.
+Reddit sometimes refuses to give a thread to an app without an account. When it does, the message gives an address to open in your browser instead. Open it, save the page with Ctrl+S, then press **Open a saved thread or text file…** and pick the saved file. Reddit also hides parts of very long threads behind "load more", and the message says how many comments were not read. Other forums go through the paste box.
+
+#### Songs, poems and scripts
+
+The Import window also reads written works. Paste the text, or press **Open a saved thread or text file…** and pick a `.txt` file, then choose what it is under **The pasted text is**.
+
+**A song or poem** is one voice speaking to someone.
+
+- Each verse or stanza (lines between blank lines) is one turn, all by the same speaker. "I" goes to the speaker and "you" to the listener. Type who sings it and who "you" is, or leave them as *Singer* and *Listener*. A name typed as the listener is recognised in the words too, so "Jolene is kind" becomes `Singer>Jolene: You are kind.`
+- A chorus or line that comes back is read only the **first time**, because singing the same words again says nothing new. The message says how many repeats were left out. Tick **Count a repeated chorus every time** to count each one instead. Then a label on its own, such as `[Chorus]`, brings that chorus's words back, and `(x2)` at the end of a line or label counts it twice.
+- Labels such as `[Verse 1]`, `Chorus:` or a stanza number (`II`) are not read as words.
+- A line that ends on "I am", "you are not", "a" or "the" runs on into the next line, as poems often do.
+
+**A play, screenplay or interview** names who speaks each speech.
+
+- `HAMLET: To be…` (as in a transcript), `HAMLET. To be…` (as in many printed plays), or, in a screenplay, a name in capitals on its own line, followed by the speech until the next blank line. `(V.O.)` and `(CONT'D)` after a name are dropped.
+- Names in capitals are written as names, so `LADY MACBETH` becomes *Lady Macbeth*. In an interview, `Q:` and `A:` become *Interviewer* and *Interviewee*.
+- Scene headings (`INT. KITCHEN`, `ACT II`), transitions (`CUT TO:`), lines in brackets or parentheses, *Enter* and *Exit* lines, and a screenplay's action between speeches are left out. `(to Ben)` inside a speech says who it is to. Otherwise "you" goes to whoever spoke last, as in a conversation.
+
+The same rules as for conversations decide what is kept. What someone has left behind is kept as a "not" ("I used to be a dreamer" becomes `I am not a dreamer.`), which matters here because songs and poems so often describe a self by what it no longer is, the linguistic wound the Lexomorphia glossary calls an eclipse. Check the lines before using them.
+
+From the terminal: `py -m objectiva ingest song.txt --as song --speaker Ana --listener Ben` (add `--repeats` to count every chorus), or `py -m objectiva ingest play.txt --as script`.
 
 #### Scenarios
 

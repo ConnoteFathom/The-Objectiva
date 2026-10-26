@@ -201,6 +201,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #imp textarea { min-height: 150px; }
 #imp .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 #imp .row input { flex: 1; min-width: 140px; }
+#imp .row[hidden] { display: none; }
+#imp .row input[type=checkbox] { flex: none; min-width: 0; }
+#imp .row label.check { font-size: 13px; display: flex; gap: 5px; align-items: center; }
 #imp .msg { font-size: 13px; color: var(--muted); min-height: 1.2em; margin: 0; }
 #imp .msg.bad { color: var(--eclipse); }
 #imp .src { font-size: 12px; max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
@@ -399,9 +402,16 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 <dialog id="imp" aria-labelledby="impTitle">
   <div class="dhead"><h2 id="impTitle" style="margin:0">Import a real conversation</h2><button id="impClose">Close</button></div>
   <div class="body">
-    <p class="msg" style="color:var(--ink)">Give a <b>Reddit</b> or <b>Hacker News</b> thread link, or paste any conversation with one turn per line as <code>Name: what they said</code>. Only the statements about who someone is are kept, rewritten the way the coding guide asks, and replies are addressed to whoever they answer. Check them before using them.</p>
+    <p class="msg" style="color:var(--ink)">Give a <b>Reddit</b> or <b>Hacker News</b> thread link, or paste any conversation with one turn per line as <code>Name: what they said</code>. A <b>song</b>, <b>poem</b>, <b>play</b>, <b>screenplay</b> or <b>interview</b> can be pasted too: pick what it is below. Only the statements about who someone is are kept, rewritten the way the coding guide asks, and replies are addressed to whoever they answer. Check them before using them.</p>
     <div class="row"><input id="impUrl" type="url" placeholder="https://www.reddit.com/r/…/comments/…" aria-label="Thread link"><button id="impLink" class="primary">Read the thread</button></div>
-    <div class="row" style="margin-top:-4px"><button id="impSaved" title="A thread saved from the browser as .json, for when the site will not give it to the app">Open a saved thread…</button><input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></div>
+    <div class="row" style="margin-top:-4px"><button id="impSaved" title="A thread saved from the browser as .json, for when the site will not give it to the app, or a text file of a conversation, song, poem or script">Open a saved thread or text file…</button><input type="file" id="impFile" accept=".json,.txt,.text,.md,application/json,text/plain" hidden></div>
+    <div class="row"><label for="impKind" style="font-size:13px">The pasted text is</label>
+      <select id="impKind" aria-label="What the pasted text is" style="flex:1">
+        <option value="chat">a conversation or chat (Name: what they said)</option>
+        <option value="script">a play, screenplay or interview (names in front of each speech)</option>
+        <option value="song">a song or poem (one voice, verses split by blank lines)</option>
+      </select></div>
+    <div class="row" id="impSongRow" hidden><span style="font-size:13px">By</span><input id="impSpeaker" placeholder="Singer" aria-label="Who sings or speaks it"><span style="font-size:13px">“You” is</span><input id="impListener" placeholder="Listener" aria-label="Who you is"><label class="check" title="Off: a chorus or line that comes back is read only the first time, since singing it again says nothing new. On: every time counts, and [Chorus] on its own or (x2) brings the words back."><input type="checkbox" id="impRepeats"> Count a repeated chorus every time</label></div>
     <textarea id="impText" spellcheck="false" placeholder="Sam: Honestly I think I'm a decent writer.&#10;Riley: No offence, but you're not a good writer.&#10;Sam: Ok... maybe I'm not." aria-label="Conversation to import"></textarea>
     <div class="row"><button id="impRead">Read the pasted text</button><input id="impName" placeholder="Name for this conversation, such as forum-1" aria-label="Conversation name"><input id="impSource" placeholder="Where it came from (link or file)" aria-label="Where it came from"></div>
     <p class="msg" id="impMsg"></p>
@@ -484,6 +494,14 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </ul>
     <h3>Real conversations</h3>
     <p><b>Import a real conversation…</b> under the Conversation box reads a Reddit or Hacker News thread from its link, or any pasted <code>Name: text</code> conversation. It keeps only the statements about who someone is and rewrites them as lines. Check them, then use them, or collect several and download a coding sheet to fill in and open in the Batch tab.</p>
+    <h3>Songs, poems and scripts</h3>
+    <p>In the Import window, pick what the pasted text is, or open it as a text file.</p>
+    <ul>
+      <li><b>A song or poem</b> is one voice. Each verse (lines between blank lines) is one turn, and “you” goes to the listener. Fill in who sings it and who “you” is, or leave them as Singer and Listener.</li>
+      <li>A chorus or line that comes back is read only the <b>first time</b>, since singing it again says nothing new. Tick <b>Count a repeated chorus every time</b> to count each one. Then <code>[Chorus]</code> on its own, or <code>(x2)</code>, brings the words back.</li>
+      <li><b>A play, screenplay or interview</b> takes the name in front of each speech: <code>HAMLET: …</code>, <code>HAMLET. …</code>, or a name in capitals on its own line. Scene headings, stage directions and action are left out, and <code>(to Ben)</code> says who a speech is to. Q and A become Interviewer and Interviewee.</li>
+      <li>What someone has left behind is kept as a “not”, as in conversations: “I used to be afraid” becomes <code>I am not afraid.</code> A self described by what it is not is how an eclipse starts.</li>
+    </ul>
     <h3>Updating</h3>
     <p>Press <b>Update</b> at the top (a dot on it means a newer version is out). The first time it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app, keeping your saved scenarios and files.</p>
   </div>
@@ -1528,7 +1546,9 @@ async function impRead(fromLink, saved) {
   if (!saved && (fromLink ? !url : !text.trim())) { impMsg(fromLink ? "Paste a thread link first." : "Paste a conversation first.", true); return; }
   impMsg(saved ? "Reading the saved thread…" : fromLink ? "Fetching the thread…" : "Reading…");
   try {
-    const ask = saved ? { saved: saved.text, name: saved.name } : fromLink ? { url } : { text };
+    const kind = $("impKind").value;
+    const ask = saved ? { saved: saved.text, name: saved.name } : fromLink ? { url } :
+      { text, kind, speaker: $("impSpeaker").value.trim(), listener: $("impListener").value.trim(), repeats: $("impRepeats").checked };
     const r = await fetch("/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ask) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "something went wrong");
@@ -1536,6 +1556,10 @@ async function impRead(fromLink, saved) {
     $("impSrc").innerHTML = `<table>${d.lines.map(l => `<tr><td>${esc(l.line)}</td><td>turn ${l.turn + 1}: “${esc(l.source)}”</td></tr>`).join("")}</table>`;
     $("impOut").hidden = !d.lines.length;
     let found = `${d.turns} turn${d.turns === 1 ? "" : "s"} by ${d.speakers.length} speaker${d.speakers.length === 1 ? "" : "s"}, ${d.lines.length} statement${d.lines.length === 1 ? "" : "s"} about who someone is.`;
+    if (d.stanzas !== undefined) {
+      found = `${d.stanzas} verse${d.stanzas === 1 ? "" : "s"}, ${d.lines.length} statement${d.lines.length === 1 ? "" : "s"} about who someone is.` +
+        (d.repeats_skipped ? ` ${d.repeats_skipped} repeated line${d.repeats_skipped === 1 ? " was" : "s were"} read only the first time.` : "");
+    }
     if (fromLink || saved) {
       found = `“${d.title}”: ` + found + (d.skipped ? ` ${d.skipped} deleted or bot comment${d.skipped === 1 ? "" : "s"} left out.` : "") +
         (d.not_loaded ? ` ${d.not_loaded} more comment${d.not_loaded === 1 ? "" : "s"} were hidden behind “load more” on the site and not read.` : "");
@@ -1553,8 +1577,28 @@ $("impLink").onclick = () => impRead(true);
 $("impSaved").onclick = () => $("impFile").click();
 $("impFile").onchange = async () => {
   const f = $("impFile").files[0]; $("impFile").value = "";
-  if (f) impRead(false, { text: await f.text(), name: f.name });
+  if (!f) return;
+  const text = await f.text();
+  if (/\.json$/i.test(f.name) || /^\s*[\[{]/.test(text)) { impRead(false, { text, name: f.name }); return; }
+  // a text file: a conversation, song, poem or script, read the way the picker below says
+  $("impText").value = text; $("impSource").value = f.name;
+  if (!$("impName").value) $("impName").value = f.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+  impRead(false);
 };
+const IMP_EXAMPLES = {
+  chat: "Sam: Honestly I think I'm a decent writer.\nRiley: No offence, but you're not a good writer.\nSam: Ok... maybe I'm not.",
+  script: "INT. KITCHEN - NIGHT\n\nBEN\n(to Ana)\nYou're not kind.\n\nANA\nI'm kind. I used to be afraid of you.\n\nor  HAMLET. I am but mad.   or  Q: ...  A: ...",
+  song: "[Verse 1]\nI used to be afraid\nYou are the light\n\n[Chorus]\nI am free\nI am free\n\n[Chorus]",
+};
+function impKindShow() {
+  const k = $("impKind").value;
+  $("impSongRow").hidden = k !== "song";
+  $("impText").placeholder = IMP_EXAMPLES[k];
+  store("importKind", k);
+}
+$("impKind").value = IMP_EXAMPLES[recall("importKind")] ? recall("importKind") : "chat";
+$("impKind").onchange = impKindShow;
+impKindShow();
 $("impUrl").onkeydown = e => { if (e.key === "Enter") impRead(true); };
 $("impUse").onclick = () => {
   const lines = impLinesNow(); if (!lines.length) return;

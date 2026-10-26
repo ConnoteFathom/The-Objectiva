@@ -234,6 +234,7 @@ def ingest_cmd(args: argparse.Namespace) -> None:
     from .ingest import parse_transcript, to_lines
     from .threads import read_link, read_saved
     from .web import _run_request
+    from .works import parse_script, parse_song
 
     convs = []
     for i, src in enumerate(args.sources, start=1):
@@ -243,6 +244,11 @@ def ingest_cmd(args: argparse.Namespace) -> None:
         elif src.lower().endswith(".json"):  # a thread saved from the browser
             thread = read_saved(pathlib.Path(src).read_text(encoding="utf-8-sig"), src)
             got, name = to_lines(thread["turns"]), thread["title"]
+        elif args.kind == "song":
+            song = parse_song(pathlib.Path(src).read_text(encoding="utf-8-sig"), args.speaker, args.listener, args.repeats)
+            got, name = to_lines(song["turns"], [song["turns"][0]["to"]]), pathlib.Path(src).stem
+        elif args.kind == "script":
+            got, name = to_lines(parse_script(pathlib.Path(src).read_text(encoding="utf-8-sig"))), pathlib.Path(src).stem
         else:
             got, name = to_lines(parse_transcript(pathlib.Path(src).read_text(encoding="utf-8-sig"))), pathlib.Path(src).stem
         cid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or f"c{i}"
@@ -370,9 +376,14 @@ def main() -> None:
     wb = sub.add_parser("web", help="open a page in the browser for running a Bath without the terminal")
     wb.add_argument("--port", type=int, default=8765)
     wb.add_argument("--no-browser", action="store_true", help="start the page without opening a browser")
-    ig = sub.add_parser("ingest", help="turn Reddit or Hacker News threads, or 'Name: text' transcripts, into lines")
+    ig = sub.add_parser("ingest", help="turn Reddit or Hacker News threads, 'Name: text' transcripts, songs, poems or scripts into lines")
     ig.add_argument("sources", nargs="+", help="thread links, threads saved from the browser (.json) or transcript files")
     ig.add_argument("--sheet", help="write a coding sheet (CSV) with every line and an empty observed column")
+    ig.add_argument("--as", dest="kind", choices=["chat", "song", "script"], default="chat",
+                    help="what the text files are: 'Name: text' chats (the default), a song or poem, or a play, screenplay or interview")
+    ig.add_argument("--speaker", default="Singer", help="who speaks a song or poem (default Singer)")
+    ig.add_argument("--listener", default="Listener", help="who a song or poem's \"you\" is (default Listener)")
+    ig.add_argument("--repeats", action="store_true", help="count a repeated chorus or line every time it comes back")
     ap_ = sub.add_parser("app", help="open the page in its own window, restarting it after an update")
     ap_.add_argument("--port", type=int, default=8765)
     ap_.add_argument("--shortcut", action="store_true", help="only make the desktop and Start menu shortcuts (Windows)")

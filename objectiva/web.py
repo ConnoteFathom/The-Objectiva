@@ -27,6 +27,7 @@ from .batch import TEMPLATE, coding_sheet, parse_csv, run_batch
 from .dynamics import KAPPA, RHO, Params, lambda_c
 from .ingest import parse_transcript, to_lines
 from .threads import read_link, read_saved
+from .works import parse_script, parse_song
 from .force import Constant, Piecewise, Schedule, parse
 from .lexomorph import parse_rivals
 from .observe import agreement
@@ -305,7 +306,8 @@ def _batch_request(body: dict) -> dict:
 
 def _ingest_request(body: dict) -> dict:
     """A real conversation turned into lines, each with the text it came from: from a Reddit or Hacker News
-    link ("url", threads.py) or pasted text ("text": one "Name: text" per turn)."""
+    link ("url", threads.py) or pasted text ("text": one "Name: text" per turn). With "kind" "song" the text is a
+song or poem ("speaker", "listener", "repeats"), and with "script" a play, screenplay or interview."""
     if body.get("url") or body.get("saved"):
         thread = read_link(str(body["url"])) if body.get("url") else read_saved(str(body["saved"]), str(body.get("name") or "a saved file"))
         if not thread["turns"]:
@@ -314,6 +316,13 @@ def _ingest_request(body: dict) -> dict:
     text = str(body.get("text") or "")
     if len(text) > 2_000_000:
         raise ValueError("that conversation is too long; split it up")
+    kind = body.get("kind") or "chat"
+    if kind == "song":  # a song or poem (works.py): one voice, verses as turns
+        song = parse_song(text, str(body.get("speaker") or ""), str(body.get("listener") or ""), bool(body.get("repeats")))
+        listener = song["turns"][0]["to"]
+        return {**to_lines(song["turns"], [listener]), "stanzas": song["stanzas"], "repeats_skipped": song["repeats_skipped"]}
+    if kind == "script":  # a play, screenplay or interview (works.py)
+        return to_lines(parse_script(text))
     return to_lines(parse_transcript(text))
 
 
