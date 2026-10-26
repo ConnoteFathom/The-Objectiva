@@ -251,3 +251,98 @@ class Command(unittest.TestCase):
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertIn("forum: 6 turns, 7 lines", out.stdout)
             self.assertEqual(parse_csv(open(sheet, encoding="utf-8").read())[0]["lines"], lines(FORUM))
+
+
+SONG = """[Verse 1]
+I used to be a dreamer
+You are the light
+
+[Chorus]
+I am free (x2)
+
+[Verse 2]
+I stopped running
+And I am
+not afraid
+
+[Chorus]"""
+
+
+class Songs(unittest.TestCase):
+    def song(self, text, **kw):
+        from objectiva.works import parse_song
+        got = parse_song(text, **kw)
+        return got, [x["line"] for x in to_lines(got["turns"], [got["turns"][0]["to"]])["lines"]]
+
+    def test_verses_are_turns_by_one_voice_to_a_listener(self):
+        got, found = self.song(SONG, speaker="Ana", listener="Ben")
+        self.assertEqual(got["stanzas"], 3)
+        self.assertEqual(found, ["Ana: I am not a dreamer.", "Ana>Ben: You are light.", "Ana: I am free.",
+                                 "Ana: I am not running.", "Ana: I am not afraid."])
+
+    def test_a_chorus_counts_once_unless_asked(self):
+        got, found = self.song(SONG)
+        self.assertEqual(found.count("Singer: I am free."), 1)
+        self.assertEqual(got["repeats_skipped"], 1)  # the second "[Chorus]" brings "I am free" back, read once already
+        _, found = self.song(SONG + "\n\n[Chorus]\nI am free", repeats=False)
+        self.assertEqual(found.count("Singer: I am free."), 1)
+        got, found = self.song(SONG, repeats=True)
+        self.assertEqual(found.count("Singer: I am free."), 4)  # (x2), then the chorus again
+
+    def test_a_refrain_line_is_read_the_first_time(self):
+        got, found = self.song("I am the river.\nYou are the stone.\n\nII\nI am the river.\nBen is kind.", listener="Ben")
+        self.assertEqual(found, ["Singer: I am river.", "Singer>Ben: You are stone.", "Singer>Ben: You are kind."])
+        self.assertEqual(got["repeats_skipped"], 1)
+
+    def test_an_empty_song_says_so(self):
+        from objectiva.works import parse_song
+        with self.assertRaises(ValueError):
+            parse_song("[Chorus]\n\n")
+
+
+class Scripts(unittest.TestCase):
+    def lines(self, text):
+        from objectiva.works import parse_script
+        return [x["line"] for x in to_lines(parse_script(text))["lines"]]
+
+    def test_a_screenplay(self):
+        text = """INT. KITCHEN - NIGHT
+
+Ana stands by the sink. I am the narrator here.
+
+BEN
+(to Ana)
+You're not kind.
+
+ANA (CONT'D)
+I'm kind.
+(beat)
+I used to be afraid of you.
+
+She turns away. You are watching.
+
+CUT TO:"""
+        self.assertEqual(self.lines(text), ["Ben>Ana: You are not kind.", "Ana: I am kind.", "Ana: I am not afraid."])
+
+    def test_a_printed_play(self):
+        text = """ACT I
+SCENE 2. A room in the castle.
+Enter HAMLET and OPHELIA.
+HAMLET. I am mad north-north-west.
+OPHELIA. You are not mad, my lord.
+[Exit OPHELIA]
+LADY MACBETH: Hamlet is gentle."""
+        self.assertEqual(self.lines(text), ["Hamlet: I am mad north-north-west.", "Ophelia>Hamlet: You are not mad.",
+                                            "Lady Macbeth>Hamlet: You are gentle."])
+
+    def test_an_interview(self):
+        self.assertEqual(self.lines("Q: Are you a fighter?\nA: I am a fighter. I used to be a coward.\nQ: You are brave."),
+                         ["Interviewee: I am a fighter.", "Interviewee: I am not a coward.", "Interviewer>Interviewee: You are brave."])
+
+    def test_through_the_page(self):
+        from objectiva.web import _ingest_request
+        got = _ingest_request({"text": SONG, "kind": "song", "speaker": "Ana", "listener": "Ben"})
+        self.assertEqual(got["stanzas"], 3)
+        self.assertIn("Ana>Ben: You are light.", [x["line"] for x in got["lines"]])
+        got = _ingest_request({"text": "HAMLET. I am mad.\nOPHELIA. You are not mad.", "kind": "script"})
+        self.assertEqual([x["line"] for x in got["lines"]], ["Hamlet: I am mad.", "Ophelia>Hamlet: You are not mad."])

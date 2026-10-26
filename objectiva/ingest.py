@@ -217,12 +217,14 @@ def statements(text: str, names: list[str], prev: str | None = None) -> list[dic
     return out
 
 
-def to_lines(turns: list[dict]) -> dict:
+def to_lines(turns: list[dict], listeners: list[str] | None = None) -> dict:
     """Turns [{"speaker", "text", "to"?}] into engine lines, each with where it came from.
 
     "to" is who the turn replies to; without it "you" means the speaker of the last turn by
-    someone else (or the only other person, when there are two)."""
+    someone else (or the only other person, when there are two). `listeners` are people spoken
+    to who never speak themselves, such as a song's listener, so their name is recognised too."""
     names = list(dict.fromkeys(t["speaker"] for t in turns))
+    known = names + [n for n in dict.fromkeys(listeners or []) if n not in names]
     lines, problems = [], []
     last_other: dict[str, str] = {}
     previous = last_what = None
@@ -235,7 +237,7 @@ def to_lines(turns: list[dict]) -> dict:
             to = others[0] if len(others) == 1 else previous if previous and previous != sp else last_other.get(sp)
         if to:
             last_other[sp] = to
-        found = statements(t["text"], names, last_what)
+        found = statements(t["text"], known, last_what)
         if found and found[-1]["subject"] not in ("anchor", "universal"):
             last_what = found[-1]["what"]
         for s in found:
