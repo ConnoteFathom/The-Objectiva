@@ -165,6 +165,11 @@ IN_STATE = re.compile(r"(?:all\s+)?(?:up\s+)?((?:in(?:\s+an?)?|out\s+of)\s+([a-z
 NOT_A_STATE = {"town", "bed", "school", "class", "work", "time", "case", "fact", "general", "order", "it", "this", "that",
                "here", "there", "my", "your", "his", "her", "their", "our", "me", "you", "them", "us", "a", "an", "the"}
 # "Not like before when I was empty": a self described by what it has stopped being
+# "I will be forgotten", "you will be fine": what someone will be, read in songs and scripts as a claim
+FUTURE = re.compile(r"\b(i|you|we)\s+will\s+be\b(?!\s+what\b)", re.I)
+# words that show a line is about someone in the conversation, so a line with them that gave no
+# statement is listed as left out rather than dropped without a word
+PERSONAL = re.compile(r"\b(?:i|me|my|myself|mine|you|your|yourself|yours|we|us|our|ourselves)\b", re.I)
 # "I don't even know who I used to be": the same lost self as "I used to know myself"
 LOST_SELF = re.compile(r"\bi\s+(?:do\s+not|cannot|no\s+longer)\s+(?:even\s+|really\s+|just\s+)?know\s+(?:who\s+i\s+(?:am|was|used\s+to\s+be)|myself)\b", re.I)
 NOT_LIKE_BEFORE = re.compile(r"\b(?:not|no\s+longer)\s+like\s+(?:before|back\s+then|then)\s*,?\s+when\s+i\s+was\s+(.*)$", re.I)
@@ -241,11 +246,12 @@ def statements(text: str, names: list[str], prev: str | None = None, loose: bool
             out.append({"subject": "universal", "negated": bool(u.group(2)), "what": u.group(3).lower(),
                         "head": u.group(1).capitalize(), "source": clause})
             continue
-        for m in pattern.finditer(clause):
+        said = FUTURE.sub(lambda f: f.group(1) + (" am" if f.group(1).lower() == "i" else " are"), clause) if loose else clause
+        for m in pattern.finditer(said):  # in a song "I will be forgotten" says who the singer is too
             subj, verb = m.group(1).lower(), m.group(2).lower()
             if (subj == "i") != (verb == "am") or (subj in ("you", "we")) != (verb == "are"):
                 continue  # "I is", "you is": not a statement we can trust
-            lead = OPINION.sub(" ", COORDINATE.split(clause[:m.start()])[-1])
+            lead = OPINION.sub(" ", COORDINATE.split(said[:m.start()])[-1])
             if not _lead_ok(lead, by_lower, loose):
                 continue  # "if you are tired", "the part that I am behind": a condition or a side remark
             what = _description(m.group(4), loose)
@@ -284,7 +290,7 @@ def to_lines(turns: list[dict], listeners: list[str] | None = None, loose: bool 
     reads a song, poem or script, where a line may set a scene before "I am" and "the god of the gaps" is whole."""
     names = list(dict.fromkeys(t["speaker"] for t in turns))
     known = names + [n for n in dict.fromkeys(listeners or []) if n not in names]
-    lines, problems = [], []
+    lines, problems, left_out = [], [], []
     last_other: dict[str, str] = {}
     previous = last_what = None
     for i, t in enumerate(turns):
@@ -297,6 +303,13 @@ def to_lines(turns: list[dict], listeners: list[str] | None = None, loose: bool 
         if to:
             last_other[sp] = to
         found = statements(t["text"], known, last_what, loose)
+        if loose:  # every line about I, you or we that gave nothing, so it can still be added by hand
+            sources = [expand(s["source"]).lower() for s in found]
+            for seg in SENTENCES.findall(t["text"]):
+                seg = seg.strip(" \t\n\"'()[]*_~-")
+                if PERSONAL.search(seg) and not any(src in expand(seg).lower() for src in sources) \
+                        and seg.lower() not in {x["source"].lower() for x in left_out}:
+                    left_out.append({"turn": i, "speaker": sp, "source": seg})
         if found and found[-1]["subject"] not in ("anchor", "universal"):
             last_what = found[-1]["what"]
         for s in found:
@@ -321,7 +334,10 @@ def to_lines(turns: list[dict], listeners: list[str] | None = None, loose: bool 
                 line = f"{sp}>{subj}: You are{neg} {s['what']}."
             lines.append({"line": line, "turn": i, "source": s["source"]})
         previous = sp
-    return {"speakers": names, "lines": lines, "turns": len(turns), "problems": problems}
+    out = {"speakers": names, "lines": lines, "turns": len(turns), "problems": problems}
+    if loose:
+        out["left_out"] = left_out
+    return out
 
 
 SPEAKER = re.compile(

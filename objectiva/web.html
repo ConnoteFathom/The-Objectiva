@@ -420,6 +420,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
         <textarea id="impLines" spellcheck="false" style="min-height:120px"></textarea>
       </label>
       <details style="margin-top:6px"><summary style="font-size:12.5px;color:var(--muted);cursor:pointer">Where each line came from</summary><div class="src" id="impSrc"></div></details>
+      <details id="impLeft" style="margin-top:6px" hidden><summary style="font-size:12.5px;color:var(--muted);cursor:pointer" id="impLeftSum"></summary>
+        <p class="msg" style="margin:6px 0">These lines speak of I, you or we but say nothing the reader can turn into “I am …”. Press <b>Add</b> to put one in the lines above, then rewrite it the way you read it, for example <code>Singer: I am not touring.</code></p>
+        <div class="src" id="impLeftList"></div></details>
       <div class="row" style="margin-top:10px">
         <button id="impUse" class="primary">Use in the conversation</button>
         <button id="impAdd">Add to the import list</button>
@@ -501,6 +504,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li>A chorus or line that comes back is read only the <b>first time</b>, since singing it again says nothing new. Tick <b>Count a repeated chorus every time</b> to count each one. Then <code>[Chorus]</code> on its own, or <code>(x2)</code>, brings the words back.</li>
       <li><b>A play, screenplay or interview</b> takes the name in front of each speech: <code>HAMLET: …</code>, <code>HAMLET. …</code>, or a name in capitals on its own line. Scene headings, stage directions and action are left out, and <code>(to Ben)</code> says who a speech is to. Q and A become Interviewer and Interviewee.</li>
       <li>Songs and scripts are read a little more loosely than talk: a line may set a scene before “I am”, and “I am the god of the gaps” is kept whole.</li>
+      <li>Every line about I, you or we that gave nothing is listed under <b>lines that were left out</b>. Press <b>Add</b> to put one in the lines, then rewrite it the way you read it.</li>
       <li>What someone has left behind is kept as a “not”, as in conversations: “I used to be afraid” becomes <code>I am not afraid.</code> and “I used to know myself” becomes <code>I am not knowing myself.</code> A self described by what it is not is how an eclipse starts.</li>
     </ul>
     <h3>Updating</h3>
@@ -1555,7 +1559,19 @@ async function impRead(fromLink, saved) {
     if (!r.ok) throw new Error(d.error || "something went wrong");
     $("impLines").value = d.lines.map(l => l.line).join("\n");
     $("impSrc").innerHTML = `<table>${d.lines.map(l => `<tr><td>${esc(l.line)}</td><td>turn ${l.turn + 1}: “${esc(l.source)}”</td></tr>`).join("")}</table>`;
-    $("impOut").hidden = !d.lines.length;
+    const left = d.left_out || [];
+    $("impLeft").hidden = !left.length;
+    $("impLeftSum").textContent = `${left.length} line${left.length === 1 ? "" : "s"} about I, you or we that ${left.length === 1 ? "was" : "were"} left out`;
+    $("impLeftList").innerHTML = `<table>${left.map((l, k) => `<tr><td style="white-space:normal;font-family:inherit">“${esc(l.source)}”</td><td style="width:1%"><button data-left="${k}">Add</button></td></tr>`).join("")}</table>`;
+    $("impLeftList").onclick = e => {
+      const b = e.target.closest("[data-left]"); if (!b) return;
+      const l = left[+b.dataset.left], add = `${l.speaker}: ${l.source}`;
+      const box = $("impLines"), before = box.value.replace(/\s*$/, "");
+      box.value = (before ? before + "\n" : "") + add;
+      $("impOut").hidden = false; box.focus(); box.setSelectionRange(box.value.length - add.length + l.speaker.length + 2, box.value.length);
+      b.disabled = true; b.textContent = "Added";
+    };
+    $("impOut").hidden = !d.lines.length && !left.length;
     let found = `${d.turns} turn${d.turns === 1 ? "" : "s"} by ${d.speakers.length} speaker${d.speakers.length === 1 ? "" : "s"}, ${d.lines.length} statement${d.lines.length === 1 ? "" : "s"} about who someone is.`;
     if (d.stanzas !== undefined) {
       found = `${d.stanzas} verse${d.stanzas === 1 ? "" : "s"}, ${d.lines.length} statement${d.lines.length === 1 ? "" : "s"} about who someone is.` +
@@ -1567,7 +1583,9 @@ async function impRead(fromLink, saved) {
       $("impSource").value = saved ? saved.name : url;
       if (!$("impName").value) $("impName").value = (d.title || "thread").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "thread";
     }
-    impMsg(d.lines.length ? found + (d.problems.length ? " Left out: " + d.problems.join("; ") + "." : "") : found + " Nothing to run: no turn says what someone is or is not.", !d.lines.length);
+    impMsg(d.lines.length ? found + (d.problems.length ? " Left out: " + d.problems.join("; ") + "." : "") :
+      left.length ? found + " No line says “I am …” or “you are …” outright. The lines about I, you or we are listed below, to add and rewrite by hand." :
+      found + " Nothing to run: no turn says what someone is or is not.", !d.lines.length && !left.length);
   } catch (e) { impMsg(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message, true); }
 }
 function impLinesNow() { return $("impLines").value.split("\n").map(x => x.trim()).filter(Boolean); }
