@@ -15,7 +15,9 @@ A statement is a clause whose subject is I, you, we or a participant's name, fol
 are or is, an optional not, and a short description (four words at most, after fillers such as
 "really" or "a" are dropped). "You" goes to whoever the turn replies to (or the one other
 person, when there are two); a name goes to that person. Statements about "he", "she" or
-"they", in the past tense, or longer than a description are left out, and every line keeps the
+"they", in the past tense, or longer than a description are left out, and so are statements
+inside a condition or side remark ("if you are tired", "the part where I am behind"): only
+words like "so", "honestly" or "I think" may come before the subject. Every line keeps the
 text it came from, so it can be checked by eye. The anchor forms ("I will be what I am", "You
 must be what I am") are kept as they are.
 
@@ -35,12 +37,19 @@ CONTRACTIONS = [
     (r"\b(i|you|we|they|he|she)'ll\b", r"\1 will"), (r"\b(i|you|we|they)'ve\b", r"\1 have"),
     (r"\b(i|you|we|they|he|she)'d\b", r"\1 would"),
 ]
+# forum shorthand and set phrases, written out so the reader sees what is meant
+PHRASES = [
+    (r"\b(am|are|is) NTA\b", r"\1 not an asshole"), (r"\b(am|are|is) YTA\b", r"\1 an asshole"),
+    (r"\b(am|are|is)( not)?( the)? (AH|TA)\b", r"\1\2 an asshole"),
+    (r"(?i)\b(kind|sort) of\s+", ""), (r"(?i)\bspot on\b", "correct"),
+]
 ARTICLES = {"a", "an", "the"}
 FILLERS = {"really", "just", "actually", "truly", "literally", "totally", "definitely", "still",
            "even", "quite", "pretty", "so", "very", "always", "honestly", "kinda", "sorta", "basically", "simply",
            "completely", "absolutely", "extremely", "super", "genuinely", "fully", "entirely", "utterly", "seriously",
            "incredibly", "somewhat", "rather", "fairly", "too", "way", "also", "perfectly", "only", "damn", "fucking",
-           "freaking", "bloody", "such"}
+           "freaking", "bloody", "such", "much", "now", "finally", "personally", "often", "usually", "probably", "currently",
+           "already"}
 TRAILING = {"yet", "anymore", "though", "either", "too", "lol", "haha", "tbh", "imo", "honestly", "then", "now",
             "here", "really", "ok", "okay", "right"}
 NOT_A_DESCRIPTION = {"going", "gonna", "trying", "about", "here", "there", "in", "on", "at", "to", "from", "with",
@@ -48,16 +57,40 @@ NOT_A_DESCRIPTION = {"going", "gonna", "trying", "about", "here", "there", "in",
                      "asking", "telling", "being", "getting", "doing", "looking", "like", "all", "also", "who", "what",
                      "where", "how", "why"}
 # "a message away", "almost home": where someone is, not who
-PLACES = {"away", "home", "around", "outside", "inside", "over", "late", "early"}
+PLACES = {"away", "home", "around", "outside", "inside", "over", "late", "early", "ahead", "behind", "close", "nearby",
+          "back"}
 # "okay my friend", "alright mate": who is being spoken to, not part of the description
 VOCATIVES = {"friend", "mate", "man", "dude", "bro", "buddy", "pal", "sir", "fam", "sis", "brother", "sister"}
 # words ending in -ing that describe someone rather than say what they are doing
 QUALITIES = {"caring", "loving", "boring", "amazing", "charming", "interesting", "annoying", "outstanding", "willing",
-             "daring", "trusting", "forgiving", "understanding", "demanding", "giving", "promising", "striking",
+             "daring", "trusting", "forgiving", "demanding", "giving", "promising", "striking",
              "easygoing", "outgoing", "hardworking", "uncaring", "unwilling", "disgusting", "inspiring"}
-CUT = re.compile(r"\s+(?:because|since|when|if|so that|unless|every|each|until|who|which|that|than|and|or|for|to|at|in|on|with|of|about|by)\b.*",
+# nouns that happen to end in -ing
+ING_NOUNS = {"thing", "something", "nothing", "everything", "anything", "being", "sibling", "darling", "evening",
+             "morning", "ceiling", "offspring", "string", "wedding", "pudding", "viking", "duckling", "earring"}
+NUMBERS = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+           "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty",
+           "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "hundred"}
+# "we are required to sign", "I am allowed to rest": what someone has to or may do, not who they are
+BEFORE_TO = {"able", "unable", "supposed", "allowed", "welcome", "free", "likely", "unlikely", "about", "due", "meant"}
+# "I am someone who ...": says nothing until the part that was cut
+EMPTY = {"someone", "somebody", "one", "person", "type", "sort"}
+# words that may come before the subject of a statement: "So you are kind", "Honestly I am tired".
+# Anything else ("if you are", "when I am", "the part that I am") makes it a condition or a
+# side remark, not a claim about who someone is.
+LEAD_INS = {"so", "now", "yes", "yeah", "yep", "no", "nope", "well", "honestly", "ok", "okay", "oh", "look", "listen",
+            "remember", "nta", "yta", "esh", "nah", "bro", "dude", "man", "lol", "haha", "edit", "update", "tbh",
+            "imo", "arguably", "maybe", "perhaps", "seriously", "sorry", "also", "still", "just", "even", "hey", "op",
+            "btw", "actually", "basically", "clearly", "obviously", "anyway", "anyways", "personally", "frankly",
+            "truly", "literally", "really", "definitely", "right", "today", "again", "plus", "trust", "me", "lmao",
+            "and", "but", "though", "hell", "hello", "hi", "dear", "guys", "girl", "friend", "sir", "mate", "agreed",
+            "true", "exactly", "wow", "damn", "yes", "fine"}
+OPINION = re.compile(r"\bi\s+(?:really\s+|honestly\s+|truly\s+|just\s+)?(?:think|feel|know|guess|believe|mean|swear|admit|promise|bet)\b(?:\s+that)?",
+                     re.I)
+COORDINATE = re.compile(r"\b(?:and|but|so|or|yet|plus)\b|\s[-–—]\s", re.I)
+CUT = re.compile(r"\s+(?:because|cause|cuz|coz|bc|since|when|if|so that|unless|every|each|until|til|till|who|which|that|than|and|or|for|to|at|in|on|with|of|about|by|as|i|you|we|he|she|they)\b.*",
                  re.I)
-SENTENCES = re.compile(r"[^.!?;:\n]+[.!?;:\n]*")
+SENTENCES = re.compile(r"[^.!?;:()\n]+[.!?;:()\n]*")
 CLAUSES = re.compile(r",\s*(?:but|and|so|though)?\s*|\s+\bbut\b\s+|\s+\bthough\b\s+", re.I)
 ANCHOR = re.compile(r"^(i|you)\s+(will|must)\s+be\s+what\s+(i|you)\s+(am|are)$", re.I)
 UNIVERSAL = re.compile(r"^(nothing|everything)\s+is\s+(not\s+)?([a-z]+)$", re.I)
@@ -69,6 +102,8 @@ def expand(text: str) -> str:
     s = text.replace("’", "'").replace("‘", "'")
     for pat, rep in CONTRACTIONS:
         s = re.sub(pat, rep, s, flags=re.I)
+    for pat, rep in PHRASES:
+        s = re.sub(pat, rep, s)
     return s
 
 
@@ -79,22 +114,31 @@ def _description(rest: str) -> str | None:
     full = rest.strip()
     rest = CUT.sub("", full)
     words = [w.lower() for w in WORD.findall(rest)]
+    cut = full[len(rest):].strip().lower()
     article = words.pop(0) if words and words[0] in ARTICLES else None
+    if article == "a" and words[:1] in (["little"], ["lot"], ["bit"]):
+        words, article = words[1:], None  # "a little more forgiving", "a lot older"
     while words and words[0] in FILLERS | ARTICLES:
-        words.pop(0)
+        w = words.pop(0)
+        if w in ("a", "an") and not article:
+            article = w  # "now a single mom" keeps its "a"
     while words and words[-1] in TRAILING | FILLERS:
         words.pop()
     if len(words) > 1 and words[-1] in VOCATIVES and (words[-2] == "my" or not article):
         words = words[:-2] if words[-2] == "my" else words[:-1]  # "a good man" keeps its man
     if not words:
         return "" if not rest.strip(" .!?") or not article else None
-    if words[0] in NOT_A_DESCRIPTION or len(words) > MAX_WORDS:
+    if words in (["more"], ["less"]) or words[0] in NOT_A_DESCRIPTION | NUMBERS or len(words) > MAX_WORDS or {"am", "is", "are"} & set(words):
+        return None
+    if cut.startswith("to ") and (words[-1] in BEFORE_TO or words[-1].endswith("ed")):
+        return None  # "we are required to sign", "I am allowed to rest"
+    if words[-1] in EMPTY and cut.startswith(("who", "that", "which")):
         return None
     if article == "the" and rest != full:
         return None  # "the plain version of her sister": only says something with what was cut
-    if words[-1] in PLACES:
+    if words[-1] in PLACES or words[0] in PLACES:
         return None
-    if any(w.endswith(("ing", "in'")) and w not in QUALITIES for w in (words[0], words[-1])):
+    if any((len(w) >= 5 and w.endswith("ing") or w.endswith("in'")) and w not in QUALITIES | ING_NOUNS for w in words):
         return None  # "you are thinking", "I am kidding", "I am going home": doing, not being
     return " ".join([article, *words] if article in ("a", "an") else words)
 
@@ -110,7 +154,7 @@ def statements(text: str, names: list[str], prev: str | None = None) -> list[dic
     who = "|".join(["i", "you", "we", *map(re.escape, sorted(by_lower, key=len, reverse=True))])
     pattern = re.compile(rf"\b({who})\s+(am|are|is)(\s+not|\s+never|\s+no\s+longer)?\b(.*)$", re.I)
     sentences = SENTENCES.findall(expand(re.sub(r"@[\w.-]+", "", text)))
-    clauses = [c for sen in sentences if "?" not in sen for c in CLAUSES.split(sen.rstrip(".!;:\n"))]  # questions ask, they do not state
+    clauses = [c for sen in sentences if "?" not in sen for c in CLAUSES.split(sen.rstrip(".!;:()\n"))]  # questions ask, they do not state
     for clause in clauses:
         clause = clause.strip(" \t\"'()[]*_~-")
         if not clause:
@@ -129,6 +173,9 @@ def statements(text: str, names: list[str], prev: str | None = None) -> list[dic
             subj, verb = m.group(1).lower(), m.group(2).lower()
             if (subj == "i") != (verb == "am") or (subj in ("you", "we")) != (verb == "are"):
                 continue  # "I is", "you is": not a statement we can trust
+            lead = OPINION.sub(" ", COORDINATE.split(clause[:m.start()])[-1])
+            if any(w not in LEAD_INS and w not in by_lower for w in (x.lower() for x in WORD.findall(lead))):
+                continue  # "if you are tired", "the part that I am behind": a condition or a side remark
             what = _description(m.group(4))
             if what == "" and m.group(3):  # "maybe I am not": about whatever was just being said
                 what = last
