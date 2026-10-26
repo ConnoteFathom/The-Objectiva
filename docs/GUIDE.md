@@ -11,6 +11,8 @@ The engine runs two frameworks together.
 
 You give the engine words. It turns them into numbers, lets those numbers play out over time, and tells you where each self-description ends up.
 
+**What it is for.** The frameworks claim that when someone says who they are, and others push on it, the self-description ends one of three ways: it **holds** (asis), it is **let go** (vanature), or it comes to be **defined by what it is not** (eclipse). The engine makes that claim testable. You bring in real words, the engine predicts each end, and you mark what really happened. If it keeps agreeing with you, the frameworks have evidence behind them. Where it doesn't, you learn where the theory needs work. Everything on the page serves that one loop: bring words in, predict, mark, compare.
+
 ## The three numbers
 
 Every attribute a speaker holds ("kind", "strong", "real", or the self as a whole) gets one **cell** with three numbers, each between 0 and 1:
@@ -154,43 +156,54 @@ From the terminal the same thing is `py -m objectiva update` (add `--key YOUR_KE
 
 1. Open the `The-Objectiva-main` folder.
 2. Double-click **Start Objectiva.bat**. The first time, this also puts a **The Objectiva** shortcut (a blue ring) on your desktop and in the Start menu, so from then on you can start it from there. A black window opens, minimized when you use the shortcut. Leave it open.
-3. The page opens in a window of its own (through Edge or Chrome, without an address bar). Across the top is a bar with the scenario list, **Load**, a **⋯** menu for your own scenarios, **Update** and **? Help**. Below it, the inputs are on the left and the results on the right, each in tabs.
-4. In the **Conversation** tab, type one line per turn, for example:
+3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The top bar has **My pieces**, **Advanced**, **Update** and **? Help**. Under it are the three steps.
 
-   ```
-   Ana: I am kind.
-   Ben>Ana: You are not kind.
-   GOD
-   ```
+**Step 1: bring in the words.** Paste or type into the box, or press **Open a file…** for a text file (a song, poem, script or conversation) or a Reddit or Hacker News thread saved from the browser as `.json`. Above the box, say what the words are:
 
-   `NAME: text` speaks to the whole room, `NAME>OTHER: text` speaks to one person, and `GOD` or `DEMON` on its own line brings in an outside force.
-5. Press **Run** (bottom left, or Ctrl+Enter). On the right, the **Speakers** tab shows a card per speaker: each attribute with small C, E and A bars, its verdict and where it ends. The **Table** tab shows every cell in one table, and the **Lines** tab shows what each line did. Click a line there to see everyone right after it.
-6. In the **Force** tab, pick how the outside force acts over the conversation: Steady, Ramp, Fade or rise, Pulse, Wave or Steps. Each shape has labelled boxes to fill in. A small chart shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it shows the same force as you would type it for `--lam` in the terminal. After a Run, each line in the Lines tab shows the time and the force at that moment.
-7. The **Rivals and settings** tab holds the rivals, the timing and the constants. For rivals, type the words that compete, such as `kind, calm`, and separate groups with `;`, as in `kind, calm; strong, weak`. Leave it empty to keep every word on its own. The scenarios *A rival takes over* and *A rival pushed out* fill in the story above. The constants are α to η, the rivalry strength κ and the rehearsal strength ρ (0 is off; about 0.01 is the strength measured on the language model).
-8. To watch the conversation unfold instead of seeing it all at once, press **▶ Play** (next to Run, or at the top of the results). The lines arrive one at a time, the bars move as time passes between them, and lines not reached yet are faded. Press **❚❚ Pause** to hold a moment and Play again to carry on, or **■ End** to stop and jump to where everything ends. Drag the slider to move to any moment, and pick Slow, Normal or Fast for the speed. The Space bar also plays and pauses. After the last line, playback keeps going while things settle and then speeds up toward the end. During playback most cells read *unresolved*, because they have not settled yet.
-9. **Download ▾** (bottom left) saves the run into your Downloads folder. If you changed anything since the last Run, it runs again first, so the file always matches the page.
+- **Ready lines**: already written for the engine, read exactly as they are. `Ana: I am kind.` speaks to the whole room, `Ben>Ana: You are not kind.` speaks to one person, and `GOD` or `DEMON` on a line of its own brings in an outside force.
+- **Conversation**: real talk, one `Name: what they said` per turn.
+- **Song or poem**: one voice. Two boxes ask who sings it and who "you" is.
+- **Script**: a play, screenplay or interview.
+
+Pasting picks one for you (the note under the box says when it is a guess), and you can always pick another. Press **Predict** (or Ctrl+Enter). For anything except ready lines, the words are read first and only the statements about who someone is are kept (see *Importing real conversations* and *Songs, poems and scripts* below). Under the box, **What the engine read** shows each line it made and the words it came from. **Edit these lines by hand** turns them into ready lines you can change, and **Back to the original words** undoes that. Lines about I, you or we that gave nothing are listed with an **Add** button.
+
+No words of your own yet? Pick one under **Or try an example** and press **Load** (see *Scenarios* below).
+
+**Step 2: see the predictions and mark what really happened.** Each self-description gets a row with who it is about ("Ana is “kind”"), a line on who said what ("Ana said it; Ben said twice that Ana is not"), and the predicted end in plain words: **Holds** (asis), **Let go** (vanature), **Defined by what it is not** (eclipse) or **Undecided** (unresolved). Under it, press what you think really happened, or **Not sure** to take a mark away. A ✓ or ✗ shows at once whether the engine agrees. The coding guide says how to decide.
+
+**Step 3: how well it agreed.** The bottom counts your marks that agree, such as **2 of 3**, says how many are left to mark, and gives the percentage and Cohen's kappa (lucky guesses taken out: 0 is chance, 1 is perfect).
+
+**My pieces.** **Save to My pieces** under the score asks for a name (the song title, say) and keeps the words, their kind, the lines read from them, the Advanced settings and your marks. Once a piece is open, the button saves changes to it, and **Save as a new piece…** makes a copy. **My pieces** in the top bar lists everything you saved with one total across all of it ("46 of 61 of your marks agree") and each piece's own score. The pieces are run again each time, so the score is always the engine's current answer. **Open** brings one back, **Delete** removes it, and **Download every mark (CSV)** gives one row per self-description: piece, speaker, attribute, predicted, observed, agrees. The app keeps your pieces in `pieces.json` next to the update key in your AppData folder, so updates and other browsers do not lose them. New words (opening a file, pasting over the whole box, loading an example) start with no marks, and a saved piece keeps its own.
+
+**Advanced.** The **Advanced** button opens the full instrument under the three steps. It works on the same words as step 1, and your marks show up there too. You can ignore it day to day.
+
+4. On the left, the **Force** tab picks how the outside force acts over the conversation: Steady, Ramp, Fade or rise, Pulse, Wave or Steps. Each shape has labelled boxes to fill in. A small chart shows the force over time against the critical level λ꜀, with a mark for each of your lines, and the line under it shows the same force as you would type it for `--lam` in the terminal.
+5. The **Rivals and settings** tab holds the rivals, the timing and the constants. For rivals, type the words that compete, such as `kind, calm`, and separate groups with `;`, as in `kind, calm; strong, weak`. Leave it empty to keep every word on its own. The constants are α to η, the rivalry strength κ and the rehearsal strength ρ (0 is off; about 0.01 is the strength measured on the language model). The **God and Demon** tab explains those two lines.
+6. On the right, the **Speakers** tab shows a card per speaker: each attribute with small C, E and A bars, its verdict and where it ends. The **Table** tab shows every cell in one table, and the **Lines** tab shows what each line did. After a Predict, each line there shows the time and the force at that moment, and clicking a line shows everyone right after it.
+7. To watch the conversation unfold, press **▶ Play**. The lines arrive one at a time, the bars move as time passes between them, and lines not reached yet are faded. Press **❚❚ Pause** to hold a moment and Play again to carry on, or **■ End** to stop and jump to where everything ends. Drag the slider to move to any moment, and pick Slow, Normal or Fast for the speed. The Space bar also plays and pauses while Advanced is open. During playback most cells read *unresolved*, because they have not settled yet.
+8. **Download ▾** saves the run into your Downloads folder. If you changed anything since the last Predict, it predicts again first, so the file always matches the page.
    - **Results table (CSV)**: every cell right after every line, and at the end. Opens in Excel or Google Sheets.
    - **Time series (CSV)**: every cell at every playback moment, for your own charts.
-   - **Full run (JSON)**: every input and result together. Open it again with **⋯ → Open a file** to repeat the run exactly.
-10. The **Sweep** tab on the right runs the conversation many times while one setting changes, and shows where each end flips. The **Batch** tab runs a whole spreadsheet of conversations. See *Sweeps* and *Batch runs* below.
-11. Press **? Help** at the top right for a short manual in seven tabs: Start here, Run and Play, Reading the results, Force and settings, Scenarios, Sweeps, and Batch.
-12. When you are done, close the page's window and then the black window (it may be minimized on the taskbar).
+   - **Full run (JSON)**: every input and result together. Open it again with **⋯ → Open a file** next to the examples to repeat the run exactly.
+9. The **Sweep** tab runs the words many times while one setting changes, and shows where each end flips. The **Batch** tab runs a whole spreadsheet of conversations, and **Import list…** collects conversations for a coding sheet. See *Sweeps*, *Batch runs* and *Importing real conversations* below.
+10. Press **? Help** at the top right for a short manual in eight tabs: The three steps, Bringing words in, Examples, Playback, The numbers, Force and settings, Sweeps, and Batch.
+11. When you are done, close the page's window and then the black window (it may be minimized on the taskbar).
 
 #### Observed against predicted
 
-If you know how things really turned out for someone, the page can score the engine against it.
+Your marks in step 2 are the observations. Under Advanced, the **Table** tab shows them too, with every end the engine can give:
 
-1. Run the conversation and open the **Table** tab.
+1. Predict, open **Advanced** and the **Table** tab.
 2. On each row you know about, pick the real outcome under **observed** (asis, vanature, eclipse, unresolved or displaced). A ✓ or ✗ shows whether the engine's end matches.
 3. Under the table you get the **agreement** (the share of observed cells the engine gets right), **Cohen's kappa** (the same with lucky guesses taken out: 1 is perfect, 0 is no better than chance), and a small table of observed against predicted.
 
-Matches are always judged at the end of the run. An observation of a cell the engine never made counts as a miss. Your observations stay with the page, are saved with **Save as mine** and the **Full run** download, show on the speaker cards, and add an *observed* column to the results table download. **Clear observations** removes them.
+Matches are always judged at the end of the run. An observation of a cell the engine never made counts as a miss. Your observations stay with the page, are saved with My pieces, **Save as mine** and the **Full run** download, show on the speaker cards, and add an *observed* column to the results table download. **Clear observations** (or **Clear my marks** in step 3) removes them.
 
 #### Sweeps
 
 A sweep answers "at what value does this change?". It runs the conversation on the page many times, changing one setting each time and keeping everything else as set.
 
-1. Open the **Sweep** tab on the right. Under **Vary**, pick the setting: the steady force λ, α to η, rivalry κ, rehearsal ρ, the time between lines or the time after the last line. Picking one fills in a sensible range.
+1. Open **Advanced** and the **Sweep** tab on the right. Under **Vary**, pick the setting: the steady force λ, α to η, rivalry κ, rehearsal ρ, the time between lines or the time after the last line. Picking one fills in a sensible range.
 2. Set **from**, **to** and the number of **steps** (3 to 41). Tick **log scale** to space the values by ratio (0.001, 0.01, 0.1, 1), which suits the force.
 3. Press **Run sweep**.
 
@@ -221,11 +234,11 @@ Make the spreadsheet in Excel or Google Sheets and save it as **CSV**. The first
 - **conversation** names the conversation. Left empty, the row belongs to the one above.
 - **line** is written as on the page, and lines are said in row order.
 - **speaker, attribute, observed** record how that speaker's attribute really ended (asis, vanature, eclipse, unresolved or displaced).
-- **force** and **rivals** are optional and give one conversation its own force (a number, or a shape such as `ramp:0.01,2,0,20`) or rivals (`kind, calm`). Everything else comes from the settings on the left of the page.
+- **force** and **rivals** are optional and give one conversation its own force (a number, or a shape such as `ramp:0.01,2,0,20`) or rivals (`kind, calm`). Everything else comes from the settings under Advanced.
 
 Column names ignore capitals and spaces, and `id` or `text` also work. Semicolon-separated files, as some versions of Excel save them, work too.
 
-In the **Batch** tab on the right:
+Under **Advanced**, in the **Batch** tab on the right (for everyday scoring, My pieces is simpler):
 
 1. **Download ▾ → Template spreadsheet** gives an example to copy.
 2. **Open a spreadsheet…** runs your file. **Run all my scenarios** runs every scenario under *Yours* instead, each with its own settings and observations.
@@ -234,21 +247,23 @@ In the **Batch** tab on the right:
 
 #### Importing real conversations
 
-**Import a real conversation…** (under the Conversation box) turns a real discussion into lines.
+The everyday way is the box in step 1: paste the conversation and pick **Conversation**, or press **Open a file…** and pick a thread saved from the browser. The same reading rules apply as below.
+
+**Import list…** (under Advanced, bottom left) is for reading a thread from its link and collecting several conversations into a coding sheet.
 
 1. Paste a **Reddit** or **Hacker News** thread link and press **Read the thread**. Or paste any conversation as text, one turn per line as `Name: what they said`, and press **Read the pasted text**. Chat exports with a date in front of each name work too.
 2. Only the statements about who someone is are kept: "I am…", "you are (not)…", "we are…", or a participant's name followed by "is (not)…". What someone has left behind is kept as a "not": "I stopped drinking" becomes `I am not drinking.` and "I used to be a bartender" becomes `I am not a bartender.` They are rewritten the way the coding guide asks. Contractions are written out, hedges like "maybe" or "honestly" are dropped, and a reply's "you" goes to whoever it answers. Questions, past tense, "he" and "she", and long descriptions are left out. Deleted comments, bots and quoted text are skipped.
 3. Check the lines, and edit them where needed, for example to use one word for one thing ("decent writer" and "good writer"). **Where each line came from** shows the original words.
-4. **Use in the conversation** puts the lines in the Conversation box. **Add to the import list** collects conversations for coding. Each one in the list has a **✕** to take just that one out, and **Clear** next to **Read the pasted text** empties the box to paste something else.
+4. **Use in the conversation** puts the lines in the box in step 1, as ready lines. **Add to the import list** collects conversations for coding. Each one in the list has a **✕** to take just that one out, and **Clear** next to **Read the pasted text** empties the box to paste something else.
 5. With conversations in the list, **Download coding sheet** saves a spreadsheet with every line, plus one empty `observed` row for each speaker and attribute. Fill in `observed` using the coding guide, then open the sheet in the Batch tab. **Run them as a batch** runs the list right away, without observations.
 
 From the terminal: `py -m objectiva ingest LINK_OR_FILE ... --sheet sheet.csv`. A file can be a thread saved from the browser (`.json`) or a `Name: text` transcript.
 
-Reddit sometimes refuses to give a thread to an app without an account. When it does, the message gives an address to open in your browser instead. Open it, save the page with Ctrl+S, then press **Open a saved thread or text file…** and pick the saved file. Reddit also hides parts of very long threads behind "load more", and the message says how many comments were not read. Other forums go through the paste box.
+Reddit sometimes refuses to give a thread to an app without an account. When it does, the message gives an address to open in your browser instead. Open it, save the page with Ctrl+S, then press **Open a file…** in step 1 (or **Open a saved thread or text file…** in the Import list) and pick the saved file. Reddit also hides parts of very long threads behind "load more", and the message says how many comments were not read. Other forums go through the paste box.
 
 #### Songs, poems and scripts
 
-The Import window also reads written works. Paste the text, or press **Open a saved thread or text file…** and pick a `.txt` file, then choose what it is under **The pasted text is**.
+Step 1 reads written works too. Paste the text and pick **Song or poem** or **Script** above the box, or press **Open a file…** and pick a `.txt` file (the kind is guessed and can be changed). The Import list window reads them the same way.
 
 **A song or poem** is one voice speaking to someone.
 
@@ -259,7 +274,7 @@ The Import window also reads written works. Paste the text, or press **Open a sa
 - Songs and scripts are read a little more loosely than talk. A line may set a scene before "I am" ("Even in this garden I am the god of the gaps"), as long as it is not a condition or side remark ("if", "when", "as", "that"…). "The god of the gaps" and "the demon of Sodom" are kept whole, where talk would cut them at "of".
 - Also in songs and scripts: what comes after "then" is a claim ("If this is love, then I am out of hesitation"), a state someone is in is kept ("all up in a frenzy" becomes `in a frenzy`), "Not like before when I was empty" becomes `I am not empty.`, and "I don't even know who I used to be" becomes `I am not knowing myself.`
 - "I'll be forgotten" counts as a claim in songs and scripts: `I am forgotten.`
-- Nothing about the self is dropped without a word. Under the lines, **lines about I, you or we that were left out** lists every line that speaks of I, you or we but gave no statement ("I know I should be touring", questions such as "Who will I be when the empire falls?"). Press **Add** next to one to put it in the lines, then rewrite it the way you read it, for example `Singer: I am not touring.` The terminal lists them as "(left out)".
+- Nothing about the self is dropped without a word. Under the box, **lines about I, you or we gave nothing** lists every line that speaks of I, you or we but gave no statement ("I know I should be touring", questions such as "Who will I be when the empire falls?"). Press **Add** next to one to put it at the end of the lines (they become ready lines), then rewrite it the way you read it, for example `Singer: I am not touring.` The terminal lists them as "(left out)".
 - "I used to know myself" is kept as `I am not knowing myself.`, a self described by what it has lost. (This also applies to conversations.)
 
 **A play, screenplay or interview** names who speaks each speech.
@@ -274,7 +289,7 @@ From the terminal: `py -m objectiva ingest song.txt --as song --speaker Ana --li
 
 #### Scenarios
 
-The scenario list in the bar at the top of the page holds ready-made situations. Pick one, read the line under the bar, and press **Load**. It fills in the conversation, the force, the rivals and the settings, and runs. Then change anything you like and press Run again to see what moves.
+The list under **Or try an example** in step 1 holds ready-made situations (scenarios). Pick one, read the line under it, and press **Load**. It fills in the lines, the force, the rivals and the settings, and predicts. Several use the Advanced settings, so open Advanced to see them. Then change anything you like and press Predict again to see what moves.
 
 | Scenario | What happens |
 | --- | --- |
@@ -291,9 +306,9 @@ The scenario list in the bar at the top of the page holds ready-made situations.
 
 Every ready-made scenario is rerun by the tests, so the descriptions stay true if the engine changes.
 
-To keep your own, open the **⋯** menu next to Load:
+For your own songs and conversations, **My pieces** is the simpler way to keep them. To keep whole set-ups as examples, open the **⋯** menu next to Load:
 
-- **Save as mine…** asks for a name and keeps everything on the page now. It shows under *Yours* in the list. Saving under a name you already used replaces it.
+- **Save as mine…** asks for a name and keeps the lines and everything under Advanced. It shows under *Yours* in the list. Saving under a name you already used replaces it.
 - **Delete this one** removes the one you picked. The ready-made ones always stay.
 - Your scenarios are kept in this browser on this computer. A different browser, or clearing the browser's data, will not have them.
 - **Save mine to a file** downloads all of yours as `objectiva-scenarios.json` (it lands in your Downloads folder). Keep it as a backup, or send it to someone. **Open a file** adds the scenarios from such a file to *Yours*. It also opens a *Full run* file from Download, as one scenario.
