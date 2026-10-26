@@ -372,3 +372,16 @@ class FigurativeLines(unittest.TestCase):
     def test_used_to_do(self):
         self.assertEqual([(s["negated"], s["what"]) for s in statements("I used to live by the sea", [])], [(True, "living")])
         self.assertEqual(statements("I used to think so", []), [])
+
+    def test_the_owners_second_song(self):
+        from objectiva.works import parse_song
+        text = ("Are you gonna dance on the line with me?\nAnd I don't even know who I used to be\n\n"
+                "And if this is love, then I am out of hesitation\nHead over heels at elevation\n\n"
+                "If this is real, then I am all up in a frenzy\nNot like before when I was empty\n\n"
+                "I just don't wanna be lost again\nIf I don't know who I am")
+        got = to_lines(parse_song(text)["turns"], ["Listener"], loose=True)
+        self.assertEqual([x["line"] for x in got["lines"]], [
+            "Singer: I am not knowing myself.", "Singer: I am out of hesitation.", "Singer: I am in a frenzy.",
+            "Singer: I am not empty."])
+        self.assertEqual(statements("I am in town", [], loose=True), [])
+        self.assertEqual(statements("I am in a frenzy", []), [])  # talk is read as before

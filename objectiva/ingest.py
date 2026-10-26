@@ -123,6 +123,10 @@ def _description(rest: str, loose: bool = False) -> str | None:
     if re.match(r"\s*\d", rest):
         return None  # "I am 5 years older than you", "I am 20": ages and amounts
     full = rest.strip()
+    if loose:  # "all up in a frenzy", "out of hesitation", "in love": a state someone is in
+        m = IN_STATE.match(full)
+        if m and m.group(2).lower() not in PLACES | NOT_A_STATE:
+            return re.sub(r"\s+", " ", m.group(1).lower())
     rest = CUT.sub("", full)
     after = full[len(rest):].strip()
     if loose and re.match(r"(?i)the\b", rest.strip()) and re.match(r"(?i)of\s", after):
@@ -155,6 +159,15 @@ def _description(rest: str, loose: bool = False) -> str | None:
     if any((len(w) >= 5 and w.endswith("ing") or w.endswith("in'")) and w not in QUALITIES | ING_NOUNS for w in words):
         return None  # "you are thinking", "I am kidding", "I am going home": doing, not being
     return " ".join([article, *words] if article in ("a", "an") else words)
+
+
+IN_STATE = re.compile(r"(?:all\s+)?(?:up\s+)?((?:in(?:\s+an?)?|out\s+of)\s+([a-z]+))\s*[.!,]?\s*$", re.I)
+NOT_A_STATE = {"town", "bed", "school", "class", "work", "time", "case", "fact", "general", "order", "it", "this", "that",
+               "here", "there", "my", "your", "his", "her", "their", "our", "me", "you", "them", "us", "a", "an", "the"}
+# "Not like before when I was empty": a self described by what it has stopped being
+# "I don't even know who I used to be": the same lost self as "I used to know myself"
+LOST_SELF = re.compile(r"\bi\s+(?:do\s+not|cannot|no\s+longer)\s+(?:even\s+|really\s+|just\s+)?know\s+(?:who\s+i\s+(?:am|was|used\s+to\s+be)|myself)\b", re.I)
+NOT_LIKE_BEFORE = re.compile(r"\b(?:not|no\s+longer)\s+like\s+(?:before|back\s+then|then)\s*,?\s+when\s+i\s+was\s+(.*)$", re.I)
 
 
 def _doing(verb: str) -> str:
@@ -195,6 +208,8 @@ def _lead_ok(lead: str, by_lower: dict, loose: bool) -> bool:
     """Whether the words before a subject leave the statement a claim. In talk only lead-ins like "so" or
     "honestly" may come first; a song or script may also set a scene ("even in this garden I am ...")."""
     words = [x.lower() for x in WORD.findall(lead)]
+    if loose and "then" in words:  # "if this is love then I am ...": the part after "then" is the claim
+        words = words[len(words) - words[::-1].index("then"):]
     if loose:
         return not SUBORDINATE & set(words)
     return all(w in LEAD_INS or w in by_lower for w in words)
@@ -241,6 +256,15 @@ def statements(text: str, names: list[str], prev: str | None = None, loose: bool
                 out.append({"subject": by_lower.get(subj, subj), "negated": bool(m.group(3)), "what": what, "source": clause})
                 break
         else:
+            m = NOT_LIKE_BEFORE.search(clause) if loose else None
+            what = _description(m.group(1), loose) if m else None
+            lost = LOST_SELF.search(clause) if loose and not what else None
+            if lost and _lead_ok(OPINION.sub(" ", COORDINATE.split(clause[:lost.start()])[-1]), by_lower, loose):
+                what = "knowing myself"
+            if what:
+                last = what
+                out.append({"subject": "i", "negated": True, "what": what, "source": clause})
+                continue
             m = LEFT_BEHIND.search(clause)
             lead = OPINION.sub(" ", COORDINATE.split(clause[:m.start()])[-1]) if m else ""
             if m and _lead_ok(lead, by_lower, loose):
