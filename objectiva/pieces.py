@@ -9,7 +9,9 @@ the browser and every update. Saving a piece under a name that is already there 
 A piece also keeps its blind tests: marks made before the engine's answers were shown (the Blind
 test window on the page). They are kept apart from the ordinary marks and are never replaced by a
 save. "seen" says whether the engine's answers for the piece have ever been shown; a test of a piece
-nobody had seen predicted is "fresh", the strongest evidence there is.
+nobody had seen predicted is "fresh", the strongest evidence there is. Blind tests can be taken
+back (undo_tests, for the set just done) or cleared (reset_tests); either puts "seen" back to what it
+was before the piece's first test, so its next test counts again.
 
 "auto" holds the marks of the second coder (marker.py), with its reasons.
 They are kept apart from your own marks and never count in a blind test.
@@ -138,10 +140,49 @@ def add_test(name: str, marks) -> list[dict]:
     pieces = load()
     p = _find(pieces, name)
     tests = p.setdefault("blind", [])
-    tests.append({"at": datetime.now().isoformat(timespec="seconds"), "marks": marks,
+    tests.append({"at": datetime.now().isoformat(timespec="milliseconds"), "marks": marks,  # to the millisecond, so undo can name it
                   "fresh": p.get("seen") is False and not tests})
     del tests[:-MAX_TESTS]
     p["seen"] = True
+    _write(pieces)
+    return pieces
+
+
+def _take_back(p: dict, keep: list[dict]) -> None:
+    """Leave only `keep` of a piece's blind tests. With none left, "seen" goes back to what it was
+    before its first test: a first test was fresh only if the answers had never been shown."""
+    old = p.get("blind") or []
+    if len(keep) == len(old):
+        return
+    p["blind"] = keep
+    if not keep:
+        p["seen"] = not old[0].get("fresh")
+
+
+def undo_tests(tests) -> list[dict]:
+    """Take back blind tests, given as [{"name", "at"}], as if they had never been taken."""
+    if not isinstance(tests, list) or not tests:
+        raise ValueError("say which blind tests to take back")
+    pieces = load()
+    ats: dict[int, set] = {}
+    for t in tests:
+        if isinstance(t, dict):
+            p = _find(pieces, t.get("name") or "")
+            ats.setdefault(id(p), set()).add(str(t.get("at") or ""))
+    for p in pieces:
+        if id(p) in ats:
+            _take_back(p, [x for x in p.get("blind") or [] if x.get("at") not in ats[id(p)]])
+    _write(pieces)
+    return pieces
+
+
+def reset_tests(names=None) -> list[dict]:
+    """Clear every blind test of the named pieces (all pieces when no names are given)."""
+    pieces = load()
+    if names is not None and not isinstance(names, list):
+        raise ValueError("names must be a list")
+    for p in pieces if names is None else [_find(pieces, n) for n in names]:
+        _take_back(p, [])
     _write(pieces)
     return pieces
 

@@ -76,6 +76,42 @@ class Pieces(unittest.TestCase):
         pieces.add_test("New", {"Ana": {"kind": "asis"}})
         self.assertFalse(pieces.load()[1]["blind"][0]["fresh"])
 
+    def test_undo_a_blind_set(self):
+        pieces.save({**SONG, "seen": False})
+        pieces.save({"name": "Old", "lines": ["Ana: I am kind."]})
+        pieces.add_test("Old", {"Ana": {"kind": "asis"}})
+        kept = pieces.load()[1]["blind"][0]
+        # a set of two: the fresh song's first test, and a retake of Old
+        song = pieces.add_test("River runs dry", {"Me": {"afraid": "eclipse"}})[0]["blind"][0]
+        retake = pieces.add_test("Old", {"Ana": {"kind": "vanature"}})[1]["blind"][1]
+        out = pieces.undo_tests([{"name": "river runs dry", "at": song["at"]}, {"name": "Old", "at": retake["at"]}])
+        self.assertEqual((out[0]["blind"], out[0]["seen"]), ([], False))  # back to fresh: its next test counts and is fresh
+        self.assertEqual((out[1]["blind"], out[1]["seen"]), ([kept], True))  # the earlier test stays the one that counts
+        again = pieces.add_test("River runs dry", {"Me": {"afraid": "asis"}})[0]["blind"]
+        self.assertEqual(len(again), 1)
+        self.assertTrue(again[0]["fresh"])
+        pieces.undo_tests([{"name": "Old", "at": "not a test"}])  # nothing that matches: nothing changes
+        self.assertEqual(pieces.load()[1]["blind"], [kept])
+        for bad in (None, [], "x"):
+            with self.assertRaisesRegex(ValueError, "which blind tests"):
+                pieces.undo_tests(bad)
+        with self.assertRaisesRegex(ValueError, "no piece"):
+            pieces.undo_tests([{"name": "Nothing", "at": kept["at"]}])
+
+    def test_reset_blind_tests(self):
+        pieces.save({**SONG, "seen": False})
+        pieces.save({"name": "Old", "lines": ["Ana: I am kind."], "observed": {"Ana": {"kind": "asis"}}})
+        pieces.add_test("River runs dry", {"Me": {"afraid": "eclipse"}})
+        pieces.add_test("River runs dry", {"Me": {"afraid": "asis"}})
+        pieces.add_test("Old", {"Ana": {"kind": "asis"}})
+        out = pieces.reset_tests(["Old"])
+        self.assertEqual((len(out[0]["blind"]), out[1]["blind"], out[1]["seen"]), (2, [], True))  # Old was seen before its test
+        self.assertEqual(out[1]["observed"], {"Ana": {"kind": "asis"}})  # your ordinary marks are untouched
+        out = pieces.reset_tests()
+        self.assertEqual([(p["blind"], p["seen"]) for p in out], [([], False), ([], True)])
+        with self.assertRaisesRegex(ValueError, "list"):
+            pieces.reset_tests("Old")
+
     def test_only_this_page_may_save(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -95,6 +131,13 @@ class Pieces(unittest.TestCase):
             out = post("blind", {"name": "River runs dry", "marks": {"Me": {"afraid": "asis"}}}, {"X-Objectiva": "1"})
             self.assertEqual(len(out["pieces"][0]["blind"]), 1)
             self.assertTrue(post("seen", {"name": "River runs dry"}, {"X-Objectiva": "1"})["pieces"][0]["seen"])
+            at = out["pieces"][0]["blind"][0]["at"]
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                post("blind_undo", {"tests": [{"name": "River runs dry", "at": at}]}, {})
+            self.assertEqual(e.exception.code, 403)
+            self.assertEqual(post("blind_undo", {"tests": [{"name": "River runs dry", "at": at}]}, {"X-Objectiva": "1"})["pieces"][0]["blind"], [])
+            post("blind", {"name": "River runs dry", "marks": {"Me": {"afraid": "asis"}}}, {"X-Objectiva": "1"})
+            self.assertEqual(post("blind_reset", {}, {"X-Objectiva": "1"})["pieces"][0]["blind"], [])
         finally:
             server.shutdown()
             server.server_close()

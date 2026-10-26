@@ -373,9 +373,14 @@ def _update_request(handler, action: str, body: dict) -> dict:
 
 def _pieces_request(action: str, body: dict) -> dict:
     """My pieces (pieces.py): "list", "save" ({"piece"}), "delete" ({"name"}), "blind" ({"name", "marks"}: one
-    blind test), "seen" ({"name"}: its answers were shown) or "auto" ({"name", "auto"}: the second coder's marks)."""
+    blind test), "blind_undo" ({"tests": [{"name", "at"}]}: take tests back), "blind_reset" ({"names"?}: clear
+    tests, of every piece when no names), "seen" ({"name"}: its answers were shown) or "auto" ({"name", "auto"}: the second coder's marks)."""
     if action == "blind":
         out = pieces.add_test(str(body.get("name") or ""), body.get("marks"))
+    elif action == "blind_undo":
+        out = pieces.undo_tests(body.get("tests"))
+    elif action == "blind_reset":
+        out = pieces.reset_tests(body.get("names"))
     elif action == "seen":
         out = pieces.mark_seen(str(body.get("name") or ""))
     elif action == "auto":

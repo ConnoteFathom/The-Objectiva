@@ -591,6 +591,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
         <button id="btAddBtn">Add new words for a blind test…</button>
         <span class="caption" style="margin:0">Saves a piece without ever showing a prediction, so its test is completely blind.</span>
       </div>
+      <div class="row" style="margin-top:8px">
+        <button id="btReset" disabled>Reset blind tests…</button>
+        <span class="caption" style="margin:0" id="btResetNote">Clears the blind tests of the ticked pieces (or of every piece when none are ticked), so their next test counts again.</span>
+      </div>
     </div>
     <div data-view="add" hidden>
       <p style="margin-top:0">Bring in words you have <b>not</b> run through the engine yet. They go into My pieces without a prediction being shown.</p>
@@ -629,7 +633,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </div>
     <div data-view="done" hidden>
       <div id="btDone"></div>
-      <div class="row" style="margin-top:12px"><button class="primary" id="btBack">Back to the setlist</button></div>
+      <div class="row" style="margin-top:12px"><button class="primary" id="btBack">Back to the setlist</button>
+        <button id="btUndo">Undo this blind test</button>
+        <span class="caption" style="margin:0" id="btUndoNote">Takes back every test in this set, as if it was never run.</span></div>
     </div>
   </div>
 </dialog>
@@ -745,6 +751,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <h3>Blind test</h3>
     <p>On the main screen the engine's answer sits beside your mark, so it can nudge you. <b>Blind test</b> at the top hides it. Pick pieces from the setlist, choose <b>In order</b> or <b>Shuffled</b>, and press <b>Start</b>. Each piece is its own test: mark every self-description first (your earlier marks are hidden too), then press <b>Reveal the engine's answers</b> to see a ✓ or ✗ for each and the piece's score.</p>
     <p>Your <b>blind score</b> is kept apart from My pieces, and only the first test of each piece counts, since after Reveal you have seen the answers. Retakes are kept but marked <i>retake</i>. Pieces you had already predicted on the main screen are tagged <i>answers seen before</i>. <b>Add new words for a blind test…</b> saves words without ever showing a prediction, so their test is <i>fresh</i>: the strongest evidence, with a score of its own.</p>
+    <p>Changed your mind? When a set is finished, <b>Undo this blind test</b> takes back every test in it, and each piece goes back to how it was before (a fresh piece is fresh again). <b>Reset blind tests…</b> under the setlist clears the tests of the ticked pieces, or of every piece when none are ticked. Neither touches your marks in My pieces. The app always opens on the main screen, never in the middle of a test.</p>
     <h3>Advanced</h3>
     <p><b>Advanced</b> at the top opens the full instrument under the three steps: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs, downloads and the import list. It works on the same words as step 1, and your marks show up there too. You can ignore all of it day to day. The other tabs here explain it.</p>
     <h3>Updating</h3>
@@ -1849,7 +1856,7 @@ $("pcsClose").onclick = () => $("pcs").close();
 // The self-descriptions are shown without the engine's answers or any earlier marks; Reveal shows them and keeps the test.
 // Only a piece's first blind test counts in the blind score, since a retake has seen the answers.
 const KW = { lines: "ready lines", chat: "conversation", song: "song or poem", script: "script" };
-let btOrder = recall("btOrder") === "shuffle" ? "shuffle" : "sequence", btPicked = new Set(), btQueue = [], btAt = 0, btTest = null, btSet = [], btOut = null;
+let btOrder = recall("btOrder") === "shuffle" ? "shuffle" : "sequence", btPicked = new Set(), btQueue = [], btAt = 0, btTest = null, btSet = [], btOut = null, btNote = "";
 function btView(v) { document.querySelectorAll("#bt [data-view]").forEach(d => d.hidden = d.dataset.view !== v); }
 function agreeOf(pairs) {  // the same sums as scoreObserved
   const N = pairs.length; if (!N) return null;
@@ -1889,17 +1896,18 @@ async function openBlind() {
   }
   drawBlindScore(); drawSetlist();
 }
+function btNoteHtml() { return btNote ? `<p class="caption" role="status" style="margin:0 0 8px;color:var(--accent)">${esc(btNote)}</p>` : ""; }
 function drawBlindScore() {
   const pl = btOut && btOut.pooled;
   if (!pl || !pl.n) {
-    $("btScore").innerHTML = `<div class="total"><span class="big">No blind tests yet</span></div>
+    $("btScore").innerHTML = btNoteHtml() + `<div class="total"><span class="big">No blind tests yet</span></div>
       <p class="caption">Your blind score shows here once you have tested a piece. It is kept apart from the marks in My pieces, which were made with the answers in view.</p>`;
     return;
   }
   const fresh = new Set(pieces.filter(p => p.blind && p.blind[0] && p.blind[0].fresh).map(p => p.name));
   const fsc = agreeOf(btOut.cells.filter(c => c.observed && fresh.has(c.conversation)).map(c => [c.observed, c.end]));
   const npieces = btOut.conversations.length;
-  $("btScore").innerHTML = `<div class="total">${scoreLine(pl, `of your blind marks agree with the engine, across ${npieces} piece${npieces === 1 ? "" : "s"}`)}</div>`
+  $("btScore").innerHTML = btNoteHtml() + `<div class="total">${scoreLine(pl, `of your blind marks agree with the engine, across ${npieces} piece${npieces === 1 ? "" : "s"}`)}</div>`
     + (fsc ? `<div class="total" style="margin-top:8px">${scoreLine(fsc, `on <span class="tag fresh">fresh</span> pieces, whose answers you had never seen before the test`)}</div>`
       : `<p class="caption">None of these was fresh: you had seen the engine's answers for every piece before testing it. Use <b>Add new words for a blind test</b> for the strongest evidence.</p>`)
     + `<p class="caption">Only the first blind test of each piece counts. Kept apart from the marks in My pieces.</p>`;
@@ -1922,6 +1930,9 @@ function drawSetlist() {
       <span class="st">${btStatus(p)}</span></li>`).join("");
   const n = btPicked.size;
   $("btStart").disabled = !n;
+  const rs = btResetTargets();
+  $("btReset").disabled = !rs.length;
+  $("btReset").textContent = !rs.length ? "Reset blind tests…" : n ? `Reset blind tests of ${plural(rs.length, "ticked piece")}…` : "Reset all blind tests…";
   $("btStart").textContent = n ? `Start ${plural(n, "test")}${btOrder === "shuffle" && n > 1 ? ", shuffled" : ""}` : "Start";
 }
 $("btList").onclick = e => {
@@ -1998,12 +2009,16 @@ $("btRows").onclick = e => {
 $("btReveal").onclick = async () => {
   const t = btTest, p = t.piece, retake = (p.blind || []).length > 0;
   $("btReveal").disabled = true;
-  try { await piecesAsk("blind", { name: p.name, marks: t.marks }); }
-  catch (e) { $("btCount").textContent = e.message; $("btReveal").disabled = false; return; }
+  let at = null;
+  try {
+    const d = await piecesAsk("blind", { name: p.name, marks: t.marks });
+    const kept = (d.pieces.find(x => x.name === p.name) || {}).blind || [];
+    at = kept.length ? kept[kept.length - 1].at : null;
+  } catch (e) { $("btCount").textContent = e.message; $("btReveal").disabled = false; return; }
   t.revealed = true;
   const pairs = btCells().filter(c => (t.marks[c.n] || {})[c.a]).map(c => [t.marks[c.n][c.a], c.end]);
   const sc = agreeOf(pairs);
-  btSet.push({ name: p.name, sc, retake, fresh: !retake && p.seen === false });
+  btSet.push({ name: p.name, at, sc, retake, fresh: !retake && p.seen === false });
   $("btVerdict").innerHTML = `<div class="verdictbox"><span class="big">${sc.matched} of ${sc.n}</span><span>of your marks agree with the engine${retake ? ". A retake, so it does not change your blind score" : ""}.</span></div>`;
   $("btReveal").hidden = true; $("btSkip").hidden = true; $("btNext").hidden = false;
   $("btNext").textContent = btAt + 1 < btQueue.length ? "Next piece" : "See the results";
@@ -2024,12 +2039,37 @@ function finishSet() {
     + btSet.map((x, i) => `<tr><td>${i + 1}</td><td style="white-space:normal">${esc(x.name)}</td><td class="n">${x.skipped ? "skipped" : `${x.sc.matched} of ${x.sc.n}`}</td>
         <td>${x.skipped ? "" : x.retake ? '<span class="tag retake">retake</span>' : x.fresh ? '<span class="tag fresh">fresh</span>' : '<span class="tag">answers seen before</span>'}</td></tr>`).join("")
     + "</tbody></table>";
+  $("btUndo").hidden = $("btUndoNote").hidden = !done.length;
+  $("btUndo").disabled = false; $("btUndoNote").textContent = "Takes back every test in this set, as if it was never run.";
   $("btBack").focus();
 }
-$("btBack").onclick = openBlind;
-$("blindBtn").onclick = openBlind;
+$("btBack").onclick = () => { btNote = ""; openBlind(); };
+// Undo: every test in the set just finished is taken back, and each piece is as it was before the set.
+$("btUndo").onclick = async () => {
+  const tests = btSet.filter(x => !x.skipped && x.at).map(x => ({ name: x.name, at: x.at }));
+  if (!tests.length || !confirm(`Take back ${plural(tests.length, "test")} from this set? The marks you made in it are deleted, and each piece goes back to how it was before.`)) return;
+  $("btUndo").disabled = true;
+  try { await piecesAsk("blind_undo", { tests }); }
+  catch (e) { $("btUndoNote").textContent = e.message; $("btUndo").disabled = false; return; }
+  btSet = []; btNote = `${plural(tests.length, "test")} taken back. Your blind score is as it was before the set.`;
+  openBlind();
+};
+function btResetTargets() {
+  const picked = pieces.filter(p => btPicked.has(p.name));
+  return (picked.length ? picked : pieces).filter(p => (p.blind || []).length);
+}
+$("btReset").onclick = async () => {
+  const ps = btResetTargets(); if (!ps.length) return;
+  const which = btPicked.size ? `the ${plural(ps.length, "ticked piece")}` : `all ${plural(ps.length, "piece")}`;
+  if (!confirm(`Reset the blind tests of ${which}? Every blind test of ${ps.length === 1 ? "it" : "them"} is deleted, so the next test counts again. This cannot be undone.`)) return;
+  try { await piecesAsk("blind_reset", { names: ps.map(p => p.name) }); }
+  catch (e) { $("btResetNote").textContent = e.message; return; }
+  btNote = `Blind tests cleared for ${plural(ps.length, "piece")}.`;
+  openBlind();
+};
+$("blindBtn").onclick = () => { btNote = ""; openBlind(); };
 $("btClose").onclick = () => $("bt").close();
-$("bt").addEventListener("close", () => { btTest = null; });
+$("bt").addEventListener("close", () => { btTest = null; btQueue = []; btSet = []; btNote = ""; });  // the app always comes back to the main screen
 
 // New words straight into My pieces, never predicted, so the first test of them is fresh.
 let btAddKind = "song";
