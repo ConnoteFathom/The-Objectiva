@@ -44,8 +44,10 @@ code { font: 12px var(--mono); background: var(--sunk); border: 1px solid var(--
 /* top bar */
 .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 8px 16px;
   background: var(--panel); border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .brand b { font-size: 14px; letter-spacing: .01em; }
+/* the same ring and dot as the favicon and the desktop shortcut (app.icon_png) */
+.brand .logo { width: 20px; height: 20px; flex: none; color: #2563eb; }
 .brand .tag { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
 .topbar .grow { flex: 1; }
 #advBtn[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -291,7 +293,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><b>The Objectiva</b></div>
+  <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="32" cy="32" r="8" fill="currentColor"/></svg><b>The Objectiva</b></div>
   <span class="grow"></span>
   <button id="piecesBtn" title="Everything you have saved, and how well the engine agrees across all of it">My pieces<span id="piecesN"></span></button>
   <button id="advBtn" aria-pressed="false" title="Force, rivals, constants, sweeps, batch runs, number tables and downloads">Advanced</button>
