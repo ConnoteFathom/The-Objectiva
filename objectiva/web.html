@@ -264,6 +264,15 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #imp .src td:first-child { font-family: var(--mono); white-space: nowrap; }
 #imp .src td:last-child { color: var(--muted); }
 
+/* my pieces */
+#piecesN:not(:empty) { margin-left: 5px; font-size: 11.5px; color: var(--muted); }
+#pcs { width: min(820px, calc(100vw - 32px)); }
+#pcs .body { padding: 10px 18px 18px; overflow-y: auto; max-height: calc(100vh - 120px); }
+#pcs .big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#pcs .total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
+#pcs td button { padding: 1px 8px; font-size: 12px; }
+#pcs tr.cur td { background: var(--accent-soft); }
+
 /* updates */
 #updBtn { position: relative; white-space: nowrap; }
 #updBtn .dot { display: none; position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
@@ -284,6 +293,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 <header class="topbar">
   <div class="brand"><b>The Objectiva</b></div>
   <span class="grow"></span>
+  <button id="piecesBtn" title="Everything you have saved, and how well the engine agrees across all of it">My pieces<span id="piecesN"></span></button>
   <button id="advBtn" aria-pressed="false" title="Force, rivals, constants, sweeps, batch runs, number tables and downloads">Advanced</button>
   <button id="updBtn" title="Get the newest version">Update<span class="dot" aria-hidden="true"></span></button>
   <button id="helpBtn" title="How to use this page" style="white-space:nowrap">? Help</button>
@@ -341,6 +351,11 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <div id="preds"><p class="empty">Press <b>Predict</b> to see where each self-description ends.</p></div>
     <div class="stephead" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><span class="num">3</span><h2>How well it agreed</h2></div>
     <div id="score"><p class="empty">Mark what really happened for at least one self-description above.</p></div>
+    <div class="row" id="pieceRow" style="margin-top:12px">
+      <button class="primary" id="pieceSave">Save to My pieces</button>
+      <button id="pieceSaveNew" hidden>Save as a new piece…</button>
+      <span class="caption" id="pieceNote" style="margin:0"></span>
+    </div>
   </section>
 </main>
 <section id="advanced" hidden aria-label="Advanced">
@@ -491,6 +506,14 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   </section>
 </main>
 </section>
+<dialog id="pcs" aria-labelledby="pcsTitle">
+  <div class="dhead"><h2 id="pcsTitle" style="margin:0">My pieces</h2><button id="pcsClose">Close</button></div>
+  <div class="body">
+    <div id="pcsTotal"></div>
+    <div class="tablewrap" id="pcsList"></div>
+    <div class="row" style="margin-top:12px"><button id="pcsCsv">Download every mark (CSV)</button><span class="caption" id="pcsFile" style="margin:0"></span></div>
+  </div>
+</dialog>
 <dialog id="imp" aria-labelledby="impTitle">
   <div class="dhead"><h2 id="impTitle" style="margin:0">Import a real conversation</h2><button id="impClose">Close</button></div>
   <div class="body">
@@ -1269,7 +1292,14 @@ $("readNote").addEventListener("click", e => {
   }
 });
 
-$("lines").addEventListener("paste", () => setTimeout(() => {
+// New words: the marks and the piece were about the old ones, so they go (a saved piece keeps its own).
+function freshWords() {
+  if (obsCount()) { observed = {}; store("observed", "{}"); }
+  setCurrent(null);
+}
+$("lines").addEventListener("paste", e => setTimeout(() => {
+  const pasted = (e.clipboardData && e.clipboardData.getData("text")) || "";
+  if (pasted && pasted.trim() === $("lines").value.trim()) freshWords();
   const k = guessKind($("lines").value);
   if (k !== kind) setKind(k, true); else renderReadNote();
 }, 0));
@@ -1278,6 +1308,12 @@ for (const id of ["songBy", "songYou", "songRepeats"]) $(id).addEventListener("c
   store(id, id === "songRepeats" ? ($(id).checked ? "1" : "") : $(id).value); renderReadNote();
 });
 
+// A saved thread, not a song that starts with "[Verse 1]".
+function looksJson(name, text) {
+  if (/\.json$/i.test(name)) return true;
+  if (!/^\s*[\[{]/.test(text)) return false;
+  try { JSON.parse(text); return true; } catch (e) { return false; }
+}
 // Open a file: a text file goes in the box as it is; a saved thread comes in as a conversation.
 $("openBtn").onclick = () => $("openIn").click();
 $("openIn").onchange = async () => {
@@ -1285,20 +1321,21 @@ $("openIn").onchange = async () => {
   if (!f) return;
   const text = await f.text();
   $("error").textContent = ""; original = null;
-  if (/\.json$/i.test(f.name) || /^\s*[\[{]/.test(text)) {
+  freshWords();
+  if (looksJson(f.name, text)) {
     try {
       const r = await fetch("/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ saved: text, name: f.name, as_text: true }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "something went wrong");
       $("lines").value = d.text;
-      opened = { text: d.text, note: `Opened “${d.title}” (${plural(d.turns, "comment")}).`
+      opened = { text: d.text, name: d.title, note: `Opened “${d.title}” (${plural(d.turns, "comment")}).`
         + (d.skipped ? ` ${plural(d.skipped, "deleted or bot comment")} left out.` : "")
         + (d.not_loaded ? ` ${d.not_loaded} more ${d.not_loaded === 1 ? "was" : "were"} hidden behind “load more” on the site and not read.` : "") };
       setKind("chat");
     } catch (e) { $("error").textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message; return; }
   } else {
     $("lines").value = text;
-    opened = { text, note: `Opened ${f.name}.` };
+    opened = { text, name: f.name.replace(/\.[^.]*$/, ""), note: `Opened ${f.name}.` };
     setKind(guessKind(text), true);
   }
   run();
@@ -1416,6 +1453,106 @@ function showPane(group, name) {
 document.querySelectorAll(".seg").forEach(nav => nav.addEventListener("click", e => {
   const b = e.target.closest("[data-show]"); if (b) showPane(nav.dataset.group, b.dataset.show);
 }));
+// My pieces (objectiva/pieces.py): the words, how they were read, the settings and the marks, kept in a file by the app.
+let pieces = [], currentPiece = recall("piece") || null;
+async function piecesAsk(action, body) {
+  const r = await fetch("/pieces/" + action, { method: "POST", ...UPD, body: JSON.stringify(body || {}) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "something went wrong");
+  pieces = d.pieces; $("pcsFile").textContent = `Kept in ${d.file}`;
+  $("piecesN").textContent = pieces.length ? `(${pieces.length})` : "";
+  return d;
+}
+function setCurrent(name) {
+  currentPiece = name || null; store("piece", currentPiece || "");
+  if (currentPiece && !pieces.some(p => p.name === currentPiece)) currentPiece = null;
+  $("pieceSave").textContent = currentPiece ? `Save changes to “${currentPiece}”` : "Save to My pieces";
+  $("pieceSaveNew").hidden = !currentPiece;
+  $("pieceNote").textContent = "";
+}
+function pieceNow(name) {
+  const sn = snapshot(name);
+  return { name, kind, text: $("lines").value, lines: sn.lines, observed: sn.observed || {}, force: sn.force, rivals: sn.rivals,
+    song: { speaker: $("songBy").value.trim(), listener: $("songYou").value.trim(), repeats: $("songRepeats").checked },
+    settings: { gap: sn.gap, t_end: sn.t_end, params: sn.params, kappa: sn.kappa, rho: sn.rho } };
+}
+async function savePiece(asNew) {
+  let name = currentPiece;
+  if (asNew || !name) {
+    const first = (opened && opened.text === $("lines").value && opened.name) || "";
+    name = (prompt("A name for this piece, such as the song's title:", first) || "").trim();
+    if (!name) return;
+    if (pieces.some(p => p.name.toLowerCase() === name.toLowerCase()) && !confirm(`There is already a piece called “${name}”. Replace it?`)) return;
+  }
+  if (!(await freshResult())) return;
+  try {
+    await piecesAsk("save", { piece: pieceNow(name) });
+    setCurrent(name);
+    $("pieceNote").textContent = `Saved. You have ${pieces.length} piece${pieces.length === 1 ? "" : "s"}.`;
+  } catch (e) { $("pieceNote").textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message; }
+}
+$("pieceSave").onclick = () => savePiece(false);
+$("pieceSaveNew").onclick = () => savePiece(true);
+
+let piecesOut = null;
+async function showPieces() {
+  $("pcs").showModal();
+  $("pcsTotal").innerHTML = '<p class="caption">Working out how well the engine agrees…</p>'; $("pcsList").innerHTML = "";
+  try { await piecesAsk("list"); } catch (e) { $("pcsTotal").innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  if (!pieces.length) { piecesOut = null; $("pcsTotal").innerHTML = '<p class="empty">No pieces yet. Bring in some words, mark what really happened, and press <b>Save to My pieces</b>.</p>'; return; }
+  // every piece runs again now, with the settings it was saved with, so the score is always the engine's current answer
+  let base = {};
+  try { base = requestBody(); delete base.lines; delete base.observed; } catch (e) {}
+  try {
+    const r = await fetch("/batch", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ run: base, conversations: pieces.map(p => ({ id: p.name, lines: p.lines, observed: p.observed, force: p.force, rivals: p.rivals, settings: p.settings })) }) });
+    piecesOut = await r.json();
+    if (!r.ok) throw new Error(piecesOut.error || "something went wrong");
+  } catch (e) { piecesOut = null; $("pcsTotal").innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+  drawPieces();
+}
+function drawPieces() {
+  const byId = {};
+  for (const c of piecesOut ? piecesOut.conversations : []) byId[c.id] = c;
+  const pl = piecesOut && piecesOut.pooled;
+  $("pcsTotal").innerHTML = pl && pl.n
+    ? `<div class="total"><span class="big">${pl.matched} of ${pl.n}</span><span>of your marks agree with the engine, across ${pieces.length} piece${pieces.length === 1 ? "" : "s"}</span></div>
+       <div class="caption">${Math.round(pl.rate * 100)}% agreement · Cohen's kappa ${pl.kappa === null ? "n/a" : pl.kappa.toFixed(2)} (0 is chance, 1 is perfect)</div>`
+    : '<p class="caption">None of your pieces has a mark yet, so there is nothing to score.</p>';
+  const KW = { lines: "ready lines", chat: "conversation", song: "song or poem", script: "script" };
+  $("pcsList").innerHTML = `<table class="data"><thead><tr><th>piece</th><th>kind</th><th>saved</th><th class="n">marked</th><th class="n">agree</th><th></th></tr></thead><tbody>`
+    + pieces.map((p, i) => { const c = byId[p.name] || {};
+      return `<tr class="${p.name === currentPiece ? "cur" : ""}"><td style="white-space:normal">${esc(p.name)}</td><td>${KW[p.kind] || p.kind}</td><td>${esc(p.saved)}</td>
+        <td class="n">${c.observed ?? ""}${c.cells !== undefined ? ` of ${c.cells}` : ""}</td><td class="n">${c.rate === null || c.rate === undefined ? "" : `${c.matched} (${Math.round(c.rate * 100)}%)`}</td>
+        <td style="text-align:right"><button data-open="${i}">Open</button> <button data-del="${i}" title="Delete this piece">Delete</button></td></tr>`
+        + (c.problems && c.problems.length ? `<tr><td colspan="6" class="prob">${c.problems.map(esc).join("; ")}</td></tr>` : ""); }).join("")
+    + "</tbody></table>";
+}
+$("pcsList").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.open !== undefined) {
+    const p = pieces[+b.dataset.open];
+    $("pcs").close();
+    apply({ lines: p.lines, rivals: p.rivals, observed: p.observed, force: p.force, ...(p.settings || {}), kind: p.kind, text: p.text, song: p.song });
+    setCurrent(p.name); note(`Opened “${p.name}”.`);
+  } else if (b.dataset.del !== undefined) {
+    const p = pieces[+b.dataset.del];
+    if (!confirm(`Delete “${p.name}”? This cannot be undone.`)) return;
+    try { await piecesAsk("delete", { name: p.name }); } catch (err) { alert(err.message); return; }
+    if (p.name === currentPiece) setCurrent(null);
+    if (piecesOut) piecesOut.conversations = piecesOut.conversations.filter(c => c.id !== p.name);
+    showPieces();
+  }
+};
+$("pcsCsv").onclick = () => {
+  if (!piecesOut) return;
+  const rows = [["piece", "speaker", "attribute", "predicted", "observed", "agrees"]];
+  for (const c of piecesOut.cells) rows.push([c.conversation, c.speaker, c.attribute, c.end, c.observed, c.match === null ? "" : c.match ? "yes" : "no"]);
+  download(`objectiva-my-pieces-${stamp()}.csv`, csv(rows), "text/csv");
+};
+$("piecesBtn").onclick = showPieces;
+$("pcsClose").onclick = () => $("pcs").close();
+
 // Advanced: the full instrument under the three steps, shown or hidden, remembered.
 function setAdvanced(on) {
   $("advanced").hidden = !on;
@@ -1787,7 +1924,14 @@ function snapshot(name) {
 function apply(s) {
   stopTimer();
   setDefaults();
-  $("lines").value = s.lines.join("\n"); original = null; setKind("lines");
+  original = null;
+  if (s.kind && s.kind !== "lines" && s.text) {  // a piece brought in as a conversation, song or script
+    $("lines").value = s.text;
+    const g = s.song || {};
+    $("songBy").value = g.speaker || ""; $("songYou").value = g.listener || ""; $("songRepeats").checked = !!g.repeats;
+    setKind(s.kind);
+  } else { $("lines").value = s.lines.join("\n"); setKind("lines"); }
+  setCurrent(null);
   $("rivals").value = s.rivals || "";
   observed = s.observed ? JSON.parse(JSON.stringify(s.observed)) : {};
   store("observed", JSON.stringify(observed));
@@ -1966,7 +2110,7 @@ $("impFile").onchange = async () => {
   const f = $("impFile").files[0]; $("impFile").value = "";
   if (!f) return;
   const text = await f.text();
-  if (/\.json$/i.test(f.name) || /^\s*[\[{]/.test(text)) { impRead(false, { text, name: f.name }); return; }
+  if (looksJson(f.name, text)) { impRead(false, { text, name: f.name }); return; }
   // a text file: a conversation, song, poem or script, read the way the picker below says
   $("impText").value = text; $("impSource").value = f.name;
   if (!$("impName").value) $("impName").value = f.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
@@ -2078,6 +2222,7 @@ fetch("/defaults").then(r => r.json()).then(d => { defaults = d; }).catch(() => 
   for (const [id, k] of [["songBy", "songBy"], ["songYou", "songYou"]]) $(id).value = recall(k) || "";
   $("songRepeats").checked = recall("songRepeats") === "1";
   setKind(kind);
+  piecesAsk("list").then(() => setCurrent(currentPiece)).catch(() => setCurrent(null));
   $("rivals").value = recall("rivals") || "";
   let saved = null;
   try { saved = JSON.parse(recall("force") || "null"); } catch (e) {}

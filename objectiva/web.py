@@ -34,7 +34,7 @@ from .observe import agreement
 from .scenarios import SCENARIOS
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
-from . import update
+from . import pieces, update
 
 PAGE = Path(__file__).with_name("web.html")
 LIMITS = {"lines": 200, "gap": 1e4, "t_end": 1e4, "levels": 50}
@@ -371,6 +371,19 @@ def _update_request(handler, action: str, body: dict) -> dict:
     raise ValueError("unknown update action")
 
 
+def _pieces_request(action: str, body: dict) -> dict:
+    """My pieces (pieces.py): "list", "save" ({"piece"}) or "delete" ({"name"})."""
+    if action == "save":
+        out = pieces.save(body.get("piece"))
+    elif action == "delete":
+        out = pieces.delete(str(body.get("name") or ""))
+    elif action == "list":
+        out = pieces.load()
+    else:
+        raise ValueError("unknown pieces action")
+    return {"pieces": out, "file": str(pieces.path())}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: bytes, kind: str) -> None:
         self.send_response(code)
@@ -394,15 +407,18 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:
-        if self.path.startswith("/update/"):
-            # only this page may ask: a page from elsewhere can neither send this header nor pass the host check
+        if self.path.startswith(("/update/", "/pieces/")):
+            # only this page may ask, since these write files: a page from elsewhere can neither send this header nor pass the host check
             host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
             if self.headers.get("X-Objectiva") != "1" or host not in ("127.0.0.1", "localhost"):
                 self._send(403, b"forbidden", "text/plain")
                 return
             try:
                 size = int(self.headers.get("Content-Length", 0))
-                out = _update_request(self, self.path[len("/update/"):], json.loads(self.rfile.read(min(size, 10_000)) or b"{}"))
+                if self.path.startswith("/pieces/"):
+                    out = _pieces_request(self.path[len("/pieces/"):], json.loads(self.rfile.read(min(size, 4_000_000)) or b"{}"))
+                else:
+                    out = _update_request(self, self.path[len("/update/"):], json.loads(self.rfile.read(min(size, 10_000)) or b"{}"))
                 self._send(200, json.dumps(out).encode(), "application/json")
             except (ValueError, TypeError, KeyError, OSError) as e:
                 self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
