@@ -739,7 +739,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p>Paste or type into the box, or press <b>Open a file…</b> for a song, poem, script or a saved Reddit thread. Above the box, pick what the words are: <b>Ready lines</b>, <b>Conversation</b>, <b>Song or poem</b> or <b>Script</b>. Pasting picks one for you, and you can change it. Press <b>Predict</b> (or Ctrl+Enter). The <i>Bringing words in</i> tab says more.</p>
     <p>No words of your own yet? Pick one under <b>Or try an example</b> and press <b>Load</b>.</p>
     <h3>Step 2: see the predictions and mark what really happened</h3>
-    <p>Each self-description gets a row: who it is about, a line on who said what, and the end the engine predicts. Under it, press what you think really happened: <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b>. <b>Not sure</b> takes a mark away. A ✓ or ✗ shows at once whether the engine agrees.</p>
+    <p>Each self-description gets a row: who it is about, a line on who said what, and the end the engine predicts. Under it, press what you think really happened: <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b>. <b>Not sure</b> takes a mark away. A ✓ or ✗ shows at once whether the engine agrees. If you take a line out and press Predict again, the marks on self-descriptions that are no longer there are removed by themselves.</p>
     <h3>Mark for me</h3>
     <p>The engine cannot mark its own predictions, because then it would always agree with itself. <b>Mark for me</b> asks a second coder instead. It reads the words with the coding guide and never sees the engine's answers. Under each prediction it shows its mark and a short reason. Step 3 then counts how many of its marks agree with the engine, and how many of yours agree with its marks, which tells you how far to trust it. Its marks never count as yours and never count in the blind test.</p>
     <p>The Objectiva always starts without the marker's marks, on the main screen and in My pieces. They show only after you press <b>Mark for me</b> or <b>Mark every piece for me</b>, and they last until you close the app. The marker always gives the same marks for the same words, so nothing is lost. <b>Undo</b> beside its note takes a run back, and <b>Undo</b> after <b>Mark every piece for me</b> in My pieces puts every piece back as it was.</p>
@@ -1649,7 +1649,16 @@ function render() { renderSteps(); renderCards(); drawChart(); renderPlayer(); }
 
 async function run() {
   stopTimer();
-  if (await fetchRun()) render();
+  if (await fetchRun()) { dropGoneMarks(); render(); }
+}
+// Predict again: a mark on a self-description the words no longer make (its line was taken out) goes,
+// so the score is only ever about what is predicted now.
+function dropGoneMarks() {
+  let gone = 0;
+  for (const [n, cs] of Object.entries(observed)) for (const a of Object.keys(cs))
+    if (!(result.final[n] || []).some(c => c.attribute === a)) { setObs(n, a, ""); gone++; }
+  if (gone) note(`Removed ${gone === 1 ? "the mark" : `${gone} marks`} on ${gone === 1 ? "a self-description" : "self-descriptions"} these words no longer make.`
+    + (currentPiece ? ` Press Save changes to keep that in “${currentPiece}”.` : ""));
 }
 
 function fmtT(t) { return +Number(t).toPrecision(t < 10 ? 3 : 4); }
