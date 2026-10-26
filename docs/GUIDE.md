@@ -138,13 +138,23 @@ In the paper's worked example, a steady 0.3 erases the self (Vanature at about t
 2. Click the green **Code** button, then **Download ZIP**.
 3. In your Downloads folder, right-click the ZIP and choose **Extract All**. You get a folder called `The-Objectiva-main`.
 
-Download a fresh ZIP whenever a change has been merged, because the old folder does not update itself.
+You only download a ZIP once. After that, the **Update** button on the page fetches every new version (see *Updating* below).
+
+### Updating
+
+The page has an **Update** button at the top right. A small dot appears on it when GitHub has a newer version.
+
+1. Press **Update**. The window shows the version you have and the newest one.
+2. The first time, it asks for a key, because the repository is private. Follow the five steps it shows: on GitHub's new key page, name the key `Objectiva updates`, choose the longest expiry, pick *Only select repositories* → **The-Objectiva**, set *Repository permissions* → **Contents** to **Read-only**, press **Generate token**, then copy the key (it starts `github_pat_`) and paste it in. The key is saved on your computer only (in your AppData folder, not the project folder) and can only read this one repository. When it expires, the window asks for a new one.
+3. Press **Update now**. The new version is written over the folder and the app restarts by itself, so the page reloads on the new version. Your saved scenarios, downloads and any files of your own are kept.
+
+From the terminal the same thing is `py -m objectiva update` (add `--key YOUR_KEY` the first time, or `--check` to only look).
 
 ### The browser page (no terminal needed)
 
 1. Open the `The-Objectiva-main` folder.
-2. Double-click **Start Objectiva.bat**. A black window opens. Leave it open.
-3. Your browser opens the page. Across the top is a bar with the scenario list, **Load**, a **⋯** menu for your own scenarios, and **? Help**. Below it, the inputs are on the left and the results on the right, each in tabs.
+2. Double-click **Start Objectiva.bat**. The first time, this also puts a **The Objectiva** shortcut (a blue ring) on your desktop and in the Start menu, so from then on you can start it from there. A black window opens, minimized when you use the shortcut. Leave it open.
+3. The page opens in a window of its own (through Edge or Chrome, without an address bar). Across the top is a bar with the scenario list, **Load**, a **⋯** menu for your own scenarios, **Update** and **? Help**. Below it, the inputs are on the left and the results on the right, each in tabs.
 4. In the **Conversation** tab, type one line per turn, for example:
 
    ```
@@ -164,7 +174,7 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
    - **Full run (JSON)**: every input and result together. Open it again with **⋯ → Open a file** to repeat the run exactly.
 10. The **Sweep** tab on the right runs the conversation many times while one setting changes, and shows where each end flips. The **Batch** tab runs a whole spreadsheet of conversations. See *Sweeps* and *Batch runs* below.
 11. Press **? Help** at the top right for a short manual in seven tabs: Start here, Run and Play, Reading the results, Force and settings, Scenarios, Sweeps, and Batch.
-12. Close the black window when you are done.
+12. When you are done, close the page's window and then the black window (it may be minimized on the taskbar).
 
 #### Observed against predicted
 
@@ -268,7 +278,9 @@ To open a terminal in the right place: open the `The-Objectiva-main` folder in F
 | Rerun every check from the paper | `py -m objectiva paper` (under a minute) or `py -m objectiva paper --full` |
 | Run and score a spreadsheet of conversations | `py -m objectiva batch sheet.csv --out cells.csv` (`--template` writes an example sheet; `--lam`, `--params`, `--rho` set the settings) |
 | Run the test suite | `py -m unittest` |
-| Open the browser page | `py -m objectiva web` |
+| Open the app window | `py -m objectiva app` (`--shortcut` only remakes the desktop and Start menu shortcuts) |
+| Get the newest version | `py -m objectiva update` (`--key YOUR_KEY` the first time, `--check` to only look) |
+| Open the page in your usual browser | `py -m objectiva web` |
 
 `--params` takes the five constants α β γ δ η in that order, and `--state` takes a starting C E A.
 
