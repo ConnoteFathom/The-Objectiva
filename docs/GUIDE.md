@@ -256,6 +256,8 @@ The Import window also reads written works. Paste the text, or press **Open a sa
 - A chorus or line that comes back is read only the **first time**, because singing the same words again says nothing new. The message says how many repeats were left out. Tick **Count a repeated chorus every time** to count each one instead. Then a label on its own, such as `[Chorus]`, brings that chorus's words back, and `(x2)` at the end of a line or label counts it twice.
 - Labels such as `[Verse 1]`, `Chorus:` or a stanza number (`II`) are not read as words.
 - A line that ends on "I am", "you are not", "a" or "the" runs on into the next line, as poems often do.
+- Songs and scripts are read a little more loosely than talk. A line may set a scene before "I am" ("Even in this garden I am the god of the gaps"), as long as it is not a condition or side remark ("if", "when", "as", "that"…). "The god of the gaps" and "the demon of Sodom" are kept whole, where talk would cut them at "of".
+- "I used to know myself" is kept as `I am not knowing myself.`, a self described by what it has lost. (This also applies to conversations.)
 
 **A play, screenplay or interview** names who speaks each speech.
 
