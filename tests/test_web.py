@@ -180,7 +180,7 @@ class Server(unittest.TestCase):
         out = json.load(urllib.request.urlopen(self.url + "/scenarios"))
         self.assertEqual([s["id"] for s in out], [s["id"] for s in SCENARIOS])
         page = urllib.request.urlopen(self.url + "/").read().decode()
-        for el in ('id="scenario"', 'id="dlTable"', 'id="dlSeries"', 'id="dlRun"', 'data-pane="table"', 'data-pane="sweep"', 'data-pane="batch"'):
+        for el in ('id="scenario"', 'id="advBtn"', 'id="advanced"', 'id="preds"', 'id="score"', 'id="dlTable"', 'id="dlSeries"', 'id="dlRun"', 'data-pane="table"', 'data-pane="sweep"', 'data-pane="batch"'):
             self.assertIn(el, page)
 
     def test_run_with_observations(self):

@@ -6,7 +6,7 @@
 <title>The Objectiva</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='25' fill='none' stroke='%232563eb' stroke-width='8'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%232563eb'/%3E%3C/svg%3E">
 <style>
-/* A compact two-pane instrument: inputs on the left, results on the right, each in tabs. */
+/* Three steps on top (words in, predictions to mark, agreement); the full instrument below, under Advanced. */
 :root {
   --bg: #f4f5f7; --panel: #ffffff; --sunk: #f7f8fa; --ink: #1c2028; --muted: #646b78; --faint: #9aa0ab; --line: #e3e5ea;
   --accent: #4353c4; --accent-ink: #ffffff; --accent-soft: #eceefb;
@@ -47,11 +47,45 @@ code { font: 12px var(--mono); background: var(--sunk); border: 1px solid var(--
 .brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 .brand b { font-size: 14px; letter-spacing: .01em; }
 .brand .tag { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
-.scen { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
-.scen select { width: auto; max-width: 260px; min-width: 0; }
-.about { max-width: 1240px; margin: 10px auto 0; padding: 0 16px; color: var(--muted); font-size: 12.5px; min-height: 18px; }
+.topbar .grow { flex: 1; }
+#advBtn[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+@media (max-width: 640px) { .topbar { flex-wrap: wrap; } }
+
+/* the three steps */
+.simple { max-width: 1240px; margin: 14px auto 40px; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: start; }
+@media (max-width: 860px) { .simple { grid-template-columns: minmax(0, 1fr); } }
+.step { padding: 14px 16px 16px; }
+.stephead { display: flex; align-items: center; gap: 10px; }
+.stephead h2 { font-size: 15px; }
+.stephead .num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.step .sub { color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
+.step textarea { min-height: 220px; }
+.step .error { padding: 8px 0 0; }
+.scen { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.scen .lab { color: var(--muted); font-size: 12.5px; }
+.scen select { width: auto; flex: 1 1 160px; min-width: 0; }
+.about { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+.about:empty { display: none; }
 .about .note { color: var(--accent); margin-left: 6px; }
-@media (max-width: 640px) { .brand .tag { display: none; } .topbar { flex-wrap: wrap; } .scen { order: 3; flex-basis: 100%; justify-content: flex-start; } .scen select { flex: 1; max-width: none; } }
+.legend2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: var(--muted); margin: 6px 0 4px; }
+.legend2 .badge { margin-left: 8px; } .legend2 .badge:first-child { margin-left: 0; }
+.pred { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.pred:first-child { border-top: 0; }
+.pred .who { font-weight: 600; font-size: 14px; }
+.pred .said { color: var(--muted); font-size: 12.5px; }
+.pred .badge { font-size: 12px; line-height: 20px; padding: 0 10px; align-self: start; }
+.marks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.marks button { font-size: 12.5px; padding: 2px 9px; }
+.marks button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.marks .ok { color: var(--asis); font-weight: 700; } .marks .miss { color: var(--eclipse); font-weight: 700; }
+.pred.gone .who { color: var(--muted); }
+#score .line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 8px; }
+#score .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#score .more { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+
+/* advanced */
+.advhead { max-width: 1240px; margin: 26px auto 0; padding: 14px 16px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; border-top: 1px dashed var(--faint); }
+.advhead h2 { font-size: 15px; } .advhead span { color: var(--muted); font-size: 12.5px; }
 
 /* small pop-up menus */
 details.menu { position: relative; }
@@ -233,42 +267,66 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><b>The Objectiva</b><span class="tag">research instrument</span></div>
-  <div class="scen">
-    <select id="scenario" aria-label="Scenario"></select>
-    <button id="scLoad" title="Fill in the conversation, force, rivals and settings, then run">Load</button>
-    <details class="menu" id="scMenu">
-      <summary title="Save, delete or share scenarios" aria-label="Scenario options">⋯</summary>
-      <div class="pop">
-        <button id="scSave">Save as mine…</button>
-        <button id="scDelete">Delete this one</button>
-        <hr>
-        <button id="scExport">Save mine to a file</button>
-        <button id="scImport">Open a file<span class="sub">scenarios, or a downloaded run</span></button>
-      </div>
-    </details>
-    <input type="file" id="scFile" accept=".json,application/json" hidden>
-  </div>
+  <div class="brand"><b>The Objectiva</b></div>
+  <span class="grow"></span>
+  <button id="advBtn" aria-pressed="false" title="Force, rivals, constants, sweeps, batch runs, number tables and downloads">Advanced</button>
   <button id="updBtn" title="Get the newest version">Update<span class="dot" aria-hidden="true"></span></button>
   <button id="helpBtn" title="How to use this page" style="white-space:nowrap">? Help</button>
 </header>
-<div class="about"><span id="scAbout"></span><span class="note" id="scNote"></span></div>
+<main class="simple">
+  <section class="panel step" aria-label="Step 1: bring in the words">
+    <div class="stephead"><span class="num">1</span><h2>Bring in the words</h2></div>
+    <p class="sub">Type or paste a conversation, one line per turn. For a song, poem, script or saved Reddit thread, press <b>Open a song, script or thread</b>.</p>
+    <textarea id="lines" spellcheck="false" aria-label="Conversation, one line per turn"></textarea>
+    <div class="hint">
+      <code>Ana: I am kind.</code> Ana says it to everyone · <code>Ben&gt;Ana: You are not kind.</code> Ben says it to Ana
+    </div>
+    <div class="error" id="error"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="run" title="Predict (Ctrl+Enter)">Predict</button>
+      <button id="impBtn" title="Turn a song, poem, script or real conversation into lines">Open a song, script or thread…</button>
+    </div>
+    <div class="scen">
+      <span class="lab">Or try an example</span>
+      <select id="scenario" aria-label="Example"></select>
+      <button id="scLoad" title="Put this example's words in the box and predict">Load</button>
+      <details class="menu" id="scMenu">
+        <summary title="Save, delete or share examples" aria-label="Example options">⋯</summary>
+        <div class="pop">
+          <button id="scSave">Save as mine…</button>
+          <button id="scDelete">Delete this one</button>
+          <hr>
+          <button id="scExport">Save mine to a file</button>
+          <button id="scImport">Open a file<span class="sub">examples, or a downloaded run</span></button>
+        </div>
+      </details>
+      <input type="file" id="scFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="about"><span id="scAbout"></span><span class="note" id="scNote"></span></div>
+  </section>
+  <section class="panel step" aria-label="Steps 2 and 3: predictions and agreement">
+    <div class="stephead"><span class="num">2</span><h2>See what the engine predicts, and mark what really happened</h2></div>
+    <p class="legend2">
+      <span class="badge asis">Holds</span> asis: it stays
+      <span class="badge vanature">Let go</span> vanature: handed on or dropped
+      <span class="badge eclipse">Defined by what it is not</span> eclipse
+      <span class="badge unresolved">Undecided</span> still in the balance
+    </p>
+    <div id="preds"><p class="empty">Press <b>Predict</b> to see where each self-description ends.</p></div>
+    <div class="stephead" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><span class="num">3</span><h2>How well it agreed</h2></div>
+    <div id="score"><p class="empty">Mark what really happened for at least one self-description above.</p></div>
+  </section>
+</main>
+<section id="advanced" hidden aria-label="Advanced">
+<div class="advhead"><h2>Advanced</h2><span>The same words, with every setting and tool. Changes here count in steps 2 and 3 too.</span></div>
 <main class="grid">
   <section class="panel" aria-label="Inputs">
     <nav class="seg" role="tablist" data-group="in">
-      <button role="tab" data-show="conv" aria-selected="true">Conversation</button>
-      <button role="tab" data-show="force" aria-selected="false">Force</button>
+      <button role="tab" data-show="force" aria-selected="true">Force</button>
       <button role="tab" data-show="model" aria-selected="false">Rivals and settings</button>
+      <button role="tab" data-show="special" aria-selected="false">God and Demon</button>
     </nav>
-    <div class="pane" data-pane="conv">
-      <textarea id="lines" spellcheck="false" aria-label="Conversation, one line per turn"></textarea>
-      <div class="hint">
-        <code>Ana: I am kind.</code> to the room · <code>Ben&gt;Ana: You are not kind.</code> to Ana ·
-        <code>GOD</code> restates what everyone holds · <code>DEMON</code> tells everyone "you are not"
-      </div>
-      <div style="margin-top:8px"><button id="impBtn" title="Turn a real conversation into lines">Import a real conversation…</button></div>
-    </div>
-    <div class="pane" data-pane="force" hidden>
+    <div class="pane" data-pane="force">
       <label>How the outside force acts over the conversation
         <select id="shape">
           <option value="constant">Steady: the same all the time</option>
@@ -307,9 +365,12 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       </div>
       <div style="margin-top:12px"><button id="reset">Back to defaults</button></div>
     </div>
-    <div class="error" id="error"></div>
+    <div class="pane" data-pane="special" hidden>
+      <p style="margin-top:0">Two special lines you can type on a line of their own in step 1:</p>
+      <p><code>GOD</code> restates what everyone holds about themselves, as if from above.</p>
+      <p><code>DEMON</code> tells everyone “you are not” about everything they hold, from outside.</p>
+    </div>
     <div class="actions">
-      <button class="primary" id="run" title="Run (Ctrl+Enter)">Run</button>
       <button id="play2" title="Watch the conversation unfold in time">▶ Play</button>
       <span class="grow"></span>
       <details class="menu up" id="dlMenu">
@@ -330,7 +391,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <select id="speed" aria-label="Playback speed">
         <option value="4">Slow</option><option value="10" selected>Normal</option><option value="30">Fast</option>
       </select>
-      <div class="now" id="now">Press Run to see where everything ends, or Play to watch it unfold.</div>
+      <div class="now" id="now">Press Predict to see where everything ends, or Play to watch it unfold.</div>
     </div>
     <nav class="seg" role="tablist" data-group="out">
       <button role="tab" data-show="cards" aria-selected="true">Speakers</button>
@@ -341,7 +402,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </nav>
     <div class="pane" data-pane="cards">
       <div class="caption" id="cardsTitle">Speakers</div>
-      <div class="cards" id="cards"><p class="empty">Press Run to see each speaker's state.</p></div>
+      <div class="cards" id="cards"><p class="empty">Press Predict to see each speaker's state.</p></div>
     </div>
     <div class="pane" data-pane="table" hidden>
       <div class="caption" id="tableTitle"></div>
@@ -402,6 +463,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </div>
   </section>
 </main>
+</section>
 <dialog id="imp" aria-labelledby="impTitle">
   <div class="dhead"><h2 id="impTitle" style="margin:0">Import a real conversation</h2><button id="impClose">Close</button></div>
   <div class="body">
@@ -465,7 +527,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   <div class="dhead"><h2 id="helpTitle" style="margin:0">How to use The Objectiva</h2><button id="helpClose" aria-label="Close help">Close</button></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="start" aria-selected="true">Start here</button>
-    <button role="tab" data-tab="play" aria-selected="false">Run and Play</button>
+    <button role="tab" data-tab="play" aria-selected="false">Predict and Play</button>
     <button role="tab" data-tab="read" aria-selected="false">Reading the results</button>
     <button role="tab" data-tab="force" aria-selected="false">Force and settings</button>
     <button role="tab" data-tab="scenarios" aria-selected="false">Scenarios</button>
@@ -492,14 +554,14 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <h3>The three anchor sentences</h3>
     <p>"I will be what I am" ends in <b>asis</b>, "God Object, Man Subject" in <b>vanature</b>, "You must be what I am" in <b>eclipse</b>. The scenario <i>The three anchor sentences</i> loads them, one per speaker.</p>
     <h3>The quickest start</h3>
-    <p>Pick a scenario in the bar at the top of the page and press <b>Load</b>. It fills in everything and runs it. The <i>Scenarios</i> tab says more.</p>
+    <p>The page works in three steps. <b>1</b>: put words in the box on the left, or pick an example under <i>Or try an example</i> and press <b>Load</b>. Press <b>Predict</b>. <b>2</b>: on the right, each self-description gets the end the engine predicts: <b>Holds</b> (asis), <b>Let go</b> (vanature) or <b>Defined by what it is not</b> (eclipse). Under each one, press what really happened. <b>3</b>: the bottom says how many of your marks agree with the engine.</p>
     <h3>How the page is laid out</h3>
     <ul>
-      <li><b>Left, the inputs</b>, in three tabs: <i>Conversation</i> (the lines), <i>Force</i> (how the outside force acts over time) and <i>Rivals and settings</i>. Run, Play and Download sit at the bottom.</li>
-      <li><b>Right, the results</b>, in five tabs: <i>Speakers</i> (a card per speaker), <i>Table</i> (every cell in one table), <i>Lines</i> (what each line did), <i>Sweep</i> (one setting varied across a range) and <i>Batch</i> (many conversations at once). The playback controls sit on top.</li>
+      <li><b>The three steps</b> at the top are all you need day to day.</li>
+      <li><b>Advanced</b> at the top right opens the full instrument under them: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs and downloads. It uses the same words as step 1, and your marks show up there too.</li>
     </ul>
     <h3>Real conversations</h3>
-    <p><b>Import a real conversation…</b> under the Conversation box reads a Reddit or Hacker News thread from its link, or any pasted <code>Name: text</code> conversation. It keeps only the statements about who someone is and rewrites them as lines. Check them, then use them, or collect several and download a coding sheet to fill in and open in the Batch tab.</p>
+    <p><b>Open a song, script or thread…</b> under the box reads a Reddit or Hacker News thread from its link, or any pasted <code>Name: text</code> conversation. It keeps only the statements about who someone is and rewrites them as lines. Check them, then use them, or collect several and download a coding sheet to fill in and open in the Batch tab.</p>
     <h3>Songs, poems and scripts</h3>
     <p>In the Import window, pick what the pasted text is, or open it as a text file.</p>
     <ul>
@@ -514,8 +576,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p>Press <b>Update</b> at the top (a dot on it means a newer version is out). The first time it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app, keeping your saved scenarios and files.</p>
   </div>
   <div class="tabpage" data-page="play" hidden>
-    <h3>Run</h3>
-    <p><b>Run</b> works everything out at once and shows where each speaker ends. Click any line under the <i>Lines</i> tab to see everyone right after it. Ctrl+Enter in the box also runs.</p>
+    <h3>Predict</h3>
+    <p><b>Predict</b> works everything out at once and shows where each speaker ends. Click any line under the <i>Lines</i> tab to see everyone right after it. Ctrl+Enter in the box also predicts.</p>
     <h3>Play, Pause and End</h3>
     <ul>
       <li><b>▶ Play</b> runs the conversation in time. Lines arrive one by one, and the bars move as time passes between them. Lines not reached yet are faded.</li>
@@ -525,7 +587,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li>The <b>Space</b> bar plays and pauses when you are not typing.</li>
     </ul>
     <h3>Download</h3>
-    <p><b>Download ▾</b> at the bottom left saves the run on your computer, in your Downloads folder. If you changed anything since the last Run, it runs again first, so the file always matches what is on the page.</p>
+    <p><b>Download ▾</b> under Advanced saves the run on your computer, in your Downloads folder. If you changed anything since the last Predict, it predicts again first, so the file always matches what is on the page.</p>
     <ul>
       <li><b>Results table (CSV)</b>: every cell right after every line, and at the end. Opens in Excel or Google Sheets.</li>
       <li><b>Time series (CSV)</b>: every cell at every playback moment, for drawing your own charts.</li>
@@ -926,14 +988,109 @@ function renderCards() {
     + rows.join("") + "</tbody>";
   $("tableTitle").textContent = "Every cell " + title + (atEnd || !obsCount() ? "" : ". Matches are judged at the end.");
   renderAgree();
+  renderSimple();
 }
 $("table").addEventListener("change", e => {
   const el = e.target.closest("select[data-obs]"); if (!el) return;
   setObs(el.dataset.n, el.dataset.a, el.value); renderCards();
 });
 document.addEventListener("click", e => {
-  if (e.target.id !== "obsClear" || !confirm("Clear every observation?")) return;
+  if (!["obsClear", "obsClear2"].includes(e.target.id)) return;
+  e.preventDefault();
+  if (!confirm("Clear every mark of what really happened?")) return;
   observed = {}; store("observed", "{}"); renderCards();
+});
+
+// Steps 2 and 3: one row per self-description at the end, in plain words, with buttons to mark what really happened.
+const PLAIN = { asis: "Holds", vanature: "Let go", eclipse: "Defined by what it is not", unresolved: "Undecided",
+  displaced: "Pushed out by a rival", none: "Not held" };
+const MARKS = ["asis", "vanature", "eclipse"];
+function times(k) { return k === 1 ? "" : k === 2 ? " twice" : ` ${k} times`; }
+
+// Who said what about each speaker's attribute, from the lines the engine read.
+function whoSaid() {
+  const out = {}, get = (n, a) => out[n + "\u0000" + a] = out[n + "\u0000" + a] || { own: { t: 0, f: 0 }, first: null, others: {}, god: 0, demon: 0 };
+  for (const st of result.steps) {
+    if (st.force) {
+      for (const [n, as] of Object.entries(st.touched)) for (const a of as) get(n, a)[st.force === "GOD" ? "god" : "demon"]++;
+      continue;
+    }
+    for (const [n, rs] of Object.entries(st.heard)) for (const r of rs) {
+      const as = r.attribute ? [r.attribute] : (st.cells[n] || []).map(c => c.attribute);
+      for (const a of as) {
+        const w = get(n, a), t = r.record === "told_true", f = r.record === "told_false";
+        if (st.speaker === n) { if (t) w.own.t++; if (f) w.own.f++; if (!w.first && (t || f)) w.first = t ? "t" : "f"; continue; }
+        const o = w.others[st.speaker] = w.others[st.speaker] || { t: 0, f: 0, imp: 0 };
+        if (t) o.t++; else if (f) o.f++; else if (r.record.startsWith("imposed")) o.imp++;
+      }
+    }
+  }
+  return out;
+}
+
+function saidLine(n, w) {
+  if (!w) return "";
+  const bits = [];
+  if (w.own.t) bits.push(`${n} said it${times(w.own.t)}`);
+  if (w.own.f) bits.push(`${n} said${times(w.own.f)} that they are not`);
+  let pushed = false;
+  for (const [sp, o] of Object.entries(w.others)) {
+    if (o.t) bits.push(`${sp} agreed${times(o.t)}`);
+    if (o.f) { bits.push(`${sp} said${times(o.f)} that ${n} is not`); pushed = true; }
+    if (o.imp) { bits.push(`${sp} told ${n} to be it${times(o.imp)}`); pushed = true; }
+  }
+  if (w.god) bits.push(`God restated it${times(w.god)}`);
+  if (w.demon) { bits.push(`the Demon denied it${times(w.demon)}`); pushed = true; }
+  if (!pushed) bits.push("nobody pushed against it");
+  const text = bits.join("; ");
+  return text.charAt(0).toUpperCase() + text.slice(1) + ".";
+}
+
+function predTitle(n, a, w) {
+  if (a === "self") return `${esc(n)}’s self`;
+  const not = w && w.first === "f" && !w.own.t;
+  return `${esc(n)} is ${not ? "not " : ""}“${esc(a)}”`;
+}
+
+function marksHtml(n, a, end) {
+  const o = obsOf(n, a);
+  const btn = (v, label) => `<button data-mark="${v}" aria-pressed="${!!v && o === v}">${label}</button>`;
+  let verdict = "";
+  if (o) verdict = o === end ? '<span class="ok">✓ agrees</span>' : '<span class="miss">✗ differs</span>';
+  const other = o && !MARKS.includes(o) ? ` <span>(marked ${esc(PLAIN[o] || o).toLowerCase()} under Advanced)</span>` : "";
+  return `<div class="marks" data-n="${esc(n)}" data-a="${esc(a)}">What really happened?
+    ${MARKS.map(e => btn(e, PLAIN[e])).join("")}${btn("", "Not sure")} ${verdict}${other}</div>`;
+}
+
+function renderSimple() {
+  if (!result) return;
+  const said = whoSaid(), rows = [];
+  for (const [n, cs] of Object.entries(result.final)) for (const c of cs) {
+    const w = said[n + "\u0000" + c.attribute];
+    rows.push(`<div class="pred"><div><div class="who">${predTitle(n, c.attribute, w)}</div><div class="said">${esc(saidLine(n, w))}</div></div>
+      <span class="badge ${c.end}" title="${c.end}">${PLAIN[c.end] || c.end}</span>${marksHtml(n, c.attribute, c.end)}</div>`);
+  }
+  // marks on self-descriptions these words never make still count, as misses
+  for (const [n, cs] of Object.entries(observed)) for (const a of Object.keys(cs))
+    if (!(result.final[n] || []).some(c => c.attribute === a))
+      rows.push(`<div class="pred gone"><div><div class="who">${esc(n)} is “${esc(a)}”</div><div class="said">Marked earlier, but these words do not make it. Press Not sure to drop the mark.</div></div>
+        <span class="badge" style="background:var(--faint)">Not held</span>${marksHtml(n, a, "none")}</div>`);
+  $("preds").innerHTML = rows.length ? rows.join("")
+    : '<p class="empty">No self-descriptions found. Lines like <code>Ana: I am kind.</code> make one.</p>';
+
+  const sc = scoreObserved(result.final);
+  const total = Object.values(result.final).reduce((k, cs) => k + cs.length, 0);
+  if (!sc) { $("score").innerHTML = '<p class="empty">Mark what really happened for at least one self-description above.</p>'; return; }
+  const left = Object.entries(result.final).reduce((k, [n, cs]) => k + cs.filter(c => !obsOf(n, c.attribute)).length, 0);
+  $("score").innerHTML = `<div class="line"><span class="big">${sc.matched} of ${sc.n}</span>
+      <span>of the ones you marked agree with the engine${left ? `. ${left} of ${total} still to mark` : ""}.</span></div>
+    <div class="more">${Math.round(sc.rate * 100)}% agreement · Cohen's kappa ${sc.kappa === null ? "n/a" : sc.kappa.toFixed(2)} (agreement beyond chance: 0 is chance, 1 is perfect)
+      · <a href="#" id="obsClear2">Clear my marks</a></div>`;
+}
+$("preds").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mark]"); if (!b) return;
+  const m = b.closest(".marks");
+  setObs(m.dataset.n, m.dataset.a, b.dataset.mark); renderCards();
 });
 
 function renderSteps() {
@@ -993,7 +1150,7 @@ async function fetchRun() {
     $("error").textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message;
     return false;
   } finally {
-    $("run").disabled = false; $("run").textContent = "Run";
+    $("run").disabled = false; $("run").textContent = "Predict";
   }
 }
 
@@ -1061,7 +1218,7 @@ $("end").onclick = end;
 $("speed").onchange = () => { if (timer !== null) startTimer(); };
 $("scrub").oninput = () => { if (!result) return; stopTimer(); frame = Number($("scrub").value); chosen = null; render(); };
 document.addEventListener("keydown", e => {
-  if (e.key !== " " || $("help").open || e.target.closest("textarea, input, select, button")) return;
+  if (e.key !== " " || $("help").open || $("advanced").hidden || e.target.closest("textarea, input, select, button")) return;
   e.preventDefault(); playPause();
 });
 
@@ -1075,7 +1232,19 @@ function showPane(group, name) {
 document.querySelectorAll(".seg").forEach(nav => nav.addEventListener("click", e => {
   const b = e.target.closest("[data-show]"); if (b) showPane(nav.dataset.group, b.dataset.show);
 }));
-for (const [g, first] of [["in", "conv"], ["out", "cards"]]) {
+// Advanced: the full instrument under the three steps, shown or hidden, remembered.
+function setAdvanced(on) {
+  $("advanced").hidden = !on;
+  $("advBtn").setAttribute("aria-pressed", String(on));
+  store("advanced", on ? "1" : "");
+  if (on && preview) drawChart();
+}
+$("advBtn").onclick = () => {
+  const on = $("advanced").hidden; setAdvanced(on);
+  if (on) $("advanced").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+setAdvanced(recall("advanced") === "1");
+for (const [g, first] of [["in", "force"], ["out", "cards"]]) {
   const v = recall("pane." + g);
   if (v && document.querySelector(`.seg[data-group="${g}"] [data-show="${v}"]`)) showPane(g, v); else showPane(g, first);
 }
@@ -1334,7 +1503,7 @@ $("bOut").addEventListener("click", e => {
   const c = batchOut.inputs[+tr.dataset.b];
   const sc = clean({ name: c.id, lines: c.lines, observed: c.observed, rivals: c.rivals, ...(c.settings || {}),
     force: typeof c.force === "string" ? specToForce(c.force) : c.force });
-  if (sc) { apply(sc); showPane("out", "table"); note(`Opened “${c.id}” from the batch.`); }
+  if (sc) { apply(sc); setAdvanced(true); showPane("out", "table"); note(`Opened “${c.id}” from the batch.`); }
 });
 $("bTemplate").onclick = async () => {
   try { download("objectiva-batch-template.csv", await (await fetch("/batch-template.csv")).text(), "text/csv"); }
@@ -1637,7 +1806,7 @@ $("impUrl").onkeydown = e => { if (e.key === "Enter") impRead(true); };
 $("impUse").onclick = () => {
   const lines = impLinesNow(); if (!lines.length) return;
   $("lines").value = lines.join("\n"); store("lines", $("lines").value);
-  $("imp").close(); showPane("in", "conv"); note("Imported " + lines.length + " lines. Press Run.");
+  $("imp").close(); note("Imported " + lines.length + " lines."); run();
 };
 $("impAdd").onclick = () => {
   const lines = impLinesNow(); if (!lines.length) return;
@@ -1649,7 +1818,7 @@ $("impAdd").onclick = () => {
 };
 $("impClear").onclick = () => { if (confirm("Empty the import list?")) { impList = []; impSave(); } };
 $("impBatch").onclick = () => {
-  $("imp").close(); showPane("out", "batch");
+  $("imp").close(); setAdvanced(true); showPane("out", "batch");
   runBatch({ conversations: impList.map(c => ({ id: c.id, lines: c.lines })) }, `${impList.length} imported conversation${impList.length === 1 ? "" : "s"}`);
 };
 $("impSheet").onclick = async () => {
@@ -1729,6 +1898,7 @@ fetch("/defaults").then(r => r.json()).then(d => { defaults = d; }).catch(() => 
   if (saved && saved.force && SHAPES[saved.force.shape] && Array.isArray(saved.levels) && saved.levels.length) {
     force = saved.force; levels = saved.levels; renderForce();
   }
+  run();
 });
 </script>
 </body>
