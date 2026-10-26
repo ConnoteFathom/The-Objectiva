@@ -10,6 +10,9 @@ A piece also keeps its blind tests: marks made before the engine's answers were 
 test window on the page). They are kept apart from the ordinary marks and are never replaced by a
 save. "seen" says whether the engine's answers for the piece have ever been shown; a test of a piece
 nobody had seen predicted is "fresh", the strongest evidence there is.
+
+"auto" holds the marks of the second coder (marker.py), with its reasons and which marker made them.
+They are kept apart from your own marks and never count in a blind test.
 """
 
 from __future__ import annotations
@@ -65,10 +68,38 @@ def clean(piece) -> dict:
                        if k in ("speaker", "listener", "repeats")}
     out["seen"] = piece.get("seen", True) is not False  # pieces saved before blind tests existed had all been seen
     out["blind"] = [_clean_test(t) for t in piece.get("blind") or [] if isinstance(t, dict)][-MAX_TESTS:]
+    if isinstance(piece.get("auto"), dict) and piece["auto"].get("marks"):
+        out["auto"] = clean_auto(piece["auto"])
     for k in ("force", "rivals", "settings"):  # Advanced, as the page sent it; /run checks it when the piece runs
         if piece.get(k) not in (None, "", {}):
             out[k] = piece[k]
     return out
+
+
+def clean_auto(auto: dict) -> dict:
+    """The second coder's marks: {"method", "model"?, "at", "marks", "reasons", "lines"?}."""
+    marks = clean_observed(auto.get("marks"))
+    reasons = {n: {a: str((auto.get("reasons") or {}).get(n, {}).get(a, ""))[:300] for a in cells}
+               for n, cells in marks.items()} if isinstance(auto.get("reasons"), dict) else {}
+    out = {"method": "claude" if auto.get("method") == "claude" else "words", "at": str(auto.get("at") or "")[:40],
+           "marks": marks, "reasons": reasons}
+    if auto.get("model"):
+        out["model"] = str(auto["model"])[:80]
+    if isinstance(auto.get("lines"), list):  # the lines it marked, so the page can tell when the words have changed
+        out["lines"] = [str(x) for x in auto["lines"]][:5000]
+    return out
+
+
+def set_auto(name: str, auto) -> list[dict]:
+    """Keep (or with no marks, drop) the second coder's marks of a piece, touching nothing else."""
+    pieces = load()
+    p = _find(pieces, name)
+    if isinstance(auto, dict) and auto.get("marks"):
+        p["auto"] = clean_auto({**auto, "at": auto.get("at") or datetime.now().isoformat(timespec="seconds")})
+    else:
+        p.pop("auto", None)
+    _write(pieces)
+    return pieces
 
 
 def _clean_test(test: dict) -> dict:

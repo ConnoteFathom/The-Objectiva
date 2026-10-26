@@ -34,7 +34,7 @@ from .observe import agreement
 from .scenarios import SCENARIOS
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
-from . import pieces, update
+from . import marker, pieces, update
 
 PAGE = Path(__file__).with_name("web.html")
 LIMITS = {"lines": 200, "gap": 1e4, "t_end": 1e4, "levels": 50}
@@ -373,11 +373,13 @@ def _update_request(handler, action: str, body: dict) -> dict:
 
 def _pieces_request(action: str, body: dict) -> dict:
     """My pieces (pieces.py): "list", "save" ({"piece"}), "delete" ({"name"}), "blind" ({"name", "marks"}: one
-    blind test) or "seen" ({"name"}: its answers were shown)."""
+    blind test), "seen" ({"name"}: its answers were shown) or "auto" ({"name", "auto"}: the second coder's marks)."""
     if action == "blind":
         out = pieces.add_test(str(body.get("name") or ""), body.get("marks"))
     elif action == "seen":
         out = pieces.mark_seen(str(body.get("name") or ""))
+    elif action == "auto":
+        out = pieces.set_auto(str(body.get("name") or ""), body.get("auto"))
     elif action == "save":
         out = pieces.save(body.get("piece"))
     elif action == "delete":
@@ -387,6 +389,35 @@ def _pieces_request(action: str, body: dict) -> dict:
     else:
         raise ValueError("unknown pieces action")
     return {"pieces": out, "file": str(pieces.path())}
+
+
+def _marker_request(action: str, body: dict) -> dict:
+    """The second coder (marker.py): "status", "key" ({"key"}), "forget", or "mark" ({"run": the /run request,
+    "text", "kind", "song"?, "use": "auto"|"words"|"claude"}). It is told the cells, never the engine's ends."""
+    try:
+        if action == "status":
+            return marker.status()
+        if action == "key":
+            marker.save_key(str(body.get("key") or ""))
+            return marker.status()
+        if action == "forget":
+            marker.forget_key()
+            return marker.status()
+        if action == "mark":
+            run = body.get("run")
+            if not isinstance(run, dict):
+                raise ValueError("there are no words to mark")
+            out = _run_request(run, playback=False)
+            cells = [(n, c["attribute"]) for n, cs in out["final"].items() for c in cs]
+            if not cells:
+                raise ValueError("these words make no self-descriptions to mark")
+            use = body.get("use") if body.get("use") in ("words", "claude") else "auto"
+            song = body.get("song") if isinstance(body.get("song"), dict) else None
+            return marker.mark(cells, out["steps"], str(body.get("text") or ""), str(body.get("kind") or "chat"),
+                               [str(x) for x in run.get("lines") or []], song, out["rivals"], use)
+    except marker.NeedsKey as e:
+        return {"needs_key": True, "error": str(e), **marker.status()}
+    raise ValueError("unknown marker action")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -412,8 +443,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:
-        if self.path.startswith(("/update/", "/pieces/")):
-            # only this page may ask, since these write files: a page from elsewhere can neither send this header nor pass the host check
+        if self.path.startswith(("/update/", "/pieces/", "/marker/")):
+            # only this page may ask, since these write files or spend money: a page from elsewhere can neither send this header nor pass the host check
             host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
             if self.headers.get("X-Objectiva") != "1" or host not in ("127.0.0.1", "localhost"):
                 self._send(403, b"forbidden", "text/plain")
@@ -422,6 +453,8 @@ class Handler(BaseHTTPRequestHandler):
                 size = int(self.headers.get("Content-Length", 0))
                 if self.path.startswith("/pieces/"):
                     out = _pieces_request(self.path[len("/pieces/"):], json.loads(self.rfile.read(min(size, 4_000_000)) or b"{}"))
+                elif self.path.startswith("/marker/"):
+                    out = _marker_request(self.path[len("/marker/"):], json.loads(self.rfile.read(min(size, 4_000_000)) or b"{}"))
                 else:
                     out = _update_request(self, self.path[len("/update/"):], json.loads(self.rfile.read(min(size, 10_000)) or b"{}"))
                 self._send(200, json.dumps(out).encode(), "application/json")
