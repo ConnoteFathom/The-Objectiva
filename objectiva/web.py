@@ -25,6 +25,7 @@ from .dynamics import KAPPA, RHO, Params, lambda_c
 from .force import Constant, Piecewise, Schedule, parse
 from .lexomorph import parse_rivals
 from .scenarios import SCENARIOS
+from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
 
 PAGE = Path(__file__).with_name("web.html")
@@ -167,20 +168,24 @@ def _frame(t: float, step: int, bath: Bath, seen=None, k: int | None = None, tai
     return out
 
 
-def _watch(bath: Bath, duration: float, at: list[float], t0: float, step: int, frames: list, tail=False) -> None:
+def _watch(bath: Bath, duration: float, at: list[float], t0: float, step: int, frames: list | None, tail=False) -> None:
+    if frames is None:  # no playback wanted: just let the room run on
+        bath.live(duration)
+        return
     seen = bath.live(duration, at)
     frames.extend(_frame(t0 + t, step, bath, seen, k, tail) for k, t in enumerate(at))
 
 
 def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAMBDA, gap: float = 1.0,
               t_end: float = 400.0, rivals: list[list[str]] | None = None, kappa: float = KAPPA,
-              rho: float = RHO) -> dict:
+              rho: float = RHO, playback: bool = True) -> dict:
     """Replay a conversation in a fresh Bath, the way the bath command does, and report every step.
 
     "frames" is the same run as a sequence of moments, for the page's Play button: one right
     after each line, a few between lines, and more after the last line as everything settles.
 
-    A changing force is read on the conversation's clock: t = 0 at the first line, `gap` between lines."""
+    A changing force is read on the conversation's clock: t = 0 at the first line, `gap` between lines.
+    playback=False leaves "frames" empty, for sweeps that only need the steps and the end."""
     lines = [ln for ln in lines if ln.strip()]
     if len(lines) > LIMITS["lines"]:
         raise ValueError(f"at most {LIMITS['lines']} lines at a time")
@@ -197,7 +202,7 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
     bath = Bath(p, lam, kappa=kappa, rho=rho)
     for group in rivals or []:
         bath.name_rivals(*group)
-    steps, frames = [], []
+    steps, frames = [], [] if playback else None
     for i, (name, to, text) in enumerate(parsed):
         if i:
             _watch(bath, gap, _gap_times(gap), (i - 1) * gap, i - 1, frames)
@@ -214,7 +219,8 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         step["lam"] = lam(i * gap) if isinstance(lam, Schedule) else lam
         step["cells"] = _cells(bath)
         steps.append(step)
-        frames.append(_frame(i * gap, i, bath))
+        if playback:
+            frames.append(_frame(i * gap, i, bath))
     _watch(bath, t_end, _tail_times(t_end), max(len(parsed) - 1, 0) * gap, len(parsed) - 1, frames, tail=True)
     horizon = max(len(parsed) - 1, 0) * gap + t_end
     return {
@@ -223,7 +229,7 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         "force": force_info(lam, horizon, p),
         "steps": steps,
         "final": _cells(bath),
-        "frames": frames,
+        "frames": frames or [],
         "rivals": [sorted(g) for g in bath.rivals], "kappa": kappa, "rho": rho,
         "links": {a: [sorted(pair) for pair in sorted(bath.links[a], key=sorted)] for a in bath.links},
     }
@@ -243,14 +249,27 @@ def _spec(body: dict) -> str:
     return force_spec(body["force"] if body.get("force") is not None else body.get("lam", DEFAULT_LAMBDA))
 
 
-def _run_request(body: dict) -> dict:
+def _run_request(body: dict, playback: bool = True) -> dict:
     spec = _spec(body)
     out = run_lines([str(x) for x in body.get("lines", [])], _params(body), read_force(spec),
                     float(body.get("gap", 1.0)), float(body.get("t_end", 400.0)),
                     parse_rivals(str(body.get("rivals") or "")), _num(body.get("kappa", KAPPA), "the rivalry strength κ"),
-                    _num(body.get("rho", RHO), "the rehearsal strength ρ"))
+                    _num(body.get("rho", RHO), "the rehearsal strength ρ"), playback)
     out["force"]["spec"] = spec
     return out
+
+
+def _sweep_request(body: dict) -> dict:
+    """The /run request in "run", varied over one setting: {"run": {..}, "vary": "lam", "from": .., "to": ..,
+    "steps": 21, "log": false}."""
+    base = body.get("run")
+    if not isinstance(base, dict):
+        raise ValueError("a sweep needs the conversation and settings to run")
+    _run_request(base, playback=False)  # a readable error now, rather than one per value
+    return sweep(lambda b: _run_request(b, playback=False), base, str(body.get("vary", "")),
+                 _num(body.get("from"), "the sweep's start"), _num(body.get("to"), "the sweep's end"),
+                 int(_num(body.get("steps", 21), "the number of steps")), bool(body.get("log")),
+                 int(_num(body.get("refine", 6), "the refinement")))
 
 
 def _force_request(body: dict) -> dict:
@@ -275,14 +294,14 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/defaults":
-            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO}).encode(), "application/json")
+            self._send(200, json.dumps({"params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO, "sweep": VARIABLES}).encode(), "application/json")
         elif self.path == "/scenarios":
             self._send(200, json.dumps(SCENARIOS).encode(), "application/json")
         else:
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:
-        handle = {"/run": _run_request, "/force": _force_request}.get(self.path)
+        handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request}.get(self.path)
         if handle is None:
             self._send(404, b"not found", "text/plain")
             return

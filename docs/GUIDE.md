@@ -162,8 +162,25 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
    - **Results table (CSV)**: every cell right after every line, and at the end. Opens in Excel or Google Sheets.
    - **Time series (CSV)**: every cell at every playback moment, for your own charts.
    - **Full run (JSON)**: every input and result together. Open it again with **⋯ → Open a file** to repeat the run exactly.
-10. Press **? Help** at the top right for a short manual in five tabs: Start here, Run and Play, Reading the results, Force and settings, and Scenarios.
-11. Close the black window when you are done.
+10. The **Sweep** tab on the right runs the conversation many times while one setting changes, and shows where each end flips. See *Sweeps* below.
+11. Press **? Help** at the top right for a short manual in six tabs: Start here, Run and Play, Reading the results, Force and settings, Scenarios, and Sweeps.
+12. Close the black window when you are done.
+
+#### Sweeps
+
+A sweep answers "at what value does this change?". It runs the conversation on the page many times, changing one setting each time and keeping everything else as set.
+
+1. Open the **Sweep** tab on the right. Under **Vary**, pick the setting: the steady force λ, α to η, rivalry κ, rehearsal ρ, the time between lines or the time after the last line. Picking one fills in a sensible range.
+2. Set **from**, **to** and the number of **steps** (3 to 41). Tick **log scale** to space the values by ratio (0.001, 0.01, 0.1, 1), which suits the force.
+3. Press **Run sweep**.
+
+The map has a row per speaker's attribute and a square per value, coloured by where it ends. A dark tick marks each place the end changes, and a dashed line marks the value set on the page now. Point at a square to see its numbers. Under the map, each change is listed with its value. After the grid, the engine narrows each one down by halving the gap six times, so the value is far finer than the steps.
+
+Varying λ always uses a steady force at that value, whatever the Force tab says.
+
+For example, sweeping λ from 0.001 to 2 on *The three anchor sentences* shows Dee's eclipse letting go at λ ≈ 0.0281, while Ana stays asis and Ben stays vanature across the whole range.
+
+**Download ▾** in the Sweep tab saves the sweep grid or the list of flips as CSV files.
 
 #### Scenarios
 

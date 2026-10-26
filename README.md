@@ -108,9 +108,10 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says, with optional rival self-descriptions |
 | `objectiva/bath.py` | Lexomorphia layer | Several speakers in one room, routing each clause to whoever it is about, with permanent "we" links |
 | `objectiva/web.py`, `web.html` | | The browser page (`python -m objectiva web`, or double-click `Start Objectiva.bat`) |
+| `objectiva/sweep.py` | | Sweeps for the page: one setting varied across a range, with every change in a cell's end narrowed down |
 | `objectiva/scenarios.py` | | The ready-made scenarios in the page's scenario library, each with where it should end |
 | `objectiva/paper.py` | Step 3 §IV numerical checks | Every numerical check the paper reports, rerun against this engine (`python -m objectiva paper`) |
-| `tests/` | | 116 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
+| `tests/` | | 122 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
 
 ## Checked against the paper
 
