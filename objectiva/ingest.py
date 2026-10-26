@@ -37,12 +37,18 @@ CONTRACTIONS = [
 ]
 ARTICLES = {"a", "an", "the"}
 FILLERS = {"really", "just", "actually", "truly", "literally", "totally", "definitely", "still",
-           "even", "quite", "pretty", "so", "very", "always", "honestly", "kinda", "sorta", "basically", "simply"}
+           "even", "quite", "pretty", "so", "very", "always", "honestly", "kinda", "sorta", "basically", "simply",
+           "completely", "absolutely", "extremely", "super", "genuinely", "fully", "entirely", "utterly", "seriously",
+           "incredibly", "really", "somewhat", "rather", "fairly", "too", "way", "also"}
 TRAILING = {"yet", "anymore", "though", "either", "too", "lol", "haha", "tbh", "imo", "honestly", "then", "now",
             "here", "really", "ok", "okay", "right"}
 NOT_A_DESCRIPTION = {"going", "gonna", "trying", "about", "here", "there", "in", "on", "at", "to", "from", "with",
                      "saying", "done", "back", "out", "off", "sure", "sorry", "not", "that", "this", "it", "talking",
                      "asking", "telling", "being", "getting", "doing", "looking", "like", "all", "also"}
+# words ending in -ing that describe someone rather than say what they are doing
+QUALITIES = {"caring", "loving", "boring", "amazing", "charming", "interesting", "annoying", "outstanding", "willing",
+             "daring", "trusting", "forgiving", "understanding", "demanding", "giving", "promising", "striking",
+             "easygoing", "outgoing", "hardworking", "uncaring", "unwilling", "disgusting", "inspiring", "lacking"}
 CUT = re.compile(r"\s+(?:because|since|when|if|so that|unless|until|who|which|that|than|and|or|for|to|at|in|on|with|of|about|by)\b.*",
                  re.I)
 SENTENCES = re.compile(r"[^.!?;:\n]+[.!?;:\n]*")
@@ -73,8 +79,8 @@ def _description(rest: str) -> str | None:
         return "" if not rest.strip(" .!?") or not article else None
     if words[0] in NOT_A_DESCRIPTION or len(words) > MAX_WORDS:
         return None
-    if words[0].endswith("ing") and len(words) > 1:  # "I am going home", "you are making it up"
-        return None
+    if any(w.endswith("ing") and w not in QUALITIES for w in (words[0], words[-1])):
+        return None  # "you are thinking", "I am kidding", "I am going home": doing, not being
     return " ".join([article, *words] if article in ("a", "an") else words)
 
 
