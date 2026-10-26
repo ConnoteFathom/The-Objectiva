@@ -137,6 +137,18 @@ table.data th.n { text-align: right; }
 .foot { padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; display: grid; gap: 4px; }
 .foot b { color: var(--ink); font-weight: 600; }
 
+/* observed vs predicted */
+table.data select { width: auto; padding: 1px 4px; font-size: 12px; }
+table.data td.ok { color: var(--asis); font-weight: 700; }
+table.data td.miss { color: var(--eclipse); font-weight: 700; }
+table.data tr.gone td { color: var(--faint); }
+.agree { margin-top: 12px; font-size: 12.5px; }
+.agree .score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.agree .big { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.agree table.data { margin-top: 8px; width: auto; }
+.agree table.data td.n.hit { background: var(--accent-soft); }
+.obs { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
 /* sweep */
 .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .row .grow { flex: 1; }
@@ -290,6 +302,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <div class="pane" data-pane="table" hidden>
       <div class="caption" id="tableTitle"></div>
       <div class="tablewrap"><table class="data" id="table"></table></div>
+      <div class="agree" id="agree"></div>
     </div>
     <div class="pane" data-pane="lines" hidden>
       <div class="caption">Click a line to see everyone right after it. Click the last row to go back to the end.</div>
@@ -399,6 +412,14 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </table>
     <h3>Rivals</h3>
     <p>Words you type in the <i>Rivals</i> box compete for the same place in each speaker: as one grows, the others shrink, and the one ahead once the outside word fades takes the place. Leave the box empty and every word stays on its own, as in the paper. The scenarios <i>A rival takes over</i> and <i>A rival pushed out</i> show both ways it can go.</p>
+    <h3>Observed against predicted</h3>
+    <p>If you know how things really turned out for someone, open the <b>Table</b> tab and pick it under <b>observed</b> on their row. A ✓ or ✗ shows whether the engine's end matches, and under the table you get:</p>
+    <ul>
+      <li>the <b>agreement</b>: the share of observed cells the engine gets right,</li>
+      <li><b>Cohen's kappa</b>: the same agreement with lucky guesses taken out (1 perfect, 0 no better than chance),</li>
+      <li>a small table of what was observed against what the engine predicted.</li>
+    </ul>
+    <p>Matches are always judged at the end. An observed cell the engine never made counts as a miss. Your observations stay with the page, go into <i>Save as mine</i> and the <i>Full run</i> download, and appear on the speaker cards. <b>Clear observations</b> removes them all.</p>
     <h3>Verdict</h3>
     <p><b>t</b> told true only, <b>f</b> told false only, <b>b</b> told both, <b>n</b> told neither.</p>
     <h3>Fold</h3>
@@ -448,6 +469,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li>Point at a square for its value and its C, E and A.</li>
       <li>Under the map, each change is listed with its value. After the grid, the engine narrows every change down by halving the gap six times, so the value is much finer than the steps, and the range it lies in is shown.</li>
     </ul>
+    <h3>Finding the value that fits</h3>
+    <p>If you have marked observations in the Table tab, the map gets an <b>agreement</b> row: the darker the square, the more of your observations the engine gets right at that value. Under the map, the page names the best agreement and the values that reach it. This is how to fit a setting to what really happened.</p>
     <h3>Saving it</h3>
     <p><b>Download ▾</b> in the Sweep tab saves the <b>sweep grid</b> (every cell's end and numbers at every value) or the <b>flips</b> (each change, with the range it lies in) as CSV files.</p>
   </div>
@@ -661,6 +684,49 @@ function frameCells(fr) {
   return out;
 }
 
+// Observations: where each speaker's attribute really ended, as {speaker: {attribute: end}}.
+// Kept with the page, sent with every run, and scored against the end (see objectiva/observe.py).
+let observed = {};
+try { observed = JSON.parse(recall("observed") || "{}") || {}; } catch (e) { observed = {}; }
+function obsOf(n, a) { return (observed[n] || {})[a] || ""; }
+function setObs(n, a, v) {
+  if (v) (observed[n] = observed[n] || {})[a] = v;
+  else if (observed[n]) { delete observed[n][a]; if (!Object.keys(observed[n]).length) delete observed[n]; }
+  store("observed", JSON.stringify(observed));
+}
+function obsCount() { return Object.values(observed).reduce((k, c) => k + Object.keys(c).length, 0); }
+
+// The same score as observe.agreement in Python, worked out here so it updates as you mark.
+function scoreObserved(final) {
+  const pred = {};
+  for (const [n, cs] of Object.entries(final)) for (const c of cs) pred[n + "\u0000" + c.attribute] = c.end;
+  const pairs = [];
+  for (const [n, cs] of Object.entries(observed)) for (const [a, e] of Object.entries(cs)) pairs.push([e, pred[n + "\u0000" + a] || "none"]);
+  const N = pairs.length; if (!N) return null;
+  const matched = pairs.filter(([o, p]) => o === p).length, po = matched / N;
+  const labels = [...new Set(pairs.flat())];
+  const pe = labels.reduce((t, k) => t + (pairs.filter(([o]) => o === k).length / N) * (pairs.filter(([, p]) => p === k).length / N), 0);
+  const confusion = {};
+  for (const [o, p] of pairs) { confusion[o] = confusion[o] || {}; confusion[o][p] = (confusion[o][p] || 0) + 1; }
+  return { n: N, matched, rate: po, kappa: pe >= 1 ? null : (po - pe) / (1 - pe), confusion, labels };
+}
+
+function renderAgree() {
+  if (!result) { $("agree").innerHTML = ""; return; }
+  const sc = scoreObserved(result.final);
+  if (!sc) {
+    $("agree").innerHTML = `<p class="caption" style="margin:0">Know how it really ended for someone? Pick it under <b>observed</b> to score the engine against it.</p>`;
+    return;
+  }
+  const ends = ENDS.concat(["none"]), obsL = ends.filter(e => sc.confusion[e]), predL = ends.filter(e => Object.values(sc.confusion).some(r => r[e]));
+  const conf = `<table class="data"><thead><tr><th>observed ↓ · predicted →</th>${predL.map(p => `<th class="n">${p}</th>`).join("")}</tr></thead><tbody>`
+    + obsL.map(o => `<tr><td>${o}</td>${predL.map(p => `<td class="n${o === p ? " hit" : ""}">${sc.confusion[o][p] || ""}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+  $("agree").innerHTML = `<div class="score"><span class="big">${Math.round(sc.rate * 100)}%</span>
+      <span>${sc.matched} of ${sc.n} observed ${sc.n === 1 ? "cell matches" : "cells match"} the engine at the end</span>
+      <span>Cohen's kappa ${sc.kappa === null ? "n/a" : sc.kappa.toFixed(2)}</span>
+      <button id="obsClear" style="margin-left:auto">Clear observations</button></div>${conf}`;
+}
+
 function renderCards() {
   const atStep = chosen !== null, fr = frame !== null ? result.frames[frame] : null;
   const cells = fr ? frameCells(fr) : atStep ? result.steps[chosen].cells : result.final;
@@ -673,15 +739,36 @@ function renderCards() {
     const rows = cells[n].map(c => `<div class="cell">
         <div class="cellhead"><span class="attr" title="${esc(c.attribute)}">${esc(c.attribute)}</span>
           <span class="verdict" title="verdict">${esc(c.verdict)}</span><span class="badge ${c.end}">${c.end}</span></div>
+        ${obsOf(n, c.attribute) ? `<div class="obs">observed ${obsOf(n, c.attribute)}</div>` : ""}
         <div class="bars">${bar("C", c.state[0], "var(--c)")}${bar("E", c.state[1], "var(--e)")}${bar("A", c.state[2], "var(--a)")}</div>
       </div>`).join("");
     return `<div class="card"><h3>${esc(n)}</h3>${rows || '<p class="empty">Holds nothing yet.</p>'}</div>`;
   }).join("");
-  $("table").innerHTML = '<thead><tr><th>speaker</th><th>attribute</th><th class="n">C</th><th class="n">E</th><th class="n">A</th><th>verdict</th><th>end</th></tr></thead><tbody>'
-    + names.flatMap(n => cells[n].map(c => `<tr><td>${esc(n)}</td><td>${esc(c.attribute)}</td>`
-      + c.state.map(v => `<td class="n">${f(v)}</td>`).join("") + `<td>${esc(c.verdict)}</td><td><span class="badge ${c.end}">${c.end}</span></td></tr>`)).join("")
-    + "</tbody>";
+  // matches are judged at the end, whatever moment the table shows
+  const atEnd = !fr && !atStep, finalEnd = {};
+  for (const [n, cs] of Object.entries(result.final)) for (const c of cs) finalEnd[n + "\u0000" + c.attribute] = c.end;
+  const pick = (n, a) => `<select data-obs data-n="${esc(n)}" data-a="${esc(a)}" aria-label="Observed end of ${esc(n)} ${esc(a)}"><option value="">—</option>`
+    + ENDS.map(e => `<option${obsOf(n, a) === e ? " selected" : ""}>${e}</option>`).join("") + "</select>";
+  const mark = (n, a) => { const o = obsOf(n, a); if (!o) return "<td></td>"; return finalEnd[n + "\u0000" + a] === o ? '<td class="ok" title="matches the end">✓</td>' : '<td class="miss" title="does not match the end">✗</td>'; };
+  let rows = names.flatMap(n => cells[n].map(c => `<tr><td>${esc(n)}</td><td>${esc(c.attribute)}</td>`
+      + c.state.map(v => `<td class="n">${f(v)}</td>`).join("") + `<td>${esc(c.verdict)}</td><td><span class="badge ${c.end}">${c.end}</span></td><td>${pick(n, c.attribute)}</td>${mark(n, c.attribute)}</tr>`));
+  // observations of cells this run never made still count, as misses
+  for (const [n, cs] of Object.entries(observed)) for (const a of Object.keys(cs))
+    if (!(cells[n] || []).some(c => c.attribute === a) && !(n + "\u0000" + a in finalEnd))
+      rows.push(`<tr class="gone"><td>${esc(n)}</td><td>${esc(a)}</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td></td><td>not held</td><td>${pick(n, a)}</td>${mark(n, a)}</tr>`);
+  $("table").innerHTML = '<thead><tr><th>speaker</th><th>attribute</th><th class="n">C</th><th class="n">E</th><th class="n">A</th><th>verdict</th><th>end</th><th>observed</th><th></th></tr></thead><tbody>'
+    + rows.join("") + "</tbody>";
+  $("tableTitle").textContent = "Every cell " + title + (atEnd || !obsCount() ? "" : ". Matches are judged at the end.");
+  renderAgree();
 }
+$("table").addEventListener("change", e => {
+  const el = e.target.closest("select[data-obs]"); if (!el) return;
+  setObs(el.dataset.n, el.dataset.a, el.value); renderCards();
+});
+document.addEventListener("click", e => {
+  if (e.target.id !== "obsClear" || !confirm("Clear every observation?")) return;
+  observed = {}; store("observed", "{}"); renderCards();
+});
 
 function renderSteps() {
   const items = result.steps.map((s, i) => {
@@ -716,6 +803,7 @@ function requestBody() {
   const body = { lines: $("lines").value.split("\n"), force: forceBody(), gap: parseFloat($("gap").value),
                  t_end: parseFloat($("tend").value), params, rivals: $("rivals").value,
                  kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value) };
+  if (obsCount()) body.observed = JSON.parse(JSON.stringify(observed));
   if ([body.gap, body.t_end, body.kappa, body.rho, ...params].some(Number.isNaN)) throw new Error("Every setting needs a number.");
   return body;
 }
@@ -851,10 +939,10 @@ function cellRows(cells) {
 }
 $("dlTable").onclick = async () => {
   if (!(await freshResult())) return;
-  const rows = [["moment", "line", "t", "speaker", "attribute", "C", "E", "A", "verdict", "end"]];
-  result.steps.forEach((s, i) => cellRows(s.cells).forEach(r => rows.push(["after line", i + 1, s.time, ...r])));
+  const rows = [["moment", "line", "t", "speaker", "attribute", "C", "E", "A", "verdict", "end", "observed"]];
+  result.steps.forEach((s, i) => cellRows(s.cells).forEach(r => rows.push(["after line", i + 1, s.time, ...r, ""])));
   const tEnd = Math.max(result.steps.length - 1, 0) * result.gap + result.t_end;
-  cellRows(result.final).forEach(r => rows.push(["end", "", tEnd, ...r]));
+  cellRows(result.final).forEach(r => rows.push(["end", "", tEnd, ...r, obsOf(r[0], r[1])]));
   download(`objectiva-results-${stamp()}.csv`, csv(rows), "text/csv");
 };
 $("dlSeries").onclick = async () => {
@@ -934,7 +1022,8 @@ function drawSweep() {
   const d = sweepOut; if (!d) return;
   if (!d.cells.length) { $("swOut").innerHTML = '<p class="empty" style="margin-top:12px">Nobody holds anything in this conversation, so there is nothing to sweep.</p>'; return; }
   const n = d.values.length, W = 640, L = 132, R = 8, T = 18, RH = 18, GAP = 6, w = W - L - R;
-  const H = T + d.cells.length * (RH + GAP) + 26, step = w / n;
+  const rowsN = d.cells.length + (d.agreement ? 1 : 0);
+  const H = T + rowsN * (RH + GAP) + 26, step = w / n;
   const tv = v => (d.log ? Math.log(v) : v), t0 = tv(d.values[0]), t1 = tv(d.values[n - 1]);
   const xv = v => L + step * (0.5 + (n - 1) * (tv(v) - t0) / (t1 - t0));
   let svg = "";
@@ -958,7 +1047,15 @@ function drawSweep() {
     for (const fl of d.flips.filter(f => f.speaker === c.speaker && f.attribute === c.attribute))
       svg += `<line class="flip" x1="${xv(fl.at).toFixed(1)}" x2="${xv(fl.at).toFixed(1)}" y1="${y - 3}" y2="${y + RH + 3}"/>`;
   });
-  const yb = T + d.cells.length * (RH + GAP) - GAP + 6;
+  if (d.agreement) {
+    // one more row: the share of your observations the engine gets right at each value
+    const y = T + d.cells.length * (RH + GAP);
+    svg += `<text class="lab" x="${L - 8}" y="${y + RH / 2 + 4}" text-anchor="end" font-weight="600">agreement</text>`;
+    d.agreement.forEach((r, i) => {
+      svg += `<rect class="cellr agr" data-a="${i}" x="${(L + i * step + 1).toFixed(1)}" y="${y}" width="${(step - 2).toFixed(1)}" height="${RH}" rx="2" fill="var(--accent)" fill-opacity="${(0.08 + 0.92 * r).toFixed(2)}"/>`;
+    });
+  }
+  const yb = T + rowsN * (RH + GAP) - GAP + 6;
   svg += `<line class="axis" x1="${L}" x2="${L + w}" y1="${yb}" y2="${yb}"/>`;
   const ticks = [0, Math.floor((n - 1) / 2), n - 1];
   for (const i of ticks) svg += `<text class="tickl" x="${(L + (i + 0.5) * step).toFixed(1)}" y="${yb + 13}" text-anchor="middle">${fmtV(d.values[i])}</text>`;
@@ -970,10 +1067,14 @@ function drawSweep() {
   }
   const used = ENDS.filter(e => d.cells.some(c => c.ends.includes(e)));
   const legend = `<div class="legend">${used.map(e => `<span><i style="background:var(--${e})"></i>${e}</span>`).join("")}<span><svg width="10" height="12" style="vertical-align:-2px"><line x1="5" x2="5" y1="0" y2="12" stroke="currentColor" stroke-width="1.5"/></svg> where an end changes</span></div>`;
+  const best = d.agreement
+    ? `<p class="caption" style="margin:10px 0 0;color:var(--ink)">Best agreement with your ${d.observed} observation${d.observed === 1 ? "" : "s"}: <b>${Math.round(d.best.rate * 100)}%</b> at ${esc(d.label)} `
+      + (d.best.values.length === 1 ? `= ${fmtV(d.best.values[0])}` : `from ${fmtV(d.best.values[0])} to ${fmtV(d.best.values[d.best.values.length - 1])} (${d.best.values.length} of ${n} values)`) + `. Darker squares in the agreement row agree more.</p>`
+    : "";
   const flips = d.flips.length
     ? `<ul class="flips">${d.flips.map(fl => `<li><b>${esc(fl.speaker)} · ${esc(fl.attribute)}</b>: ${fl.from} → ${fl.to || "nothing held"} at ${esc(d.label)} ≈ <span class="v">${fmtV(fl.at)}</span> <span class="caption">(between ${pair(fl.between).join(" and ")})</span></li>`).join("")}</ul>`
     : `<p class="caption" style="margin-top:10px">No end changes anywhere in this range.</p>`;
-  $("swOut").innerHTML = `<div class="map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Where each cell ends across the sweep">${svg}</svg></div>${legend}${flips}`;
+  $("swOut").innerHTML = `<div class="map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Where each cell ends across the sweep">${svg}</svg></div>${legend}${best}${flips}`;
 }
 
 // Hover: the value, the end and the numbers under the pointer.
@@ -981,6 +1082,13 @@ const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = t
 $("swOut").addEventListener("mousemove", e => {
   const el = e.target.closest("rect.cellr");
   if (!el || !sweepOut) { tip.hidden = true; return; }
+  if (el.dataset.a !== undefined) {
+    const i = +el.dataset.a, r = sweepOut.agreement[i];
+    tip.innerHTML = `<b>agreement</b> at ${esc(sweepOut.label)} = ${fmtV(sweepOut.values[i])}<br>${Math.round(r * sweepOut.observed)} of ${sweepOut.observed} observations match (${Math.round(r * 100)}%)`;
+    tip.hidden = false;
+    tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
+    return;
+  }
   const c = sweepOut.cells[+el.dataset.r], i = +el.dataset.i, st = c.states[i];
   tip.innerHTML = `<b>${esc(c.speaker)} · ${esc(c.attribute)}</b> at ${esc(sweepOut.label)} = ${fmtV(sweepOut.values[i])}<br>`
     + (st ? `${c.ends[i]} · C ${f(st[0])} · E ${f(st[1])} · A ${f(st[2])}` : "not held at this value");
@@ -991,8 +1099,8 @@ $("swOut").addEventListener("mouseleave", () => { tip.hidden = true; });
 $("swRun").onclick = runSweep;
 $("swGrid").onclick = () => {
   if (!sweepOut) { $("swNote").textContent = "Run a sweep first."; return; }
-  const rows = [[sweepOut.vary, "speaker", "attribute", "C", "E", "A", "end"]];
-  sweepOut.values.forEach((v, i) => sweepOut.cells.forEach(c => { const st = c.states[i]; if (st) rows.push([v, c.speaker, c.attribute, ...st, c.ends[i]]); }));
+  const agr = sweepOut.agreement, rows = [[sweepOut.vary, "speaker", "attribute", "C", "E", "A", "end", ...(agr ? ["agreement"] : [])]];
+  sweepOut.values.forEach((v, i) => sweepOut.cells.forEach(c => { const st = c.states[i]; if (st) rows.push([v, c.speaker, c.attribute, ...st, c.ends[i], ...(agr ? [agr[i]] : [])]); }));
   download(`objectiva-sweep-${sweepOut.vary}-${stamp()}.csv`, csv(rows), "text/csv");
 };
 $("swFlips").onclick = () => {
@@ -1050,6 +1158,12 @@ function clean(s) {
   if (s.about) out.about = String(s.about).slice(0, 600);
   if (s.saved) out.saved = String(s.saved).slice(0, 40);
   if (s.rivals) out.rivals = String(s.rivals);
+  if (s.observed && typeof s.observed === "object") {
+    const o = {};
+    for (const [n, cs] of Object.entries(s.observed)) if (cs && typeof cs === "object")
+      for (const [a, e] of Object.entries(cs)) if (ENDS.includes(e)) (o[n] = o[n] || {})[a] = e;
+    if (Object.keys(o).length) out.observed = o;
+  }
   for (const k of ["gap", "t_end", "kappa", "rho"]) if (Number.isFinite(Number(s[k])) && s[k] !== "" && s[k] !== null) out[k] = Number(s[k]);
   if (Array.isArray(s.params) && s.params.length === 5 && s.params.every(x => Number.isFinite(Number(x)))) out.params = s.params.map(Number);
   if (typeof s.force === "number" || typeof s.force === "string") out.force = { shape: "constant", lam: s.force };
@@ -1068,7 +1182,8 @@ function snapshot(name) {
   return { name, saved: new Date().toISOString().slice(0, 10),
     lines: $("lines").value.split("\n").filter(l => l.trim()), rivals: $("rivals").value.trim(), force,
     gap: num($("gap").value), t_end: num($("tend").value), params: [0, 1, 2, 3, 4].map(i => num($("p" + i).value)),
-    kappa: num($("kappa").value), rho: num($("rho").value) };
+    kappa: num($("kappa").value), rho: num($("rho").value),
+    ...(obsCount() ? { observed: JSON.parse(JSON.stringify(observed)) } : {}) };
 }
 
 function apply(s) {
@@ -1076,6 +1191,8 @@ function apply(s) {
   setDefaults();
   $("lines").value = s.lines.join("\n");
   $("rivals").value = s.rivals || "";
+  observed = s.observed ? JSON.parse(JSON.stringify(s.observed)) : {};
+  store("observed", JSON.stringify(observed));
   if (s.gap !== undefined) $("gap").value = s.gap;
   if (s.t_end !== undefined) $("tend").value = s.t_end;
   if (s.kappa !== undefined) $("kappa").value = s.kappa;

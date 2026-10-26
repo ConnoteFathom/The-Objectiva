@@ -24,6 +24,7 @@ from .bath import Bath
 from .dynamics import KAPPA, RHO, Params, lambda_c
 from .force import Constant, Piecewise, Schedule, parse
 from .lexomorph import parse_rivals
+from .observe import agreement
 from .scenarios import SCENARIOS
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
@@ -256,6 +257,8 @@ def _run_request(body: dict, playback: bool = True) -> dict:
                     parse_rivals(str(body.get("rivals") or "")), _num(body.get("kappa", KAPPA), "the rivalry strength κ"),
                     _num(body.get("rho", RHO), "the rehearsal strength ρ"), playback)
     out["force"]["spec"] = spec
+    if body.get("observed"):
+        out["agreement"] = agreement(out["final"], body["observed"])
     return out
 
 
