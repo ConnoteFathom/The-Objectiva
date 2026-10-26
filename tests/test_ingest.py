@@ -47,6 +47,33 @@ class Statements(unittest.TestCase):
             ["okay", "alright", "a good man", "a firefighter", "a valid person", "thankful", "human", "problem"])
         self.assertEqual([s["what"] for s in statements("I'm really very proud of you honestly", [])], ["proud"])
 
+    def test_sentences_from_real_threads(self):
+        # misreads found in the owner's saved Reddit threads (r/AmItheAsshole, r/selfimprovement, ...)
+        cases = {
+            "If you are worried about the change": [], "It is only too late when you are dead": [],
+            "As long as you are alive": [], "Nobody really cares that I am older": [],
+            "the industry you are interested in is competitive": [], "who they think you are is not who you are": [],
+            "I think leaving without expressing why you are upset is immature": [], "I do not think you are TA": [],
+            "We are often forced to collect signatures": [], "I am allowed to just take out the trash": [],
+            "Hopefully you are not expected to be the therapist": [], "you are still welcome to bring": [],
+            "we are so used to rushing": [], "you are kind of just assuming that they are lying": [],
+            "I am someone who is sober": [], "I am not someone that struggles": [], "I am finally in control": [],
+            "I am a lot more at ease after reading these": [], "You are thirty now": [],
+            "So you are still ahead of that curve": [], "I am just now going back to finish": [],
+            "Arguably you are better off studying later in life": [], "Now I am side eyeing cherry ricola": [],
+            "I am understanding more and more": [], "And as we are awash in mystery": [],
+            "You are NTA here": ["not an asshole"], "You are not the AH": ["not an asshole"],
+            "You are spot on": ["correct"], "Yes bro you are fuced as am I": ["fuced"],
+            "I think I am a little more forgiving than most": ["more forgiving"], "I am now a single mom": ["a single mom"],
+            "I am so glad I went back to school": ["glad"], "I am much happier cause I decide": ["happier"],
+            "I never feel bored - I am very curious by nature": ["curious"], "Once I prayed (I am not religious)": ["not religious"],
+            "I still get everything done and I am not stressed anymore": ["not stressed"],
+            "Remember you are a human and forgive yourself": ["a human"], "I am personally familiar with a case": ["familiar"],
+        }
+        for text, want in cases.items():
+            got = [("not " if s["negated"] else "") + s["what"] for s in statements(text, [])]
+            self.assertEqual(got, want, text)
+
     def test_anchors_and_universal_lines_stay_whole(self):
         self.assertEqual(lines("Cy: You must be what I am.\nDee: I will be what I am. Nothing is certain."),
                          ["Cy>Dee: You must be what I am.", "Dee: I will be what I am.", "Dee: Nothing is certain."])
