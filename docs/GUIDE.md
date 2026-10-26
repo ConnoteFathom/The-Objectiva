@@ -166,6 +166,16 @@ Download a fresh ZIP whenever a change has been merged, because the old folder d
 11. Press **? Help** at the top right for a short manual in six tabs: Start here, Run and Play, Reading the results, Force and settings, Scenarios, and Sweeps.
 12. Close the black window when you are done.
 
+#### Observed against predicted
+
+If you know how things really turned out for someone, the page can score the engine against it.
+
+1. Run the conversation and open the **Table** tab.
+2. On each row you know about, pick the real outcome under **observed** (asis, vanature, eclipse, unresolved or displaced). A ✓ or ✗ shows whether the engine's end matches.
+3. Under the table you get the **agreement** (the share of observed cells the engine gets right), **Cohen's kappa** (the same with lucky guesses taken out: 1 is perfect, 0 is no better than chance), and a small table of observed against predicted.
+
+Matches are always judged at the end of the run. An observation of a cell the engine never made counts as a miss. Your observations stay with the page, are saved with **Save as mine** and the **Full run** download, show on the speaker cards, and add an *observed* column to the results table download. **Clear observations** removes them.
+
 #### Sweeps
 
 A sweep answers "at what value does this change?". It runs the conversation on the page many times, changing one setting each time and keeping everything else as set.
@@ -180,7 +190,9 @@ Varying λ always uses a steady force at that value, whatever the Force tab says
 
 For example, sweeping λ from 0.001 to 2 on *The three anchor sentences* shows Dee's eclipse letting go at λ ≈ 0.0281, while Ana stays asis and Ben stays vanature across the whole range.
 
-**Download ▾** in the Sweep tab saves the sweep grid or the list of flips as CSV files.
+With observations marked, the sweep map gets an **agreement** row: the darker a square, the more of your observations the engine gets right at that value. Under the map the page names the best agreement and the values that reach it, which is how to fit a setting to what really happened. For example, observing that Dee came out of the eclipse in *The three anchor sentences* gives 100% agreement only for λ above about 0.03.
+
+**Download ▾** in the Sweep tab saves the sweep grid or the list of flips as CSV files. With observations, the grid also has an agreement column.
 
 #### Scenarios
 

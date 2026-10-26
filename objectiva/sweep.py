@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 from typing import Callable
 
+from .observe import clean
 from .text import DEFAULT_PARAMS
 
 # What a sweep can vary: its name in a request, and how the page labels it.
@@ -57,7 +58,11 @@ def sweep(run: Callable[[dict], dict], body: dict, vary: str, lo: float, hi: flo
     """Run `body` once per value of `vary` from lo to hi, and locate every flip in a cell's end.
 
     `run` is what answers /run (a request in, a result with "final" out). Each flip is narrowed
-    `refine` times by halving, so it is pinned within (gap between grid values) / 2**refine."""
+    `refine` times by halving, so it is pinned within (gap between grid values) / 2**refine.
+
+    When the request carries observations ("observed", see observe.py), the result also has
+    "agreement": the share of observed cells the engine gets right at each value, and "best":
+    the values where that share is highest."""
     if vary not in VARIABLES:
         raise ValueError(f"a sweep can vary one of: {', '.join(VARIABLES)}")
     if not (math.isfinite(lo) and math.isfinite(hi)) or not lo < hi:
@@ -87,6 +92,8 @@ def sweep(run: Callable[[dict], dict], body: dict, vary: str, lo: float, hi: flo
               "ends": [r[(n, a)]["end"] if (n, a) in r else None for r in runs],
               "states": [r[(n, a)]["state"] if (n, a) in r else None for r in runs]} for n, a in keys]
 
+    observed = [(n, a, e) for n, cells in clean(body.get("observed")).items() for a, e in cells.items()]
+
     flips = []
     for c in cells:
         key = (c["speaker"], c["attribute"])
@@ -105,5 +112,10 @@ def sweep(run: Callable[[dict], dict], body: dict, vary: str, lo: float, hi: flo
                         b, e1 = m, em
             flips.append({"speaker": key[0], "attribute": key[1], "from": e0, "to": e1,
                           "between": [a, b], "at": math.sqrt(a * b) if log else (a + b) / 2})
-    return {"vary": vary, "label": VARIABLES[vary], "log": log, "values": values, "cells": cells,
-            "flips": flips, "runs": len(seen)}
+    out = {"vary": vary, "label": VARIABLES[vary], "log": log, "values": values, "cells": cells,
+           "flips": flips, "runs": len(seen)}
+    if observed:
+        rates = [sum(r.get((n, a), {}).get("end") == e for n, a, e in observed) / len(observed) for r in runs]
+        top = max(rates)
+        out.update(agreement=rates, observed=len(observed), best={"rate": top, "values": [v for v, r in zip(values, rates) if r == top]})
+    return out

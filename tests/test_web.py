@@ -183,6 +183,14 @@ class Server(unittest.TestCase):
         for el in ('id="scenario"', 'id="dlTable"', 'id="dlSeries"', 'id="dlRun"', 'data-pane="table"', 'data-pane="sweep"'):
             self.assertIn(el, page)
 
+    def test_run_with_observations(self):
+        out = self.post({"lines": ["Cy>Dee: You must be what I am."], "observed": {"Dee": {"self": "asis"}}})
+        self.assertEqual((out["agreement"]["n"], out["agreement"]["matched"]), (1, 0))
+        self.assertNotIn("agreement", self.post({"lines": ["Ana: I am kind."]}))
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.post({"lines": ["Ana: I am kind."], "observed": {"Ana": {"kind": "happy"}}})
+        self.assertIn("observed end", json.load(e.exception)["error"])
+
     def test_sweep(self):
         body = {"run": {"lines": ["Cy>Dee: You must be what I am."]}, "vary": "lam", "from": 0.001, "to": 2, "steps": 9, "log": True}
         out = self.post(body, "/sweep")
