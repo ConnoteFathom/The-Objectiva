@@ -41,7 +41,7 @@ from . import concepts
 from .paths import word_paths
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
-from . import marker, phone, pieces, talk, update
+from . import marker, phone, pieces, talk, talks, update
 
 PAGE = Path(__file__).with_name("web.html")
 # this version of the code, so a phone that loaded an older page can tell the laptop has updated
@@ -428,6 +428,25 @@ def _pieces_request(action: str, body: dict) -> dict:
     return {"pieces": out, "file": str(pieces.path())}
 
 
+def _talks_request(action: str, body: dict, on_phone: bool = False) -> dict:
+    """Talks saved as files in a folder (talks.py): "list", "save" ({"talk", "replace"?}), "open" ({"file"}),
+    "folder" ({"path"}: move the folder) or "choose" (the computer's folder picker). A phone cannot move the folder."""
+    if action in ("folder", "choose") and on_phone:
+        raise ValueError("the folder can only be changed on the laptop")
+    out: dict = {}
+    if action == "save":
+        out = talks.save(body.get("talk"), bool(body.get("replace")))
+    elif action == "open":
+        out = {"talk": talks.load(str(body.get("file") or ""))}
+    elif action == "folder":
+        talks.set_folder(str(body.get("path") or ""))
+    elif action == "choose":
+        out = {"picked": talks.choose_folder() is not None}
+    elif action != "list":
+        raise ValueError("unknown talks action")
+    return {**out, "folder": str(talks.folder()), "talks": talks.listing()}
+
+
 def _marker_request(action: str, body: dict) -> dict:
     """The second coder (marker.py): "mark" ({"run": the /run request, "text"}). It is told the cells, never the engine's ends."""
     if action != "mark":
@@ -544,7 +563,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:
-        if self.path.startswith(("/update/", "/pieces/", "/marker/", "/phone/")):
+        if self.path.startswith(("/update/", "/pieces/", "/marker/", "/phone/", "/talks/")):
             if not self._write_ok():
                 self._send(403, b"forbidden", "text/plain")
                 return
@@ -553,6 +572,14 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path.startswith("/pieces/"):
                     with _store:
                         out = _pieces_request(self.path[len("/pieces/"):], json.loads(self.rfile.read(min(size, 4_000_000)) or b"{}"))
+                elif self.path.startswith("/talks/"):
+                    action = self.path[len("/talks/"):]
+                    body = json.loads(self.rfile.read(min(size, 4_000_000)) or b"{}")
+                    if action == "choose":  # the picker waits on the person, so nothing else waits on it
+                        out = _talks_request(action, body, self.phone)
+                    else:
+                        with _store:
+                            out = _talks_request(action, body, self.phone)
                 elif self.path.startswith("/marker/"):
                     out = _marker_request(self.path[len("/marker/"):], json.loads(self.rfile.read(min(size, 4_000_000)) or b"{}"))
                 elif self.path.startswith("/phone/"):

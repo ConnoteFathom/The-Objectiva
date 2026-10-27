@@ -690,8 +690,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <label class="check" title="On: each “I am X.” in its reply is one more thing it said about itself, for good."><input type="checkbox" id="tkCounts" checked> Its own replies count</label>
       <p class="caption" style="margin:0">Constants come from Advanced. These settings are fixed once the talk starts; <b>Start over</b> frees them.</p>
       <div class="row"><button class="primary" id="tkStart">Start</button><button id="tkReset">Start over</button></div>
-      <div class="row"><button id="tkSave">Save to My pieces</button><button id="tkOpen">Open a saved talk…</button></div>
+      <div class="row"><button id="tkSave" title="Saves this talk as a file of its own in the folder below">Save to folder</button><button id="tkOpen">Open a saved talk…</button></div>
       <select id="tkSaved" hidden aria-label="Saved talks"></select>
+      <p class="caption" style="margin:0">Folder: <span id="tkFolder" style="word-break:break-all">…</span> <button id="tkFolderBtn" title="Pick the folder talks are saved in">Change…</button></p>
     </div>
     <div class="chat">
       <div id="tkLog" aria-live="polite"><p class="empty">Set up the simulation on the left and press <b>Start</b>. The engine says its opening words, then you talk to it.</p></div>
@@ -980,7 +981,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </table>
     <p>It speaks about what your line touched, and about anything that changed while it thought. Each reply shows a bar and a badge for every self-description (self = its own hold, rating = the push against it), and <b>Why this reply</b> gives the rule it used, including what settled while it thought (a word said once is held at 0.50 and firms up to 1.00 while nothing pushes against it; the rating stays at 0.00 until someone says it is not that word). Only plain <i>I am X.</i> claims count when it hears itself; what it repeats back, reports or does not know never does.</p>
     <h3>Keeping a talk</h3>
-    <p><b>Take back the last turn</b> undoes one turn at a time. <b>Save to My pieces</b> keeps the talk as ready lines, so you can open it on the main screen and mark what you think really happened, like any piece. <b>Open a saved talk…</b> brings one back to carry on.</p>
+    <p><b>Take back the last turn</b> undoes one turn at a time. <b>Save to folder</b> saves the talk as a file of its own (its name with <code>.talk.json</code>) in the folder shown under the buttons, at first <b>Documents\Objectiva talks</b>; <b>Change…</b> picks another folder (on the laptop only). <b>Open a saved talk…</b> lists the talks in that folder, newest first, and brings one back to carry on. Talks saved to My pieces before are listed too.</p>
   </div>
   <div class="tabpage" data-page="words" hidden>
     <h3>Word paths</h3>
@@ -3307,6 +3308,7 @@ function phoneMode(d) {
   $("updBtn").onclick = () => { phoneBarSkip = null; phoneWatch(d.build); };
   phoneWatch(d.build);
   $("phoneBtn").hidden = true;
+  $("tkFolderBtn").hidden = true;  // the talk folder is moved on the laptop
   $("phoneBarLater").onclick = () => phoneBar(null);
   setInterval(() => phoneWatch(d.build), 60000);
   document.addEventListener("visibilitychange", () => {
@@ -3411,7 +3413,7 @@ async function tkAsk(say) {
   finally { tk.busy = false; tkLock(!!tk.setup); tkDraw(); if (tk.setup) $("tkSay").focus(); }
 }
 function tkReset() { tk = { setup: null, lines: [], turns: [], prev: {}, undo: [], busy: false }; tkLock(false); tkNote(""); tkDraw(); }
-$("talkBtn").onclick = () => { $("tk").showModal(); tkLock(!!tk.setup); tkDraw(); };
+$("talkBtn").onclick = () => { $("tk").showModal(); tkLock(!!tk.setup); tkDraw(); talksAsk("list").catch(() => {}); };
 $("tkClose").onclick = () => $("tk").close();
 $("tkStart").onclick = () => { if (!tk.setup) tkAsk(""); };
 $("tkReset").onclick = () => { if (!tk.turns.length || tk.turns.length < 2 || confirm("Start over? This talk goes, unless you saved it.")) tkReset(); };
@@ -3423,35 +3425,70 @@ $("tkUndo").onclick = () => {
   const u = tk.undo.pop(); if (!u) return;
   tk.lines = u.lines; tk.prev = u.prev; tk.turns = tk.turns.slice(0, u.n); tkLock(true); tkNote("Took back the last turn."); tkDraw();
 };
+// Saved talks are files in a folder on the laptop (objectiva/talks.py), one file each; talks saved to My pieces
+// before that can still be opened.
+const TK_CLOSED = "The engine window is closed. Start it again and reload this page.";
+let tkFiles = [];
+async function talksAsk(action, body) {
+  const r = await fetch("/talks/" + action, { method: "POST", ...UPD, body: JSON.stringify(body || {}) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "something went wrong");
+  tkFiles = d.talks || []; $("tkFolder").textContent = d.folder;
+  return d;
+}
 $("tkSave").onclick = async () => {
   if (!tk.setup) { tkNote("Start a talk first.", true); return; }
   const name = (prompt("A name for this talk:", `Talk with ${tk.setup.engine}`) || "").trim();
   if (!name) return;
+  const talk = { name, setup: tk.setup, run: tkRun(), lines: tk.lines, turns: tk.turns };
   try {
-    await piecesAsk("list");
-    if (pieces.some(p => p.name.toLowerCase() === name.toLowerCase()) && !confirm(`There is already a piece called “${name}”. Replace it?`)) return;
-    const run = tkRun();
-    await piecesAsk("save", { piece: { name, kind: "lines", text: tk.lines.join("\n"), lines: tk.lines, observed: {}, force: run.force, rivals: run.rivals,
-      settings: { gap: tk.setup.think, t_end: run.t_end, params: run.params, kappa: run.kappa, rho: run.rho, shared_not: run.shared_not },
-      talk: { setup: tk.setup, turns: tk.turns } } });
-    tkNote(`Saved as “${name}”. In My pieces it opens as ready lines, so you can mark what really happened.`);
-  } catch (e) { tkNote(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message, true); }
+    let d = await talksAsk("save", { talk });
+    if (d.exists) {
+      if (!confirm(`There is already a talk called “${name}” in the folder. Replace it?`)) return;
+      d = await talksAsk("save", { talk, replace: true });
+    }
+    tkNote(`Saved as ${d.path}`);
+  } catch (e) { tkNote(e.message.includes("fetch") ? TK_CLOSED : e.message, true); }
+};
+$("tkFolderBtn").onclick = async () => {
+  try {
+    tkNote("Pick a folder in the window that opened…");
+    const d = await talksAsk("choose");
+    tkNote(d.picked ? "Talks are now saved in this folder." : "");
+  } catch (e) {
+    if (e.message.includes("fetch")) { tkNote(TK_CLOSED, true); return; }
+    const path = (prompt("Type the whole path of the folder to save talks in:", $("tkFolder").textContent) || "").trim();
+    if (!path) { tkNote(""); return; }
+    try { await talksAsk("folder", { path }); tkNote("Talks are now saved in this folder."); } catch (e2) { tkNote(e2.message, true); }
+  }
 };
 $("tkOpen").onclick = async () => {
-  try { await piecesAsk("list"); } catch (e) { tkNote(e.message, true); return; }
-  const talks = pieces.filter(p => p.talk);
-  if (!talks.length) { tkNote("No saved talks yet. Press Save to My pieces during a talk.", true); return; }
-  $("tkSaved").innerHTML = '<option value="">Pick a saved talk…</option>' + talks.map(p => `<option>${esc(p.name)}</option>`).join("");
+  try { await talksAsk("list"); } catch (e) { tkNote(e.message.includes("fetch") ? TK_CLOSED : e.message, true); return; }
+  try { await piecesAsk("list"); } catch (e) { /* older talks in My pieces are only a bonus */ }
+  const older = pieces.filter(p => p.talk);
+  if (!tkFiles.length && !older.length) { tkNote("No saved talks in this folder yet. Press Save to folder during a talk.", true); return; }
+  const when = t => t.saved ? ` · ${t.saved.slice(0, 16).replace("T", " ")}` : "";
+  $("tkSaved").innerHTML = '<option value="">Pick a saved talk…</option>'
+    + (tkFiles.length ? `<optgroup label="In the folder">${tkFiles.map(t => `<option value="f:${esc(t.file)}">${esc(t.name)}${esc(when(t))}</option>`).join("")}</optgroup>` : "")
+    + (older.length ? `<optgroup label="Saved in My pieces before">${older.map(p => `<option value="p:${esc(p.name)}">${esc(p.name)}</option>`).join("")}</optgroup>` : "");
   $("tkSaved").hidden = false; $("tkSaved").focus();
 };
-$("tkSaved").onchange = () => {
-  const p = pieces.find(x => x.name === $("tkSaved").value && x.talk); if (!p) return;
-  const st = p.talk.setup;
+function tkRestore(name, st, run, lines, turns) {
   $("tkEngine").value = st.engine; $("tkYou").value = st.you; $("tkOpening").value = st.opening; $("tkThink").value = st.think;
-  $("tkCounts").checked = st.counts; $("tkForce").value = typeof p.force === "object" ? "0.01" : String(p.force ?? 0.01); $("tkRivals").value = p.rivals || "";
-  const last = [...p.talk.turns].reverse().find(t => t.by === "engine");
-  tk = { setup: st, lines: p.lines, turns: p.talk.turns, prev: last ? Object.fromEntries((last.cells || []).map(c => [c.attribute, c.standing])) : {}, undo: [], busy: false };
-  $("tkSaved").hidden = true; tkLock(true); tkDraw(); tkNote(`Opened “${p.name}”. Carry on talking.`);
+  $("tkCounts").checked = st.counts; $("tkForce").value = typeof run.force === "object" || run.force == null ? "0.01" : String(run.force); $("tkRivals").value = run.rivals || "";
+  const last = [...turns].reverse().find(t => t.by === "engine");
+  tk = { setup: st, lines, turns, prev: last ? Object.fromEntries((last.cells || []).map(c => [c.attribute, c.standing])) : {}, undo: [], busy: false };
+  $("tkSaved").hidden = true; tkLock(true); tkDraw(); tkNote(`Opened “${name}”. Carry on talking.`);
+}
+$("tkSaved").onchange = async () => {
+  const v = $("tkSaved").value;
+  if (v.startsWith("f:")) {
+    try { const t = (await talksAsk("open", { file: v.slice(2) })).talk; tkRestore(t.name || v.slice(2), t.setup, t.run, t.lines, t.turns); }
+    catch (e) { tkNote(e.message.includes("fetch") ? TK_CLOSED : e.message, true); }
+  } else if (v.startsWith("p:")) {
+    const p = pieces.find(x => x.name === v.slice(2) && x.talk); if (!p) return;
+    tkRestore(p.name, p.talk.setup, { force: p.force, rivals: p.rivals }, p.lines, p.talk.turns);
+  }
 };
 </script>
 </body>
