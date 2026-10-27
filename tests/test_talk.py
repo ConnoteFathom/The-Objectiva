@@ -111,9 +111,21 @@ class Talk(unittest.TestCase):
         self.assertEqual(turns[2]["reply"]["text"], "Yes. I am kind.")
         self.assertEqual(turns[3]["reply"]["text"], "I have never said I am brave.")
         self.assertIn("You are tired.", turns[4]["reply"]["text"])
-        self.assertEqual(turns[5]["reply"]["text"], "I cannot answer that. Ask me what I am.")
+        self.assertTrue(turns[5]["reply"]["text"].startswith("I cannot answer that. Ask me what I am"))
         self.assertNotIn("brave", [c["attribute"] for c in turns[3]["cells"]])
         self.assertEqual(turns[1]["lines"][-1], "You>Engine: ...")
+
+    def test_it_answers_what_the_objectiva_is_and_what_words_mean(self):
+        turns = go(self.SETUP, ["What is the purpose of the Objectiva?", "What's eclipse?", "What does vanature mean?",
+                                "What is Lexomorphia Objectiva?", "How do you work?"])
+        self.assertTrue(turns[1]["reply"]["text"].startswith("The Objectiva tests two frameworks"))
+        self.assertTrue(turns[2]["reply"]["text"].startswith("Eclipse (Defined by what it is not): "))
+        self.assertTrue(turns[3]["reply"]["text"].startswith("Vanature (Let go): "))
+        self.assertTrue(turns[4]["reply"]["text"].startswith("Lexomorphia Objectiva: "))
+        self.assertTrue(turns[5]["reply"]["text"].startswith("I hold each thing I say about myself"))
+        for t in turns[1:]:  # answers never count, and nothing new is held
+            self.assertEqual(t["lines"][-1], "You>Engine: ...")
+            self.assertEqual(sorted(c["attribute"] for c in t["cells"]), ["calm", "kind"])
 
     def test_why_says_what_settled_while_it_thought(self):
         start = go(self.SETUP, [])[0]
