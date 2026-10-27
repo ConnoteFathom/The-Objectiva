@@ -121,7 +121,8 @@ def bath_cmd(args: argparse.Namespace) -> None:
     from .bath import Bath
     from .text import DEFAULT_PARAMS
 
-    bath = Bath(Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam), kappa=args.kappa, rho=args.rho)
+    bath = Bath(Params(*(args.params or DEFAULT_PARAMS)), _force(args.lam), kappa=args.kappa, rho=args.rho,
+                shared_not=args.shared_not)
     for group in _rivals(args):
         bath.name_rivals(*group)
     for i, line in enumerate(args.lines):
@@ -139,10 +140,13 @@ def bath_cmd(args: argparse.Namespace) -> None:
         if not sep:
             raise SystemExit(f"write each line as 'NAME: text' or 'NAME>OTHER: text', got {line!r}")
         name, _, to = (w.strip() for w in who.partition(">"))
+        before = len(bath.let_go)
         heard = bath.say(name, text.strip(), to or None)
         print(f"{name}{' to ' + to if to else ''}: {text.strip()!r}")
         for n, trace in heard.items():
             print(f"    {n:<8} hears " + ", ".join(f"{r.attribute or 'everything'} ({r.axiom}{', fold ' + str(r.fold) if r.fold else ''})" for r in trace))
+        for n, a in bath.let_go[before:]:
+            print(f"    {n:<8} lets go of {a} (two speakers agreed on a not)")
     bath.live(args.t_end)
     for n, sp in bath.speakers.items():
         print(f"\n{n}")
@@ -281,7 +285,8 @@ def batch_cmd(args: argparse.Namespace) -> None:
         return
     with open(args.csv, encoding="utf-8-sig", newline="") as fh:
         text = fh.read()
-    base = {"force": args.lam, "gap": args.gap, "t_end": args.t_end, "kappa": args.kappa, "rho": args.rho}
+    base = {"force": args.lam, "gap": args.gap, "t_end": args.t_end, "kappa": args.kappa, "rho": args.rho,
+            "shared_not": args.shared_not}
     if args.params:
         base["params"] = list(args.params)
     try:
@@ -353,6 +358,8 @@ def main() -> None:
     bt.add_argument("--kappa", type=float, default=KAPPA, help="rivalry strength (above 1: winner takes all)")
     bt.add_argument("--rho", type=float, default=RHO,
                     help="rehearsal strength: how fast holding a self-description wears the rating down (0 = paper)")
+    bt.add_argument("--shared-not", action="store_true",
+                    help="two speakers agreeing on a 'not' about someone make that person let go of the word")
     bc = sub.add_parser("batch", help="run every conversation in a spreadsheet and score them against observations")
     bc.add_argument("csv", help="the spreadsheet (CSV): conversation, line, speaker, attribute, observed[, force, rivals]")
     bc.add_argument("--out", help="write every cell, with its observed end, to this CSV file")
@@ -363,6 +370,8 @@ def main() -> None:
     bc.add_argument("--t-end", type=float, default=400.0, help="time to run after the last line")
     bc.add_argument("--kappa", type=float, default=KAPPA, help="rivalry strength (above 1: winner takes all)")
     bc.add_argument("--rho", type=float, default=RHO, help="rehearsal strength (0 = paper)")
+    bc.add_argument("--shared-not", action="store_true",
+                    help="two speakers agreeing on a 'not' about someone make that person let go of the word")
     cb = sub.add_parser("calibrate", help="fit alpha..eta to measured (lam, t, C, E) readings")
     cb.add_argument("csv")
     cb.add_argument("--fit-beta", action="store_true",

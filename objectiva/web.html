@@ -563,6 +563,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
         <label>rivalry κ<input id="kappa" type="number" step="any" min="0"></label>
         <label>rehearsal ρ<input id="rho" type="number" step="any" min="0"></label>
       </div>
+      <label class="check" style="margin-top:10px; white-space: normal" title="On: when two different people have both said a “not” about the same person and word (“I am not kind” and “you are not kind”, or both “we are not kind”), that person lets go of the word at once, however firmly it was held. Off: the paper's rule."><input type="checkbox" id="sharedNot"> Shared “not” lets go: two people agreeing on a “not” make it let go</label>
       <div style="margin-top:12px"><button id="reset">Back to defaults</button></div>
     </div>
     <div class="pane" data-pane="special" hidden>
@@ -1092,6 +1093,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <tr><td>η</td><td>How fast holding together settles.</td></tr>
       <tr><td>rivalry κ</td><td>How hard rivals push each other down (default 2). Above 1, the winner takes all; below 1, rivals share the place.</td></tr>
       <tr><td>rehearsal ρ</td><td>How fast a self that holds itself wears the outside word down, even with no force (default 0, as in the paper). The bigger C is, the faster E falls.</td></tr>
+      <tr><td>Shared “not” lets go</td><td>Off by default, as in the paper. On: when two different people have both said a “not” about the same person and word (“I am not kind” and “you are not kind”, or both “we are not kind”), that person lets go of the word at once. The step list says “Ana lets go of kind” when it happens.</td></tr>
     </table>
     <p><i>Back to defaults</i> restores them. The page runs only on your computer; nothing is sent anywhere. Keep the black window open while you use it.</p>
   </div>
@@ -1199,6 +1201,7 @@ function recall(k) { try { return localStorage.getItem("objectiva." + k); } catc
 function setDefaults() {
   defaults.params.forEach((v, i) => $("p" + i).value = v);
   $("gap").value = 1; $("tend").value = 400; $("kappa").value = defaults.kappa; $("rho").value = defaults.rho;
+  $("sharedNot").checked = false;
   force = { shape: "constant", lam: defaults.lam }; levels = STEP_LEVELS.map(r => r.slice());
   renderForce();
 }
@@ -1453,12 +1456,13 @@ function times(k) { return k === 1 ? "" : k === 2 ? " twice" : ` ${k} times`; }
 
 // Who said what about each speaker's attribute, from the lines the engine read.
 function whoSaid(res = result) {
-  const out = {}, get = (n, a) => out[n + "\u0000" + a] = out[n + "\u0000" + a] || { own: { t: 0, f: 0 }, first: null, others: {}, god: 0, demon: 0 };
+  const out = {}, get = (n, a) => out[n + "\u0000" + a] = out[n + "\u0000" + a] || { own: { t: 0, f: 0 }, first: null, others: {}, god: 0, demon: 0, gone: 0 };
   for (const st of res.steps) {
     if (st.force) {
       for (const [n, as] of Object.entries(st.touched)) for (const a of as) get(n, a)[st.force === "GOD" ? "god" : "demon"]++;
       continue;
     }
+    for (const g of st.let_go || []) get(g.speaker, g.attribute).gone++;
     for (const [n, rs] of Object.entries(st.heard)) for (const r of rs) {
       const as = r.attribute ? [r.attribute] : (st.cells[n] || []).map(c => c.attribute);
       for (const a of as) {
@@ -1486,6 +1490,7 @@ function saidLine(n, w) {
   }
   if (w.god) bits.push(`God restated it${times(w.god)}`);
   if (w.demon) { bits.push(`the Demon denied it${times(w.demon)}`); pushed = true; }
+  if (w.gone) { bits.push(`two people agreed on the “not”, so ${n} let go of it${times(w.gone)}`); pushed = true; }
   if (!pushed) bits.push("nobody pushed against it");
   const text = bits.join("; ");
   // names keep their own spelling; only "the Demon" and "nobody" need a capital
@@ -1649,6 +1654,7 @@ function renderSteps() {
       head = `<span class="who">${esc(s.speaker)}</span>${s.to ? " to " + esc(s.to) : ""}: ${esc(s.text)}`;
       body = Object.entries(s.heard).map(([n, rs]) =>
         `${esc(n)} hears ` + rs.map(r => `${esc(r.attribute || "everything")} (${r.axiom}${r.fold ? ", fold " + r.fold : ""})`).join(", ")).join(" · ");
+      for (const g of s.let_go || []) body += ` · <b>${esc(g.speaker)} lets go of ${esc(g.attribute)}</b> (two people agreed on a “not”)`;
     }
     const lam = result.lam === null ? ` <span class="lam">· t = ${+s.time.toPrecision(4)}, force ${f(s.lam)}</span>` : "";
     const fr = frame !== null ? result.frames[frame] : null;
@@ -1663,6 +1669,7 @@ function renderSteps() {
   const fl = result.lam !== null ? `λ = ${result.lam}` : `force ${esc(result.force.label)} (from ${f(result.force.lo)} to ${f(result.force.hi)})`;
   $("meta").innerHTML = `${fl}, critical λ꜀ = ${f(result.lam_c)} · α=${p.alpha} β=${p.beta} γ=${p.gamma} δ=${p.delta} η=${p.eta}`
     + (result.rho ? `<br>Rehearsal ρ = ${result.rho}` : "")
+    + (result.shared_not ? "<br>Shared “not” lets go: on" : "")
     + (result.rivals.length ? "<br>Rivals (κ = " + result.kappa + "): " + result.rivals.map(g => g.map(esc).join(" & ")).join("; ") : "")
     + (links.length ? "<br>Linked by “we”: " + links.map(([a, ps]) => `${esc(a)} (${ps.map(x => x.map(esc).join(" & ")).join(", ")})`).join("; ") : "");
 }
@@ -1840,7 +1847,7 @@ function requestBody() {
   const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value));
   const body = { lines: engineLines(), force: forceBody(), gap: parseFloat($("gap").value),
                  t_end: parseFloat($("tend").value), params, rivals: $("rivals").value,
-                 kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value) };
+                 kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value), shared_not: $("sharedNot").checked };
   if (obsCount()) body.observed = JSON.parse(JSON.stringify(observed));
   if ([body.gap, body.t_end, body.kappa, body.rho, ...params].some(Number.isNaN)) throw new Error("Every setting needs a number.");
   return body;
@@ -1978,7 +1985,7 @@ function pieceNow(name) {
   const sn = snapshot(name);
   return { name, kind, text: $("lines").value, lines: sn.lines, observed: sn.observed || {}, force: sn.force, rivals: sn.rivals,
     song: { speaker: $("songBy").value.trim(), listener: $("songYou").value.trim(), repeats: $("songRepeats").checked },
-    settings: { gap: sn.gap, t_end: sn.t_end, params: sn.params, kappa: sn.kappa, rho: sn.rho }, ...(auto ? { auto } : {}) };
+    settings: { gap: sn.gap, t_end: sn.t_end, params: sn.params, kappa: sn.kappa, rho: sn.rho, shared_not: sn.shared_not }, ...(auto ? { auto } : {}) };
 }
 async function savePiece(asNew) {
   let name = currentPiece;
@@ -2377,7 +2384,7 @@ $("btAddSave").onclick = async () => {
     if (!lines.length) { msg.textContent = "The reader found no statements about who someone is in these words, so there would be nothing to test."; return; }
     const sn = snapshot(name);  // the settings on the page now, as a piece saved from the main screen keeps them
     await piecesAsk("save", { piece: { name, kind: btAddKind, text, lines, observed: {}, seen: false, song, force: sn.force, rivals: sn.rivals,
-      settings: { gap: sn.gap, t_end: sn.t_end, params: sn.params, kappa: sn.kappa, rho: sn.rho } } });
+      settings: { gap: sn.gap, t_end: sn.t_end, params: sn.params, kappa: sn.kappa, rho: sn.rho, shared_not: sn.shared_not } } });
   } catch (e) { msg.textContent = e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message; return; }
   $("btAddName").value = ""; $("btAddText").value = "";
   btPicked.add(name);
@@ -2648,7 +2655,7 @@ $("bFile").onchange = async () => {
 $("bMine").onclick = () => {
   if (!mine.length) { $("bOut").innerHTML = '<p class="caption" style="margin-top:12px">You have no saved scenarios yet. Use ⋯ → Save as mine… first, or open a spreadsheet.</p>'; return; }
   runBatch({ conversations: mine.map(s => ({ id: s.name, lines: s.lines, observed: s.observed, force: s.force, rivals: s.rivals,
-    settings: Object.fromEntries(["gap", "t_end", "params", "kappa", "rho"].filter(k => s[k] !== undefined).map(k => [k, s[k]])) })) }, "your saved scenarios");
+    settings: Object.fromEntries(["gap", "t_end", "params", "kappa", "rho", "shared_not"].filter(k => s[k] !== undefined).map(k => [k, s[k]])) })) }, "your saved scenarios");
 };
 $("bOut").addEventListener("click", e => {
   const tr = e.target.closest("tr[data-b]"); if (!tr || !batchOut) return;
@@ -2841,6 +2848,7 @@ function clean(s) {
       for (const [a, e] of Object.entries(cs)) if (ENDS.includes(e)) (o[n] = o[n] || {})[a] = e;
     if (Object.keys(o).length) out.observed = o;
   }
+  if (s.shared_not === true) out.shared_not = true;
   for (const k of ["gap", "t_end", "kappa", "rho"]) if (Number.isFinite(Number(s[k])) && s[k] !== "" && s[k] !== null) out[k] = Number(s[k]);
   if (Array.isArray(s.params) && s.params.length === 5 && s.params.every(x => Number.isFinite(Number(x)))) out.params = s.params.map(Number);
   if (typeof s.force === "number" || typeof s.force === "string") out.force = { shape: "constant", lam: s.force };
@@ -2859,7 +2867,7 @@ function snapshot(name) {
   return { name, saved: new Date().toISOString().slice(0, 10),
     lines: engineLines().filter(l => l.trim()), rivals: $("rivals").value.trim(), force,
     gap: num($("gap").value), t_end: num($("tend").value), params: [0, 1, 2, 3, 4].map(i => num($("p" + i).value)),
-    kappa: num($("kappa").value), rho: num($("rho").value),
+    kappa: num($("kappa").value), rho: num($("rho").value), shared_not: $("sharedNot").checked,
     ...(obsCount() ? { observed: JSON.parse(JSON.stringify(observed)) } : {}) };
 }
 
@@ -2882,6 +2890,7 @@ function apply(s) {
   if (s.t_end !== undefined) $("tend").value = s.t_end;
   if (s.kappa !== undefined) $("kappa").value = s.kappa;
   if (s.rho !== undefined) $("rho").value = s.rho;
+  $("sharedNot").checked = s.shared_not === true;
   if (s.params) s.params.forEach((v, i) => $("p" + i).value = v);
   if (s.force) {
     force = { ...s.force };
@@ -3332,7 +3341,8 @@ function tkSetupNow() {
 function tkRun() {
   const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value)), fv = $("tkForce").value.trim();
   const run = { force: fv === "" ? 0.01 : (isFinite(+fv) ? +fv : fv), rivals: $("tkRivals").value, params,
-                kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value), t_end: parseFloat($("tend").value) };
+                kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value), t_end: parseFloat($("tend").value),
+                shared_not: $("sharedNot").checked };
   for (const k of ["kappa", "rho", "t_end"]) if (Number.isNaN(run[k])) delete run[k];
   if (params.some(Number.isNaN)) delete run.params;
   return run;
@@ -3410,7 +3420,7 @@ $("tkSave").onclick = async () => {
     if (pieces.some(p => p.name.toLowerCase() === name.toLowerCase()) && !confirm(`There is already a piece called “${name}”. Replace it?`)) return;
     const run = tkRun();
     await piecesAsk("save", { piece: { name, kind: "lines", text: tk.lines.join("\n"), lines: tk.lines, observed: {}, force: run.force, rivals: run.rivals,
-      settings: { gap: tk.setup.think, t_end: run.t_end, params: run.params, kappa: run.kappa, rho: run.rho },
+      settings: { gap: tk.setup.think, t_end: run.t_end, params: run.params, kappa: run.kappa, rho: run.rho, shared_not: run.shared_not },
       talk: { setup: tk.setup, turns: tk.turns } } });
     tkNote(`Saved as “${name}”. In My pieces it opens as ready lines, so you can mark what really happened.`);
   } catch (e) { tkNote(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message, true); }

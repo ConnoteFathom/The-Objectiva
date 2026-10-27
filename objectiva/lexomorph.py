@@ -164,6 +164,16 @@ class Lexomorph:
             cell.told_true += 1
         return held
 
+    def release(self, attribute: str) -> bool:
+        """Let go of a self-description at once (C to 0), as a shared "not" does in a Bath.
+
+        Returns whether there was a hold to let go of."""
+        cell = self.cells.get(attribute)
+        if cell is None or cell.state[0] == 0:
+            return False
+        cell.state = (0.0, *cell.state[1:])
+        return True
+
     def name_rivals(self, *attributes: str) -> None:
         """Make these self-descriptions compete: each one's rise pushes the others down."""
         group = frozenset(a.strip().lower() for a in attributes if a.strip())

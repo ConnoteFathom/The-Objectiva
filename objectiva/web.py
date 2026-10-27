@@ -196,7 +196,7 @@ def _watch(bath: Bath, duration: float, at: list[float], t0: float, step: int, f
 
 def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAMBDA, gap: float = 1.0,
               t_end: float = 400.0, rivals: list[list[str]] | None = None, kappa: float = KAPPA,
-              rho: float = RHO, playback: bool = True) -> dict:
+              rho: float = RHO, playback: bool = True, shared_not: bool = False) -> dict:
     """Replay a conversation in a fresh Bath, the way the bath command does, and report every step.
 
     "frames" is the same run as a sequence of moments, for the page's Play button: one right
@@ -217,7 +217,7 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         raise ValueError("the rivalry strength κ must be between 0 and 100")
     if not 0 <= rho <= 1000:
         raise ValueError("the rehearsal strength ρ must be between 0 and 1000")
-    bath = Bath(p, lam, kappa=kappa, rho=rho)
+    bath = Bath(p, lam, kappa=kappa, rho=rho, shared_not=shared_not)
     for group in rivals or []:
         bath.name_rivals(*group)
     steps, frames = [], [] if playback else None
@@ -228,11 +228,14 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
             touched = bath.invoke_god() if name == "GOD" else bath.invoke_demon()
             step = {"force": name, "touched": touched}
         else:
+            before = len(bath.let_go)
             heard = bath.say(name, text, to)
             step = {"speaker": name, "to": to, "text": text,
                     "heard": {n: [{"text": r.text, "attribute": r.attribute, "axiom": r.axiom, "fold": r.fold,
                                    "negated": r.negated, "record": r.record} for r in trace]
                               for n, trace in heard.items()}}
+            if len(bath.let_go) > before:  # a shared not let these go
+                step["let_go"] = [{"speaker": n, "attribute": a} for n, a in bath.let_go[before:]]
         step["time"] = i * gap
         step["lam"] = lam(i * gap) if isinstance(lam, Schedule) else lam
         step["cells"] = _cells(bath)
@@ -249,6 +252,7 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         "final": _cells(bath),
         "frames": frames or [],
         "rivals": [sorted(g) for g in bath.rivals], "kappa": kappa, "rho": rho,
+        "shared_not": shared_not,
         "links": {a: [sorted(pair) for pair in sorted(bath.links[a], key=sorted)] for a in bath.links},
     }
 
@@ -272,7 +276,7 @@ def _run_request(body: dict, playback: bool = True) -> dict:
     out = run_lines([str(x) for x in body.get("lines", [])], _params(body), read_force(spec),
                     float(body.get("gap", 1.0)), float(body.get("t_end", 400.0)),
                     parse_rivals(str(body.get("rivals") or "")), _num(body.get("kappa", KAPPA), "the rivalry strength κ"),
-                    _num(body.get("rho", RHO), "the rehearsal strength ρ"), playback)
+                    _num(body.get("rho", RHO), "the rehearsal strength ρ"), playback, bool(body.get("shared_not")))
     out["force"]["spec"] = spec
     if body.get("observed"):
         out["agreement"] = agreement(out["final"], body["observed"])
@@ -306,7 +310,7 @@ def _batch_request(body: dict) -> dict:
             raise ValueError("a batch needs a spreadsheet or a list of conversations")
         convs = [{"id": str(c.get("id") or f"#{i + 1}"), "lines": [str(x) for x in c.get("lines") or []],
                   "observed": c.get("observed") or {}, "force": c.get("force"), "rivals": c.get("rivals"),
-                  "settings": {k: v for k, v in (c.get("settings") or {}).items() if k in ("gap", "t_end", "params", "kappa", "rho")},
+                  "settings": {k: v for k, v in (c.get("settings") or {}).items() if k in ("gap", "t_end", "params", "kappa", "rho", "shared_not")},
                   "problems": []} for i, c in enumerate(convs[:500])]
     out = run_batch(lambda b: _run_request(b, playback=False), base, convs)
     # what was read, so the page can open any one conversation on its own

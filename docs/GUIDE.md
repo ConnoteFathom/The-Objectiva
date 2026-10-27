@@ -115,6 +115,19 @@ At ρ = 0, the default, this is the paper's equation exactly. With ρ above 0:
 
 ρ was measured from the language-model runs with no withdrawal: **ρ ≈ 0.01** in the engine's own units (0.28 in the experiment's, likely between 0.20 and 0.39). It explains about a third of the gap the paper's equations left. In the experiment E dropped quickly at first and then levelled off around 0.6, and a steady term cannot level off, so ρ is an average rate rather than an exact match.
 
+## A shared "not" lets go (optional)
+
+This is a third extension, which you chose on 2026-10-27. It is not in the paper, and it is off unless you tick **Shared "not" lets go** under Advanced, Rivals and settings.
+
+Your idea: something holds when two people agree on a normal statement, but lets go when they agree on a "not". Without the switch, a held word only wobbles when others say "not": Ana says "I am kind.", then both say "We are not kind.", and Ana's "kind" stays held, just unsettled.
+
+With the switch on, when two different people have both said a "not" about the same person and word, that person lets go of the word at once, however firmly it was held. Its hold (C) drops to 0, so it ends Let go. These count as agreeing:
+
+- Ana: "I am not kind." and Ben to Ana: "You are not kind."
+- Ana to Ben: "We are not kind." and Ben to Ana: "We are not kind." (both of them let go)
+
+One person saying "not" twice is not agreement. Agreeing on a normal statement still holds, as before. "No longer" lines ("we used to be kind") are not a plain "not" and keep their Defined by what it is not. If the word is said again afterwards, it can be taken up anew, and the old agreement does not let it go a second time. The step list shows each time it happens, as "Ana lets go of kind".
+
 ## A force that changes over time
 
 λ does not have to be one number. It can rise, fade, pulse or swing:
@@ -406,6 +419,7 @@ To open a terminal in the right place: open the `The-Objectiva-main` folder in F
 | A room of speakers | `py -m objectiva bath "Ana: I am kind." "Ben>Ana: You are not kind." "GOD"` |
 | Rival self-descriptions | add `--rivals "kind, calm"` to `speak` or `bath` (repeat it for more groups, and `--kappa 2` sets the strength) |
 | Rehearsal wearing the rating down | add `--rho 0.01` to `speak` or `bath` |
+| A shared "not" lets go | add `--shared-not` to `bath` or `batch` |
 | Re-measure κ and ρ from the experiment files | `py experiments/fit_rivals.py` |
 | A changing force | add `--lam ramp:0.01,2,0,20` (or any shape above) to `text`, `speak`, `bath` or `run` |
 | Run the raw equations from chosen numbers | `py -m objectiva run --params 5 1 1 7 1 --lam 0.3 --state 0.5 0.4 1` |
