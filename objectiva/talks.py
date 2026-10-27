@@ -17,7 +17,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from . import update
+from . import pieces, update
 
 SUFFIX = ".talk.json"
 MAX_BYTES = 4_000_000
@@ -134,3 +134,29 @@ def load(file: str) -> dict:
     if p.stat().st_size > MAX_BYTES:
         raise ValueError("that file is too big to be a talk")
     return _check(json.loads(p.read_text(encoding="utf-8")))
+
+
+def move_from_pieces() -> int:
+    """Talks saved to My pieces before talks had a folder are moved into it and taken out of My pieces
+    (the owner asked for that on 2026-10-27), so every saved talk is a file in the folder. A talk
+    already in the folder under the same name with the same turns is not written twice; another talk
+    with that name is saved as "<name> (from My pieces)". Returns how many were taken out."""
+    kept, moved = [], 0
+    stored = pieces.load()
+    for p in stored:
+        t = p.get("talk")
+        if not isinstance(t, dict):
+            kept.append(p)
+            continue
+        talk = {"name": p["name"], "setup": t.get("setup") or {}, "run": {"force": p.get("force"), "rivals": p.get("rivals") or ""},
+                "lines": list(p.get("lines") or []), "turns": list(t.get("turns") or [])}
+        try:
+            same = load(file_name(p["name"]))["turns"] == talk["turns"]
+        except (OSError, ValueError):
+            same = False
+        if not same and save(talk).get("exists"):
+            save({**talk, "name": f"{p['name']} (from My pieces)"}, replace=True)
+        moved += 1
+    if moved:
+        pieces._write(kept)
+    return moved

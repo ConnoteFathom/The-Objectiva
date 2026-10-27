@@ -85,15 +85,13 @@ class Talk(unittest.TestCase):
             with self.assertRaises(ValueError):
                 talk.turn(run, {"setup": bad})
 
-    def test_a_talk_is_kept_with_its_piece(self):
+    def test_a_piece_no_longer_keeps_a_talk(self):
         o = go(self.SETUP, ["You are not kind."])[-1]
         with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"APPDATA": home}):
             pieces.save({"name": "Talk", "lines": o["lines"], "talk": {"setup": o["setup"], "turns": [{"by": "engine", "text": "I am kind."}]}})
             p = pieces.load()[0]
         self.assertEqual(p["lines"], o["lines"])
-        self.assertEqual(p["talk"]["setup"]["engine"], "Engine")
-        self.assertEqual(p["talk"]["turns"][0]["text"], "I am kind.")
-
+        self.assertNotIn("talk", p)  # talks are files in the talk folder (talks.py)
 
     def test_small_talk_is_not_a_claim(self):
         turns = go(self.SETUP, ["Hello.", "I'm tired.", "Thanks!"])
