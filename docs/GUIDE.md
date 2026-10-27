@@ -147,7 +147,7 @@ You only download a ZIP once. After that, the Update button (the dot in the midd
 The dot in the middle of The Objectiva logo, at the top left, is the Update button. Its colour says how your copy stands:
 
 - **Blue**: GitHub confirmed you have the newest version.
-- **Flashing yellow**: a newer version is ready to install.
+- **Flashing yellow**: a newer version is out (and usually already downloaded). Press the dot to see what is new.
 - **Red**: it could not check, because there is no connection or GitHub needs a key.
 - **Grey**: still asking GitHub (a second or two after the app opens).
 
