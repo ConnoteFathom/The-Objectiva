@@ -48,7 +48,7 @@ class Talk(unittest.TestCase):
 
     def test_eclipse_and_lines_about_you(self):
         turns = go(self.SETUP, ["I am tired.", "...", "You must be what I am."])
-        self.assertEqual(turns[1]["reply"]["text"], "That was about you, not me.")
+        self.assertEqual(turns[1]["reply"]["text"], "So you are tired.")
         self.assertEqual(turns[1]["about_you"], ["tired"])
         self.assertEqual(turns[2]["reply"]["text"], "I heard nothing about me in that.")
         last = turns[3]
@@ -93,6 +93,38 @@ class Talk(unittest.TestCase):
         self.assertEqual(p["lines"], o["lines"])
         self.assertEqual(p["talk"]["setup"]["engine"], "Engine")
         self.assertEqual(p["talk"]["turns"][0]["text"], "I am kind.")
+
+
+    def test_small_talk_is_not_a_claim(self):
+        turns = go(self.SETUP, ["Hello.", "I'm tired.", "Thanks!"])
+        hello = turns[1]
+        self.assertEqual(hello["reply"]["text"], "Hello, You.")
+        self.assertEqual(hello["small"], ["Hello"])
+        self.assertEqual(hello["about_you"], [])  # "Hello" is no longer you saying you are "hello"
+        self.assertEqual(hello["lines"][-1], "You>Engine: ...")  # it still thinks, and nothing is read
+        self.assertEqual(turns[2]["lines"][-1], "You>Engine: I am tired.")  # contractions are written out
+        self.assertEqual(turns[3]["reply"]["text"], "You are welcome.")
+        mixed = talk.sort_line("Hello, you're not kind.")
+        self.assertEqual((mixed["claims"], mixed["small"]), ("you are not kind.", ["Hello"]))
+
+    def test_questions_are_answered_and_never_claims(self):
+        turns = go(self.SETUP, ["Who are you?", "Are you kind?", "Are you brave?", "I am tired. Who am I?", "What is the time?"])
+        self.assertEqual(turns[1]["reply"]["text"], "I am kind. I am calm.")
+        self.assertEqual(turns[2]["reply"]["text"], "Yes. I am kind.")
+        self.assertEqual(turns[3]["reply"]["text"], "I have never said I am brave.")
+        self.assertIn("You are tired.", turns[4]["reply"]["text"])
+        self.assertEqual(turns[5]["reply"]["text"], "I cannot answer that. Ask me what I am.")
+        self.assertNotIn("brave", [c["attribute"] for c in turns[3]["cells"]])
+        self.assertEqual(turns[1]["lines"][-1], "You>Engine: ...")
+
+    def test_why_says_what_settled_while_it_thought(self):
+        start = go(self.SETUP, [])[0]
+        before = {c["attribute"]: c["state"][:2] for c in start["cells"]}
+        self.assertEqual(before["kind"], [0.5, 0.0])
+        o = talk.turn(run, {"setup": self.SETUP, "lines": start["lines"], "say": "Hello.",
+                            "prev": start["reply"]["standings"], "prev_cells": before})
+        self.assertIn("while it thought, its hold on kind firmed from 0.50 to 1.00, since nothing pushed against it.", o["reply"]["why"])
+        self.assertNotIn("nothing in your line said what it is.", o["reply"]["why"])
 
 
 if __name__ == "__main__":
