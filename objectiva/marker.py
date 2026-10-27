@@ -44,6 +44,8 @@ def _events(steps: list[dict]) -> dict[tuple[str, str], list[tuple]]:
                     if st["speaker"] == n:
                         if rec in ("told_true", "told_false", "left_behind"):
                             ev.append(("own", i, rec == "told_true", rec == "left_behind"))
+                    elif rec == "left_behind":  # "we are no longer stronger": a loss the hearer is part of
+                        ev.append(("own", i, False, True))
                     elif rec == "told_true":
                         ev.append(("other", i, st["speaker"], "agree"))
                     elif rec == "told_false":

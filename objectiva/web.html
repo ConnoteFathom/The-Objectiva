@@ -819,7 +819,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <ol>
       <li><b>Pushed out by a rival</b>: the speaker dropped it and took up a word named as its rival.</li>
       <li><b>Let go</b>: the speaker claimed it and then said they are not, or never claimed it and was only told they are not.</li>
-      <li><b>Defined by what it is not</b>: the speaker carries a loss or a “not” (“I finally got out”, “I used to be”), or an outside “you are not” or “you must” had the last say while the speaker stayed but never answered it.</li>
+      <li><b>Defined by what it is not</b>: the speaker carries a loss or a “not” (“I finally got out”, “I used to be”, and “we used to be”, which marks everyone in the “we”), or an outside “you are not” or “you must” had the last say while the speaker stayed but never answered it.</li>
       <li><b>Holds</b>: the speaker's claim is the last word, or others agreed, or a kind word went unargued.</li>
       <li><b>Undecided</b>: the speaker and someone else went back and forth with neither giving way.</li>
     </ol>
@@ -1465,8 +1465,8 @@ function whoSaid(res = result) {
       for (const a of as) {
         const w = get(n, a), t = r.record === "told_true", f = r.record === "told_false" || r.record === "left_behind";
         if (st.speaker === n) { if (t) w.own.t++; if (f) w.own.f++; if (!w.first && (t || f)) w.first = t ? "t" : "f"; continue; }
-        const o = w.others[st.speaker] = w.others[st.speaker] || { t: 0, f: 0, imp: 0 };
-        if (t) o.t++; else if (f) o.f++; else if (r.record.startsWith("imposed")) o.imp++;
+        const o = w.others[st.speaker] = w.others[st.speaker] || { t: 0, f: 0, imp: 0, lb: 0 };
+        if (t) o.t++; else if (r.record === "left_behind") o.lb++; else if (f) o.f++; else if (r.record.startsWith("imposed")) o.imp++;
       }
     }
   }
@@ -1482,6 +1482,7 @@ function saidLine(n, w) {
   for (const [sp, o] of Object.entries(w.others)) {
     if (o.t) bits.push(`${sp} agreed${times(o.t)}`);
     if (o.f) { bits.push(`${sp} said${times(o.f)} that ${n} is not`); pushed = true; }
+    if (o.lb) bits.push(`${sp} said${times(o.lb)} that they both are no longer this`);
     if (o.imp) { bits.push(`${sp} told ${n} to be it${times(o.imp)}`); pushed = true; }
   }
   if (w.god) bits.push(`God restated it${times(w.god)}`);
