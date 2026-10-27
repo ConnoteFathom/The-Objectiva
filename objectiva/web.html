@@ -845,7 +845,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </div>
     <p class="msg" id="updMsg"></p>
     <div class="row"><button id="updGo" class="primary" hidden>Update now</button><button id="updCheck">Check again</button></div>
-    <p class="msg auto">It also looks on its own, quietly, when the app opens and every half hour, and gets a newer version ready ahead of time. It never pops up: the dot flashes yellow, and nothing is installed until you press Update now.</p>
+    <p class="msg auto">It also looks on its own, quietly, when the app opens, every five minutes, and when you come back to its window, and gets a newer version ready ahead of time. It never pops up: the dot flashes yellow, and nothing is installed until you press Update now.</p>
   </div>
 </dialog>
 
@@ -957,7 +957,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p><b>Advanced</b> at the top opens the full instrument under the three steps: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs, downloads and the import list. It works on the same words as step 1, and your marks show up there too. You can ignore all of it day to day. The other tabs here explain it.</p>
     <h3>Updating</h3>
     <p>The dot in the middle of the logo, top left, is the Update button. <b>Blue</b>: GitHub confirmed you have the newest version. <b>Flashing yellow</b>: a newer version is out. <b>Red</b>: it could not check (no connection, or no key yet). Grey means it is still asking. Press the dot to open Update. The first time, it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app. Your pieces, saved examples and files are kept.</p>
-    <p>It also looks on its own, quietly, when the app opens and every half hour, and downloads a newer version ahead of time. Nothing pops up over your work: the dot just flashes yellow. Press it and <b>A new version is ready</b> opens, already filled in with what is new: <b>Update now</b> installs it straight away (no waiting for a download), <b>Not now</b> closes it, and <b>More…</b> opens the full Update window. Nothing is installed without your say.</p>
+    <p>It also looks on its own, quietly, when the app opens, every five minutes, and when you come back to its window, and downloads a newer version ahead of time. Nothing pops up over your work: the dot just flashes yellow. Press it and <b>A new version is ready</b> opens, already filled in with what is new: <b>Update now</b> installs it straight away (no waiting for a download), <b>Not now</b> closes it, and <b>More…</b> opens the full Update window. Nothing is installed without your say.</p>
     <h3>On your phone</h3>
     <p>Press <b>Phone</b> at the top and tick <b>Let my phone open The Objectiva</b>. On your Android phone, on the same Wi-Fi, scan the square code with the camera and type the six-digit pairing code (once per phone). Then in Chrome tap <b>⋮</b> → <b>Add to Home screen</b>. The phone uses this laptop's engine and your saved pieces, so the laptop must be on with The Objectiva open. Nothing leaves your home network.</p>
     <p>When the laptop updates, the phone notices and asks <i>Load it now?</i> before switching to the new version. On the phone the logo's dot shows the laptop: blue when the phone is up to date, flashing yellow when the laptop has a newer version (press it to load), red when it cannot reach the laptop. <b>Forget</b> beside a paired phone makes it need the code again. Untick the box to stop all phone access.</p>
@@ -3217,8 +3217,13 @@ $("updKeySave").onclick = async () => {
   try { const d = await updAsk("key", { key }); if (!d.error) $("updKeyIn").value = ""; updShow(d); updFound(d); }
   catch (e) { updShow({ error: "could not reach the Objectiva server", needs_key: true }); }
 };
-setTimeout(() => { if (!defaults.phone) updLook(); }, 1500);
-setInterval(() => { if (!defaults.phone) updLook(); }, 30 * 60 * 1000);
+// every five minutes, and again whenever the window comes back into view (a hidden window's timers are slowed down)
+let updLookedAt = 0;
+function updLookSoon(gap) { if (!defaults.phone && Date.now() - updLookedAt >= gap) { updLookedAt = Date.now(); updLook(); } }
+setTimeout(() => updLookSoon(0), 1500);
+setInterval(() => updLookSoon(0), 5 * 60 * 1000);
+window.addEventListener("focus", () => updLookSoon(60 * 1000));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) updLookSoon(60 * 1000); });
 
 // phone access (phone.py): the laptop turns it on and shows the code; a phone watches for a newer version on the laptop
 async function phnAsk(action, body) {
