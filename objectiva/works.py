@@ -9,8 +9,11 @@ lines) is one turn by the speaker, and "you" goes to the listener:
 A chorus or refrain that comes back is the same words sung again, not a new thing said, so by
 default a line is read only the first time it appears. With `repeats` every time counts, and a
 "[Chorus]" label on its own brings back the chorus's words, as does "(x2)" at the end of a line
-or label. Labels such as "[Verse 1]", "Chorus:" or a stanza number are not read as words. A line
-that ends on "I am", "you are not", "a" or "the" runs on into the next one, as poems often do.
+or label. Labels such as "[Verse 1]", "Chorus:" or a stanza number are not read as words.
+
+A sentence runs on across line breaks until a mark ends it, as a poem is read aloud ("I will be /
+What I am" is one sentence). Where a line has no mark at the end, as in most lyrics, it runs on only
+when it is plainly unfinished; otherwise the line break ends it (see ENDS below).
 
 A script (a play, screenplay or interview transcript) names who speaks each line:
 
@@ -38,7 +41,18 @@ LABEL = re.compile(r"^\s*[\[(]?\s*(?P<name>(?:pre-?\s*)?(?:chorus|refrain|verse|
                    r"(?:[\[(]?\s*(?:x\s*(?P<n1>\d+)|(?P<n2>\d+)\s*x)\s*[\])]?)?\s*$", re.I)
 NUMBERED = re.compile(r"^\s*(?:[IVXLC]+|\d+)\s*[.)]?\s*$")  # "II", "3.": a stanza number in a poem
 TIMES = re.compile(r"\s*[\[(]\s*(?:x\s*(\d+)|(\d+)\s*x)\s*[\])]\s*$|\s+(?:x\s*(\d+)|(\d+)\s*x)\s*$", re.I)
-RUNS_ON = re.compile(r"\b(?:am|are|is|not|never|no|longer|a|an|the|my|your|so|and|but)\s*,?$", re.I)
+# A line is read on into the next one, as one sentence, until a mark ends it. A full stop, "!", "?", ";" or ":"
+# always ends a sentence, and a comma or dash at the end of a line always carries on. Most lyrics leave the marks
+# off, so a line with no mark at the end carries on only when it is plainly unfinished: it stops on a word such as
+# "the", "and", "I am" or "I will be" (UNFINISHED), or the next line starts in small letters or with a word such
+# as "what" or "than" (GOES_ON). Otherwise the line break is read as the end, as it is sung.
+ENDS = re.compile(r"[.!?;:…]+[\"'’”)\]]*$")
+CARRIES = re.compile(r"(?:,|\s[-–—]+|[-–—]{2,})$")
+UNFINISHED = re.compile(r"(?:\b(?:not|never|no|longer|a|an|the|my|your|our|their|so|and|but|yet|or|nor|of|than)"
+                        r"|\b(?:am|are|is|was|were|been)"
+                        r"|\b(?:will|shall|to|gonna|wanna|\w+['’]ll)\s+(?:be|become))$", re.I)
+WHAT_I_AM = re.compile(r"\b(?:what|who|where)\s+\S+\s+(?:am|are|is|was|were)$", re.I)  # "what I am" is whole
+GOES_ON = re.compile(r"^(?:what|who|whom|whose|which|than)\b", re.I)
 
 
 def _key(line: str) -> str:
@@ -60,6 +74,8 @@ def parse_song(text: str, speaker: str = "Singer", listener: str = "Listener", r
     stanzas = [s for s in re.split(r"\n\s*\n", text.replace("\r\n", "\n").replace("\r", "\n")) if s.strip()]
     sections: dict[str, list[str]] = {}
     turns, seen, skipped = [], set(), 0
+    # a work typed all in small letters says nothing by starting a line small
+    small = any(r.strip()[:1].isupper() for r in text.split("\n") if not LABEL.match(r))
     for stanza in stanzas:
         rows = [r.strip() for r in stanza.split("\n") if r.strip()]
         label, again = None, 1
@@ -89,15 +105,33 @@ def parse_song(text: str, speaker: str = "Singer", listener: str = "Listener", r
                 skipped += 1
                 continue
             seen.add(k)
-            if kept and RUNS_ON.search(kept[-1]):
-                kept[-1] += " " + row
-            else:
-                kept.append(row)
+            kept.append(row)
         if kept:
-            turns.append({"speaker": speaker, "to": listener, "text": "\n".join(kept)})
+            turns.append({"speaker": speaker, "to": listener, "text": _sentences(kept, small)})
     if not turns:
         raise ValueError("there are no words to read; paste the song or poem, with a blank line between verses")
     return {"turns": turns, "stanzas": len(turns), "repeats_skipped": skipped}
+
+
+def _carries_on(line: str, after: str, small: bool) -> bool:
+    """Whether `line` is read on into `after` as one sentence (see ENDS)."""
+    line = line.rstrip()
+    if ENDS.search(line):
+        return False
+    if CARRIES.search(line) or (UNFINISHED.search(line) and not WHAT_I_AM.search(line)) or GOES_ON.match(after):
+        return True
+    return small and after[:1].islower()
+
+
+def _sentences(rows: list[str], small: bool) -> str:
+    """The rows of one verse as sentences, one per line, each read on across line breaks until it ends."""
+    out = [rows[0]]
+    for row in rows[1:]:
+        if _carries_on(out[-1], row, small):
+            out[-1] += " " + row
+        else:
+            out.append(row)
+    return "\n".join(out)
 
 
 # --- scripts ------------------------------------------------------------------------------------

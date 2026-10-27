@@ -414,3 +414,35 @@ class FigurativeLines(unittest.TestCase):
         r = _run_request({"lines": ["Ana>Ben: We are no longer stronger."]})
         for who in ("Ana", "Ben"):
             self.assertEqual([(c["attribute"], c["end"]) for c in r["final"][who]], [("stronger", "eclipse")])
+
+
+class SentencesAcrossLines(unittest.TestCase):
+    """The owner's poem (2026-10-27): a sentence is read on across line breaks until a mark ends it."""
+
+    def read(self, text):
+        from objectiva.works import parse_song
+        return parse_song(text)["turns"][0]["text"].split("\n")
+
+    def test_the_owners_poem(self):
+        from objectiva.works import parse_song
+        text = "It is not what it is, yet\nThis is what it should be\nI will be\nWhat I am"
+        self.assertEqual(self.read(text), ["It is not what it is, yet This is what it should be", "I will be What I am"])
+        got = to_lines(parse_song(text)["turns"], ["Listener"], loose=True)
+        self.assertEqual([x["line"] for x in got["lines"]], ["Singer: I will be what I am."])
+
+    def test_marks_decide(self):
+        self.assertEqual(self.read("I am the river,\nthe stone\nYou are the sea.\nI am free"),
+                         ["I am the river, the stone", "You are the sea.", "I am free"])
+        self.assertEqual(self.read("I am kind -\nand you are\nnot"), ["I am kind - and you are not"])
+
+    def test_unmarked_lyrics_end_at_the_line(self):
+        self.assertEqual(self.read("I am lost\nYou are found\nOh and I\nI used to know myself"),
+                         ["I am lost", "You are found", "Oh and I", "I used to know myself"])
+        self.assertEqual(self.read("I am lost and\nyou are\nthe one I was\nhoping for"),
+                         ["I am lost and you are the one I was hoping for"])
+        self.assertEqual(self.read("I am what I am\nYou are free"), ["I am what I am", "You are free"])
+        self.assertEqual(self.read("I am lost\nthan ever"), ["I am lost than ever"])
+
+    def test_small_letters_carry_on_unless_the_whole_work_is_small(self):
+        self.assertEqual(self.read("I am lost\nin the dark"), ["I am lost in the dark"])
+        self.assertEqual(self.read("i am lost\ni am free"), ["i am lost", "i am free"])
