@@ -65,6 +65,14 @@ class WordMarker(unittest.TestCase):
         self.assertEqual(words(lines, rivals="kind, calm")["marks"]["Ana"]["kind"], "displaced")
         self.assertEqual(words(lines)["marks"]["Ana"]["kind"], "vanature")
 
+    def test_a_we_left_behind_marks_both(self):
+        # To Whom It May Concern: "We used to be much stronger" is a loss the listener is part of too
+        lines = ["Singer>Listener: We are no longer stronger.", "Singer>Listener: You are a ghoul.",
+                 "Singer>Listener: We are your next-of-kin."]
+        self.assertEqual(words(lines)["marks"], {
+            "Singer": {"stronger": "eclipse", "next kin": "asis"},
+            "Listener": {"stronger": "eclipse", "ghoul": "asis", "next kin": "asis"}})
+
     def test_works_on_its_own(self):
         import inspect
         src = inspect.getsource(marker)
