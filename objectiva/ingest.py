@@ -45,6 +45,7 @@ PHRASES = [
     (r"\b(am|are|is) NTA\b", r"\1 not an asshole"), (r"\b(am|are|is) YTA\b", r"\1 an asshole"),
     (r"\b(am|are|is)( not)?( the)? (AH|TA)\b", r"\1\2 an asshole"),
     (r"(?i)\b(kind|sort) of\s+", ""), (r"(?i)\bspot on\b", "correct"),
+    (r"(?i)\bnext of kin\b", "next-of-kin"),
 ]
 ARTICLES = {"a", "an", "the"}
 FILLERS = {"really", "just", "actually", "truly", "literally", "totally", "definitely", "still",
@@ -99,7 +100,7 @@ ANCHOR = re.compile(r"^(i|you)\s+(will|must)\s+be\s+what\s+(i|you)\s+(am|are)$",
 UNIVERSAL = re.compile(r"^(nothing|everything)\s+is\s+(not\s+)?([a-z]+)$", re.I)
 WORD = re.compile(r"[a-z][a-z'-]*", re.I)
 # "I stopped drinking", "I have quit smoking", "I used to be a bartender": what someone no longer is
-LEFT_BEHIND = re.compile(r"\bi\s+(?:have\s+|had\s+)?(?:(?:finally|just|completely|already|totally|eventually|recently)\s+)?"
+LEFT_BEHIND = re.compile(r"\b(i|we)\s+(?:have\s+|had\s+)?(?:(?:finally|just|completely|already|totally|eventually|recently)\s+)?"
                          r"(stopped|quit|gave\s+up|used\s+to\s+be|used\s+to)\b(.*)$", re.I)
 # "I stopped trying to ...", "I quit going ...": the doing that was left behind is in the part that was cut
 VAGUE_DOING = {"trying", "going", "getting", "doing", "being", "having"}
@@ -142,6 +143,8 @@ def _description(rest: str, loose: bool = False) -> str | None:
             article = w  # "now a single mom" keeps its "a"
     while words and words[-1] in TRAILING | FILLERS:
         words.pop()
+    if len(words) > 1 and words[0] == "all":
+        words.pop(0)  # "we are all your next of kin": all of us, not part of the description
     if len(words) > 1 and words[-1] in VOCATIVES and (words[-2] == "my" or not article):
         words = words[:-2] if words[-2] == "my" else words[:-1]  # "a good man" keeps its man
     if not words:
@@ -166,7 +169,10 @@ NOT_A_STATE = {"town", "bed", "school", "class", "work", "time", "case", "fact",
                "here", "there", "my", "your", "his", "her", "their", "our", "me", "you", "them", "us", "a", "an", "the"}
 # "Not like before when I was empty": a self described by what it has stopped being
 # "I will be forgotten", "you will be fine": what someone will be, read in songs and scripts as a claim
-FUTURE = re.compile(r"\b(i|you|we)\s+will\s+be\b(?!\s+what\b)", re.I)
+# "I will become the enemy", "you have now become a ghoul": in a song, who someone is (or is turning into)
+FUTURE = re.compile(r"\b(i|you|we)\s+(?:will\s+be|(?:will|have)\s+(?:now\s+|just\s+|finally\s+)?become)\b(?!\s+what\b)", re.I)
+# "A ghoul is what you have now become", "kind is what I am": the description put first
+PUT_FIRST = re.compile(r"^(?P<what>.+?)\s+is\s+what\s+(?P<who>i|you|we)\s+(?:have\s+)?(?:now\s+|just\s+|finally\s+)?(?:become|became|am|are)\s*[.!]?$", re.I)
 # words that show a line is about someone in the conversation, so a line with them that gave no
 # statement is listed as left out rather than dropped without a word
 PERSONAL = re.compile(r"\b(?:i|me|my|myself|mine|you|your|yourself|yours|we|us|our|ourselves)\b", re.I)
@@ -181,6 +187,8 @@ def _doing(verb: str) -> str:
         return verb[:-2] + "ying"
     if verb.endswith("e") and not verb.endswith(("ee", "ye", "oe")) and len(verb) > 2:
         return verb[:-1] + "ing"
+    if re.fullmatch(r"[^aeiou]*[aeiou][^aeiouwxy]", verb):
+        return verb + verb[-1] + "ing"  # "sit" -> "sitting", "stop" -> "stopping"
     return verb + "ing"
 
 
@@ -190,8 +198,13 @@ def _left_behind(verb: str, rest: str, loose: bool = False) -> str | None:
         return _description(rest, loose)
     if verb.lower() == "used to":  # "I used to know myself" -> "knowing myself"
         m = re.match(r"\s*([a-z]+)\b(.*)$", rest, re.I)
-        if not m or m.group(1).lower() in {"be", "have", "get", "do", "go", "say", "think", "feel", "want", "it", "that", "this"}:
+        if not m or m.group(1).lower() in VAGUE_VERBS:
             return None
+        both = re.match(r"((?:\s*,?\s*and\s+[a-z]+\b)+)\s*[.!,]?\s*$", m.group(2), re.I)
+        if both:  # "we used to sit and talk and listen" -> "sitting talking listening", one self (an "and" would split it)
+            verbs = [m.group(1).lower()] + [v.lower() for v in re.findall(r"and\s+([a-z]+)", both.group(1), re.I)]
+            if len(verbs) <= 3 and not VAGUE_VERBS & set(verbs):
+                return " ".join(map(_doing, verbs))
         rest = _doing(m.group(1).lower()) + m.group(2)
     words = [w.lower() for w in WORD.findall(WHEN.sub("", CUT.sub("", rest.strip())))]
     while words and words[0].endswith("ly") and len(words) > 1:
@@ -201,6 +214,9 @@ def _left_behind(verb: str, rest: str, loose: bool = False) -> str | None:
     if not words or not words[0].endswith("ing") or words[0] in VAGUE_DOING | ING_NOUNS or len(words) > MAX_WORDS:
         return None
     return " ".join(words)
+
+
+VAGUE_VERBS = {"be", "have", "get", "do", "go", "say", "think", "feel", "want", "it", "that", "this"}
 
 
 # words that make what follows a condition, a reason or a side remark, even in a song
@@ -246,6 +262,11 @@ def statements(text: str, names: list[str], prev: str | None = None, loose: bool
             out.append({"subject": "universal", "negated": bool(u.group(2)), "what": u.group(3).lower(),
                         "head": u.group(1).capitalize(), "source": clause})
             continue
+        heard = clause  # the words as sung, kept as the line's source
+        first = PUT_FIRST.match(clause) if loose else None
+        if first:  # "A ghoul is what you have now become" -> "you are a ghoul"
+            who = first.group("who")
+            clause = f"{who} {'am' if who.lower() == 'i' else 'are'} {first.group('what')}"
         said = FUTURE.sub(lambda f: f.group(1) + (" am" if f.group(1).lower() == "i" else " are"), clause) if loose else clause
         for m in pattern.finditer(said):  # in a song "I will be forgotten" says who the singer is too
             subj, verb = m.group(1).lower(), m.group(2).lower()
@@ -259,7 +280,7 @@ def statements(text: str, names: list[str], prev: str | None = None, loose: bool
                 what = last
             if what:
                 last = what
-                out.append({"subject": by_lower.get(subj, subj), "negated": bool(m.group(3)), "what": what, "source": clause})
+                out.append({"subject": by_lower.get(subj, subj), "negated": bool(m.group(3)), "what": what, "source": heard})
                 break
         else:
             m = NOT_LIKE_BEFORE.search(clause) if loose else None
@@ -274,10 +295,10 @@ def statements(text: str, names: list[str], prev: str | None = None, loose: bool
             m = LEFT_BEHIND.search(clause)
             lead = OPINION.sub(" ", COORDINATE.split(clause[:m.start()])[-1]) if m else ""
             if m and _lead_ok(lead, by_lower, loose):
-                what = _left_behind(re.sub(r"\s+", " ", m.group(1)), m.group(2), loose)
+                what = _left_behind(re.sub(r"\s+", " ", m.group(2)), m.group(3), loose)
                 if what:
                     last = what
-                    out.append({"subject": "i", "negated": True, "left": True, "what": what, "source": clause})
+                    out.append({"subject": m.group(1).lower(), "negated": True, "left": True, "what": what, "source": clause})
     return out
 
 

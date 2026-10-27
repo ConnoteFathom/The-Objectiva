@@ -397,3 +397,20 @@ class FigurativeLines(unittest.TestCase):
         self.assertEqual([x["source"] for x in got["left_out"]], ["I know these chords are boring", "Will you be what I am"])
         self.assertNotIn("left_out", to_lines(parse_transcript("Sam: I know it")))
         self.assertEqual(statements("I will be forgotten", []), [])  # talk is read as before
+
+    def test_to_whom_it_may_concern_and_starless(self):
+        from objectiva.works import parse_song
+        text = ("We used to sit and talk and listen\nWe used to be much stronger\n\n"
+                "A ghoul is what you've now become\nBut we are all your next of kin\n\n"
+                "Yield and bend the knee\nI'll become the enemy")
+        got = to_lines(parse_song(text)["turns"], ["Listener"], loose=True)
+        self.assertEqual([x["line"] for x in got["lines"]], [
+            "Singer>Listener: We are no longer sitting talking listening.", "Singer>Listener: We are no longer stronger.",
+            "Singer>Listener: You are a ghoul.", "Singer>Listener: We are your next-of-kin.", "Singer: I am enemy."])
+        self.assertEqual(got["lines"][2]["source"], "A ghoul is what you have now become")
+        self.assertEqual(statements("A ghoul is what you have now become", []), [])  # talk is read as before
+
+    def test_a_we_left_behind_marks_both(self):
+        r = _run_request({"lines": ["Ana>Ben: We are no longer stronger."]})
+        for who in ("Ana", "Ben"):
+            self.assertEqual([(c["attribute"], c["end"]) for c in r["final"][who]], [("stronger", "eclipse")])
