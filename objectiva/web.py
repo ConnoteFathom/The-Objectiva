@@ -378,13 +378,15 @@ def _force_request(body: dict) -> dict:
 
 
 def _update_request(handler, action: str, body: dict) -> dict:
-    """Check for, or install, a new version from GitHub (update.py), or save the key it needs."""
+    """Check for, download ahead of time, or install, a new version from GitHub (update.py), or save the key it needs."""
     try:
         if action == "key":
             update.save_key(str(body.get("key", "")))
             return {"saved": True, **update.check()}
         if action == "check":
             return update.check()
+        if action == "download":
+            return update.download()
         if action == "apply":
             out = update.apply()
             if os.environ.get("OBJECTIVA_SUPERVISED"):

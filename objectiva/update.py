@@ -9,6 +9,10 @@ that are byte for byte the same are left alone, so a running Start Objectiva.bat
 disturbed unless it really changed. Files the previous update wrote that the new version
 no longer has are removed; anything else in the folder (results, your own files) is kept.
 What was installed is recorded in .objectiva-version.json beside the code.
+
+The page looks quietly in the background and, when a newer version is out, downloads it ahead
+of time (download) into the same AppData folder as the key. Nothing is written over the folder
+until Update now is pressed; apply then uses that download instead of fetching it again.
 """
 
 from __future__ import annotations
@@ -95,6 +99,40 @@ def fetch(url: str, key: str | None) -> bytes:
         raise ValueError(f"could not reach GitHub. {e}") from e
 
 
+def download_file(sha: str) -> Path:
+    """Where a version downloaded ahead of time waits until Update now."""
+    return key_file().parent / "updates" / f"{sha}.zip"
+
+
+def _zip(data: bytes) -> tuple[zipfile.ZipFile, dict[str, zipfile.ZipInfo]]:
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as e:
+        raise ValueError("the download was not a ZIP; try again") from e
+    members = _members(zf)
+    if "objectiva/__init__.py" not in members:
+        raise ValueError("the download does not look like The Objectiva")
+    return zf, members
+
+
+def download(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) -> dict:
+    """Fetch the newest version now, without installing it, so Update now has nothing to wait for.
+    Only the newest download is kept."""
+    latest = latest or check(get, root)["latest"]
+    path = download_file(latest["sha"])
+    if not path.is_file():
+        data = get(f"{API}/repos/{REPO}/zipball/{latest['sha']}", read_key())
+        _zip(data)  # refuse a broken or foreign download before keeping it
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".part")
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    for old in path.parent.glob("*.zip"):
+        if old != path:
+            old.unlink(missing_ok=True)
+    return {"downloaded": True, "latest": latest}
+
+
 def installed(root: Path = ROOT) -> dict:
     """What this folder holds: {"sha", "date", "message", "files"}, or {} for a fresh ZIP."""
     try:
@@ -117,6 +155,7 @@ def check(get: Fetch = fetch, root: Path = ROOT) -> dict:
             "latest": {"sha": sha, "date": commit.get("committer", {}).get("date"),
                        "message": _title(commit.get("message") or "")},
             "available": here.get("sha") != sha, "git": _git(root),
+            "downloaded": here.get("sha") != sha and download_file(sha).is_file(),
             "changes": changes(get, here.get("sha"), sha) if here.get("sha") not in (None, sha) else []}
 
 
@@ -159,14 +198,11 @@ def apply(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) -> 
     if _git(root):
         raise ValueError("this folder is a git checkout; update it with git pull instead")
     latest = latest or check(get, root)["latest"]
-    data = get(f"{API}/repos/{REPO}/zipball/{latest['sha']}", read_key())
+    early = download_file(latest["sha"])
     try:
-        zf = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile as e:
-        raise ValueError("the download was not a ZIP; try again") from e
-    members = _members(zf)
-    if "objectiva/__init__.py" not in members:
-        raise ValueError("the download does not look like The Objectiva")
+        zf, members = _zip(early.read_bytes())
+    except (OSError, ValueError):  # not downloaded ahead of time, or that download is broken
+        zf, members = _zip(get(f"{API}/repos/{REPO}/zipball/{latest['sha']}", read_key()))
     root_r = root.resolve()
     written, same = [], 0
     for rel, info in members.items():
@@ -189,4 +225,5 @@ def apply(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) -> 
             removed.append(rel)
     record = {**latest, "files": sorted(members)}
     (root / RECORD).write_text(json.dumps(record, indent=1), encoding="utf-8")
+    early.unlink(missing_ok=True)
     return {"version": latest, "written": written, "removed": removed, "unchanged": same}

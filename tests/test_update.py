@@ -120,6 +120,36 @@ class Updates(unittest.TestCase):
         self.assertTrue(info["available"])
         self.assertEqual(info["changes"], [])
 
+    def test_a_version_downloaded_ahead_of_time_is_installed_without_fetching_again(self):
+        update.apply(GitHub("s1", V1), self.root)
+        hub = GitHub("s2", V2)
+        self.assertFalse(update.check(hub, self.root)["downloaded"])
+        self.assertTrue(update.download(hub, self.root)["downloaded"])
+        self.assertEqual((self.root / "objectiva/web.py").read_text(), "one")  # downloaded, not installed
+        self.assertTrue(update.check(hub, self.root)["downloaded"])
+        hub.asked.clear()
+        update.download(hub, self.root)
+        self.assertFalse([u for u, _ in hub.asked if "/zipball/" in u])  # kept, not fetched twice
+        out = update.apply(hub, self.root)
+        self.assertFalse([u for u, _ in hub.asked if "/zipball/" in u])
+        self.assertIn("objectiva/web.py", out["written"])
+        self.assertFalse(update.download_file("s2").exists())  # used up
+        self.assertFalse(update.check(hub, self.root)["downloaded"])
+
+    def test_only_the_newest_download_is_kept_and_a_broken_one_is_fetched_again(self):
+        update.download(GitHub("s1", V1), self.root)
+        update.download(GitHub("s2", V2), self.root)
+        self.assertFalse(update.download_file("s1").exists())
+        self.assertTrue(update.download_file("s2").exists())
+        with self.assertRaises(ValueError):
+            update.download(GitHub("s3", {"README.md": "something else"}), self.root)
+        self.assertFalse(update.download_file("s3").exists())
+        update.download_file("s2").write_bytes(b"not a zip")
+        hub = GitHub("s2", V2)
+        update.apply(hub, self.root)
+        self.assertTrue([u for u, _ in hub.asked if "/zipball/" in u])
+        self.assertEqual((self.root / "objectiva/web.py").read_text(), "two")
+
     def test_refuses_unsafe_or_foreign_downloads_and_git_checkouts(self):
         bad = GitHub("s1", {**V1, "../escape.txt": "x"})
         with self.assertRaises(ValueError):
@@ -246,6 +276,11 @@ class Endpoints(unittest.TestCase):
             out = self.post("/update/check")
         self.assertTrue(out["needs_key"])
         self.assertIn("personal-access-tokens", out["steps"])
+
+    def test_download_ahead_of_time(self):
+        with mock.patch.object(update, "download", return_value={"downloaded": True, "latest": {"sha": "s"}}) as dl:
+            self.assertTrue(self.post("/update/download")["downloaded"])
+        dl.assert_called_once()
 
     def test_apply_restarts_only_under_the_app(self):
         done = {"version": {"sha": "s"}, "written": ["a"], "removed": [], "unchanged": 3}
