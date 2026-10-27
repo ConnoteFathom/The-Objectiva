@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import re
 
+from . import concepts
 from .ingest import expand
 from .lexicon import tokenize
 from .text import read_clauses
@@ -188,6 +189,46 @@ def small_answer(small: list[str], you: str, turn_no: int) -> str:
     return [f"I hear you, {you}.", "Go on.", "Tell me what you think I am."][turn_no % 3]
 
 
+ABOUT = ("The Objectiva tests two frameworks, the Exonegalysis and Lexomorphia Objectiva. They say that when someone "
+         "says what they are, and others push on it, it ends one of three ways: it holds, it lets go, or it comes to be "
+         "defined by what it is not. You bring in real words, the engine predicts each end, and you mark what really "
+         "happened, so you can see how often it is right. Talking with me is one way to watch that happen.")
+HOW = ("I hold each thing I say about myself as two numbers: self, how firmly I hold it, and rating, how strongly I am "
+       "told I am not it. While I think, they move by the Exonegalysis equations, and I answer from where each one stands.")
+ABOUT_WORDS = {"objectiva", "app", "engine", "program", "simulation", "this", "it"}
+WHY_WORDS = {"purpose", "point", "for", "why", "goal", "aim", "do", "does"}
+
+
+def _term_names(e: dict) -> set[str]:
+    names = {re.sub(r"\s*\(.*?\)", "", e["term"]).lower().strip(" “”\""), e["id"].replace("-", " ")}
+    if e.get("plain"):
+        names.add(e["plain"].lower())
+    return {n for n in names if n}
+
+
+def term_answer(x: str) -> str | None:
+    """What a word of the app means, from its Terms directory (concepts.py), or None."""
+    x = " ".join(t for t in tokenize(x) if t not in ("a", "an", "the"))
+    for e in concepts.ENTRIES:
+        if x in _term_names(e):
+            name = re.sub(r"\s*\(.*?\)", "", e["term"]).strip()
+            plain = f" ({e['plain']})" if e.get("plain") and e["plain"].lower() != name.lower() else ""
+            return f"{name}{plain}: {e['meaning']}"
+    return None
+
+
+def about_answer(toks: list[str]) -> str | None:
+    """Questions about the Objectiva itself: what it is for, and how the engine works."""
+    words = set(toks)
+    if toks[:3] in (["how", "do", "you"], ["how", "does", "it"], ["how", "does", "engine"]) and "work" in words:
+        return HOW
+    if "objectiva" in words and (words & WHY_WORDS or toks[:2] == ["what", "is"]):
+        return ABOUT
+    if words & ABOUT_WORDS and words & {"purpose", "point", "goal", "aim"}:
+        return ABOUT
+    return None
+
+
 def question_answer(q: str, cells: list[dict], mine: list[dict], rivals: list[list[str]]) -> str:
     """An answer to a question, from where the engine's (or your) self-descriptions stand; never a claim."""
     toks = [t for t in tokenize(q) if t not in ("a", "an", "the")]
@@ -212,7 +253,18 @@ def question_answer(q: str, cells: list[dict], mine: list[dict], rivals: list[li
             rival = next((b for g in rivals if x in g for b in g if b != x and b in held), None)
             return f"No. I am {rival} now." if rival else f"No. I am not {x} now."
         return answer(x, how, False, None)[0]
-    return "I cannot answer that. Ask me what I am."
+    for lead in (["what", "is"], ["what", "are"], ["who", "is"], ["define"], ["what", "is", "meant", "by"], ["what", "does"]):
+        if toks[:len(lead)] == lead and len(toks) > len(lead):
+            x = toks[len(lead):]
+            if lead == ["what", "does"] and x[-1:] == ["mean"]:
+                x = x[:-1]
+            found = term_answer(" ".join(x))
+            if found:
+                return found
+    about = about_answer(toks)
+    if about:
+        return about
+    return "I cannot answer that. Ask me what I am, how I am, what the Objectiva is for, or what a word means, such as: What is eclipse?"
 
 
 def settled(cells: list[dict], before: dict, touched: set[str]) -> list[str]:
