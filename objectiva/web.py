@@ -675,7 +675,8 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
     try:
         pieces.clear_auto()  # base mode: every start begins without the marker's marks
         pieces.upgrade_left_behind(_reread)
-    except OSError:
+        talks.move_from_pieces()  # every saved talk is a file in the talk folder
+    except (OSError, ValueError):
         pass
     if phone.load()["on"]:
         phone_start()

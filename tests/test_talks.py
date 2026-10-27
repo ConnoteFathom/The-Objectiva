@@ -9,7 +9,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-from objectiva import phone, talks, web
+from objectiva import phone, pieces, talks, web
 
 TALK = {"name": "Talk with Engine", "setup": {"engine": "Engine", "you": "You", "opening": "I am kind.", "think": 40, "counts": True},
         "run": {"force": 0.01, "rivals": ""}, "lines": ["Engine: I am kind."],
@@ -65,6 +65,23 @@ class Talks(unittest.TestCase):
         # a stray or broken file in the folder is left out of the list
         (there / "broken.talk.json").write_text("{", encoding="utf-8")
         self.assertEqual([t["file"] for t in talks.listing()], ["Talk with Engine.talk.json"])
+
+    def test_talks_in_my_pieces_move_to_the_folder(self):
+        old = {"setup": TALK["setup"], "turns": TALK["turns"]}
+        pieces._write([{"name": "1", "kind": "lines", "lines": TALK["lines"], "force": 0.02, "rivals": "kind cold", "talk": old},
+                       {"name": "Song", "kind": "song", "lines": ["Me: I am kind."]},
+                       {"name": "Same", "lines": TALK["lines"], "talk": old},
+                       {"name": "Other", "lines": TALK["lines"], "talk": {**old, "turns": old["turns"][:1]}}])
+        talks.save({**TALK, "name": "Same"})
+        talks.save({**TALK, "name": "Other"})
+        self.assertEqual(talks.move_from_pieces(), 3)
+        self.assertEqual([p["name"] for p in pieces.load()], ["Song"])  # every other piece stays
+        self.assertEqual(sorted(t["file"] for t in talks.listing()),
+                         ["1.talk.json", "Other (from My pieces).talk.json", "Other.talk.json", "Same.talk.json"])
+        one = talks.load("1.talk.json")
+        self.assertEqual((one["run"], one["lines"], one["turns"]), ({"force": 0.02, "rivals": "kind cold"}, TALK["lines"], TALK["turns"]))
+        self.assertEqual(len(talks.load("Other (from My pieces).talk.json")["turns"]), 1)
+        self.assertEqual(talks.move_from_pieces(), 0)
 
     def test_endpoints_laptop_and_phone(self):
         laptop = ThreadingHTTPServer(("127.0.0.1", 0), web.Handler)
