@@ -42,6 +42,12 @@ class Talks(unittest.TestCase):
         self.assertEqual(len(t["turns"]), 1)
         self.assertEqual(t["setup"]["engine"], "Engine")
         self.assertTrue(t["saved"])
+        talks.delete("Second.talk.json")
+        self.assertEqual([t["file"] for t in talks.listing()], ["Talk with Engine.talk.json"])
+        with self.assertRaises(ValueError):
+            talks.delete("Second.talk.json")  # already gone
+        with self.assertRaises(ValueError):
+            talks.delete("../pieces.json")
 
     def test_names_and_paths_are_safe(self):
         self.assertEqual(talks.file_name('a/b:c?  d.'), "a b c d.talk.json")
@@ -103,6 +109,7 @@ class Talks(unittest.TestCase):
             self.assertEqual([t["file"] for t in out["talks"]], ["Talk with Engine.talk.json"])
             code, out = ask(laptop, "open", {"file": "Talk with Engine.talk.json"}, {"X-Objectiva": "1"})
             self.assertEqual(out["talk"]["lines"], TALK["lines"])
+            self.assertEqual(ask(laptop, "delete", {"file": "Talk with Engine.talk.json"}, {})[0], 403)
             there = str(Path(self.home.name) / "Moved")
             self.assertEqual(ask(laptop, "folder", {"path": there}, {"X-Objectiva": "1"})[1]["folder"], there)
             key = phone.pair(phone.code(), "Pixel")
@@ -113,6 +120,7 @@ class Talks(unittest.TestCase):
             self.assertIn(b"laptop", out)
             self.assertEqual(talks.folder(), Path(there))
             self.assertEqual([t["file"] for t in talks.listing()], ["From phone.talk.json"])
+            self.assertEqual(ask(handset, "delete", {"file": "From phone.talk.json"}, pk)[1]["talks"], [])
         finally:
             for s in (laptop, handset):
                 s.shutdown()

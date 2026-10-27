@@ -429,7 +429,7 @@ def _pieces_request(action: str, body: dict) -> dict:
 
 
 def _talks_request(action: str, body: dict, on_phone: bool = False) -> dict:
-    """Talks saved as files in a folder (talks.py): "list", "save" ({"talk", "replace"?}), "open" ({"file"}),
+    """Talks saved as files in a folder (talks.py): "list", "save" ({"talk", "replace"?}), "open" ({"file"}), "delete" ({"file"}),
     "folder" ({"path"}: move the folder) or "choose" (the computer's folder picker). A phone cannot move the folder."""
     if action in ("folder", "choose") and on_phone:
         raise ValueError("the folder can only be changed on the laptop")
@@ -438,6 +438,8 @@ def _talks_request(action: str, body: dict, on_phone: bool = False) -> dict:
         out = talks.save(body.get("talk"), bool(body.get("replace")))
     elif action == "open":
         out = {"talk": talks.load(str(body.get("file") or ""))}
+    elif action == "delete":
+        talks.delete(str(body.get("file") or ""))
     elif action == "folder":
         talks.set_folder(str(body.get("path") or ""))
     elif action == "choose":
