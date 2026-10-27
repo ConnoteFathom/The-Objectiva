@@ -985,7 +985,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </table>
     <p>It speaks about what your line touched, and about anything that changed while it thought. Each reply shows a bar and a badge for every self-description (self = its own hold, rating = the push against it), and <b>Why this reply</b> gives the rule it used, including what settled while it thought (a word said once is held at 0.50 and firms up to 1.00 while nothing pushes against it; the rating stays at 0.00 until someone says it is not that word). Only plain <i>I am X.</i> claims count when it hears itself; what it repeats back, reports or does not know never does.</p>
     <h3>Keeping a talk</h3>
-    <p><b>Take back the last turn</b> undoes one turn at a time. <b>Save to folder</b> saves the talk as a file of its own (its name with <code>.talk.json</code>) in the folder shown under the buttons, at first <b>Documents\Objectiva talks</b>; <b>Change…</b> picks another folder (on the laptop only). <b>Open a saved talk…</b> lists the talks in that folder, newest first, with when each was saved; press one to bring it back and carry on, or press <b>Delete</b> beside it to remove its file (it asks first).</p>
+    <p><b>Take back the last turn</b> undoes one turn at a time. <b>Save to folder</b> saves the talk as a file of its own (its name with <code>.talk.json</code>) in the folder shown under the buttons, at first <b>Documents\Objectiva talks</b>; <b>Change…</b> picks another folder (on the laptop only). <b>Open a saved talk…</b> lists the talks in that folder, newest first, with when each was saved; press one to bring it back and carry on (also while another talk is running: it asks first, since the talk on screen is cleared), or press <b>Delete</b> beside it to remove its file (it asks first).</p>
   </div>
   <div class="tabpage" data-page="words" hidden>
     <h3>Word paths</h3>
@@ -3403,9 +3403,11 @@ async function tkAsk(say) {
                  prev_cells: shown ? Object.fromEntries((shown.cells || []).map(c => [c.attribute, c.state.slice(0, 2)])) : {} };
   if (say) body.say = say;
   tk.busy = true; tkLock(!!tk.setup); tkNote(say ? `${body.setup.engine} is thinking…` : "Starting…");
+  const mine = tk;  // another talk may be opened (or Start over pressed) while it thinks; its answer is then dropped
   try {
     const r = await fetch("/talk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json();
+    if (tk !== mine) return;
     if (!r.ok) throw new Error(d.error || "something went wrong");
     if (tk.setup) tk.undo.push({ lines: tk.lines, prev: tk.prev, n: tk.turns.length });
     tk.setup = d.setup; tk.lines = d.lines; tk.prev = d.reply.standings;
@@ -3413,8 +3415,8 @@ async function tkAsk(say) {
     tk.turns.push({ by: "engine", text: d.reply.text, why: d.reply.why, claims: d.reply.claims, cells: d.cells });
     tkNote(`Time ${+d.clock.toPrecision(4)} · force ${+Number(d.lam).toPrecision(3)} (lets go above ${+Number(d.lam_c).toPrecision(3)})`);
     $("tkSay").value = "";
-  } catch (e) { tkNote(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message, true); }
-  finally { tk.busy = false; tkLock(!!tk.setup); tkDraw(); if (tk.setup) $("tkSay").focus(); }
+  } catch (e) { if (tk === mine) tkNote(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message, true); }
+  finally { if (tk === mine) { tk.busy = false; tkLock(!!tk.setup); tkDraw(); if (tk.setup) $("tkSay").focus(); } }
 }
 function tkReset() { tk = { setup: null, lines: [], turns: [], prev: {}, undo: [], busy: false }; tkLock(false); tkNote(""); tkDraw(); }
 $("talkBtn").onclick = () => { $("tk").showModal(); tkLock(!!tk.setup); tkDraw(); talksAsk("list").catch(() => {}); };
@@ -3450,7 +3452,7 @@ $("tkSave").onclick = async () => {
       if (!confirm(`There is already a talk called “${name}” in the folder. Replace it?`)) return;
       d = await talksAsk("save", { talk, replace: true });
     }
-    tkNote(`Saved as ${d.path}`);
+    tk.saved = tk.turns.length; tkNote(`Saved as ${d.path}`);
   } catch (e) { tkNote(e.message.includes("fetch") ? TK_CLOSED : e.message, true); }
 };
 $("tkFolderBtn").onclick = async () => {
@@ -3492,13 +3494,14 @@ $("tkSaved").onclick = async e => {
     $("tkSaved").hidden = true; $("tkOpen").onclick();  // show the list again without it
     return;
   }
-  if (tk.turns.length > 1 && !confirm("Open this talk? The talk on screen goes, unless you saved it.")) return;
+  if (tk.setup && !confirm(`Open “${f.name}”? The talk running now will be deleted from the screen.`
+      + (tk.saved === tk.turns.length ? " It is saved, so its file stays in the folder." : " What you have not saved of it is lost; press Cancel, then Save to folder, to keep it."))) return;
   try {
     const t = (await talksAsk("open", { file: f.file })).talk, st = t.setup, run = t.run || {};
     $("tkEngine").value = st.engine; $("tkYou").value = st.you; $("tkOpening").value = st.opening; $("tkThink").value = st.think;
     $("tkCounts").checked = st.counts; $("tkForce").value = typeof run.force === "object" || run.force == null ? "0.01" : String(run.force); $("tkRivals").value = run.rivals || "";
     const last = [...t.turns].reverse().find(x => x.by === "engine");
-    tk = { setup: st, lines: t.lines, turns: t.turns, prev: last ? Object.fromEntries((last.cells || []).map(c => [c.attribute, c.standing])) : {}, undo: [], busy: false };
+    tk = { setup: st, lines: t.lines, turns: t.turns, prev: last ? Object.fromEntries((last.cells || []).map(c => [c.attribute, c.standing])) : {}, undo: [], busy: false, saved: t.turns.length };
     $("tkSaved").hidden = true; tkLock(true); tkDraw(); tkNote(`Opened “${t.name || f.name}”. Carry on talking.`);
   } catch (err) { tkNote(err.message.includes("fetch") ? TK_CLOSED : err.message, true); }
 };
