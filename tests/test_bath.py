@@ -130,3 +130,58 @@ class Forces(unittest.TestCase):
             baths[with_god] = bath.speakers["a"].cells["kind"].state[0]
         self.assertLess(baths[False], 0.05)
         self.assertGreater(baths[True], 0.95)
+
+
+class SharedNot(unittest.TestCase):
+    """Two speakers agreeing on a "not" make it let go (owner's extension, 2026-10-27, off by default)."""
+
+    def ends(self, lines, on=True):
+        b = Bath(shared_not=on)
+        for name, to, text in lines:
+            b.say(name, text, to)
+            b.live(1.0)
+        b.live(400)
+        return b.outcomes(), b.let_go
+
+    def test_off_by_default_a_held_word_stays(self):
+        out, gone = self.ends([("Ana", "Ben", "I am kind"), ("Ana", "Ben", "We are not kind"),
+                               ("Ben", "Ana", "We are not kind")], on=False)
+        self.assertEqual(out["Ana"]["kind"], "unresolved")
+        self.assertEqual(gone, [])
+        self.assertFalse(Bath().shared_not)
+
+    def test_agreeing_on_we_are_not_lets_go(self):
+        out, gone = self.ends([("Ana", "Ben", "I am kind"), ("Ana", "Ben", "We are not kind"),
+                               ("Ben", "Ana", "We are not kind")])
+        self.assertEqual(out["Ana"]["kind"], "vanature")
+        self.assertEqual(gone, [("Ana", "kind")])
+
+    def test_i_am_not_and_you_are_not_agree(self):
+        out, gone = self.ends([("Ana", "Ben", "I am kind"), ("Ana", "Ben", "I am not kind"),
+                               ("Ben", "Ana", "You are not kind")])
+        self.assertEqual(out["Ana"]["kind"], "vanature")
+        self.assertEqual(gone, [("Ana", "kind")])
+
+    def test_one_speaker_is_not_agreement(self):
+        out, gone = self.ends([("Ana", "Ben", "I am kind"), ("Ben", "Ana", "You are not kind"),
+                               ("Ben", "Ana", "You are not kind")])
+        self.assertEqual(out["Ana"]["kind"], "unresolved")
+        self.assertEqual(gone, [])
+
+    def test_agreeing_on_a_normal_statement_still_holds(self):
+        out, _ = self.ends([("Ana", "Ben", "I am kind"), ("Ben", "Ana", "You are kind")])
+        self.assertEqual(out["Ana"]["kind"], "asis")
+
+    def test_no_longer_keeps_its_eclipse(self):
+        out, gone = self.ends([("Ana", "Ben", "We are no longer kind"), ("Ben", "Ana", "We are no longer kind")])
+        self.assertEqual(out["Ana"]["kind"], "eclipse")
+        self.assertEqual(gone, [])
+
+    def test_said_again_after_letting_go_it_can_be_taken_up(self):
+        b = Bath(shared_not=True)
+        for name, to, text in [("Ana", "Ben", "I am kind"), ("Ana", "Ben", "We are not kind"),
+                               ("Ben", "Ana", "We are not kind"), ("Ana", "Ben", "I am kind")]:
+            b.say(name, text, to)
+        self.assertGreater(b.speakers["Ana"].cells["kind"].state[0], 0)
+        b.say("Ben", "Fine", "Ana")  # the old agreement does not let it go a second time
+        self.assertEqual(b.let_go, [("Ana", "kind")])

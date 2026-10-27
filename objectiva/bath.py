@@ -29,6 +29,13 @@ every clause either linked speaker hears about that attribute is heard by both.
 With no one addressed, a speaker on its own behaves exactly like a lone Lexomorph.
 Rivals named on the Bath are the same for every speaker, now and later, but each
 speaker's rivals compete only inside that speaker.
+
+Shared not (an optional extension, owner's choice 2026-10-27, off by default): when two
+different speakers have both said a "not" about the same person and word ("I am not kind"
+and "you are not kind", or both "we are not kind"), that person lets go of the word: its
+hold (C) drops to 0 at once, so it ends Let go (Vanature) however firmly it was held. Said
+again afterwards, the word can be taken up anew. "No longer" lines are not a plain "not"
+and keep their Eclipse.
 """
 
 from __future__ import annotations
@@ -73,6 +80,9 @@ class Bath:
     rivals: list[frozenset[str]] = field(default_factory=list)  # rival words, the same for every speaker
     kappa: float = KAPPA
     rho: float = RHO  # rehearsal strength, the same for every speaker
+    shared_not: bool = False  # two speakers agreeing on a "not" make it let go (off = paper)
+    nots: dict[tuple[str, str], set[str]] = field(default_factory=dict)  # (who, word) -> who said "not"
+    let_go: list[tuple[str, str]] = field(default_factory=list)  # (who, word), each time a shared not let go
 
     def speaker(self, name: str) -> Lexomorph:
         if name not in self.speakers:
@@ -113,9 +123,18 @@ class Bath:
                 hearers = {name}
             for n in self._closure(hearers, r.attribute):
                 heard[n].append(r)
+            if self.shared_not and r.negated and r.record == "told_false" and r.attribute:
+                for n in hearers if who != "all" else ():
+                    self.nots.setdefault((n, r.attribute), set()).add(name)
         for n, trace in heard.items():
             if trace:
                 self.speakers[n].hear(trace)
+        if self.shared_not:
+            for (n, attr), sayers in list(self.nots.items()):
+                if len(sayers) > 1:  # agreed: let go now, and start counting afresh
+                    del self.nots[(n, attr)]
+                    if self.speakers[n].release(attr):
+                        self.let_go.append((n, attr))
         return {n: t for n, t in heard.items() if t}
 
     def _link(self, attribute: str, names: set[str]) -> None:

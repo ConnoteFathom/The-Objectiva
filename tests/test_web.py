@@ -167,6 +167,16 @@ class Server(unittest.TestCase):
             self.post({"lines": lines, "rivals": "kind"})
         self.assertIn("two different words", json.load(e.exception)["error"])
 
+    def test_run_with_shared_not(self):
+        lines = ["Ana>Ben: I am kind.", "Ana>Ben: We are not kind.", "Ben>Ana: We are not kind."]
+        out = self.post({"lines": lines, "shared_not": True})
+        self.assertEqual(out["final"]["Ana"][0]["end"], "vanature")
+        self.assertEqual(out["steps"][2]["let_go"], [{"speaker": "Ana", "attribute": "kind"}])
+        self.assertTrue(out["shared_not"])
+        off = self.post({"lines": lines})
+        self.assertEqual(off["final"]["Ana"][0]["end"], "unresolved")
+        self.assertNotIn("let_go", off["steps"][2])
+
     def test_force_preview(self):
         out = self.post({"force": {"shape": "sine", "mean": 1, "amp": 0.9, "omega": 0.5}, "horizon": 40}, "/force")
         self.assertEqual(out["spec"], "sine:1,0.9,0.5")
