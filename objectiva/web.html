@@ -251,7 +251,8 @@ label.check input { width: auto; }
 #tk .setup input, #tk .setup textarea { padding: 4px 8px; }
 #tk .setup textarea { min-height: 54px; resize: vertical; }
 #tkSaved { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-#tkSaved .talkrow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; }
+#tkSaved .talkitem { display: flex; gap: 6px; align-items: stretch; }
+#tkSaved .talkrow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #tkSaved .talkrow small { color: var(--muted); font-size: 12px; }
 #tk .chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 #tkLog { flex: 1; overflow-y: auto; min-height: 260px; max-height: calc(100vh - 270px); padding-right: 4px; }
@@ -984,7 +985,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </table>
     <p>It speaks about what your line touched, and about anything that changed while it thought. Each reply shows a bar and a badge for every self-description (self = its own hold, rating = the push against it), and <b>Why this reply</b> gives the rule it used, including what settled while it thought (a word said once is held at 0.50 and firms up to 1.00 while nothing pushes against it; the rating stays at 0.00 until someone says it is not that word). Only plain <i>I am X.</i> claims count when it hears itself; what it repeats back, reports or does not know never does.</p>
     <h3>Keeping a talk</h3>
-    <p><b>Take back the last turn</b> undoes one turn at a time. <b>Save to folder</b> saves the talk as a file of its own (its name with <code>.talk.json</code>) in the folder shown under the buttons, at first <b>Documents\Objectiva talks</b>; <b>Change…</b> picks another folder (on the laptop only). <b>Open a saved talk…</b> lists the talks in that folder, newest first, with when each was saved; press one to bring it back and carry on.</p>
+    <p><b>Take back the last turn</b> undoes one turn at a time. <b>Save to folder</b> saves the talk as a file of its own (its name with <code>.talk.json</code>) in the folder shown under the buttons, at first <b>Documents\Objectiva talks</b>; <b>Change…</b> picks another folder (on the laptop only). <b>Open a saved talk…</b> lists the talks in that folder, newest first, with when each was saved; press one to bring it back and carry on, or press <b>Delete</b> beside it to remove its file (it asks first).</p>
   </div>
   <div class="tabpage" data-page="words" hidden>
     <h3>Word paths</h3>
@@ -3473,7 +3474,8 @@ $("tkOpen").onclick = async () => {
   };
   const turns = t => `${t.turns} ${t.turns === 1 ? "line" : "lines"} from you`;
   $("tkSaved").innerHTML = tkFiles.length
-    ? `<b style="font-size:13px">Pick a talk to open</b>` + tkFiles.map((t, i) => `<button class="talkrow" data-i="${i}"><b>${esc(t.name)}</b><small>${esc([when(t), turns(t)].filter(Boolean).join(" · "))}</small></button>`).join("")
+    ? `<b style="font-size:13px">Pick a talk to open</b>` + tkFiles.map((t, i) => `<div class="talkitem"><button class="talkrow" data-i="${i}"><b>${esc(t.name)}</b><small>${esc([when(t), turns(t)].filter(Boolean).join(" · "))}</small></button>`
+      + `<button class="talkdel" data-i="${i}" title="Delete this talk's file from the folder" aria-label="Delete ${esc(t.name)}">Delete</button></div>`).join("")
       + '<button id="tkSavedClose">Cancel</button>'
     : '<span class="caption" style="margin:0">No talks in this folder yet. Press <b>Save to folder</b> during a talk.</span><button id="tkSavedClose">OK</button>';
   $("tkSaved").hidden = false;
@@ -3483,6 +3485,13 @@ $("tkSaved").onclick = async e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "tkSavedClose") { $("tkSaved").hidden = true; return; }
   const f = tkFiles[+b.dataset.i]; if (!f) return;
+  if (b.classList.contains("talkdel")) {
+    if (!confirm(`Delete the talk “${f.name}”? Its file is removed from the folder for good.`)) return;
+    try { await talksAsk("delete", { file: f.file }); tkNote(`Deleted “${f.name}”.`); }
+    catch (err) { tkNote(err.message.includes("fetch") ? TK_CLOSED : err.message, true); return; }
+    $("tkSaved").hidden = true; $("tkOpen").onclick();  // show the list again without it
+    return;
+  }
   if (tk.turns.length > 1 && !confirm("Open this talk? The talk on screen goes, unless you saved it.")) return;
   try {
     const t = (await talksAsk("open", { file: f.file })).talk, st = t.setup, run = t.run || {};

@@ -125,15 +125,28 @@ def listing() -> list[dict]:
     return out
 
 
-def load(file: str) -> dict:
-    """One talk from the folder, by its file name (never a path)."""
+def _file(file: str) -> Path:
+    """A talk in the folder, by its file name (never a path)."""
     name = str(file or "")
     if not name.endswith(SUFFIX) or Path(name).name != name or BAD.search(name):
         raise ValueError("pick a talk from the list")
-    p = folder() / name
+    return folder() / name
+
+
+def load(file: str) -> dict:
+    """One talk from the folder, by its file name."""
+    p = _file(file)
     if p.stat().st_size > MAX_BYTES:
         raise ValueError("that file is too big to be a talk")
     return _check(json.loads(p.read_text(encoding="utf-8")))
+
+
+def delete(file: str) -> None:
+    """Delete one talk's file from the folder, by its file name."""
+    p = _file(file)
+    if not p.is_file():
+        raise ValueError("that talk is no longer in the folder")
+    p.unlink()
 
 
 def move_from_pieces() -> int:
