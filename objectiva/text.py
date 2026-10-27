@@ -151,7 +151,8 @@ def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
     content = [t for t in toks if t not in _LEXICON | INTERNAL | EXTERNAL | COLLECTIVE | NEGATIONS
                | REPORTING | FUNCTION and not t.endswith("n't")]
     # "I am no longer empty" (from "I used to be empty"): a self left behind, which still marks the speaker
-    left = source == "internal" and any(a == "no" and b == "longer" for a, b in zip(toks, toks[1:]))
+    # ("we are no longer stronger" marks the speaker and the one spoken to)
+    left = source in ("internal", "collective") and any(a == "no" and b == "longer" for a, b in zip(toks, toks[1:]))
     if left:
         content = [t for t in content if t != "longer"]
     attribute = " ".join(content) if content else prev_attr
