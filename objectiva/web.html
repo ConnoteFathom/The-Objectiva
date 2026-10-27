@@ -251,7 +251,7 @@ label.check input { width: auto; }
 #tk .setup input, #tk .setup textarea { padding: 4px 8px; }
 #tk .setup textarea { min-height: 54px; resize: vertical; }
 #tk .chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-#tkLog { flex: 1; overflow-y: auto; min-height: 260px; max-height: calc(100vh - 230px); padding-right: 4px; }
+#tkLog { flex: 1; overflow-y: auto; min-height: 260px; max-height: calc(100vh - 270px); padding-right: 4px; }
 #tk .msg { display: flex; gap: 10px; margin: 8px 0; }
 #tk .msg .who { flex: none; width: 64px; font-weight: 600; color: var(--muted); font-size: 12px; padding-top: 7px; overflow: hidden; text-overflow: ellipsis; }
 #tk .bub { border-radius: 8px; padding: 7px 10px; min-width: 0; max-width: 680px; background: var(--sunk); border: 1px solid var(--line); }
@@ -696,12 +696,13 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <div class="chat">
       <div id="tkLog" aria-live="polite"><p class="empty">Set up the simulation on the left and press <b>Start</b>. The engine says its opening words, then you talk to it.</p></div>
       <div class="input">
-        <input id="tkSay" placeholder="Say something to the engine…" disabled aria-label="Your line">
+        <input id="tkSay" placeholder="Say something to the engine, or ask it something…" disabled aria-label="Your line">
         <button id="tkGod" disabled title="God restates each self-description the engine holds">GOD</button>
         <button id="tkDemon" disabled title="Demon tells the engine it is not each thing it holds">DEMON</button>
         <button class="primary" id="tkSend" disabled>Send</button>
       </div>
       <div class="row" style="margin-top:6px"><button id="tkUndo" disabled>Take back the last turn</button><span class="note" id="tkNote" role="status"></span></div>
+      <p class="caption" style="margin:4px 0 0"><b>self</b> is how firmly it holds a word (said once is 0.50, and it firms up while nothing pushes against it). <b>rating</b> is the push against it, and stays at 0.00 until someone says it is not that word.</p>
     </div>
   </div>
 </dialog>
@@ -968,7 +969,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <h3>Setting it up</h3>
     <p>On the left, give the engine a name, write what it says about itself at the start (such as <i>I am kind. I am calm.</i>), and choose the outside force, any rivals, and how long it thinks between turns (time runs, as between the lines of a conversation). The constants come from Advanced. <b>Its own replies count</b> is on at first: each <i>I am X.</i> in a reply is one more thing it said about itself, for good, so a word it keeps restating grows stronger. Press <b>Start</b>. The setup is then fixed for the talk; <b>Start over</b> frees it.</p>
     <h3>Each turn</h3>
-    <p>Type a line and press <b>Send</b> (or Enter), or press <b>GOD</b> (restates what it holds) or <b>DEMON</b> (tells it it is not each thing it holds). Your line is read exactly like a ready line: “you” is the engine, “I” is you, “we” is both of you. Under your line is what the engine heard. Then it thinks, and answers:</p>
+    <p>Type a line and press <b>Send</b> (or Enter), or press <b>GOD</b> (restates what it holds) or <b>DEMON</b> (tells it it is not each thing it holds). “You” is the engine, “I” is you, “we” is both of you, and “I'm” is read as “I am”. Only what says what someone is counts as a claim (it has am, are, is or be, as in <i>You are not kind</i>). Small talk such as <i>Hello</i> or <i>Thanks</i> is answered in kind, and a question is answered but never counts: <i>Who are you?</i>, <i>How are you?</i>, <i>Are you kind?</i>, <i>Who am I?</i>. Under your line is what the engine heard. Then it thinks, and answers:</p>
     <table>
       <tr><td><span class="badge asis">Holds</span></td><td>nothing stands against it: <i>I am kind.</i></td></tr>
       <tr><td><span class="badge unresolved">Unsettled</span></td><td>held, but rated against: <i>You say I am not kind. I am kind.</i></td></tr>
@@ -977,7 +978,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <tr><td><span class="badge eclipse">Defined by what it is not</span></td><td>the rating is above its hold, yet it does not let go: <i>I am not kind, and I am still kind.</i> For its very self: <i>I am not what I am. I am what you are.</i></td></tr>
       <tr><td><span class="badge displaced">Displaced</span></td><td>a rival took its place: <i>I am not cold now. I am kind.</i></td></tr>
     </table>
-    <p>It speaks about what your line touched, and about anything that changed while it thought. Each reply shows a bar and a badge for every self-description (self = its own hold, rating = the push against it), and <b>Why this reply</b> gives the rule it used. Only plain <i>I am X.</i> claims count when it hears itself; what it repeats back, reports or does not know never does.</p>
+    <p>It speaks about what your line touched, and about anything that changed while it thought. Each reply shows a bar and a badge for every self-description (self = its own hold, rating = the push against it), and <b>Why this reply</b> gives the rule it used, including what settled while it thought (a word said once is held at 0.50 and firms up to 1.00 while nothing pushes against it; the rating stays at 0.00 until someone says it is not that word). Only plain <i>I am X.</i> claims count when it hears itself; what it repeats back, reports or does not know never does.</p>
     <h3>Keeping a talk</h3>
     <p><b>Take back the last turn</b> undoes one turn at a time. <b>Save to My pieces</b> keeps the talk as ready lines, so you can open it on the main screen and mark what you think really happened, like any piece. <b>Open a saved talk…</b> brings one back to carry on.</p>
   </div>
@@ -3363,7 +3364,10 @@ function tkNote(msg, bad) { $("tkNote").textContent = msg || ""; $("tkNote").cla
 function tkHeard(t) {
   if (t.force === "GOD") return "God restated each self-description it holds.";
   if (t.force === "DEMON") return "Demon told it it is not each thing it holds.";
-  const mine = t.mine && t.mine.length ? `Read as about you: ${t.mine.map(esc).join(", ")}` : "";
+  const extra = [t.mine && t.mine.length ? `Read as about you: ${t.mine.map(esc).join(", ")}` : "",
+    t.small && t.small.length ? `Small talk, not a claim: ${t.small.map(esc).join(", ")}` : "",
+    t.questions && t.questions.length ? "A question, never a claim" : ""].filter(Boolean);
+  const mine = extra.join("<br>");
   if (!t.heard || !t.heard.length) return mine || "Nothing in it was read as saying what anyone is.";
   const what = t.heard.map(h => h.axiom === "omniture" ? "a word about everything"
     : h.record === "imposed_modal" ? `an identity pressed on it twice (“must”)` : h.record === "imposed" ? "an identity pressed on it"
@@ -3388,7 +3392,9 @@ function tkDraw() {
 }
 async function tkAsk(say) {
   if (tk.busy) return;
-  const body = { setup: tk.setup || tkSetupNow(), run: tkRun(), lines: tk.lines, prev: tk.prev };
+  const shown = [...tk.turns].reverse().find(t => t.by === "engine");
+  const body = { setup: tk.setup || tkSetupNow(), run: tkRun(), lines: tk.lines, prev: tk.prev,
+                 prev_cells: shown ? Object.fromEntries((shown.cells || []).map(c => [c.attribute, c.state.slice(0, 2)])) : {} };
   if (say) body.say = say;
   tk.busy = true; tkLock(!!tk.setup); tkNote(say ? `${body.setup.engine} is thinking…` : "Starting…");
   try {
@@ -3397,7 +3403,7 @@ async function tkAsk(say) {
     if (!r.ok) throw new Error(d.error || "something went wrong");
     if (tk.setup) tk.undo.push({ lines: tk.lines, prev: tk.prev, n: tk.turns.length });
     tk.setup = d.setup; tk.lines = d.lines; tk.prev = d.reply.standings;
-    if (say) tk.turns.push({ by: "you", text: say, force: d.force, heard: d.heard, mine: d.about_you });
+    if (say) tk.turns.push({ by: "you", text: say, force: d.force, heard: d.heard, mine: d.about_you, small: d.small, questions: d.questions });
     tk.turns.push({ by: "engine", text: d.reply.text, why: d.reply.why, claims: d.reply.claims, cells: d.cells });
     tkNote(`Time ${+d.clock.toPrecision(4)} · force ${+Number(d.lam).toPrecision(3)} (lets go above ${+Number(d.lam_c).toPrecision(3)})`);
     $("tkSay").value = "";

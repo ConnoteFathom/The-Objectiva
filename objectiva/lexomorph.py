@@ -112,7 +112,7 @@ class Lexomorph:
         ts = state_from(trace)
         self.trace.extend(ts.trace)
         # A new cell starts where the bridge puts it, which already counts this utterance.
-        new = set(ts.cells) - set(self.cells)
+        new = [a for a in ts.cells if a not in self.cells]  # in the order they were said, not set order
         for attr in new:
             self.cells[attr] = Cell(ts.cells[attr])
         seen = [a for a in self.cells if a not in new]
