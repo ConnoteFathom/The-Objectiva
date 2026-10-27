@@ -412,8 +412,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #termEntry .chips span, #termEntry .chips a { font-size: 12px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 10px; }
 [data-term] { cursor: help; }
 @media (max-width: 640px) { #terms .cols { grid-template-columns: 1fr; } #termList { max-height: 30vh; overflow-y: auto; } }
-#upd label.auto { display: flex; flex-direction: row; color: var(--ink); gap: 8px; align-items: flex-start; font-size: 13px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-#upd label.auto input { margin-top: 3px; width: auto; flex: none; }
+#upd .msg.auto { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
 #updNew { width: min(520px, calc(100vw - 32px)); }
 #updNew .body { padding: 6px 18px 18px; }
 #updNew .body p { margin: 0 0 10px; }
@@ -845,7 +844,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     </div>
     <p class="msg" id="updMsg"></p>
     <div class="row"><button id="updGo" class="primary" hidden>Update now</button><button id="updCheck">Check again</button></div>
-    <label class="auto"><input type="checkbox" id="updAuto" checked><span>Look for new versions on its own (when the app opens, and every half hour while it is open) and ask me before installing one</span></label>
+    <p class="msg auto">It also looks on its own, quietly, when the app opens and every half hour, and gets a newer version ready ahead of time. It never pops up: the dot flashes yellow, and nothing is installed until you press Update now.</p>
   </div>
 </dialog>
 
@@ -882,13 +881,13 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 </dialog>
 
 <dialog id="updNew" aria-labelledby="updNewTitle">
-  <div class="dhead"><h2 id="updNewTitle" style="margin:0">A new version is ready</h2></div>
+  <div class="dhead"><h2 id="updNewTitle" style="margin:0">A new version is ready</h2><button id="updNewClose">Close</button></div>
   <div class="body">
     <p id="updNewWhen"></p>
     <div id="updNewList"></div>
     <p class="note">Your pieces, marks and files are kept. The app restarts on the new version, and the words you are working on come back.</p>
     <p class="msg" id="updNewMsg"></p>
-    <div class="row"><button id="updNewGo" class="primary">Update now</button><button id="updNewLater">Not now</button><button id="updNewSkip">Skip this version</button></div>
+    <div class="row"><button id="updNewGo" class="primary">Update now</button><button id="updNewLater">Not now</button><button id="updNewMore">More…</button></div>
   </div>
 </dialog>
 
@@ -957,7 +956,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <p><b>Advanced</b> at the top opens the full instrument under the three steps: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs, downloads and the import list. It works on the same words as step 1, and your marks show up there too. You can ignore all of it day to day. The other tabs here explain it.</p>
     <h3>Updating</h3>
     <p>The dot in the middle of the logo, top left, is the Update button. <b>Blue</b>: GitHub confirmed you have the newest version. <b>Flashing yellow</b>: a newer version is out. <b>Red</b>: it could not check (no connection, or no key yet). Grey means it is still asking. Press the dot to open Update. The first time, it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app. Your pieces, saved examples and files are kept.</p>
-    <p>It also looks on its own when the app opens and every half hour. When a newer version is out, a window shows what is new and waits for you: <b>Update now</b>, <b>Not now</b> (asks again next time the app opens) or <b>Skip this version</b> (waits for the next one). Nothing is installed without your say. Untick <b>Look for new versions on its own</b> in the Update window to turn it off.</p>
+    <p>It also looks on its own, quietly, when the app opens and every half hour, and downloads a newer version ahead of time. Nothing pops up over your work: the dot just flashes yellow. Press it and <b>A new version is ready</b> opens, already filled in with what is new: <b>Update now</b> installs it straight away (no waiting for a download), <b>Not now</b> closes it, and <b>More…</b> opens the full Update window. Nothing is installed without your say.</p>
     <h3>On your phone</h3>
     <p>Press <b>Phone</b> at the top and tick <b>Let my phone open The Objectiva</b>. On your Android phone, on the same Wi-Fi, scan the square code with the camera and type the six-digit pairing code (once per phone). Then in Chrome tap <b>⋮</b> → <b>Add to Home screen</b>. The phone uses this laptop's engine and your saved pieces, so the laptop must be on with The Objectiva open. Nothing leaves your home network.</p>
     <p>When the laptop updates, the phone notices and asks <i>Load it now?</i> before switching to the new version. On the phone the logo's dot shows the laptop: blue when the phone is up to date, flashing yellow when the laptop has a newer version (press it to load), red when it cannot reach the laptop. <b>Forget</b> beside a paired phone makes it need the code again. Untick the box to stop all phone access.</p>
@@ -3118,7 +3117,7 @@ function updDot(state, text) {
 }
 function updDotFrom(d) {
   if (d.error || d.needs_key) updDot("bad", "Updates: could not check" + (d.needs_key ? " (GitHub needs a key)" : d.error ? ` (${d.error})` : "") + ". Press to open Update.");
-  else if (d.available && !d.git) updDot("new", "Updates: a newer version is ready. Press to install it.");
+  else if (d.available && !d.git) updDot("new", d.downloaded ? "Updates: a newer version is downloaded and ready. Press to see what is new." : "Updates: a newer version is out. Press to see what is new.");
   else if (d.latest) updDot("ok", "Updates: you have the newest version.");
 }
 function updShow(d) {
@@ -3140,7 +3139,7 @@ async function updAsk(action, body) {
 }
 async function updCheck() {
   $("updMsg").classList.remove("bad"); $("updMsg").textContent = "Asking GitHub…";
-  try { updShow(await updAsk("check")); }
+  try { const d = await updAsk("check"); updShow(d); updFound(d); }
   catch (e) { updShow({ error: "could not reach the Objectiva server" }); }
 }
 // msg: where to say how it went (the Update window's line, or the "new version" window's)
@@ -3160,17 +3159,13 @@ async function updApply(msg = $("updMsg"), btn = $("updGo")) {
   finally { btn.disabled = false; }
 }
 
-// Looking on its own: when GitHub has a version this copy does not, ask before installing it.
-// "Not now" asks again next time the app opens; "Skip this version" waits for the one after it.
-let updOffer = null;
-function updAutoOn() { return recall("updAuto") !== "off"; }
-function updLater() { try { return sessionStorage.getItem("objectiva.updLater"); } catch (e) { return null; } }
-function updOffered(d) {
-  const sha = d.latest && d.latest.sha;
-  if (!updAutoOn() || !d.available || d.git || d.needs_key || d.error || !sha) return;
-  if (sha === recall("updSkip") || sha === updLater() || updOffer === sha) return;
-  if (document.querySelector("dialog[open]")) { setTimeout(() => updOffered(d), 20000); return; }  // not over something half done
-  updOffer = sha;
+// Looking on its own, quietly: the check (and the download of a newer version) always runs in the
+// background, and nothing pops up. The dot flashes yellow; pressing it opens "A new version is ready",
+// already filled in. Nothing is installed until Update now is pressed.
+let updLast = null;
+function updReady(d) { return !!(d && d.available && !d.git && !d.needs_key && !d.error && d.latest && d.latest.sha); }
+function updFill(d) {
+  $("updNewTitle").textContent = d.downloaded ? "A new version is ready" : "A new version is out";
   $("updNewWhen").textContent = "Newest: " + when(d.latest) + (d.installed ? ". This copy: " + when(d.installed) + "." : ".");
   const list = $("updNewList"); list.replaceChildren();
   if ((d.changes || []).length) {
@@ -3179,21 +3174,30 @@ function updOffered(d) {
     for (const c of d.changes) { const li = document.createElement("li"); li.textContent = c; ul.append(li); }
     list.append(p, ul);
   }
+}
+// what a check found: remember it, colour the dot, and get a newer version downloaded ahead of time
+async function updFound(d) {
+  updLast = d; updDotFrom(d);
+  if (!updReady(d) || d.downloaded) return;
+  try {
+    const got = await updAsk("download");
+    if (got.downloaded && updLast === d && got.latest && got.latest.sha === d.latest.sha) { d.downloaded = true; updDotFrom(d); if (!$("updNew").open) updFill(d); }
+  } catch (e) {}  // it downloads again when Update now is pressed
+}
+async function updLook() {
+  try { await updFound(await updAsk("check")); }
+  catch (e) { updDot("bad", "Updates: could not reach the Objectiva server."); }
+}
+function updOpenNew() {
+  updFill(updLast);
   $("updNewMsg").textContent = ""; $("updNewMsg").classList.remove("bad");
   $("updNew").showModal();
 }
-async function updLook() {
-  try { const d = await updAsk("check"); updDotFrom(d); updOffered(d); }
-  catch (e) { updDot("bad", "Updates: could not reach the Objectiva server."); }
-}
 $("updNewGo").onclick = () => updApply($("updNewMsg"), $("updNewGo"));
-$("updNewLater").onclick = () => { try { sessionStorage.setItem("objectiva.updLater", updOffer || ""); } catch (e) {} $("updNew").close(); };
-$("updNewSkip").onclick = () => { store("updSkip", updOffer || ""); $("updNew").close(); };
-$("updNew").addEventListener("cancel", () => $("updNewLater").onclick());
-$("updNew").addEventListener("close", () => { updOffer = null; });
-$("updAuto").checked = updAutoOn();
-$("updAuto").onchange = () => store("updAuto", $("updAuto").checked ? "" : "off");
-$("updBtn").onclick = () => { $("upd").showModal(); updCheck(); };
+$("updNewLater").onclick = () => $("updNew").close();
+$("updNewClose").onclick = () => $("updNew").close();
+$("updNewMore").onclick = () => { $("updNew").close(); $("upd").showModal(); updCheck(); };
+$("updBtn").onclick = () => { if (updReady(updLast)) updOpenNew(); else { $("upd").showModal(); updCheck(); } };
 $("updClose").onclick = () => $("upd").close();
 $("updCheck").onclick = () => updCheck();
 $("updGo").onclick = () => updApply();  // not updApply itself: the click event would arrive as msg
@@ -3201,7 +3205,7 @@ $("updKeySave").onclick = async () => {
   const key = $("updKeyIn").value.trim();
   if (!key) return;
   $("updMsg").textContent = "Checking the key with GitHub…";
-  try { const d = await updAsk("key", { key }); if (!d.error) $("updKeyIn").value = ""; updShow(d); }
+  try { const d = await updAsk("key", { key }); if (!d.error) $("updKeyIn").value = ""; updShow(d); updFound(d); }
   catch (e) { updShow({ error: "could not reach the Objectiva server", needs_key: true }); }
 };
 setTimeout(() => { if (!defaults.phone) updLook(); }, 1500);
