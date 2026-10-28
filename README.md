@@ -105,10 +105,11 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | `objectiva/text.py` | Bridge (new) | Clause reader, one cell per attribute, and the text pipeline |
 | `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says, with optional rival self-descriptions |
 | `objectiva/bath.py` | Lexomorphia layer | Several speakers in one room, routing each clause to whoever it is about, with permanent "we" links |
-| `objectiva/web.py`, `web.html` | | The browser page (`python -m objectiva web`, or double-click `Start Objectiva.bat`) |
+| `objectiva/web.py` | | The browser page's server (`python -m objectiva web`, or double-click `Start Objectiva.bat`) |
+| `objectiva/page/` | | The page itself: `index.html`, `style.css` and one script file per part (`base.js` shared helpers, `steps.js` the three steps, `pieces.js`, `blind.js`, `advanced.js`, `help.js` Help/Terms/Word paths, `examples.js`, `updates.js` logo dot and dark mode, `phone.js`, `talk.js`, `start.js`), joined into one page when served |
 | `objectiva/app.py` | | The page in its own window, the desktop shortcut, and the restart after an update (`python -m objectiva app`) |
 | `objectiva/update.py` | | Updating the folder from GitHub with a read-only key (`python -m objectiva update`) |
-| `objectiva/phone.py`, `pair.html` | | Phone access over home Wi-Fi: pairing codes, paired phones, the QR code |
+| `objectiva/phone.py`, `page/pair.html` | | Phone access over home Wi-Fi: pairing codes, paired phones, the QR code |
 | `objectiva/ingest.py` | | Real conversations to lines: keeps the identity statements and rewrites them as the coding guide asks (`python -m objectiva ingest`) |
 | `objectiva/threads.py` | | Reddit and Hacker News threads from a link, as turns addressed to whoever they reply to |
 | `objectiva/net.py` | | Fetching a page, through Python or, when Windows refuses Python's connection, through curl |

@@ -43,9 +43,23 @@ from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
 from . import marker, phone, pieces, talk, talks, update
 
-PAGE = Path(__file__).with_name("web.html")
+PAGE_DIR = Path(__file__).with_name("page")
+# The page's script, in the order it runs: each file is one part of the page, joined into one script when served.
+SCRIPTS = ("base.js", "steps.js", "pieces.js", "blind.js", "advanced.js", "help.js", "examples.js", "updates.js",
+           "phone.js", "talk.js", "start.js")
 # this version of the code, so a phone that loaded an older page can tell the laptop has updated
-BUILD = hashlib.sha256(b"".join(f.read_bytes() for f in sorted(Path(__file__).parent.glob("*.py")) + [PAGE])).hexdigest()[:12]
+BUILD = hashlib.sha256(b"".join(f.read_bytes() for f in sorted(Path(__file__).parent.glob("*.py")) + sorted(f for f in PAGE_DIR.iterdir() if f.is_file()))).hexdigest()[:12]
+
+
+def page() -> bytes:
+    """The page as one document: index.html with style.css and the scripts put in where it links them."""
+    html = (PAGE_DIR / "index.html").read_text(encoding="utf-8")
+    css = (PAGE_DIR / "style.css").read_text(encoding="utf-8")
+    js = "".join((PAGE_DIR / name).read_text(encoding="utf-8") for name in SCRIPTS)
+    html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>\n{css}</style>", 1)
+    return html.replace('<script src="app.js"></script>', f"<script>\n{js}</script>", 1).encode("utf-8")
+
+
 _store = threading.Lock()  # the laptop and a phone may both save pieces at once
 LIMITS = {"lines": 200, "gap": 1e4, "t_end": 1e4, "levels": 50}
 FRAMES = {"per_gap": 12, "tail": 60}  # playback moments between two lines, and after the last one
@@ -456,7 +470,7 @@ MANIFEST = {"name": "The Objectiva", "short_name": "Objectiva", "start_url": "/"
             "background_color": "#ffffff", "theme_color": "#4353c4",
             "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
                       {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}
-PAIR_PAGE = Path(__file__).with_name("pair.html")
+PAIR_PAGE = PAGE_DIR / "pair.html"
 
 
 @functools.lru_cache(maxsize=None)
@@ -533,7 +547,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path in ("/", "/index.html"):
-            self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            self._send(200, page(), "text/html; charset=utf-8")
         elif self.path == "/manifest.webmanifest":
             self._send(200, json.dumps(MANIFEST).encode(), "application/manifest+json")
         elif self.path in ("/icon-192.png", "/icon-512.png"):
