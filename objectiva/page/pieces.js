@@ -1,5 +1,5 @@
 // My pieces (objectiva/pieces.py): the words, how they were read, the settings and the marks, kept in a file by the app.
-let pieces = [], currentPiece = recall("piece") || null;
+let pieces = [], currentPiece = null;  // the piece "Save changes" goes to; none on start, as the box starts empty
 async function piecesAsk(action, body) {
   const d = await post("/pieces/" + action, body || {}, UPD.headers);
   pieces = d.pieces; $("pcsFile").textContent = `Kept in ${d.file}`;
@@ -7,7 +7,7 @@ async function piecesAsk(action, body) {
   return d;
 }
 function setCurrent(name) {
-  currentPiece = name || null; store("piece", currentPiece || "");
+  currentPiece = name || null;
   if (currentPiece && !pieces.some(p => p.name === currentPiece)) currentPiece = null;
   $("pieceSave").textContent = currentPiece ? `Save changes to “${currentPiece}”` : "Save to My pieces";
   $("pieceSaveNew").hidden = !currentPiece;

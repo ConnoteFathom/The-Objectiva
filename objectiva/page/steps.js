@@ -234,7 +234,7 @@ const KINDS = {
     ph: "BEN\n(to Ana)\nYou're not kind.\n\nANA\nI'm kind. I used to be afraid of you." },
 };
 const KIND_WORDS = { chat: "a conversation", song: "a song or poem", script: "a script" };
-let kind = KINDS[recall("kind")] ? recall("kind") : "lines", read = null, opened = null, original = null, guessed = false;
+let kind = "lines", read = null, opened = null, original = null, guessed = false;
 
 function guessKind(text) {
   const ls = text.split("\n").map(l => l.trim()).filter(Boolean);
@@ -252,7 +252,7 @@ function guessKind(text) {
 }
 
 function setKind(k, byGuess) {
-  kind = k; guessed = !!byGuess; store("kind", k);
+  kind = k; guessed = !!byGuess;
   document.querySelectorAll(".kinds [data-kind]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.kind === k)));
   $("songRow").hidden = k !== "song";
   $("kindHint").innerHTML = KINDS[k].hint;
@@ -321,7 +321,7 @@ function renderReadNote() {
 function toReadyLines(extra) {
   const lines = read.lines.map(l => l.line).concat(extra ? [extra] : []);
   original = { kind, text: $("lines").value, by: $("songBy").value, you: $("songYou").value, repeats: $("songRepeats").checked };
-  $("lines").value = lines.join("\n"); store("lines", $("lines").value);
+  $("lines").value = lines.join("\n");
   setKind("lines");
 }
 $("readNote").addEventListener("click", e => {
@@ -350,10 +350,16 @@ $("lines").addEventListener("paste", e => setTimeout(() => {
   const k = guessKind($("lines").value);
   if (k !== kind) setKind(k, true); else renderReadNote();
 }, 0));
-$("lines").addEventListener("input", () => { if (opened || kind !== "lines") renderReadNote(); });
-for (const id of ["songBy", "songYou", "songRepeats"]) $(id).addEventListener("change", () => {
-  store(id, id === "songRepeats" ? ($(id).checked ? "1" : "") : $(id).value); renderReadNote();
+// Typing or deleting over all the words (select all first) also starts a new piece.
+$("lines").addEventListener("beforeinput", () => {
+  const box = $("lines");
+  if (box.value.trim() && box.selectionStart === 0 && box.selectionEnd === box.value.length) freshWords();
 });
+$("lines").addEventListener("input", () => {
+  if (!$("lines").value.trim()) freshWords();  // emptied: whatever comes next is a new piece
+  if (opened || kind !== "lines") renderReadNote();
+});
+for (const id of ["songBy", "songYou", "songRepeats"]) $(id).addEventListener("change", renderReadNote);
 
 // A saved thread, not a song that starts with "[Verse 1]".
 function looksJson(name, text) {
@@ -402,7 +408,6 @@ function requestBody() {
 // Ask the engine for the whole run. Returns true when there is a fresh result to show.
 async function fetchRun() {
   $("error").textContent = "";
-  store("lines", $("lines").value);
   store("rivals", $("rivals").value);
   if (!(await ensureRead())) return false;
   let body;

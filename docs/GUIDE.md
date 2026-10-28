@@ -43,7 +43,7 @@ When you are done, close the app's window, then the black window.
 
 ### 1. Bring in the words
 
-Paste or type into the box, or press **Open a file…** for a text file or a thread saved from the browser. Above the box, say what the words are. Pasting picks one for you, and you can change it.
+The box starts empty every time the app opens. Paste or type into it, or press **Open a file…** for a text file or a thread saved from the browser. Above the box, say what the words are. Pasting picks one for you, and you can change it.
 
 - **Ready lines**: written for the engine, read exactly as they are. `Ana: I am kind.` speaks to everyone, `Ben>Ana: You are not kind.` speaks to one person, and `GOD` or `DEMON` on a line of its own brings in an outside force.
 - **Conversation**: real talk, one `Name: what they said` per turn.
@@ -68,7 +68,7 @@ The bottom counts your marks that agree (**2 of 3**), says how many are left, an
 
 ### My pieces
 
-**Save to My pieces** under the score asks for a name (the song's title, say) and keeps the words, their kind, the lines read from them, the Advanced settings and your marks. Once a piece is open, the button saves changes to it, and **Save as a new piece…** makes a copy.
+**Save to My pieces** under the score asks for a name (the song's title, say) and keeps the words, their kind, the lines read from them, the Advanced settings and your marks. Once a piece is open, the button saves changes to it, and **Save as a new piece…** makes a copy. Emptying the box, pasting or typing over all of it, or opening a file or an example starts a new piece, so the button goes back to **Save to My pieces** and never saves over the one before.
 
 **My pieces** at the top lists everything you saved, with one total ("46 of 61 of your marks agree") and each piece's score. Pieces are run again every time, so the score is always the engine's current answer. **Open** brings one back, **Delete** removes it, and **Download every mark (CSV)** gives one row per self-description. The pieces live in a file next to the update key in your AppData folder, so updates do not touch them. New words (opening a file, pasting over the whole box, loading an example) start with no marks.
 
@@ -119,7 +119,7 @@ After the thinking time it replies by fixed rules from where each self-descripti
 
 The **dot** in the middle of the logo is the Update button. Its colour says how your copy stands: **blue** (you have the newest), **flashing yellow** (a newer version is ready), **red** (could not check: no connection, or no key yet), **grey** (still asking).
 
-The app checks quietly when it opens, every five minutes and when you come back to its window, and downloads a newer version ahead of time. Nothing pops up and nothing installs until you press the dot and then **Update now** (or **Not now**, or **More…** for the full window). The app restarts on the new version; your pieces, talks and files are kept, and words you were typing come back.
+The app checks quietly when it opens, every five minutes and when you come back to its window, and downloads a newer version ahead of time. Nothing pops up and nothing installs until you press the dot and then **Update now** (or **Not now**, or **More…** for the full window). The app restarts on the new version; your pieces, talks and files are kept, and the box starts empty.
 
 The first time, the Update window asks for a key, because the repository is private. On GitHub's new key page: name it `Objectiva updates`, choose the longest expiry, pick *Only select repositories* → **The-Objectiva**, set *Repository permissions* → **Contents** to **Read-only**, press **Generate token**, and paste the key (it starts `github_pat_`). It is kept in your AppData folder and can only read this one repository.
 
