@@ -115,11 +115,19 @@ def browser_windows(title: str) -> set[int]:
     return found
 
 
-def watch(title: str, before: set[int], command: str, icon: Path, name: str, every: float = 2.0) -> None:
-    """Tag each new app window as it appears (the first one and any opened later). Runs for good, in a thread."""
-    done = set(before)  # the owner's own browser windows stay Edge's
+def watch(title: str, before: set[int], command: str, icon: Path, name: str,
+          on_closed=None, every: float = 2.0) -> None:
+    """Tag each new app window as it appears (the first one and any opened later), in a thread.
+    Once every app window seen so far is closed, call `on_closed` and stop."""
+    user32 = ctypes.WinDLL("user32")
+    seen: set[int] = set()
+    tagged: set[int] = set()
     while True:
-        for hwnd in browser_windows(title) - done:
+        seen |= browser_windows(title) - before  # the owner's own browser windows stay Edge's
+        for hwnd in seen - tagged:
             if tag_window(hwnd, command, icon, name):
-                done.add(hwnd)
+                tagged.add(hwnd)
+        if on_closed and seen and not any(user32.IsWindow(h) for h in seen):  # a reload keeps the window
+            on_closed()
+            return
         time.sleep(every)

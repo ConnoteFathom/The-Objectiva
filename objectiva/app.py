@@ -18,6 +18,7 @@ import struct
 import subprocess
 import sys
 import threading
+import urllib.request
 import webbrowser
 import zlib
 from pathlib import Path
@@ -27,7 +28,8 @@ from .update import ROOT, key_file
 
 RESTART = 3  # the server's exit code when an update wants it started again
 NAME = "The Objectiva"
-SHORTCUTS = "2"  # bump to remake everyone's shortcuts once (2: they carry taskbar.APP_ID)
+SHORTCUTS = "3"  # bump to remake everyone's shortcuts once (2: they carry taskbar.APP_ID, 3: no black window)
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def _browsers() -> list[str]:
@@ -90,6 +92,12 @@ def _home() -> Path:
     return key_file().parent
 
 
+def quiet_python() -> Path | None:
+    """pythonw.exe, the Python that runs without a black window, if it is next to this one."""
+    w = Path(sys.executable).with_name("pythonw.exe")
+    return w if os.name == "nt" and w.is_file() else None
+
+
 def own_shortcut() -> Path:
     """The shortcut a pinned window starts again from; kept in the app's folder so deleting the desktop one is fine."""
     return _home() / f"{NAME}.lnk"
@@ -104,16 +112,18 @@ def make_shortcuts(root: Path = ROOT) -> bool:
     home.mkdir(parents=True, exist_ok=True)
     ico = home / "objectiva.ico"
     ico.write_bytes(icon_ico())
-    bat = root / "Start Objectiva.bat"
+    quiet = quiet_python()  # the shortcuts start it with no black window; the .bat is the fallback
+    target, args = (quiet, "-m objectiva app") if quiet else (root / "Start Objectiva.bat", "")
     q = lambda p: str(p).replace("'", "''")  # noqa: E731  (PowerShell single quotes)
     folders = ("[Environment]::GetFolderPath('Desktop')", "[Environment]::GetFolderPath('Programs')", f"'{q(home)}'")
     script = "; ".join(
         f"$s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ({where}) '{NAME}.lnk')); "
-        f"$s.TargetPath = '{q(bat)}'; $s.WorkingDirectory = '{q(root)}'; $s.WindowStyle = 7; "
+        f"$s.TargetPath = '{q(target)}'; $s.Arguments = '{args}'; $s.WorkingDirectory = '{q(root)}'; "
+        f"$s.WindowStyle = {1 if quiet else 7}; "
         f"$s.IconLocation = '{q(ico)}'; $s.Description = 'Open {NAME}'; $s.Save(); $s.FullName"
         for where in folders)
     made = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, creationflags=NO_WINDOW)
     if made.returncode != 0:
         return False
     for lnk in made.stdout.split("\n"):
@@ -128,40 +138,78 @@ def shortcuts_current() -> bool:
     return flag.exists() and flag.read_text(encoding="utf-8").strip() == SHORTCUTS and own_shortcut().exists()
 
 
-def watch_window() -> None:
-    """Give the app window The Objectiva's own taskbar button (Windows only), in the background."""
+def watch_window(on_closed=None) -> None:
+    """Give the app window The Objectiva's own taskbar button (Windows only), in the background,
+    and call `on_closed` once it is closed."""
     if os.name != "nt":
         return
     explorer = os.path.join(os.environ.get("SYSTEMROOT", r"C:\Windows"), "explorer.exe")
     command = f'"{explorer}" "{own_shortcut()}"'
     before = taskbar.browser_windows(NAME)
-    threading.Thread(target=taskbar.watch, args=(NAME, before, command, _home() / "objectiva.ico", NAME),
+    threading.Thread(target=taskbar.watch, args=(NAME, before, command, _home() / "objectiva.ico", NAME, on_closed),
                      daemon=True).start()
 
 
+def running(port: int) -> str | None:
+    """The address of an Objectiva already running on `port`, so a second start just opens its window."""
+    url = f"http://127.0.0.1:{port}/"
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url, timeout=2) as r:
+            return url if f"<title>{NAME}</title>".encode() in r.read(4096) else None
+    except (OSError, ValueError):
+        return None
+
+
+def log_quietly() -> None:
+    """Started with no black window (pythonw), there is nowhere to print, so the messages go to app.log."""
+    if sys.stdout is None:
+        _home().mkdir(parents=True, exist_ok=True)
+        sys.stdout = sys.stderr = open(_home() / "app.log", "w", encoding="utf-8", buffering=1)
+
+
 def run(port: int = 8765) -> None:
-    """Keep the server going in a child process, start it again after an update, and open the window once."""
+    """Keep the server going in a child process, start it again after an update, and open the window once.
+    When the app window is closed, the server is stopped too (Windows; elsewhere Ctrl+C stops it)."""
+    log_quietly()
     if os.name == "nt" and not shortcuts_current():
         if make_shortcuts():
             print(f'Made a "{NAME}" shortcut on the desktop and in the Start menu.')
+    already = running(port)
+    if already:  # the first one keeps the server; it notices this window too
+        print(f"{NAME} is already running at {already}")
+        open_window(already)
+        return
     env = {**os.environ, "OBJECTIVA_SUPERVISED": "1", "PYTHONUNBUFFERED": "1"}
+    now = {"child": None, "closed": False}
+
+    def closed() -> None:
+        now["closed"] = True
+        print("The window was closed. Stopping.")
+        now["child"].terminate()
+
     opened = False
     while True:
-        child = subprocess.Popen([sys.executable, "-m", "objectiva", "web", "--port", str(port), "--no-browser"],
-                                 cwd=ROOT, env=env, stdout=subprocess.PIPE, text=True)
-        first = child.stdout.readline()
-        print(first, end="")
-        url = first.rsplit(" ", 1)[-1].strip()
-        if url.startswith("http") and not opened:
-            watch_window()
+        child = now["child"] = subprocess.Popen(
+            [sys.executable, "-m", "objectiva", "web", "--port", str(port), "--no-browser"],
+            cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=NO_WINDOW)
+        url = ""
+        for line in child.stdout:  # warnings may come before the address
+            print(line, end="")
+            if line.startswith(f"{NAME} is running at "):
+                url = line.rsplit(" ", 1)[-1].strip()
+                break
+        if url and not opened:
+            watch_window(closed)
             open_window(url)
             opened = True
-        port = int(url.rstrip("/").rsplit(":", 1)[-1]) if url.startswith("http") else port  # come back on the same port
+        port = int(url.rstrip("/").rsplit(":", 1)[-1]) if url else port  # come back on the same port
         threading.Thread(target=lambda: [print(line, end="") for line in child.stdout], daemon=True).start()
         try:
             code = child.wait()
         except KeyboardInterrupt:
             child.terminate()
+            return
+        if now["closed"]:
             return
         if code != RESTART:
             raise SystemExit(code)

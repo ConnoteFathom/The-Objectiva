@@ -317,3 +317,14 @@ class Taskbar(unittest.TestCase):
         self.assertFalse(taskbar.tag_window(1, "x", Path("x.ico"), "x"))
         self.assertEqual(taskbar.browser_windows(app.NAME), set())
         self.assertFalse(app.make_shortcuts())
+
+    def test_a_second_start_finds_the_one_already_running(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            port = server.server_address[1]
+            self.assertEqual(app.running(port), f"http://127.0.0.1:{port}/")
+        finally:
+            server.shutdown()
+            server.server_close()
+        self.assertIsNone(app.running(port))
