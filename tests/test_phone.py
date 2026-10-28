@@ -3,6 +3,7 @@
 import json
 import os
 import tempfile
+import time
 import threading
 import unittest
 import urllib.error
@@ -74,6 +75,42 @@ class Pairing(Home):
         self.assertTrue(phone.known(b))
         phone.forget()
         self.assertFalse(phone.known(b))
+
+    def test_pairing_again_replaces_a_dead_pair(self):
+        old = phone.pair(phone.code(), "My phone")
+        other = phone.pair(phone.code(), "Tablet")
+        d = phone.load()
+        for p in d["phones"]:
+            p["seen"] = "2026-01-01T00:00:00"  # neither has visited for a while
+            p["at"] = "2026-01-01T00:00:00"
+        with mock.patch.object(phone.time, "time", return_value=phone._when("2026-01-02T00:00:00")):
+            phone._save(d)
+            new = phone.pair(phone.code(), "my phone")
+            self.assertFalse(phone.known(old))  # its browser lost the key, so the old pair is gone
+            self.assertTrue(phone.known(new))
+            self.assertTrue(phone.known(other))
+            self.assertEqual(len(phone.load()["phones"]), 2)
+
+    def test_a_phone_in_use_is_not_replaced(self):
+        a = phone.pair(phone.code(), "My phone")
+        b = phone.pair(phone.code(), "My phone")  # a second phone with the same name, while the first is in use
+        self.assertTrue(phone.known(a))
+        self.assertTrue(phone.known(b))
+
+    def test_unvisited_pairs_are_let_go(self):
+        key = phone.pair(phone.code(), "Pixel")
+        later = time.time() + (phone.FORGET_AFTER + 1) * 86400
+        with mock.patch.object(phone.time, "time", return_value=later):
+            self.assertFalse(phone.known(key))
+            self.assertEqual(phone.load()["phones"], [])
+
+    def test_a_visit_keeps_it(self):
+        key = phone.pair(phone.code(), "Pixel")
+        soon = time.time() + (phone.FORGET_AFTER - 1) * 86400
+        with mock.patch.object(phone.time, "time", return_value=soon):
+            self.assertTrue(phone.known(key))  # visits, so the clock starts again
+        with mock.patch.object(phone.time, "time", return_value=soon + (phone.FORGET_AFTER - 1) * 86400):
+            self.assertTrue(phone.known(key))
 
     def test_on_is_remembered(self):
         phone.set_on(True)

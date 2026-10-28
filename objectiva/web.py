@@ -527,7 +527,7 @@ def _phone_request(action: str, body: dict) -> dict:
             "error": _phone_error if d["on"] else None,
             "no_network": d["on"] and _phone_server is not None and not ip,
             "code": phone.code() if url else None, "qr": phone.qr_svg(url) if url else None,
-            "phones": [{k: p.get(k) for k in ("id", "name", "at")} for p in d["phones"]]}
+            "phones": [{k: p.get(k) for k in ("id", "name", "at", "seen")} for p in d["phones"]]}
 
 
 class Handler(BaseHTTPRequestHandler):

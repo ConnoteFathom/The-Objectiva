@@ -22,7 +22,8 @@ function phnShow(d) {
   for (const p of d.phones) {
     const li = document.createElement("li");
     const name = document.createElement("span");
-    name.textContent = `${p.name} · paired ${new Date(p.at).toLocaleDateString([], { dateStyle: "medium" })}`;
+    const ago = (Date.now() - new Date(p.seen || p.at)) / 60000;
+    name.textContent = `${p.name} · ` + (ago < 10 ? "in use now" : `last used ${new Date(p.seen || p.at).toLocaleDateString([], { dateStyle: "medium" })}`);
     const b = document.createElement("button");
     b.textContent = "Forget";
     b.title = "This phone will need the code again";
