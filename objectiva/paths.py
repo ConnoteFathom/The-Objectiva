@@ -19,6 +19,14 @@ Where a reference word lands:
     that after say/think/know, or   -> not a reference: it only joins two parts
       before I/you/he/...
 
+"What" operators (owner's idea, 2026-10-28) are "what" + who + a verb ("what I think", "what you do",
+"what they say") or "what if" + who ("what if we"). Each lands on whoever holds the view and joins one
+path through the piece with every other operator of its kind:
+
+    what I ...                      -> subjective: the speaker's own view (Candature)
+    what you / he / she / they / it -> objective: a view from outside (Exature)
+    what (if) we ...                -> shared: held together (Ambiture)
+
 These rules are simple and can be wrong; the map says which rule placed each word.
 """
 
@@ -78,7 +86,15 @@ RULES = {
     "forward": "this or that before a word points to that word",
     "back": "a/the + word + that: that points back to the word (the man that left)",
     "join": "not a reference: here that only joins two parts",
+    "subjective": "what I …: a subjective path, the speaker's own view (Candature)",
+    "objective": "what you, he, she, they or it …: an objective path, a view from outside (Exature)",
+    "shared": "what (if) we …: a shared path, a view held together (Ambiture)",
 }
+
+# Which path each operator's subject puts it on.
+WHAT_PATH = {"i": "subjective", "we": "shared", "us": "shared", "you": "objective", "ya": "objective", "u": "objective",
+             "he": "objective", "she": "objective", "they": "objective", "it": "objective", "people": "objective"}
+WHAT_SKIP = {"if", "do", "does", "did", "would", "will", "can", "could", "should", "might", "must"}
 
 _TOKEN = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 _STOP = re.compile(r"[.!?;:\n]")
@@ -166,6 +182,26 @@ def _candidates(toks: list[dict], text: str, names: set[str]) -> list[tuple[int,
     return sorted(set(out))
 
 
+def _what(toks: list[dict], i: int, names: set[str]) -> tuple[int, int] | None:
+    """A "what" operator at toks[i]: (index of its subject, index of its last word), or None.
+    "what I think", "what do you say", "what if we" ("what if" + who is complete on its own)."""
+    j, cond = i + 1, False
+    while j < len(toks) and toks[j]["sent"] == toks[i]["sent"] and toks[j]["base"] in WHAT_SKIP and j - i <= 2:
+        cond = cond or toks[j]["base"] == "if"
+        j += 1
+    if j >= len(toks) or toks[j]["sent"] != toks[i]["sent"]:
+        return None
+    subj = toks[j]["base"]
+    if subj not in WHAT_PATH and subj not in names:
+        return None
+    if toks[j]["suf"]:  # "what I'm", "what you're": the contraction is the verb
+        return j, j
+    last = j + 1 if j + 1 < len(toks) and toks[j + 1]["sent"] == toks[i]["sent"] else None
+    if last is None:
+        return (j, j) if cond else None
+    return j, last
+
+
 def word_paths(turns: list[dict]) -> dict:
     """The map for turns [{"speaker", "text", "to"?}]: the turns, every reference and where it
     lands, and every word with its count, axiom, turns, speakers and landings.
@@ -210,7 +246,28 @@ def word_paths(turns: list[dict]) -> dict:
             b = t["base"]
             kind = lands = rule = None
             targets: list[str] = []
-            if b in SELF:
+            op = _what(toks, i, names) if b == "what" and not t["suf"] else None
+            if op:
+                subj = toks[op[0]]["base"]
+                kind = rule = WHAT_PATH.get(subj, "objective")
+                if subj == "i":
+                    lands, targets = speaker, [f"s{n + 1}"]
+                elif subj in ("we", "us"):
+                    lands = f"{speaker} and {to}" if turn.get("to") else f"{speaker} and everyone here"
+                    targets = [f"s{n + 1}"] + (person(to, (n, i)) if turn.get("to") else [])
+                elif subj in YOU:
+                    lands, targets = to or "whoever is listening", person(to, (n, i))
+                elif subj in names:
+                    lands, targets = names_shown[subj], person(names_shown[subj], (n, i))
+                elif subj in THIRD:  # he, she, they: as for those words on their own
+                    near = [m for m in mentions if (m[0], m[1]) < (n, i) and _norm(m[2]) not in (_norm(speaker), _norm(to or ""))]
+                    past = [t2["speaker"] for t2 in turns[:n] if _norm(t2["speaker"]) not in (_norm(speaker), _norm(to or ""))]
+                    lands = near[-1][2] if near else (past[-1] if past else toks[op[0]]["raw"])
+                    targets = [f"w{near[-1][0] + 1}.{near[-1][1]}"] if near else person(past[-1], (n, i)) if past else []
+                else:
+                    lands = toks[op[0]]["raw"]
+                phrase = text[t["start"]:toks[op[1]]["end"]]
+            elif b in SELF:
                 kind, lands, rule = "self", speaker, "self"
                 targets = [f"s{n + 1}"]
             elif b in GROUP or b == "let's":
@@ -263,6 +320,8 @@ def word_paths(turns: list[dict]) -> dict:
             if kind:
                 refs.append({"id": f"w{n + 1}.{i}", "turn": n + 1, "start": t["start"], "end": t["end"], "word": t["raw"],
                              "kind": kind, "lands": lands, "rule": rule, "targets": targets})
+                if op:
+                    refs[-1].update(phrase=phrase, words=[f"w{n + 1}.{j}" for j in range(i, op[1] + 1)])
             key = t["w"]
             e = words.setdefault(key, {"word": key, "count": 0, "axiom": _axiom(b) or _axiom(key), "turns": [],
                                        "speakers": [], "lands": Counter()})
@@ -275,4 +334,7 @@ def word_paths(turns: list[dict]) -> dict:
                 e["lands"][lands or ("(joins two parts)" if rule == "join" else "(nothing before it)")] += 1
     for e in words.values():
         e["lands"] = dict(e["lands"].most_common())
+    for r in refs:  # each operator's path: every operator of its kind, in order
+        if r["kind"] in RULES and r.get("phrase"):
+            r["path"] = [x["id"] for x in refs if x["kind"] == r["kind"] and x.get("phrase")]
     return {"turns": out_turns, "refs": refs, "words": list(words.values()), "rules": RULES}
