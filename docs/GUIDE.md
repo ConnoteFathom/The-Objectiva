@@ -121,21 +121,9 @@ After the thinking time it replies by fixed rules from where each self-descripti
 
 **Why this reply** gives the rule and what settled while it thought. **Take back the last turn** undoes a turn. **Save to folder** saves the talk as `<name>.talk.json` in `Documents\Objectiva talks` (**Change…** picks another folder, on the laptop). **Open a saved talk…** lists them, newest first, with **Delete** beside each; it asks before clearing a talk that is running.
 
-## Terms and Word paths
+## Terms
 
 **Terms** is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a coloured end anywhere opens its entry.
-
-**Word paths** is a switch over the words box. Turn it on and the words show as turns. Point at any word to see its path through the whole piece:
-
-- a dashed grey line to every other place the same word comes back,
-- a blue line to where it lands, if it refers to something,
-- an orange line from every word that refers to it.
-
-**"What" paths.** A "what" followed by who and a verb is an operator: "what I think", "what you do", "what they say", "what if we". Each is underlined in its path's colour: **subjective** (green) for what I … (the speaker's own view, Candature), **objective** (pink) for what you, he, she, they or it … (a view from outside, Exature), and **shared** (blue) for what (if) we … (held together, Ambiture). Point at one to see its whole path, every operator of its kind through the piece in order, and who holds the view.
-
-Click a word to hold its path while you look, and click it again to let go. The line under the box gives the word's count, its axiom (click it for the Terms entry), and where it lands and by which rule. Point at a speaker's name to see every I, me, you, he or she that lands on them.
-
-The rules: I and me land on the speaker. You lands on the one addressed, or the last other person who spoke, or in a song the listener. We lands on both, or on everyone when no one is addressed. He, she and they land on the last person named outside the exchange. It, this and that land on the nearest earlier quality or thing ("Kind? That's me" → kind, "I was afraid. I got over it" → afraid). These are simple rules and can be wrong. The paths are only shown: they never change a prediction. Turn the switch off to edit the words again.
 
 ## Updating
 

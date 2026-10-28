@@ -38,14 +38,13 @@ from .lexomorph import parse_rivals
 from .observe import agreement
 from .scenarios import SCENARIOS
 from . import concepts
-from .paths import word_paths
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
 from . import marker, phone, pieces, talk, talks, update
 
 PAGE_DIR = Path(__file__).with_name("page")
 # The page's script, in the order it runs: each file is one part of the page, joined into one script when served.
-SCRIPTS = ("base.js", "steps.js", "pieces.js", "blind.js", "advanced.js", "help.js", "paths.js", "examples.js", "updates.js",
+SCRIPTS = ("base.js", "steps.js", "pieces.js", "blind.js", "advanced.js", "help.js", "examples.js", "updates.js",
            "phone.js", "talk.js", "start.js")
 # this version of the code, so a phone that loaded an older page can tell the laptop has updated
 BUILD = hashlib.sha256(b"".join(f.read_bytes() for f in sorted(Path(__file__).parent.glob("*.py")) + sorted(f for f in PAGE_DIR.iterdir() if f.is_file()))).hexdigest()[:12]
@@ -358,22 +357,6 @@ song or poem ("speaker", "listener", "repeats"), and with "script" a play, scree
     return to_lines(parse_transcript(text))
 
 
-def _paths_request(body: dict) -> dict:
-    """Every word of the box as a whole and where each reference word lands (paths.py), for the same
-    kinds as /ingest ("lines" too). Only shown: it never changes what the engine reads."""
-    text = str(body.get("text") or "")
-    if len(text) > 2_000_000:
-        raise ValueError("that text is too long; split it up")
-    kind = body.get("kind") or "chat"
-    if kind == "song":
-        turns = parse_song(text, str(body.get("speaker") or ""), str(body.get("listener") or ""), bool(body.get("repeats")))["turns"]
-    elif kind == "script":
-        turns = parse_script(text)
-    else:  # ready lines and conversations; GOD and DEMON are forces, not words anyone says
-        turns = parse_transcript("\n".join(r for r in text.split("\n") if r.strip().upper() not in ("GOD", "DEMON")))
-    return word_paths(turns)
-
-
 def _force_request(body: dict) -> dict:
     """The force on its own, for the picture under the shape picker before anything is run."""
     horizon = _num(body.get("horizon", 400.0), "the time span")
@@ -599,7 +582,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
             return
         handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request, "/batch": _batch_request,
-                  "/ingest": _ingest_request, "/paths": _paths_request,
+                  "/ingest": _ingest_request,
                   "/talk": lambda b: talk.turn(lambda r: _run_request(r, playback=False), b)}.get(self.path)
         if handle is None:
             self._send(404, b"not found", "text/plain")
