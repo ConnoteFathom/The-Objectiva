@@ -8,7 +8,9 @@ in the phone's browser. Only a hash of each key is kept here, in phone.json besi
 other settings, so a paired phone stays paired after the app restarts and "Forget"
 takes it back. A phone that stops coming back is let go on its own: pairing again under the
 same name replaces its old pair (unless that one is still in use), and a phone not seen for
-FORGET_AFTER days is dropped. Nothing goes outside the home network, and the phone uses the laptop's
+FORGET_AFTER days is dropped. The laptop's list shows only phones connected now: an open page
+checks in every few seconds, and a phone quiet for five minutes (LIVE) leaves the list but stays
+paired, so it comes back without the code. Nothing goes outside the home network, and the phone uses the laptop's
 engine and the laptop's saved pieces.
 
 qr_svg draws the address as a QR code for the phone's camera (standard library only).
@@ -35,6 +37,9 @@ MAX_PHONES = 10
 FORGET_AFTER = 30  # days without a visit before a pair is dropped
 IN_USE = 10 * 60  # seconds: a phone seen this recently is in use, so a same-named one never replaces it
 SEEN_EVERY = 60  # seconds between writes of a phone's last visit
+LIVE = 5 * 60  # seconds: a phone heard from this recently stays on the laptop's list
+
+_heard: dict[str, float] = {}  # key hash -> when this phone was last heard from (not saved)
 
 _lock = threading.Lock()
 _code: dict = {}
@@ -131,6 +136,8 @@ def known(key: str | None) -> bool:
     h = _hash(key)
     d = load()
     p = next((p for p in d["phones"] if secrets.compare_digest(h, p["hash"])), None)
+    if p:
+        _heard[h] = time.time()
     if p and time.time() - _when(p.get("seen") or p.get("at")) > SEEN_EVERY:
         with _lock:  # remember the visit, so a phone in use is never let go
             d = load()
@@ -139,6 +146,32 @@ def known(key: str | None) -> bool:
                     q["seen"] = _now()
             _save(d)
     return p is not None
+
+
+def left(key: str | None) -> None:
+    """The phone closed its page: off the list at once."""
+    if key:
+        _heard.pop(_hash(key), None)
+
+
+def connected(d: dict) -> list[dict]:
+    """The paired phones heard from in the last LIVE seconds."""
+    now = time.time()
+    return [p for p in d["phones"] if now - _heard.get(p["hash"], 0) <= LIVE]
+
+
+def quiet_for(p: dict) -> float:
+    """Seconds since this phone was last heard from."""
+    return time.time() - _heard.get(p["hash"], 0)
+
+
+def forget_idle() -> dict:
+    """Unpair every phone not connected now."""
+    with _lock:
+        d = load()
+        d["phones"] = connected(d)
+        _save(d)
+        return d
 
 
 def forget(phone_id: str | None = None) -> dict:

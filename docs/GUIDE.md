@@ -144,7 +144,7 @@ Your Android phone can open The Objectiva over home Wi-Fi. The laptop does the w
 3. Type the six-digit pairing code and press **Pair** (once per phone; five wrong tries make a new code).
 4. In Chrome, tap **⋮** → **Add to Home screen** for an icon of its own.
 
-Phone access stays on until you untick the box; **Forget** makes a phone pair again. **Paired phones** lets go of phones you no longer use on its own: pairing again under the same name replaces the old pair, and a phone not used for 30 days is dropped. Updates are installed on the laptop: the phone's dot shows the laptop (yellow when the laptop has a newer version, red when it cannot reach it), and it offers *Load it now?*. If it cannot reach the laptop, check the app is open there, the phone is on home Wi-Fi, and your Wi-Fi is a *Private* network in Windows Settings. If the laptop's address changes, scan the new code.
+Phone access stays on until you untick the box; **Forget** makes a phone pair again. **Paired phones** lists the phones connected in the last five minutes. One away longer drops off the list but stays paired, so it comes back without the code; **Forget them** unpairs those. Pairing again under the same name replaces the old pair, and a phone not used for 30 days is unpaired. Updates are installed on the laptop: the phone's dot shows the laptop (yellow when the laptop has a newer version, red when it cannot reach it), and it offers *Load it now?*. If it cannot reach the laptop, check the app is open there, the phone is on home Wi-Fi, and your Wi-Fi is a *Private* network in Windows Settings. If the laptop's address changes, scan the new code.
 
 ## Advanced
 

@@ -183,6 +183,28 @@ class Servers(Home):
         phone.forget()
         self.assertEqual(self.ask(self.phone, "/defaults", key=key)[0], 401)
 
+    def test_laptop_lists_only_connected_phones(self):
+        a = phone.pair(phone.code(), "Pixel")
+        b = phone.pair(phone.code(), "Tablet")
+        status = lambda: json.loads(self.ask(self.laptop, "/phone/status", {})[1])
+        self.assertEqual(status()["phones"], [])  # paired, but neither has opened the page yet
+        self.assertEqual(status()["idle"], 2)
+        self.assertEqual(self.ask(self.phone, "/here", key=a)[0], 204)
+        self.assertEqual(self.ask(self.phone, "/here")[0], 401)
+        self.assertEqual([p["name"] for p in status()["phones"]], ["Pixel"])
+        later = time.time() + phone.LIVE + 1
+        with mock.patch.object(phone.time, "time", return_value=later):
+            self.assertEqual(status()["phones"], [])  # quiet for five minutes: off the list
+            self.assertTrue(phone.known(a))  # but still paired, so it comes back without the code
+        self.assertEqual([p["name"] for p in status()["phones"]], ["Pixel"])
+        self.assertEqual(self.ask(self.phone, "/bye", {}, key=a)[0], 204)  # page closed: off at once
+        self.assertEqual(status()["phones"], [])
+        self.ask(self.phone, "/here", key=b)
+        d = json.loads(self.ask(self.laptop, "/phone/forget-idle", {})[1])
+        self.assertEqual([p["name"] for p in d["phones"]], ["Tablet"])
+        self.assertEqual(d["idle"], 0)
+        self.assertFalse(phone.known(a))
+
     def test_laptop_page_turns_it_on_and_off(self):
         d = json.loads(self.ask(self.laptop, "/defaults")[1])
         self.assertFalse(d["phone"])
