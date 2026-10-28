@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .bath import Bath
-from .batch import TEMPLATE, coding_sheet, parse_csv, run_batch
+from .batch import TEMPLATE, parse_csv, run_batch
 from .dynamics import KAPPA, RHO, Params, lambda_c
 from .ingest import parse_transcript, to_lines
 from .threads import read_link, read_saved
@@ -360,17 +360,6 @@ def _paths_request(body: dict) -> dict:
     return word_paths(turns)
 
 
-def _sheet_request(body: dict) -> dict:
-    """A coding spreadsheet for conversations [{"id", "lines", "source"?}], with "observed" left to fill in."""
-    base = body.get("run") if isinstance(body.get("run"), dict) else {}
-    convs = body.get("conversations")
-    if not isinstance(convs, list) or not convs:
-        raise ValueError("there are no conversations to put in a sheet")
-    convs = [{"id": str(c.get("id") or f"c{i + 1}"), "lines": [str(x) for x in c.get("lines") or []], "source": str(c.get("source") or "")}
-             for i, c in enumerate(convs[:500])]
-    return {"csv": coding_sheet(lambda b: _run_request(b, playback=False), base, convs)}
-
-
 def _force_request(body: dict) -> dict:
     """The force on its own, for the picture under the shape picker before anything is run."""
     horizon = _num(body.get("horizon", 400.0), "the time span")
@@ -593,7 +582,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
             return
         handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request, "/batch": _batch_request,
-                  "/ingest": _ingest_request, "/paths": _paths_request, "/coding-sheet": _sheet_request,
+                  "/ingest": _ingest_request, "/paths": _paths_request,
                   "/talk": lambda b: talk.turn(lambda r: _run_request(r, playback=False), b)}.get(self.path)
         if handle is None:
             self._send(404, b"not found", "text/plain")
@@ -661,12 +650,6 @@ class PhoneHandler(Handler):
             super().do_POST()
 
 
-def _reread(piece: dict) -> list[str]:
-    """A saved piece's words read again, the way the page reads them on Predict."""
-    body = {"text": piece["text"], "kind": piece["kind"], **(piece.get("song") or {})}
-    return [x["line"] for x in _ingest_request(body)["lines"]]
-
-
 def serve(port: int = 8765, open_browser: bool = True) -> None:
     for p in [port, *range(port + 1, port + 20), 0]:
         try:
@@ -676,8 +659,6 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
             continue
     try:
         pieces.clear_auto()  # base mode: every start begins without the marker's marks
-        pieces.upgrade_left_behind(_reread)
-        talks.move_from_pieces()  # every saved talk is a file in the talk folder
     except (OSError, ValueError):
         pass
     if phone.load()["on"]:

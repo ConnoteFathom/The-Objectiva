@@ -13,8 +13,7 @@ nobody had seen predicted is "fresh", the strongest evidence there is. Blind tes
 back (undo_tests, for the set just done) or cleared (reset_tests); either puts "seen" back to what it
 was before the piece's first test, so its next test counts again.
 
-Talks with the engine are not pieces: each is a file in the talk folder (talks.py), and talks
-saved here before that are moved there on start (talks.move_from_pieces).
+Talks with the engine are not pieces: each is a file in the talk folder (talks.py).
 
 "auto" holds the marks of the second coder (marker.py), with its reasons.
 They are kept apart from your own marks and never count in a blind test, and they last only until
@@ -114,31 +113,6 @@ def clear_auto() -> int:
     if n:
         _write(pieces)
     return n
-
-
-def upgrade_left_behind(reread) -> int:
-    """Pieces saved before the reader kept "I used to be X" as "I am no longer X" hold it as "I am not X".
-    `reread(piece)` reads a piece's words again into lines; a saved "I am not X" line that now comes
-    out as "I am no longer X" is swapped, and nothing else is touched (lines edited by hand stay)."""
-    pieces = load()
-    changed = 0
-    for p in pieces:
-        if p.get("kind") == "lines" or not p.get("text"):
-            continue
-        try:
-            fresh = set(reread(p))
-        except (ValueError, KeyError, TypeError):
-            continue
-        lines = []
-        for line in p.get("lines") or []:
-            left = line.replace(": I am not ", ": I am no longer ", 1)
-            if left != line and left in fresh:
-                line, changed = left, changed + 1
-            lines.append(line)
-        p["lines"] = lines
-    if changed:
-        _write(pieces)
-    return changed
 
 
 def _clean_test(test: dict) -> dict:
