@@ -47,6 +47,20 @@ class PathsTest(unittest.TestCase):
         self.assertEqual([t["k"] for t in m["turns"][0]["tokens"]], ["kind", "that", "me"])
         self.assertEqual(m["turns"][1]["key"], "ana")
 
+    def test_what_operators_make_three_paths(self):
+        m = word_paths(parse_transcript("Ana: What I think is that you are kind. What if we left?\n"
+                                        "Ben>Ana: I know what you do. What they say is wrong. What is it?\nAna: What I feel is real."))
+        ops = {r["phrase"]: r for r in m["refs"] if r.get("phrase")}
+        self.assertEqual(sorted(ops), ["What I feel", "What I think", "What if we left", "What they say", "what you do"])
+        self.assertEqual(ops["What I think"]["kind"], "subjective")
+        self.assertEqual(ops["What I think"]["targets"], ["s1"])
+        self.assertEqual(ops["What I think"]["path"], [ops["What I think"]["id"], ops["What I feel"]["id"]])
+        self.assertEqual(ops["what you do"]["kind"], "objective")
+        self.assertEqual(ops["what you do"]["lands"], "Ana")
+        self.assertEqual(ops["What they say"]["path"], [ops["what you do"]["id"], ops["What they say"]["id"]])
+        self.assertEqual(ops["What if we left"]["kind"], "shared")
+        self.assertEqual(ops["What if we left"]["words"], ["w1.8", "w1.9", "w1.10", "w1.11"])
+
     def test_word_directory(self):
         m = word_paths(parse_transcript("Ana: I am kind.\nBen: I am kind too."))
         w = {e["word"]: e for e in m["words"]}
