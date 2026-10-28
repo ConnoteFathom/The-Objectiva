@@ -196,11 +196,15 @@ Phone access stays on after the laptop restarts until you untick the box. **Forg
 
 **If the phone says it cannot reach the laptop**: check The Objectiva is open on the laptop, the phone is on your home Wi-Fi (not mobile data), and the laptop is awake. If your router gives the laptop a new address, the phone's icon points at the old one: open **Phone** on the laptop again and scan the new code.
 
+### Dark mode
+
+Press the **outer ring** of the logo, top left, to switch the page between dark and light. Press it again to switch back. The app remembers your choice the next time it opens. Until you press it, the page simply follows Windows (dark when Windows is set to dark). The phone keeps its own choice, so you can have the laptop light and the phone dark. The ring is only for dark and light: the dot in the middle is still the Update button.
+
 ### The browser page (no terminal needed)
 
 1. Open the `The-Objectiva-main` folder.
 2. Double-click **Start Objectiva.bat**. The first time, this also puts a **The Objectiva** shortcut (a blue ring) on your desktop and in the Start menu, so from then on you can start it from there. A black window opens, minimized when you use the shortcut. Leave it open.
-3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The logo's centre dot is the Update button. The top bar has **My pieces**, **Talk**, **Blind test**, **Advanced**, **Phone**, **Terms** and **? Help**. Under it are the three steps.
+3. The page opens in a window of its own (through Edge or Chrome, without an address bar). The logo's centre dot is the Update button, and its outer ring switches between dark and light (see *Dark mode* below). The top bar has **My pieces**, **Talk**, **Blind test**, **Advanced**, **Phone**, **Terms** and **? Help**. Under it are the three steps.
 
 **Step 1: bring in the words.** Paste or type into the box, or press **Open a file…** for a text file (a song, poem, script or conversation) or a Reddit or Hacker News thread saved from the browser as `.json`. Above the box, say what the words are:
 
