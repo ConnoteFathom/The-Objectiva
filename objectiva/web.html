@@ -7,6 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#4353c4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='25' fill='none' stroke='%232563eb' stroke-width='8'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%232563eb'/%3E%3C/svg%3E">
+<script>try { const t = localStorage.getItem("objectiva.theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <style>
 /* Three steps on top (words in, predictions to mark, agreement); the full instrument below, under Advanced. */
 :root {
@@ -17,8 +18,9 @@
   --shadow: 0 1px 2px rgba(20, 24, 33, .05), 0 1px 1px rgba(20, 24, 33, .03);
   --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
 }
+/* dark: follows Windows until the logo's outer ring is pressed, then the choice is kept (data-theme on <html>) */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #121418; --panel: #1a1d23; --sunk: #15171c; --ink: #e6e8ec; --muted: #9ba1ad; --faint: #6d7380; --line: #2a2e36;
     --accent: #8b97ef; --accent-ink: #11131a; --accent-soft: #252a45;
     --c: #69db7c; --e: #f783ac; --a: #74c0fc;
@@ -26,8 +28,17 @@
     --shadow: none;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #121418; --panel: #1a1d23; --sunk: #15171c; --ink: #e6e8ec; --muted: #9ba1ad; --faint: #6d7380; --line: #2a2e36;
+  --accent: #8b97ef; --accent-ink: #11131a; --accent-soft: #252a45;
+  --c: #69db7c; --e: #f783ac; --a: #74c0fc;
+  --asis: #69db7c; --vanature: #a6adb8; --eclipse: #f783ac; --unresolved: #ffb84d; --displaced: #da77f2;
+  --shadow: none;
+}
 * { box-sizing: border-box; }
 html { color-scheme: light dark; }
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 13.5px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 h2 { font-size: 13px; margin: 0; }
 button { font: inherit; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 4px 10px; cursor: pointer; }
@@ -356,10 +367,15 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #bt .addform { display: grid; gap: 8px; }
 #bt .addform textarea { min-height: 200px; }
 
-/* updates: the logo's centre dot is the Update button, coloured by how this copy stands */
-#updBtn { border: 0; background: none; padding: 2px; margin: -2px; line-height: 0; border-radius: 50%; }
-#updBtn .logo { width: 24px; height: 24px; }
+/* the logo: its outer ring switches dark and light, its centre dot is the Update button, coloured by how this copy stands */
+.logobox { position: relative; width: 26px; height: 26px; flex: none; }
+#themeBtn { border: 0; background: none; padding: 0; width: 26px; height: 26px; line-height: 0; border-radius: 50%; }
+#themeBtn .logo { width: 26px; height: 26px; transition: color .2s; }
+#themeBtn:hover .logo { color: var(--accent); }
+#updBtn { position: absolute; left: 6px; top: 6px; width: 14px; height: 14px; border: 0; background: none; padding: 0; line-height: 0; border-radius: 50%; }
+#updBtn svg { width: 14px; height: 14px; }
 #updBtn .core { fill: var(--faint); transition: fill .3s; }
+#updBtn:hover .core { filter: brightness(1.15); }
 #updBtn.ok .core { fill: #2563eb; }
 #updBtn.bad .core { fill: #e03131; }
 #updBtn.new .core { fill: #f5b400; animation: updFlash 1.1s ease-in-out infinite; }
@@ -448,7 +464,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 <body>
 <div class="phonebar" id="phoneBar" role="status" hidden><span id="phoneBarText"></span><button id="phoneBarGo" class="primary"></button><button id="phoneBarLater">Later</button></div>
 <header class="topbar">
-  <div class="brand"><button id="updBtn" title="Updates: checking…" aria-label="Updates: checking…"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/><circle class="core" cx="32" cy="32" r="10"/></svg></button><b>The Objectiva</b></div>
+  <div class="brand"><span class="logobox"><button id="themeBtn" title="Switch to dark mode" aria-label="Switch to dark mode"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/></svg></button><button id="updBtn" title="Updates: checking…" aria-label="Updates: checking…"><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="core" cx="14" cy="14" r="10"/></svg></button></span><b>The Objectiva</b></div>
   <span class="grow"></span>
   <button id="piecesBtn" title="Everything you have saved, and how well the engine agrees across all of it">My pieces<span id="piecesN"></span></button>
   <button id="talkBtn" title="Talk with the engine in a simulation you set up">Talk</button>
@@ -961,6 +977,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <h3>Advanced</h3>
     <p><b>Talk</b> at the top opens a conversation with the engine in a simulation you set up; the <i>Talk</i> tab says how.</p>
     <p><b>Advanced</b> at the top opens the full instrument under the three steps: the outside force, rivals, constants, God and Demon, playback, the number tables, sweeps, batch runs, downloads and the import list. It works on the same words as step 1, and your marks show up there too. You can ignore all of it day to day. The other tabs here explain it.</p>
+    <h3>Dark mode</h3>
+    <p>Press the <b>outer ring</b> of the logo, top left, to switch between dark and light, and again to switch back. The choice is kept for the next time. Until you press it, the page follows Windows. The dot in the middle stays the Update button.</p>
     <h3>Updating</h3>
     <p>The dot in the middle of the logo, top left, is the Update button. <b>Blue</b>: GitHub confirmed you have the newest version. <b>Flashing yellow</b>: a newer version is out. <b>Red</b>: it could not check (no connection, or no key yet). Grey means it is still asking. Press the dot to open Update. The first time, it asks for a read-only GitHub key and shows how to make one. <b>Update now</b> installs the new version and restarts the app. Your pieces, saved examples and files are kept.</p>
     <p>It also looks on its own, quietly, when the app opens, every five minutes, and when you come back to its window, and downloads a newer version ahead of time. Nothing pops up over your work: the dot just flashes yellow. Press it and <b>A new version is ready</b> opens, already filled in with what is new: <b>Update now</b> installs it straight away (no waiting for a download), <b>Not now</b> closes it, and <b>More…</b> opens the full Update window. Nothing is installed without your say.</p>
@@ -3119,6 +3137,23 @@ $("impSheet").onclick = async () => {
     impMsg("Saved objectiva-coding-sheet.csv. Fill in the observed column using the coding guide, then open it in the Batch tab.");
   } catch (e) { impMsg(e.message, true); }
 };
+
+// dark mode: the logo's outer ring flips dark and light; the choice is kept, and until then it follows Windows
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+function themeNow() { return document.documentElement.dataset.theme || (darkQuery.matches ? "dark" : "light"); }
+function themeShow() {
+  const t = themeNow() === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  $("themeBtn").title = t;
+  $("themeBtn").setAttribute("aria-label", t);
+  document.querySelector('meta[name="theme-color"]').content = themeNow() === "dark" ? "#1a1d23" : "#4353c4";
+}
+$("themeBtn").onclick = () => {
+  document.documentElement.dataset.theme = themeNow() === "dark" ? "light" : "dark";
+  store("theme", document.documentElement.dataset.theme);
+  themeShow();
+};
+darkQuery.addEventListener("change", themeShow);
+themeShow();
 
 // updates: a dot on the button when GitHub has a newer version, and the dialog that installs it
 const UPD = { headers: { "Content-Type": "application/json", "X-Objectiva": "1" } };

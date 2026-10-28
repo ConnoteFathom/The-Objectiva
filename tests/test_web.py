@@ -148,6 +148,8 @@ class Server(unittest.TestCase):
         page = urllib.request.urlopen(self.url + "/").read().decode()
         self.assertIn("<title>The Objectiva</title>", page)
         self.assertNotIn('onclick = updApply;', page)  # the click event would arrive as its msg and freeze Update now
+        self.assertIn('id="themeBtn"', page)  # the logo's outer ring: dark and light
+        self.assertIn('localStorage.getItem("objectiva.theme")', page)  # the choice is put back before the page shows
         out = self.post({"lines": ["Ana: I will be what I am."], "lam": 0.01, "gap": 1, "t_end": 400})
         self.assertEqual(out["final"]["Ana"][0]["end"], "asis")
 
