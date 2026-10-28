@@ -298,3 +298,22 @@ class Endpoints(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Taskbar(unittest.TestCase):
+    def test_ico_holds_every_size_with_offsets_that_point_at_each_png(self):
+        ico = app.icon_ico(16, 256)
+        self.assertEqual(struct.unpack("<HHH", ico[:6]), (0, 1, 2))
+        for i, n in enumerate((16, 256)):
+            w, h, _, _, _, _, size, at = struct.unpack("<BBBBHHII", ico[6 + 16 * i:22 + 16 * i])
+            self.assertEqual((w, h), (n % 256, n % 256))
+            self.assertEqual(ico[at:at + size], app.icon_png(n))
+
+    def test_nothing_is_tagged_off_windows(self):
+        from objectiva import taskbar
+        if os.name == "nt":
+            self.skipTest("Windows")
+        self.assertFalse(taskbar.tag_shortcut(Path("x.lnk")))
+        self.assertFalse(taskbar.tag_window(1, "x", Path("x.ico"), "x"))
+        self.assertEqual(taskbar.browser_windows(app.NAME), set())
+        self.assertFalse(app.make_shortcuts())

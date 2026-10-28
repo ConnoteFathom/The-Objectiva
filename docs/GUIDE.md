@@ -39,6 +39,18 @@ Along the top: the **logo**, then **My pieces**, **Talk**, **Blind test**, **Adv
 
 When you are done, close the app's window, then the black window.
 
+### Pinning it to the taskbar
+
+The app has its own button on the taskbar (the blue ring), separate from Microsoft Edge. To keep it there:
+
+1. Start the app as usual and wait for its window.
+2. Right-click the blue ring on the taskbar.
+3. Click **Pin to taskbar**.
+
+Or: open the Start menu, find **The Objectiva**, right-click it and click **Pin to taskbar** (on Windows 11 it may be under **All**). Windows does not let a program pin itself, so this one click is yours.
+
+If you pinned it before and got an Edge icon, right-click that Edge icon, click **Unpin from taskbar**, close the app and the black window, start it again, and pin it as above. If the taskbar still shows Edge's icon after an update, close everything and start it once more: the first start after the update remakes the shortcuts.
+
 ## The three steps
 
 ### 1. Bring in the words
