@@ -16,13 +16,16 @@ function phnShow(d) {
   m.textContent = d.error ? d.error[0].toUpperCase() + d.error.slice(1) + "." :
     d.no_network ? "This laptop is not on a network right now. Connect it to your Wi-Fi, then close and open this window." :
     d.on ? "If the phone cannot connect: when Windows asks whether Python may use the network, tick Private networks and press Allow, and make sure your Wi-Fi is set as a private network." : "Off: only this laptop can open The Objectiva.";
-  $("phnList").hidden = !d.phones.length;
+  $("phnList").hidden = !d.phones.length && !d.idle;
+  $("phnIdle").hidden = !d.idle;
+  $("phnIdleN").textContent = `${d.idle} more paired phone${d.idle === 1 ? " is" : "s are"} not connected now.`;
   const ul = $("phnPhones");
   ul.textContent = "";
   for (const p of d.phones) {
     const li = document.createElement("li");
     const name = document.createElement("span");
-    name.textContent = `${p.name} · paired ${new Date(p.at).toLocaleDateString([], { dateStyle: "medium" })}`;
+    const min = Math.floor(p.quiet / 60);
+    name.textContent = `${p.name} · ` + (p.quiet < 30 ? "connected now" : `last seen ${min < 1 ? "under a minute" : min === 1 ? "1 minute" : min + " minutes"} ago`);
     const b = document.createElement("button");
     b.textContent = "Forget";
     b.title = "This phone will need the code again";
@@ -43,6 +46,7 @@ $("phn").addEventListener("close", () => clearInterval(phnTimer));
 $("phnClose").onclick = () => $("phn").close();
 $("phnOn").onchange = () => phnRefresh($("phnOn").checked ? "on" : "off");
 $("phnNew").onclick = () => phnRefresh("code");
+$("phnIdleGo").onclick = () => phnRefresh("forget-idle");
 
 let phoneBarSkip = null;
 function phoneBar(text, go, onGo) {
@@ -79,6 +83,11 @@ function phoneMode(d) {
   $("tkFolderBtn").hidden = true;  // the talk folder is moved on the laptop
   $("phoneBarLater").onclick = () => phoneBar(null);
   setInterval(() => phoneWatch(d.build), 60000);
+  // check in while the page is on screen, so the laptop lists this phone as connected
+  const here = () => { if (document.visibilityState === "visible") fetch("/here", { cache: "no-store" }).catch(() => {}); };
+  here(); setInterval(here, 10000);
+  document.addEventListener("visibilitychange", here);
+  addEventListener("pagehide", () => navigator.sendBeacon("/bye"));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") { phoneBarSkip = null; phoneWatch(d.build); }
   });

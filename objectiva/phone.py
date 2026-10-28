@@ -6,7 +6,11 @@ turned on from the page's Phone dialog, starts a second server on the home netwo
 a six-digit code shown on the laptop and is given a long random key, kept as a cookie
 in the phone's browser. Only a hash of each key is kept here, in phone.json beside the
 other settings, so a paired phone stays paired after the app restarts and "Forget"
-takes it back. Nothing goes outside the home network, and the phone uses the laptop's
+takes it back. A phone that stops coming back is let go on its own: pairing again under the
+same name replaces its old pair (unless that one is still in use), and a phone not seen for
+FORGET_AFTER days is dropped. The laptop's list shows only phones connected now: an open page
+checks in every few seconds, and a phone quiet for five minutes (LIVE) leaves the list but stays
+paired, so it comes back without the code. Nothing goes outside the home network, and the phone uses the laptop's
 engine and the laptop's saved pieces.
 
 qr_svg draws the address as a QR code for the phone's camera (standard library only).
@@ -30,6 +34,12 @@ COOKIE = "objectiva_phone"
 CODE_LIFE = 10 * 60  # seconds a pairing code lasts
 TRIES = 5  # wrong codes before the code is replaced
 MAX_PHONES = 10
+FORGET_AFTER = 30  # days without a visit before a pair is dropped
+IN_USE = 10 * 60  # seconds: a phone seen this recently is in use, so a same-named one never replaces it
+SEEN_EVERY = 60  # seconds between writes of a phone's last visit
+LIVE = 5 * 60  # seconds: a phone heard from this recently stays on the laptop's list
+
+_heard: dict[str, float] = {}  # key hash -> when this phone was last heard from (not saved)
 
 _lock = threading.Lock()
 _code: dict = {}
@@ -44,7 +54,9 @@ def load() -> dict:
         d = json.loads(settings_file().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         d = {}
-    phones = [p for p in d.get("phones", []) if isinstance(p, dict) and isinstance(p.get("hash"), str)]
+    gone = time.time() - FORGET_AFTER * 86400
+    phones = [p for p in d.get("phones", []) if isinstance(p, dict) and isinstance(p.get("hash"), str)
+              and _when(p.get("seen") or p.get("at")) > gone]
     port = d.get("port")
     return {"on": d.get("on") is True, "port": port if isinstance(port, int) and 1024 <= port <= 65535 else PORT,
             "phones": phones}
@@ -64,6 +76,18 @@ def set_on(on: bool) -> dict:
         d["on"] = bool(on)
         _save(d)
         return d
+
+
+def _when(stamp) -> float:
+    """A saved local time as seconds; one that cannot be read counts as now, so it is never dropped by mistake."""
+    try:
+        return time.mktime(time.strptime(stamp, "%Y-%m-%dT%H:%M:%S"))
+    except (TypeError, ValueError, OverflowError):
+        return time.time()
+
+
+def _now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time()))
 
 
 def _hash(key: str) -> str:
@@ -98,8 +122,10 @@ def pair(typed: str, name: str) -> str:
         key = secrets.token_urlsafe(32)
         d = load()
         name = " ".join(str(name or "").split())[:40] or "Phone"
-        d["phones"] = (d["phones"] + [{"id": secrets.token_hex(4), "name": name, "hash": _hash(key),
-                                       "at": time.strftime("%Y-%m-%dT%H:%M:%S")}])[-MAX_PHONES:]
+        # the same phone pairing again (its browser lost the key): its old pair is dead, unless it is in use
+        busy = time.time() - IN_USE
+        kept = [p for p in d["phones"] if str(p.get("name", "")).lower() != name.lower() or _when(p.get("seen") or p.get("at")) > busy]
+        d["phones"] = (kept + [{"id": secrets.token_hex(4), "name": name, "hash": _hash(key), "at": _now(), "seen": _now()}])[-MAX_PHONES:]
         _save(d)
         return key
 
@@ -108,7 +134,44 @@ def known(key: str | None) -> bool:
     if not key:
         return False
     h = _hash(key)
-    return any(secrets.compare_digest(h, p["hash"]) for p in load()["phones"])
+    d = load()
+    p = next((p for p in d["phones"] if secrets.compare_digest(h, p["hash"])), None)
+    if p:
+        _heard[h] = time.time()
+    if p and time.time() - _when(p.get("seen") or p.get("at")) > SEEN_EVERY:
+        with _lock:  # remember the visit, so a phone in use is never let go
+            d = load()
+            for q in d["phones"]:
+                if q["hash"] == h:
+                    q["seen"] = _now()
+            _save(d)
+    return p is not None
+
+
+def left(key: str | None) -> None:
+    """The phone closed its page: off the list at once."""
+    if key:
+        _heard.pop(_hash(key), None)
+
+
+def connected(d: dict) -> list[dict]:
+    """The paired phones heard from in the last LIVE seconds."""
+    now = time.time()
+    return [p for p in d["phones"] if now - _heard.get(p["hash"], 0) <= LIVE]
+
+
+def quiet_for(p: dict) -> float:
+    """Seconds since this phone was last heard from."""
+    return time.time() - _heard.get(p["hash"], 0)
+
+
+def forget_idle() -> dict:
+    """Unpair every phone not connected now."""
+    with _lock:
+        d = load()
+        d["phones"] = connected(d)
+        _save(d)
+        return d
 
 
 def forget(phone_id: str | None = None) -> dict:

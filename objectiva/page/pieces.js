@@ -3,7 +3,6 @@ let pieces = [], currentPiece = null;  // the piece "Save changes" goes to; none
 async function piecesAsk(action, body) {
   const d = await post("/pieces/" + action, body || {}, UPD.headers);
   pieces = d.pieces; $("pcsFile").textContent = `Kept in ${d.file}`;
-  $("piecesN").textContent = pieces.length ? `(${pieces.length})` : "";
   return d;
 }
 function setCurrent(name) {

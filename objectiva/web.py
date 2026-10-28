@@ -518,6 +518,8 @@ def _phone_request(action: str, body: dict) -> dict:
         phone.new_code()
     elif action == "forget":
         phone.forget(body.get("id"))
+    elif action == "forget-idle":
+        phone.forget_idle()
     elif action != "status":
         raise ValueError("unknown phone action")
     d = phone.load()
@@ -527,7 +529,8 @@ def _phone_request(action: str, body: dict) -> dict:
             "error": _phone_error if d["on"] else None,
             "no_network": d["on"] and _phone_server is not None and not ip,
             "code": phone.code() if url else None, "qr": phone.qr_svg(url) if url else None,
-            "phones": [{k: p.get(k) for k in ("id", "name", "at")} for p in d["phones"]]}
+            "phones": [{"id": p.get("id"), "name": p.get("name", "Phone"), "quiet": round(phone.quiet_for(p))} for p in phone.connected(d)],
+            "idle": len(d["phones"]) - len(phone.connected(d))}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -631,6 +634,8 @@ class PhoneHandler(Handler):
         self.path = self.path.split("?", 1)[0]
         if self.path == "/pair":
             self._send(200, PAIR_PAGE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path == "/here":  # an open page checking in, so the laptop lists it as connected
+            self._send(204 if self._paired() else 401, b"", "text/plain")
         elif self.path in self.OPEN or self._paired():
             super().do_GET()
         elif self.path in ("/", "/index.html"):
@@ -642,7 +647,10 @@ class PhoneHandler(Handler):
             self._send(401, json.dumps({"error": "pair this phone first", "pair": True}).encode(), "application/json")
 
     def do_POST(self) -> None:
-        if self.path == "/pair":
+        if self.path == "/bye":  # the page was closed
+            phone.left(phone.cookie_key(self.headers.get("Cookie")))
+            self._send(204, b"", "text/plain")
+        elif self.path == "/pair":
             try:
                 body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 10_000)) or b"{}")
                 key = phone.pair(body.get("code", ""), body.get("name", ""))

@@ -3,6 +3,7 @@
 import json
 import os
 import tempfile
+import time
 import threading
 import unittest
 import urllib.error
@@ -75,6 +76,42 @@ class Pairing(Home):
         phone.forget()
         self.assertFalse(phone.known(b))
 
+    def test_pairing_again_replaces_a_dead_pair(self):
+        old = phone.pair(phone.code(), "My phone")
+        other = phone.pair(phone.code(), "Tablet")
+        d = phone.load()
+        for p in d["phones"]:
+            p["seen"] = "2026-01-01T00:00:00"  # neither has visited for a while
+            p["at"] = "2026-01-01T00:00:00"
+        with mock.patch.object(phone.time, "time", return_value=phone._when("2026-01-02T00:00:00")):
+            phone._save(d)
+            new = phone.pair(phone.code(), "my phone")
+            self.assertFalse(phone.known(old))  # its browser lost the key, so the old pair is gone
+            self.assertTrue(phone.known(new))
+            self.assertTrue(phone.known(other))
+            self.assertEqual(len(phone.load()["phones"]), 2)
+
+    def test_a_phone_in_use_is_not_replaced(self):
+        a = phone.pair(phone.code(), "My phone")
+        b = phone.pair(phone.code(), "My phone")  # a second phone with the same name, while the first is in use
+        self.assertTrue(phone.known(a))
+        self.assertTrue(phone.known(b))
+
+    def test_unvisited_pairs_are_let_go(self):
+        key = phone.pair(phone.code(), "Pixel")
+        later = time.time() + (phone.FORGET_AFTER + 1) * 86400
+        with mock.patch.object(phone.time, "time", return_value=later):
+            self.assertFalse(phone.known(key))
+            self.assertEqual(phone.load()["phones"], [])
+
+    def test_a_visit_keeps_it(self):
+        key = phone.pair(phone.code(), "Pixel")
+        soon = time.time() + (phone.FORGET_AFTER - 1) * 86400
+        with mock.patch.object(phone.time, "time", return_value=soon):
+            self.assertTrue(phone.known(key))  # visits, so the clock starts again
+        with mock.patch.object(phone.time, "time", return_value=soon + (phone.FORGET_AFTER - 1) * 86400):
+            self.assertTrue(phone.known(key))
+
     def test_on_is_remembered(self):
         phone.set_on(True)
         self.assertTrue(phone.load()["on"])
@@ -145,6 +182,28 @@ class Servers(Home):
         self.assertEqual(self.ask(self.phone, "/phone/off", {}, key=key)[0], 403)
         phone.forget()
         self.assertEqual(self.ask(self.phone, "/defaults", key=key)[0], 401)
+
+    def test_laptop_lists_only_connected_phones(self):
+        a = phone.pair(phone.code(), "Pixel")
+        b = phone.pair(phone.code(), "Tablet")
+        status = lambda: json.loads(self.ask(self.laptop, "/phone/status", {})[1])
+        self.assertEqual(status()["phones"], [])  # paired, but neither has opened the page yet
+        self.assertEqual(status()["idle"], 2)
+        self.assertEqual(self.ask(self.phone, "/here", key=a)[0], 204)
+        self.assertEqual(self.ask(self.phone, "/here")[0], 401)
+        self.assertEqual([p["name"] for p in status()["phones"]], ["Pixel"])
+        later = time.time() + phone.LIVE + 1
+        with mock.patch.object(phone.time, "time", return_value=later):
+            self.assertEqual(status()["phones"], [])  # quiet for five minutes: off the list
+            self.assertTrue(phone.known(a))  # but still paired, so it comes back without the code
+        self.assertEqual([p["name"] for p in status()["phones"]], ["Pixel"])
+        self.assertEqual(self.ask(self.phone, "/bye", {}, key=a)[0], 204)  # page closed: off at once
+        self.assertEqual(status()["phones"], [])
+        self.ask(self.phone, "/here", key=b)
+        d = json.loads(self.ask(self.laptop, "/phone/forget-idle", {})[1])
+        self.assertEqual([p["name"] for p in d["phones"]], ["Tablet"])
+        self.assertEqual(d["idle"], 0)
+        self.assertFalse(phone.known(a))
 
     def test_laptop_page_turns_it_on_and_off(self):
         d = json.loads(self.ask(self.laptop, "/defaults")[1])
