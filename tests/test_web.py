@@ -236,6 +236,10 @@ class Server(unittest.TestCase):
         out = self.post({"text": "Ana: I was afraid.\nGOD\nAna: I got over it.", "kind": "lines"}, "/paths")
         self.assertEqual(len(out["turns"]), 2)
         self.assertIn(["it", "afraid"], [[r["word"], r["lands"]] for r in out["refs"]])
+        self.assertIn(["it", ["w1.2"]], [[r["word"], r["targets"]] for r in out["refs"]])
+        page = urllib.request.urlopen(self.url + "/").read().decode()
+        self.assertIn('id="wpOn"', page)
+        self.assertIn("function wpNet", page)
 
     def test_bad_line_is_a_readable_error(self):
         with self.assertRaises(urllib.error.HTTPError) as e:

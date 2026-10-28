@@ -125,7 +125,15 @@ After the thinking time it replies by fixed rules from where each self-descripti
 
 **Terms** is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a coloured end anywhere opens its entry.
 
-**Word paths**, next to Predict, maps the words in the box. **Where references land** tags each reference word with where it lands: I on the speaker, you on the one addressed (in a song, the listener), we on both or everyone, he/she/they on the last person named outside the exchange, it/this/that on the nearest earlier quality or thing ("I was afraid. I got over it" → afraid). **Every word** lists each word with its count, axiom, speakers and turns. These are simple rules and only shown: they never change a prediction.
+**Word paths** is a switch over the words box. Turn it on and the words show as turns. Point at any word to see its path through the whole piece:
+
+- a dashed grey line to every other place the same word comes back,
+- a blue line to where it lands, if it refers to something,
+- an orange line from every word that refers to it.
+
+Click a word to hold its path while you look, and click it again to let go. The line under the box gives the word's count, its axiom (click it for the Terms entry), and where it lands and by which rule. Point at a speaker's name to see every I, me, you, he or she that lands on them.
+
+The rules: I and me land on the speaker. You lands on the one addressed, or the last other person who spoke, or in a song the listener. We lands on both, or on everyone when no one is addressed. He, she and they land on the last person named outside the exchange. It, this and that land on the nearest earlier quality or thing ("Kind? That's me" → kind, "I was afraid. I got over it" → afraid). These are simple rules and can be wrong. The paths are only shown: they never change a prediction. Turn the switch off to edit the words again.
 
 ## Updating
 

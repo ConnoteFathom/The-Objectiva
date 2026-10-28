@@ -168,7 +168,11 @@ def _candidates(toks: list[dict], text: str, names: set[str]) -> list[tuple[int,
 
 def word_paths(turns: list[dict]) -> dict:
     """The map for turns [{"speaker", "text", "to"?}]: the turns, every reference and where it
-    lands, and every word with its count, axiom, turns, speakers and landings."""
+    lands, and every word with its count, axiom, turns, speakers and landings.
+
+    Each turn also lists its words ("tokens": place in the text and a key, so the same word has the
+    same key), and each reference names the places it lands ("targets"): "s3" is the speaker of
+    turn 3 and "w3.5" the sixth word of turn 3. The page draws the net of a word from these."""
     names = {_norm(t["speaker"]) for t in turns} | {_norm(t["to"]) for t in turns if t.get("to")}
     names_shown = {_norm(t["speaker"]): t["speaker"] for t in turns}
     names_shown.update({_norm(t["to"]): t["to"] for t in turns if t.get("to")})
@@ -177,13 +181,27 @@ def word_paths(turns: list[dict]) -> dict:
     out_turns: list[dict] = []
     mentions: list[tuple[int, int, str]] = []  # (turn, token, person) in order
     cands: list[list[tuple[int, str, str]]] = []
+    last_turn: dict[str, int] = {}  # each person's latest turn so far, 1-based
+
+    def person(name: str | None, before: tuple[int, int]) -> list[str]:
+        """Where a person is on the page: their latest turn so far, else the latest mention of their name."""
+        if not name:
+            return []
+        if _norm(name) in last_turn:
+            return [f"s{last_turn[_norm(name)]}"]
+        seen = [m for m in mentions if (m[0], m[1]) < before and _norm(m[2]) == _norm(name)]
+        return [f"w{seen[-1][0] + 1}.{seen[-1][1]}"] if seen else []
+
     for n, turn in enumerate(turns):
         text, speaker = turn["text"], turn["speaker"]
         others = [t["speaker"] for t in turns[:n] if _norm(t["speaker"]) != _norm(speaker)]
         to = turn.get("to") or (others[-1] if others else None)
         to_rule = "you" if turn.get("to") else ("you-last" if to else "you-none")
-        out_turns.append({"n": n + 1, "speaker": speaker, "to": turn.get("to"), "text": text})
+        last_turn[_norm(speaker)] = n + 1
         toks = _tokens(text)
+        out_turns.append({"n": n + 1, "speaker": speaker, "key": _norm(speaker), "to": turn.get("to"), "text": text,
+                          "tokens": [{"s": t["start"], "e": t["end"], "k": t["base"]}
+                                     for t in toks]})
         cands.append(_candidates(toks, text, names))
         for i, t in enumerate(toks):
             if t["base"] in names and t["w"] != "i":
@@ -191,20 +209,28 @@ def word_paths(turns: list[dict]) -> dict:
         for i, t in enumerate(toks):
             b = t["base"]
             kind = lands = rule = None
+            targets: list[str] = []
             if b in SELF:
                 kind, lands, rule = "self", speaker, "self"
+                targets = [f"s{n + 1}"]
             elif b in GROUP or b == "let's":
                 kind = "group"
                 lands, rule = (f"{speaker} and {to}", "group") if turn.get("to") or (to and len(names) == 2) \
                     else (f"{speaker} and everyone here", "group-all")
+                targets = [f"s{n + 1}"] + (person(to, (n, i)) if rule == "group" else [])
             elif b in YOU:
                 kind, lands, rule = "you", to or "whoever is listening", to_rule
+                targets = person(to, (n, i))
             elif b in THIRD:
                 kind = "person"
                 near = [m for m in mentions if (m[0], m[1]) < (n, i) and _norm(m[2]) not in (_norm(speaker), _norm(to or ""))]
                 past = [t2["speaker"] for t2 in turns[:n] if _norm(t2["speaker"]) not in (_norm(speaker), _norm(to or ""))]
                 who = near[-1][2] if near else (past[-1] if past else None)
                 lands, rule = (who, "person") if who else (None, "person-none")
+                if near:
+                    targets = [f"w{near[-1][0] + 1}.{near[-1][1]}"]
+                elif who:
+                    targets = person(who, (n, i))
             elif b in THING:
                 kind = "thing"
                 prev = toks[i - 1] if i and toks[i - 1]["sent"] == t["sent"] else None
@@ -214,9 +240,12 @@ def word_paths(turns: list[dict]) -> dict:
                 elif b == "that" and prev and _content(prev) and i > 1 and toks[i - 2]["base"] in DETERMINER \
                         and toks[i - 2]["sent"] == t["sent"]:
                     lands, rule = prev["base"], "back"
+                    targets = [f"w{n + 1}.{i - 1}"]
                 elif b in DEMONSTRATIVE and not t["suf"] and nxt and _content(nxt) and nxt["base"] not in VERBISH \
                         and not nxt["base"].endswith("ed"):
-                    lands, rule = _run(toks, i + 1)[0], "forward"
+                    run = _run(toks, i + 1)
+                    lands, rule = run[0], "forward"
+                    targets = [f"w{n + 1}.{run[1]}"]
                 else:
                     found = None
                     for back in range(0, 3):
@@ -228,11 +257,12 @@ def word_paths(turns: list[dict]) -> dict:
                             pool = [c for c in pool if c[2] == "named" or toks[c[0]]["sent"] < t["sent"]]
                         if pool:
                             found = pool[-1][1]
+                            targets = [f"w{m + 1}.{pool[-1][0]}"]
                             break
                     lands, rule = (found, "thing") if found else (None, "thing-none")
             if kind:
-                refs.append({"turn": n + 1, "start": t["start"], "end": t["end"], "word": t["raw"], "kind": kind,
-                             "lands": lands, "rule": rule})
+                refs.append({"id": f"w{n + 1}.{i}", "turn": n + 1, "start": t["start"], "end": t["end"], "word": t["raw"],
+                             "kind": kind, "lands": lands, "rule": rule, "targets": targets})
             key = t["w"]
             e = words.setdefault(key, {"word": key, "count": 0, "axiom": _axiom(b) or _axiom(key), "turns": [],
                                        "speakers": [], "lands": Counter()})
