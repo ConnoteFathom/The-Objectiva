@@ -32,6 +32,11 @@ class PathsTest(unittest.TestCase):
         self.assertIn(("that", None, "join"), lands("Ana: I think that you are lazy."))
         self.assertIn(("it", None, "thing-none"), lands("Ana: Is it over?"))
 
+    def test_that_at_the_end_of_a_sentence(self):
+        self.assertIn(("that", "music", "thing"), lands("Ana: I love music. I love that"))
+        self.assertIn(("That", None, "thing-none"), lands("Ana: That."))
+        self.assertIn(("that", "kind", "thing"), lands("Ana: I am kind. Is it that? Yes."))
+
     def test_word_directory(self):
         m = word_paths(parse_transcript("Ana: I am kind.\nBen: I am kind too."))
         w = {e["word"]: e for e in m["words"]}

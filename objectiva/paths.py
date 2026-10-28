@@ -209,7 +209,7 @@ def word_paths(turns: list[dict]) -> dict:
                 kind = "thing"
                 prev = toks[i - 1] if i and toks[i - 1]["sent"] == t["sent"] else None
                 nxt = toks[i + 1] if i + 1 < len(toks) and toks[i + 1]["sent"] == t["sent"] else None
-                if b == "that" and ((prev and prev["base"] in REPORT) or (nxt and nxt["base"] in SUBJECT or nxt["base"] in names)):
+                if b == "that" and ((prev and prev["base"] in REPORT) or (nxt and (nxt["base"] in SUBJECT or nxt["base"] in names))):
                     lands, rule = None, "join"
                 elif b == "that" and prev and _content(prev) and i > 1 and toks[i - 2]["base"] in DETERMINER \
                         and toks[i - 2]["sent"] == t["sent"]:
