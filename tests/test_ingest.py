@@ -176,7 +176,6 @@ class Links(unittest.TestCase):
             "sam_writes: I am a good writer.", "riley>sam_writes: You are a hard worker."])
 
     def test_every_form_of_reddit_link(self):
-        from objectiva import net
         from objectiva.threads import read_link
         body = __import__("json").dumps(REDDIT).encode()
         for link in ("reddit.com/r/writing/comments/abc/x", "https://www.reddit.com/r/writing/comments/abc/x/comment/c3/?share_id=1",

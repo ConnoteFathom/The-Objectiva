@@ -1,6 +1,5 @@
 """Batch runs: a spreadsheet of conversations, run and scored together."""
 
-import json
 import os
 import subprocess
 import sys

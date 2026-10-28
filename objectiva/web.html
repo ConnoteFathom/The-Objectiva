@@ -300,24 +300,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .tabpage td { border-top: 1px solid var(--line); padding: 5px 8px 5px 0; vertical-align: top; }
 .tabpage td:first-child { white-space: nowrap; font-weight: 600; }
 
-/* importing real conversations */
-#imp .body { padding: 10px 18px 18px; display: grid; gap: 10px; }
-#imp textarea { min-height: 150px; }
-#imp .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-#imp .row input { flex: 1; min-width: 140px; }
-#imp .row[hidden] { display: none; }
-#imp .row input[type=checkbox] { flex: none; min-width: 0; }
-#imp .row label.check { font-size: 13px; display: flex; gap: 5px; align-items: center; }
-#imp .msg { font-size: 13px; color: var(--muted); min-height: 1.2em; margin: 0; }
-#imp .msg.bad { color: var(--eclipse); }
-#imp .impItem { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 0 2px 0 8px; margin: 1px 0; white-space: nowrap; }
-#imp .impItem button { border: 0; background: none; padding: 0 5px; font-size: 11px; color: var(--muted); cursor: pointer; }
-#imp .impItem button:hover { color: var(--eclipse); }
-#imp .src { font-size: 12px; max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
-#imp .src table { border-collapse: collapse; width: 100%; }
-#imp .src td { padding: 3px 8px; border-top: 1px solid var(--line); vertical-align: top; }
-#imp .src td:first-child { font-family: var(--mono); white-space: nowrap; }
-#imp .src td:last-child { color: var(--muted); }
+ font-size: 12px; max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
 
 /* my pieces */
 #piecesN:not(:empty) { margin-left: 5px; font-size: 11.5px; color: var(--muted); }
@@ -503,17 +486,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <span class="lab">Or try an example</span>
       <select id="scenario" aria-label="Example"></select>
       <button id="scLoad" title="Put this example's words in the box and predict">Load</button>
-      <details class="menu" id="scMenu">
-        <summary title="Save, delete or share examples" aria-label="Example options">⋯</summary>
-        <div class="pop">
-          <button id="scSave">Save as mine…</button>
-          <button id="scDelete">Delete this one</button>
-          <hr>
-          <button id="scExport">Save mine to a file</button>
-          <button id="scImport">Open a file<span class="sub">examples, or a downloaded run</span></button>
-        </div>
-      </details>
-      <input type="file" id="scFile" accept=".json,application/json" hidden>
     </div>
     <div class="about"><span id="scAbout"></span><span class="note" id="scNote"></span></div>
   </section>
@@ -592,7 +564,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <p><code>DEMON</code> tells everyone “you are not” about everything they hold, from outside.</p>
     </div>
     <div class="actions">
-      <button id="impBtn" title="Read a thread from its link, collect several conversations, download a coding sheet">Import list…</button>
       <button id="play2" title="Watch the conversation unfold in time">▶ Play</button>
       <span class="grow"></span>
       <details class="menu up" id="dlMenu">
@@ -660,7 +631,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <div class="pane" data-pane="batch" hidden>
       <div class="row">
         <button class="primary" id="bOpen" title="A CSV file: one row per line, one row per observation">Open a spreadsheet…</button>
-        <button id="bMine" title="Run every scenario under Yours, with its own settings and observations">Run all my scenarios</button>
         <span class="grow"></span>
         <details class="menu" id="bMenu">
           <summary>Download ▾</summary>
@@ -792,43 +762,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <div class="row" style="margin-top:12px"><button class="primary" id="btBack">Back to the setlist</button>
         <button id="btUndo">Undo this blind test</button>
         <span class="caption" style="margin:0" id="btUndoNote">Takes back every test in this set, as if it was never run.</span></div>
-    </div>
-  </div>
-</dialog>
-<dialog id="imp" aria-labelledby="impTitle">
-  <div class="dhead"><h2 id="impTitle" style="margin:0">Import a real conversation</h2><button id="impClose">Close</button></div>
-  <div class="body">
-    <p class="msg" style="color:var(--ink)">Give a <b>Reddit</b> or <b>Hacker News</b> thread link, or paste any conversation with one turn per line as <code>Name: what they said</code>. A <b>song</b>, <b>poem</b>, <b>play</b>, <b>screenplay</b> or <b>interview</b> can be pasted too: pick what it is below. Only the statements about who someone is are kept, rewritten the way the coding guide asks, and replies are addressed to whoever they answer. Check them before using them.</p>
-    <div class="row"><input id="impUrl" type="url" placeholder="https://www.reddit.com/r/…/comments/…" aria-label="Thread link"><button id="impLink" class="primary">Read the thread</button></div>
-    <div class="row" style="margin-top:-4px"><button id="impSaved" title="A thread saved from the browser as .json, for when the site will not give it to the app, or a text file of a conversation, song, poem or script">Open a saved thread or text file…</button><input type="file" id="impFile" accept=".json,.txt,.text,.md,application/json,text/plain" hidden></div>
-    <div class="row"><label for="impKind" style="font-size:13px">The pasted text is</label>
-      <select id="impKind" aria-label="What the pasted text is" style="flex:1">
-        <option value="chat">a conversation or chat (Name: what they said)</option>
-        <option value="script">a play, screenplay or interview (names in front of each speech)</option>
-        <option value="song">a song or poem (one voice, verses split by blank lines)</option>
-      </select></div>
-    <div class="row" id="impSongRow" hidden><span style="font-size:13px">By</span><input id="impSpeaker" placeholder="Singer" aria-label="Who sings or speaks it"><span style="font-size:13px">“You” is</span><input id="impListener" placeholder="Listener" aria-label="Who you is"><label class="check" title="Off: a chorus or line that comes back is read only the first time, since singing it again says nothing new. On: every time counts, and [Chorus] on its own or (x2) brings the words back."><input type="checkbox" id="impRepeats"> Count a repeated chorus every time</label></div>
-    <textarea id="impText" spellcheck="false" placeholder="Sam: Honestly I think I'm a decent writer.&#10;Riley: No offence, but you're not a good writer.&#10;Sam: Ok... maybe I'm not." aria-label="Conversation to import"></textarea>
-    <div class="row"><button id="impRead">Read the pasted text</button><button id="impClearText" title="Empty the box and the lines found, to paste something else">Clear</button><input id="impName" placeholder="Name for this conversation, such as forum-1" aria-label="Conversation name"><input id="impSource" placeholder="Where it came from (link or file)" aria-label="Where it came from"></div>
-    <p class="msg" id="impMsg"></p>
-    <div id="impOut" hidden>
-      <label>The lines it found (edit them freely, for example to use one word for one thing)
-        <textarea id="impLines" spellcheck="false" style="min-height:120px"></textarea>
-      </label>
-      <details style="margin-top:6px"><summary style="font-size:12.5px;color:var(--muted);cursor:pointer">Where each line came from</summary><div class="src" id="impSrc"></div></details>
-      <details id="impLeft" style="margin-top:6px" hidden><summary style="font-size:12.5px;color:var(--muted);cursor:pointer" id="impLeftSum"></summary>
-        <p class="msg" style="margin:6px 0">These lines speak of I, you or we but say nothing the reader can turn into “I am …”. Press <b>Add</b> to put one in the lines above, then rewrite it the way you read it, for example <code>Singer: I am not touring.</code></p>
-        <div class="src" id="impLeftList"></div></details>
-      <div class="row" style="margin-top:10px">
-        <button id="impUse" class="primary">Use in the conversation</button>
-        <button id="impAdd">Add to the import list</button>
-      </div>
-    </div>
-    <div class="row" style="border-top:1px solid var(--line);padding-top:10px">
-      <span class="msg" id="impCount" style="flex:1"></span>
-      <button id="impSheet" title="A spreadsheet with every line and an empty observed column for each cell, ready to code">Download coding sheet</button>
-      <button id="impBatch" title="Run every conversation in the list in the Batch tab">Run them as a batch</button>
-      <button id="impClear">Empty the list</button>
     </div>
   </div>
 </dialog>
@@ -1039,8 +972,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li>Every line about I, you or we that gave nothing is listed under the box as <b>lines about I, you or we gave nothing</b>. Press <b>Add</b> to put one in the lines, then rewrite it the way you read it.</li>
       <li>What someone has left behind is kept as “no longer”, as in conversations: “I used to be afraid” becomes <code>I am no longer afraid.</code> and “I used to know myself” becomes <code>I am no longer knowing myself.</code> The engine predicts <b>Defined by what it is not</b> for these lines. You can type “I am no longer …” yourself too.</li>
     </ul>
-    <h3>Collecting many at once</h3>
-    <p>To read a thread from its link, collect several conversations, or download a coding sheet for the Batch tab, open <b>Advanced</b> and press <b>Import list…</b>. For everyday use, My pieces does the same job.</p>
   </div>
   <div class="tabpage" data-page="play" hidden>
     <p>These controls are under <b>Advanced</b>.</p>
@@ -1059,7 +990,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <ul>
       <li><b>Results table (CSV)</b>: every cell right after every line, and at the end. Opens in Excel or Google Sheets.</li>
       <li><b>Time series (CSV)</b>: every cell at every playback moment, for drawing your own charts.</li>
-      <li><b>Full run (JSON)</b>: all the inputs and results together. Open it again with <b>⋯ → Open a file</b> to repeat the run exactly.</li>
+      <li><b>Full run (JSON)</b>: all the inputs and results together. Open it again with <b>Open a file…</b> in step 1 to repeat the run exactly.</li>
     </ul>
     <p>After the last line, playback keeps going while things settle, then speeds up toward the end. If you change the lines or settings, Play starts again from the top with the new ones.</p>
     <p>The chart under Force shows a dark line at the moment being played.</p>
@@ -1089,7 +1020,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <li><b>Cohen's kappa</b>: the same agreement with lucky guesses taken out (1 perfect, 0 no better than chance),</li>
       <li>a small table of what was observed against what the engine predicted.</li>
     </ul>
-    <p>Matches are always judged at the end. An observed cell the engine never made counts as a miss. Your observations stay with the page, go into <i>Save as mine</i> and the <i>Full run</i> download, and appear on the speaker cards. <b>Clear observations</b> removes them all.</p>
+    <p>Matches are always judged at the end. An observed cell the engine never made counts as a miss. Your observations stay with the page, are saved with My pieces and in the <i>Full run</i> download, and appear on the speaker cards. <b>Clear observations</b> removes them all.</p>
     <h3>Verdict</h3>
     <p><b>t</b> told true only, <b>f</b> told false only, <b>b</b> told both, <b>n</b> told neither.</p>
     <h3>Fold</h3>
@@ -1160,7 +1091,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
     <h3>Running it</h3>
     <ul>
       <li><b>Open a spreadsheet…</b> runs the file. Everything not in the spreadsheet comes from the settings in the Advanced panel on the left.</li>
-      <li><b>Run all my scenarios</b> runs every scenario under <i>Yours</i> instead, each with its own settings and observations.</li>
       <li>You get the pooled score, the observed-against-predicted table, and one row per conversation. A problem in one conversation, such as a line the page cannot read, is shown on its row and does not stop the others.</li>
       <li>Click a conversation to open it on the page with its observations.</li>
       <li><b>Download ▾</b> saves every cell, or one summary row per conversation, as CSV.</li>
@@ -1184,15 +1114,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
       <tr><td>God and Demon</td><td>Both outside forces, and a line about everything.</td></tr>
     </table>
     <p>The line under the list says what to look for. Try changing one thing, such as a line, the force or ρ, and press Predict to see what moves.</p>
-    <h3>Your own examples</h3>
-    <p>For your own songs and conversations, <b>Save to My pieces</b> in step 3 is the simpler way, and it keeps your marks in a file. The examples menu is for sharing whole set-ups with someone.</p>
-    <p>These live in the <b>⋯</b> menu next to Load.</p>
-    <ul>
-      <li><b>Save as mine…</b> keeps the lines and everything under Advanced now, under a name you choose. It appears under <i>Yours</i> in the list. Saving under a name you already used replaces that one.</li>
-      <li><b>Delete this one</b> removes the one picked (only your own; the ready-made ones always stay).</li>
-      <li>Your scenarios are kept in this browser on this computer. Another browser, or clearing the browser's data, will not have them.</li>
-      <li><b>Save mine to a file</b> downloads all of yours as <code>objectiva-scenarios.json</code>, to keep or to send to someone. <b>Open a file</b> adds the scenarios from such a file to <i>Yours</i>. It also opens a <i>Full run</i> file you downloaded, as one scenario.</li>
-    </ul>
+    <h3>Your own words</h3>
+    <p>Keep your own songs, conversations and set-ups with <b>Save to My pieces</b> in step 3. A piece keeps the words, the settings under Advanced and your marks, in a file on this computer.</p>
+    <p>A <i>Full run</i> downloaded under Advanced opens again exactly as it was with <b>Open a file…</b> in step 1. A scenario file made by an older version (<code>objectiva-scenarios.json</code>) opens the same way, and its scenarios go into My pieces.</p>
   </div>
 </dialog>
 <script>
@@ -1582,7 +1506,6 @@ function renderSimple() {
 // ("observed") and from blind tests, with the lines it marked so a change of words shows.
 // The page always starts without them (base mode): they show only after Mark for me, and Undo takes a run back.
 let auto = null, markUndo = null;
-try { localStorage.removeItem("objectiva.auto"); } catch (e) {}  // marks remembered by older versions
 function setAuto(a) { auto = a && a.marks ? a : null; if (!auto) markUndo = null; }
 function autoOf(n, a) { return auto ? (auto.marks[n] || {})[a] || "" : ""; }
 function nowLines() { return engineLines().filter(l => l.trim()); }
@@ -1851,6 +1774,9 @@ $("openIn").onchange = async () => {
   freshWords();
   if (looksJson(f.name, text)) {
     try {
+      let data = null;
+      try { data = JSON.parse(text); } catch (e) {}
+      if (await openRunFile(data, f.name)) return;
       const r = await fetch("/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ saved: text, name: f.name, as_text: true }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "something went wrong");
@@ -2636,7 +2562,7 @@ async function runBatch(payload, what) {
   try { base = requestBody(); } catch (e) { $("bOut").innerHTML = `<p class="error" style="padding:12px 0 0">${esc(e.message)}</p>`; return; }
   delete base.lines; delete base.observed;
   $("bOut").innerHTML = `<p class="caption" style="margin-top:12px">Running ${esc(what)}…</p>`;
-  for (const b of [$("bOpen"), $("bMine")]) b.disabled = true;
+  $("bOpen").disabled = true;
   try {
     const r = await fetch("/batch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ run: base, ...payload }) });
     const out = await r.json();
@@ -2644,7 +2570,7 @@ async function runBatch(payload, what) {
     batchOut = { ...out, source: what }; drawBatch();
   } catch (e) {
     $("bOut").innerHTML = `<p class="error" style="padding:12px 0 0">${esc(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message)}</p>`;
-  } finally { for (const b of [$("bOpen"), $("bMine")]) b.disabled = false; }
+  } finally { $("bOpen").disabled = false; }
 }
 
 function drawBatch() {
@@ -2676,11 +2602,6 @@ $("bOpen").onclick = () => $("bFile").click();
 $("bFile").onchange = async () => {
   const f = $("bFile").files[0]; $("bFile").value = "";
   if (f) runBatch({ csv: await f.text() }, f.name);
-};
-$("bMine").onclick = () => {
-  if (!mine.length) { $("bOut").innerHTML = '<p class="caption" style="margin-top:12px">You have no saved scenarios yet. Use ⋯ → Save as mine… first, or open a spreadsheet.</p>'; return; }
-  runBatch({ conversations: mine.map(s => ({ id: s.name, lines: s.lines, observed: s.observed, force: s.force, rivals: s.rivals,
-    settings: Object.fromEntries(["gap", "t_end", "params", "kappa", "rho", "shared_not"].filter(k => s[k] !== undefined).map(k => [k, s[k]])) })) }, "your saved scenarios");
 };
 $("bOut").addEventListener("click", e => {
   const tr = e.target.closest("tr[data-b]"); if (!tr || !batchOut) return;
@@ -2845,20 +2766,12 @@ document.addEventListener("click", e => {
   }
 });
 
-// Scenarios: the ready-made ones come from the engine (scenarios.py); your own live in this
-// browser's storage, and travel between computers as a file. Both have the same shape.
+// Examples: the ready-made scenarios come from the engine (scenarios.py). Your own words are kept
+// in My pieces; a full run downloaded under Advanced opens again through Open a file.
 const FILE_KIND = "objectiva-scenarios", RUN_KIND = "objectiva-run";
-let builtIn = [], mine = [];
+let builtIn = [];
 
-function readMine() {
-  try { const v = JSON.parse(recall("scenarios") || "[]"); return Array.isArray(v) ? v.map(clean).filter(Boolean) : []; }
-  catch (e) { return []; }
-}
-function keepMine() {
-  try { localStorage.setItem("objectiva.scenarios", JSON.stringify(mine)); return true; } catch (e) { return false; }
-}
-
-// A scenario from a file or from storage, with only the parts the page understands.
+// A scenario from the engine or a file, with only the parts the page understands.
 function clean(s) {
   if (!s || typeof s !== "object") return null;
   const lines = Array.isArray(s.lines) ? s.lines.map(String) : typeof s.lines === "string" ? s.lines.split("\n") : null;
@@ -2927,72 +2840,62 @@ function apply(s) {
 }
 
 function picked() {
-  const v = $("scenario").value || "", i = Number(v.slice(2));
-  return v.startsWith("b:") ? { own: false, s: builtIn[i] } : v.startsWith("m:") ? { own: true, s: mine[i], i } : { s: null };
+  const i = Number(($("scenario").value || "").slice(2));
+  return { s: builtIn[i] || null };
 }
 
 function renderScenarios(value) {
-  const opt = (v, s) => `<option value="${v}">${esc(s.name)}</option>`;
-  $("scenario").innerHTML = (builtIn.length ? `<optgroup label="Ready-made">${builtIn.map((s, i) => opt("b:" + i, s)).join("")}</optgroup>` : "")
-    + (mine.length ? `<optgroup label="Yours">${mine.map((s, i) => opt("m:" + i, s)).join("")}</optgroup>` : "");
+  $("scenario").innerHTML = builtIn.map((s, i) => `<option value="b:${i}">${esc(s.name)}</option>`).join("");
   if (value && [...$("scenario").options].some(o => o.value === value)) $("scenario").value = value;
   showAbout();
 }
 
 function showAbout() {
-  const { own, s } = picked();
+  const { s } = picked();
   store("scenario", $("scenario").value);
-  $("scAbout").textContent = !s ? "No scenarios yet. Type a conversation, then pick ⋯ → Save as mine…"
-    : s.about || (own ? `Saved by you${s.saved ? " on " + s.saved : ""}.` : "");
+  $("scAbout").textContent = s ? s.about || "" : "";
   $("scLoad").disabled = !s;
-  $("scDelete").disabled = !own;
 }
 
 function note(msg) { $("scNote").textContent = msg; }
 
-function saveMine() {
-  const { own, s } = picked();
-  const name = (prompt("Name for this scenario:", own && s ? s.name : "") || "").trim().slice(0, 80);
-  if (!name) return;
-  const at = mine.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
-  if (at >= 0 && !confirm(`You already have a scenario called “${mine[at].name}”. Replace it?`)) return;
-  const snap = snapshot(name);
-  if (at >= 0) { if (mine[at].about) snap.about = mine[at].about; mine[at] = snap; } else mine.push(snap);
-  const kept = keepMine();
-  renderScenarios("m:" + (at >= 0 ? at : mine.length - 1));
-  note(kept ? `Saved “${name}” in this browser.` : `“${name}” is in the list for now, but this browser cannot keep it. Use ⋯ → Save mine to a file to keep it.`);
-}
-
-function deleteMine() {
-  const { own, s, i } = picked();
-  if (!own || !confirm(`Delete your scenario “${s.name}”?`)) return;
-  mine.splice(i, 1); keepMine();
-  renderScenarios(mine.length ? "m:" + Math.min(i, mine.length - 1) : "b:0");
-  note(`Deleted “${s.name}”.`);
-}
-
-function exportMine() {
-  if (!mine.length) { note("You have no scenarios of your own yet. Pick ⋯ → Save as mine… first."); return; }
-  download("objectiva-scenarios.json", JSON.stringify({ kind: FILE_KIND, version: 1, scenarios: mine }, null, 2), "application/json");
-  note(`Downloaded ${mine.length} scenario${mine.length === 1 ? "" : "s"} as objectiva-scenarios.json (look in your Downloads folder).`);
-}
-
-async function importFile(file) {
-  let data;
-  try { data = JSON.parse(await file.text()); } catch (e) { note("That file is not a scenario file."); return; }
-  // a scenario file holds "scenarios"; a downloaded run holds the one "scenario" it was run from
-  const raw = Array.isArray(data) ? data : data && Array.isArray(data.scenarios) ? data.scenarios
-    : data && data.kind === RUN_KIND && data.scenario ? [data.scenario] : [data];
-  const list = raw.map(clean).filter(Boolean);
-  if (!list.length) { note("No scenarios found in that file."); return; }
-  for (const s of list) {
-    let name = s.name, k = 2;
-    while (mine.some(x => x.name.toLowerCase() === name.toLowerCase())) name = `${s.name} (${k++})`;
-    mine.push({ ...s, name });
+// Scenarios kept as a piece each: those in a scenario file, and those older versions kept in this browser.
+async function scenariosToPieces(list) {
+  let added = 0;
+  for (const sc of list) {
+    let name = sc.name, k = 2;
+    while (pieces.some(p => p.name.toLowerCase() === name.toLowerCase())) name = `${sc.name} (${k++})`;
+    const settings = Object.fromEntries(["gap", "t_end", "params", "kappa", "rho", "shared_not"].filter(x => sc[x] !== undefined).map(x => [x, sc[x]]));
+    await piecesAsk("save", { piece: { name, kind: "lines", text: sc.lines.join("\n"), lines: sc.lines.filter(l => l.trim()),
+      observed: sc.observed || {}, force: sc.force, rivals: sc.rivals || "", settings } });
+    added++;
   }
-  const kept = keepMine();
-  renderScenarios("m:" + (mine.length - list.length));
-  note(`Added ${list.length} scenario${list.length === 1 ? "" : "s"} from ${file.name}.` + (kept ? "" : " This browser cannot keep them after you close it."));
+  return added;
+}
+// A JSON file that is not a saved thread: a full run (opened as it was) or a scenario file (into My pieces).
+async function openRunFile(data, fileName) {
+  if (data && data.kind === RUN_KIND && data.scenario) {
+    const sc = clean(data.scenario);
+    if (!sc) return false;
+    apply(sc); note(`Opened the run “${sc.name}” from ${fileName}.`);
+    return true;
+  }
+  const list = data && data.kind === FILE_KIND && Array.isArray(data.scenarios) ? data.scenarios.map(clean).filter(Boolean) : null;
+  if (!list) return false;
+  const n = await scenariosToPieces(list);
+  note(`Added ${plural(n, "scenario")} from ${fileName} to My pieces.`);
+  return true;
+}
+async function moveOldScenarios() {
+  let old = [];
+  try { old = JSON.parse(recall("scenarios") || "[]").map(clean).filter(Boolean); } catch (e) { return; }
+  if (!old.length) return;
+  const kept = recall("scenarios");
+  try { localStorage.removeItem("objectiva.scenarios"); } catch (e) { return; }  // first, so a second window cannot move them too
+  try {
+    const n = await scenariosToPieces(old);
+    note(`Your ${plural(n, "saved example")} ${n === 1 ? "is" : "are"} now in My pieces.`);
+  } catch (e) { store("scenarios", kept); }  // tried again next time
 }
 
 $("scenario").onchange = () => { showAbout(); note(""); };
@@ -3003,140 +2906,6 @@ document.addEventListener("click", e => {
     if (!m.contains(e.target) || e.target.closest(".pop button")) m.open = false;
   });
 });
-$("scSave").onclick = saveMine;
-$("scDelete").onclick = deleteMine;
-$("scExport").onclick = exportMine;
-$("scImport").onclick = () => $("scFile").click();
-$("scFile").onchange = () => { const f = $("scFile").files[0]; if (f) importFile(f); $("scFile").value = ""; };
-
-// importing real conversations: pasted text in, the identity statements out as lines
-let impList = [];
-try { impList = JSON.parse(recall("importList") || "[]"); } catch (e) { impList = []; }
-function impSave() { store("importList", JSON.stringify(impList)); impCountShow(); }
-function impCountShow() {
-  const n = impList.length;
-  // each one with its own ✕, so one can go without emptying the list
-  $("impCount").innerHTML = n ? `${n} in the import list: ` + impList.map((c, k) =>
-    `<span class="impItem">${esc(c.id)}<button data-drop="${k}" title="Remove ${esc(c.id)} from the import list" aria-label="Remove ${esc(c.id)}">✕</button></span>`).join(" ") :
-    "The import list is empty. Add conversations to code them together.";
-  for (const b of ["impSheet", "impBatch", "impClear"]) $(b).disabled = !n;
-}
-function impMsg(text, bad) {
-  // addresses in a message become links, so a browser can open them
-  $("impMsg").innerHTML = esc(text).replace(/https?:\/\/[^\s<]+[^\s<.,)]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-  $("impMsg").classList.toggle("bad", !!bad);
-}
-async function impRead(fromLink, saved) {
-  const url = $("impUrl").value.trim(), text = $("impText").value;
-  if (!saved && (fromLink ? !url : !text.trim())) { impMsg(fromLink ? "Paste a thread link first." : "Paste a conversation first.", true); return; }
-  impMsg(saved ? "Reading the saved thread…" : fromLink ? "Fetching the thread…" : "Reading…");
-  try {
-    const kind = $("impKind").value;
-    const ask = saved ? { saved: saved.text, name: saved.name } : fromLink ? { url } :
-      { text, kind, speaker: $("impSpeaker").value.trim(), listener: $("impListener").value.trim(), repeats: $("impRepeats").checked };
-    const r = await fetch("/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ask) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "something went wrong");
-    $("impLines").value = d.lines.map(l => l.line).join("\n");
-    $("impSrc").innerHTML = `<table>${d.lines.map(l => `<tr><td>${esc(l.line)}</td><td>turn ${l.turn + 1}: “${esc(l.source)}”</td></tr>`).join("")}</table>`;
-    const left = d.left_out || [];
-    $("impLeft").hidden = !left.length;
-    $("impLeftSum").textContent = `${left.length} line${left.length === 1 ? "" : "s"} about I, you or we that ${left.length === 1 ? "was" : "were"} left out`;
-    $("impLeftList").innerHTML = `<table>${left.map((l, k) => `<tr><td style="white-space:normal;font-family:inherit">“${esc(l.source)}”</td><td style="width:1%"><button data-left="${k}">Add</button></td></tr>`).join("")}</table>`;
-    $("impLeftList").onclick = e => {
-      const b = e.target.closest("[data-left]"); if (!b) return;
-      const l = left[+b.dataset.left], add = `${l.speaker}: ${l.source}`;
-      const box = $("impLines"), before = box.value.replace(/\s*$/, "");
-      box.value = (before ? before + "\n" : "") + add;
-      $("impOut").hidden = false; box.focus(); box.setSelectionRange(box.value.length - add.length + l.speaker.length + 2, box.value.length);
-      b.disabled = true; b.textContent = "Added";
-    };
-    $("impOut").hidden = !d.lines.length && !left.length;
-    let found = `${d.turns} turn${d.turns === 1 ? "" : "s"} by ${d.speakers.length} speaker${d.speakers.length === 1 ? "" : "s"}, ${d.lines.length} statement${d.lines.length === 1 ? "" : "s"} about who someone is.`;
-    if (d.stanzas !== undefined) {
-      found = `${d.stanzas} verse${d.stanzas === 1 ? "" : "s"}, ${d.lines.length} statement${d.lines.length === 1 ? "" : "s"} about who someone is.` +
-        (d.repeats_skipped ? ` ${d.repeats_skipped} repeated line${d.repeats_skipped === 1 ? " was" : "s were"} read only the first time.` : "");
-    }
-    if (fromLink || saved) {
-      found = `“${d.title}”: ` + found + (d.skipped ? ` ${d.skipped} deleted or bot comment${d.skipped === 1 ? "" : "s"} left out.` : "") +
-        (d.not_loaded ? ` ${d.not_loaded} more comment${d.not_loaded === 1 ? "" : "s"} were hidden behind “load more” on the site and not read.` : "");
-      $("impSource").value = saved ? saved.name : url;
-      if (!$("impName").value) $("impName").value = (d.title || "thread").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "thread";
-    }
-    impMsg(d.lines.length ? found + (d.problems.length ? " Left out: " + d.problems.join("; ") + "." : "") :
-      left.length ? found + " No line says “I am …” or “you are …” outright. The lines about I, you or we are listed below, to add and rewrite by hand." :
-      found + " Nothing to run: no turn says what someone is or is not.", !d.lines.length && !left.length);
-  } catch (e) { impMsg(e.message.includes("fetch") ? "The engine window is closed. Start it again and reload this page." : e.message, true); }
-}
-function impLinesNow() { return $("impLines").value.split("\n").map(x => x.trim()).filter(Boolean); }
-$("impBtn").onclick = () => { impCountShow(); $("imp").showModal(); };
-$("impCount").onclick = e => {
-  const b = e.target.closest("[data-drop]"); if (!b) return;
-  const [gone] = impList.splice(+b.dataset.drop, 1); impSave();
-  impMsg(`Removed ${gone.id} from the import list.`);
-};
-$("impClearText").onclick = () => {
-  $("impText").value = ""; $("impName").value = ""; $("impSource").value = ""; $("impLines").value = "";
-  $("impOut").hidden = true; impMsg(""); $("impText").focus();
-};
-$("impClose").onclick = () => $("imp").close();
-$("impRead").onclick = () => impRead(false);
-$("impLink").onclick = () => impRead(true);
-$("impSaved").onclick = () => $("impFile").click();
-$("impFile").onchange = async () => {
-  const f = $("impFile").files[0]; $("impFile").value = "";
-  if (!f) return;
-  const text = await f.text();
-  if (looksJson(f.name, text)) { impRead(false, { text, name: f.name }); return; }
-  // a text file: a conversation, song, poem or script, read the way the picker below says
-  $("impText").value = text; $("impSource").value = f.name;
-  if (!$("impName").value) $("impName").value = f.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-  impRead(false);
-};
-const IMP_EXAMPLES = {
-  chat: "Sam: Honestly I think I'm a decent writer.\nRiley: No offence, but you're not a good writer.\nSam: Ok... maybe I'm not.",
-  script: "INT. KITCHEN - NIGHT\n\nBEN\n(to Ana)\nYou're not kind.\n\nANA\nI'm kind. I used to be afraid of you.\n\nor  HAMLET. I am but mad.   or  Q: ...  A: ...",
-  song: "[Verse 1]\nI used to be afraid\nYou are the light\n\n[Chorus]\nI am free\nI am free\n\n[Chorus]",
-};
-function impKindShow() {
-  const k = $("impKind").value;
-  $("impSongRow").hidden = k !== "song";
-  $("impText").placeholder = IMP_EXAMPLES[k];
-  store("importKind", k);
-}
-$("impKind").value = IMP_EXAMPLES[recall("importKind")] ? recall("importKind") : "chat";
-$("impKind").onchange = impKindShow;
-impKindShow();
-$("impUrl").onkeydown = e => { if (e.key === "Enter") impRead(true); };
-$("impUse").onclick = () => {
-  const lines = impLinesNow(); if (!lines.length) return;
-  $("lines").value = lines.join("\n"); store("lines", $("lines").value); original = null; setKind("lines");
-  $("imp").close(); note("Imported " + lines.length + " lines."); run();
-};
-$("impAdd").onclick = () => {
-  const lines = impLinesNow(); if (!lines.length) return;
-  let id = $("impName").value.trim() || `c${impList.length + 1}`;
-  while (impList.some(c => c.id === id)) id += "+";
-  impList.push({ id, lines, source: $("impSource").value.trim() }); impSave();
-  impMsg(`Added ${id}. Paste the next conversation, or download the coding sheet.`);
-  $("impText").value = ""; $("impUrl").value = ""; $("impName").value = ""; $("impSource").value = ""; $("impOut").hidden = true;
-};
-$("impClear").onclick = () => { if (confirm("Empty the import list?")) { impList = []; impSave(); } };
-$("impBatch").onclick = () => {
-  $("imp").close(); setAdvanced(true); showPane("out", "batch");
-  runBatch({ conversations: impList.map(c => ({ id: c.id, lines: c.lines })) }, `${impList.length} imported conversation${impList.length === 1 ? "" : "s"}`);
-};
-$("impSheet").onclick = async () => {
-  let base = {};
-  try { base = requestBody(); delete base.lines; delete base.observed; } catch (e) {}
-  try {
-    const r = await fetch("/coding-sheet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ run: base, conversations: impList }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "something went wrong");
-    download("objectiva-coding-sheet.csv", d.csv, "text/csv");
-    impMsg("Saved objectiva-coding-sheet.csv. Fill in the observed column using the coding guide, then open it in the Batch tab.");
-  } catch (e) { impMsg(e.message, true); }
-};
 
 // dark mode: the logo's outer ring flips dark and light; the choice is kept, and until then it follows Windows
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
@@ -3356,7 +3125,6 @@ function phoneMode(d) {
   if (window.isSecureContext && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 
-mine = readMine();
 fetch("/scenarios").then(r => r.json()).then(list => { builtIn = list.map(clean).filter(Boolean); })
   .catch(() => {}).finally(() => { renderScenarios(recall("scenario") || "b:0"); $("scAbout").textContent = ""; });
 
@@ -3366,7 +3134,7 @@ fetch("/defaults").then(r => r.json()).then(d => { defaults = d; if (d.phone) ph
   for (const [id, k] of [["songBy", "songBy"], ["songYou", "songYou"]]) $(id).value = recall(k) || "";
   $("songRepeats").checked = recall("songRepeats") === "1";
   setKind(kind);
-  piecesAsk("list").then(() => setCurrent(currentPiece)).catch(() => setCurrent(null));
+  piecesAsk("list").then(() => { setCurrent(currentPiece); moveOldScenarios(); }).catch(() => setCurrent(null));
   $("rivals").value = recall("rivals") || "";
   let saved = null;
   try { saved = JSON.parse(recall("force") || "null"); } catch (e) {}

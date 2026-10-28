@@ -257,8 +257,8 @@ It speaks about what your line touched (everything, for GOD, DEMON or a line abo
 8. **Download ▾** saves the run into your Downloads folder. If you changed anything since the last Predict, it predicts again first, so the file always matches the page.
    - **Results table (CSV)**: every cell right after every line, and at the end. Opens in Excel or Google Sheets.
    - **Time series (CSV)**: every cell at every playback moment, for your own charts.
-   - **Full run (JSON)**: every input and result together. Open it again with **⋯ → Open a file** next to the examples to repeat the run exactly.
-9. The **Sweep** tab runs the words many times while one setting changes, and shows where each end flips. The **Batch** tab runs a whole spreadsheet of conversations, and **Import list…** collects conversations for a coding sheet. See *Sweeps*, *Batch runs* and *Importing real conversations* below.
+   - **Full run (JSON)**: every input and result together. Open it again with **Open a file…** in step 1 to repeat the run exactly.
+9. The **Sweep** tab runs the words many times while one setting changes, and shows where each end flips. The **Batch** tab runs a whole spreadsheet of conversations. See *Sweeps* and *Batch runs* below.
 10. Press **? Help** at the top right for a short manual in nine tabs: The three steps, Bringing words in, Talk, Examples, Playback, The numbers, Force and settings, Sweeps, and Batch.
 11. When you are done, close the page's window and then the black window (it may be minimized on the taskbar).
 
@@ -291,7 +291,7 @@ Your marks in step 2 are the observations. Under Advanced, the **Table** tab sho
 2. On each row you know about, pick the real outcome under **observed** (asis, vanature, eclipse, unresolved or displaced). A ✓ or ✗ shows whether the engine's end matches.
 3. Under the table you get the **agreement** (the share of observed cells the engine gets right), **Cohen's kappa** (the same with lucky guesses taken out: 1 is perfect, 0 is no better than chance), and a small table of observed against predicted.
 
-Matches are always judged at the end of the run. An observation of a cell the engine never made counts as a miss. Your observations stay with the page, are saved with My pieces, **Save as mine** and the **Full run** download, show on the speaker cards, and add an *observed* column to the results table download. **Clear observations** (or **Clear my marks** in step 3) removes them.
+Matches are always judged at the end of the run. An observation of a cell the engine never made counts as a miss. Your observations stay with the page, are saved with My pieces and the **Full run** download, show on the speaker cards, and add an *observed* column to the results table download. **Clear observations** (or **Clear my marks** in step 3) removes them.
 
 #### Sweeps
 
@@ -335,29 +335,25 @@ Column names ignore capitals and spaces, and `id` or `text` also work. Semicolon
 Under **Advanced**, in the **Batch** tab on the right (for everyday scoring, My pieces is simpler):
 
 1. **Download ▾ → Template spreadsheet** gives an example to copy.
-2. **Open a spreadsheet…** runs your file. **Run all my scenarios** runs every scenario under *Yours* instead, each with its own settings and observations.
+2. **Open a spreadsheet…** runs your file.
 3. You get the pooled score, the observed-against-predicted table and one row per conversation. A problem in one conversation, such as a line the page cannot read, is shown on its row and does not stop the others. Click a conversation to open it on the page.
 4. **Download ▾** saves every cell, or one summary row per conversation, as CSV.
 
 #### Importing real conversations
 
-The everyday way is the box in step 1: paste the conversation and pick **Conversation**, or press **Open a file…** and pick a thread saved from the browser. The same reading rules apply as below.
+Paste the conversation into the box in step 1 and pick **Conversation**, or press **Open a file…** and pick a text file or a thread saved from the browser. Chat exports with a date in front of each name work too.
 
-**Import list…** (under Advanced, bottom left) is for reading a thread from its link and collecting several conversations into a coding sheet.
+Only the statements about who someone is are kept: "I am…", "you are (not)…", "we are…", or a participant's name followed by "is (not)…". What someone has left behind is kept as "no longer": "I stopped drinking" becomes `I am no longer drinking.` and "I used to be a bartender" becomes `I am no longer a bartender.` The engine reads "I am no longer X" as a self held through a "not", so it predicts **Defined by what it is not** (eclipse), the way you chose to mark these lines. A plain "I am not X" is still read as before. They are rewritten the way the coding guide asks. Contractions are written out, hedges like "maybe" or "honestly" are dropped, and a reply's "you" goes to whoever it answers. Questions, past tense, "he" and "she", and long descriptions are left out. Deleted comments, bots and quoted text are skipped.
 
-1. Paste a **Reddit** or **Hacker News** thread link and press **Read the thread**. Or paste any conversation as text, one turn per line as `Name: what they said`, and press **Read the pasted text**. Chat exports with a date in front of each name work too.
-2. Only the statements about who someone is are kept: "I am…", "you are (not)…", "we are…", or a participant's name followed by "is (not)…". What someone has left behind is kept as "no longer": "I stopped drinking" becomes `I am no longer drinking.` and "I used to be a bartender" becomes `I am no longer a bartender.` The engine reads "I am no longer X" as a self held through a "not", so it predicts **Defined by what it is not** (eclipse), the way you chose to mark these lines. A plain "I am not X" is still read as before. They are rewritten the way the coding guide asks. Contractions are written out, hedges like "maybe" or "honestly" are dropped, and a reply's "you" goes to whoever it answers. Questions, past tense, "he" and "she", and long descriptions are left out. Deleted comments, bots and quoted text are skipped.
-3. Check the lines, and edit them where needed, for example to use one word for one thing ("decent writer" and "good writer"). **Where each line came from** shows the original words.
-4. **Use in the conversation** puts the lines in the box in step 1, as ready lines. **Add to the import list** collects conversations for coding. Each one in the list has a **✕** to take just that one out, and **Clear** next to **Read the pasted text** empties the box to paste something else.
-5. With conversations in the list, **Download coding sheet** saves a spreadsheet with every line, plus one empty `observed` row for each speaker and attribute. Fill in `observed` using the coding guide, then open the sheet in the Batch tab. **Run them as a batch** runs the list right away, without observations.
+Check the lines under **What the engine read**. **Edit these lines by hand** lets you change them, for example to use one word for one thing ("decent writer" and "good writer").
 
-From the terminal: `py -m objectiva ingest LINK_OR_FILE ... --sheet sheet.csv`. A file can be a thread saved from the browser (`.json`) or a `Name: text` transcript.
+Reddit often refuses to give a thread to an app, so save the thread from your browser instead: open the thread's address with `.json` on the end, save the page with Ctrl+S, then press **Open a file…** in step 1 and pick the saved file. Reddit also hides parts of very long threads behind "load more", and the message says how many comments were not read. Other forums go through the paste box.
 
-Reddit sometimes refuses to give a thread to an app without an account. When it does, the message gives an address to open in your browser instead. Open it, save the page with Ctrl+S, then press **Open a file…** in step 1 (or **Open a saved thread or text file…** in the Import list) and pick the saved file. Reddit also hides parts of very long threads behind "load more", and the message says how many comments were not read. Other forums go through the paste box.
+From the terminal, `py -m objectiva ingest LINK_OR_FILE ... --sheet sheet.csv` still reads thread links and writes a coding sheet for the Batch tab. A file can be a thread saved from the browser (`.json`) or a `Name: text` transcript.
 
 #### Songs, poems and scripts
 
-Step 1 reads written works too. Paste the text and pick **Song or poem** or **Script** above the box, or press **Open a file…** and pick a `.txt` file (the kind is guessed and can be changed). The Import list window reads them the same way.
+Step 1 reads written works too. Paste the text and pick **Song or poem** or **Script** above the box, or press **Open a file…** and pick a `.txt` file (the kind is guessed and can be changed).
 
 **A song or poem** is one voice speaking to someone.
 
@@ -403,12 +399,9 @@ The list under **Or try an example** in step 1 holds ready-made situations (scen
 
 Every ready-made scenario is rerun by the tests, so the descriptions stay true if the engine changes.
 
-For your own songs and conversations, **My pieces** is the simpler way to keep them. To keep whole set-ups as examples, open the **⋯** menu next to Load:
+Keep your own songs, conversations and set-ups with **Save to My pieces** in step 3. A piece keeps the words, the settings under Advanced and your marks, in a file on this computer.
 
-- **Save as mine…** asks for a name and keeps the lines and everything under Advanced. It shows under *Yours* in the list. Saving under a name you already used replaces it.
-- **Delete this one** removes the one you picked. The ready-made ones always stay.
-- Your scenarios are kept in this browser on this computer. A different browser, or clearing the browser's data, will not have them.
-- **Save mine to a file** downloads all of yours as `objectiva-scenarios.json` (it lands in your Downloads folder). Keep it as a backup, or send it to someone. **Open a file** adds the scenarios from such a file to *Yours*. It also opens a *Full run* file from Download, as one scenario.
+A **Full run** downloaded under Advanced opens again exactly as it was with **Open a file…** in step 1. A scenario file from an older version (`objectiva-scenarios.json`) opens the same way, and its scenarios go into My pieces. Examples saved in the browser by older versions are moved into My pieces by themselves the first time the new version opens.
 
 The page runs only on your own computer. Nothing is sent anywhere.
 
