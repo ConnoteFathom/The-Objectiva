@@ -149,6 +149,9 @@ class Server(unittest.TestCase):
         self.assertIn("<title>The Objectiva</title>", page)
         self.assertNotIn('onclick = updApply;', page)  # the click event would arrive as its msg and freeze Update now
         self.assertIn('id="themeBtn"', page)  # the logo's outer ring: dark and light
+        self.assertNotIn('src="app.js"', page)  # the page's parts are joined into one document
+        self.assertNotIn('href="style.css"', page)
+        self.assertEqual(page.count("<script>"), 2)  # the early theme line, then the page's one script
         self.assertIn('localStorage.getItem("objectiva.theme")', page)  # the choice is put back before the page shows
         out = self.post({"lines": ["Ana: I will be what I am."], "lam": 0.01, "gap": 1, "t_end": 400})
         self.assertEqual(out["final"]["Ana"][0]["end"], "asis")
