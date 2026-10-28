@@ -351,7 +351,7 @@
 <dialog id="upd" aria-labelledby="updTitle">
   <div class="dhead"><h2 id="updTitle" style="margin:0">Update The Objectiva</h2><button id="updClose">Close</button></div>
   <div class="body">
-    <div class="ver"><span>This copy</span><span id="updHere">…</span><span>Newest</span><span id="updLatest">…</span></div>
+    <div class="ver" id="updVer"><span>This copy</span><span id="updHere">…</span><span>Newest</span><span id="updLatest">…</span></div>
     <div id="updKey" hidden>
       <p>Your repository is private, so GitHub needs a key that can only read it. You make it once:</p>
       <ol>
@@ -407,7 +407,7 @@
   <div class="body">
     <p id="updNewWhen"></p>
     <div id="updNewList"></div>
-    <p class="note">Your pieces, marks and files are kept. The app restarts on the new version, and the words you are working on come back.</p>
+    <p class="note">Your pieces, marks and files are kept. The app restarts on the new version with an empty box.</p>
     <p class="msg" id="updNewMsg"></p>
     <div class="row"><button id="updNewGo" class="primary">Update now</button><button id="updNewLater">Not now</button><button id="updNewMore">More…</button></div>
   </div>
@@ -453,7 +453,7 @@
     </table>
     <p>Click any coloured end, here or on the page, to open its entry in <b>Terms</b>.</p>
     <h3>1. Bring in the words</h3>
-    <p>Paste or type into the box, or press <b>Open a file…</b>. Above the box, pick what the words are: <b>Ready lines</b>, <b>Conversation</b>, <b>Song or poem</b> or <b>Script</b> (pasting picks one for you). Press <b>Predict</b> or Ctrl+Enter. No words yet? Pick one under <b>Or try an example</b> and press <b>Load</b>.</p>
+    <p>The box starts empty each time. Paste or type into it, or press <b>Open a file…</b>. Above the box, pick what the words are: <b>Ready lines</b>, <b>Conversation</b>, <b>Song or poem</b> or <b>Script</b> (pasting picks one for you). Press <b>Predict</b> or Ctrl+Enter. No words yet? Pick one under <b>Or try an example</b> and press <b>Load</b>.</p>
     <h3>2. Mark what really happened</h3>
     <p>Each self-description gets a row: who it is about, who said what, and the predicted end. Press <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b>; <b>Not sure</b> takes a mark away. A ✓ or ✗ shows at once whether the engine agrees.</p>
     <h3>3. How well it agreed</h3>
@@ -461,7 +461,7 @@
   </div>
   <div class="tabpage" data-page="keep" hidden>
     <h3>My pieces</h3>
-    <p><b>Save to My pieces</b> keeps the words, how they were read, the settings and your marks, under a name you choose. Once a piece is open, the button saves changes to it. <b>My pieces</b> at the top lists them all with one total and each piece's score, always worked out by the engine as it is now. <b>Open</b>, <b>Delete</b> and <b>Download every mark</b> are there too. The pieces are kept in a file on this computer, so updates do not touch them.</p>
+    <p><b>Save to My pieces</b> keeps the words, how they were read, the settings and your marks, under a name you choose. Once a piece is open, the button saves changes to it, until you empty the box, paste or type over all of it, or open other words: then it saves a new piece. <b>My pieces</b> at the top lists them all with one total and each piece's score, always worked out by the engine as it is now. <b>Open</b>, <b>Delete</b> and <b>Download every mark</b> are there too. The pieces are kept in a file on this computer, so updates do not touch them.</p>
     <h3>Blind test</h3>
     <p>On the main screen the engine's answer sits beside your mark, which can nudge you. <b>Blind test</b> hides it: pick pieces, choose <b>In order</b> or <b>Shuffled</b>, press <b>Start</b>, mark each self-description, then press <b>Reveal the engine's answers</b>.</p>
     <p>Your <b>blind score</b> is kept apart, and only the first test of each piece counts (a <i>retake</i> is kept, not counted). <b>Add new words for a blind test…</b> saves words without ever showing a prediction, so their test is <i>fresh</i>, the strongest evidence. <b>Undo this blind test</b> takes a finished set back; <b>Reset blind tests…</b> clears the ticked pieces' tests.</p>

@@ -31,6 +31,7 @@ function updDotFrom(d) {
   else if (d.latest) updDot("ok", "Updates: you have the newest version.");
 }
 function updShow(d) {
+  $("updVer").hidden = !!d.latest && !d.available && !d.error && !d.git;  // up to date: nothing to compare
   $("updHere").textContent = d.installed ? when(d.installed) : (d.git ? "a git checkout (use git pull)" : "a downloaded ZIP (version not recorded)");
   $("updLatest").textContent = d.latest ? when(d.latest) : "…";
   $("updKey").hidden = !d.needs_key;
@@ -62,7 +63,6 @@ async function updApply(msg = $("updMsg"), btn = $("updGo")) {
     updDot(null, "Updates: installing…");
     if (!d.restarting) { msg.textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Close the black Objectiva window and start it again to use the new version.`; return; }
     msg.textContent = `Installed (${n} file${n === 1 ? "" : "s"} changed). Restarting…`;
-    store("lines", $("lines").value);  // so words typed since the last Predict come back after the reload
     const back = async () => { try { const r = await fetch("/defaults", { cache: "no-store" }); if (r.ok) return location.reload(); } catch (e) {} setTimeout(back, 700); };
     setTimeout(back, 1500);
   } catch (e) { msg.classList.add("bad"); msg.textContent = "The update stopped part way; press Update now again."; }

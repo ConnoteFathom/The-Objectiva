@@ -1,4 +1,3 @@
-const FIRST_LINES = "Ana: I am kind.\nBen>Ana: You are not kind.\nAna>Ben: We are kind.\nCy>Ben: You are not kind.";
 const $ = id => document.getElementById(id);
 // Calls to the engine (web.py). Calls that save or change settings carry X-Objectiva, so only this page can make them.
 const JSON_POST = { "Content-Type": "application/json" }, UPD = { headers: { ...JSON_POST, "X-Objectiva": "1" } };
