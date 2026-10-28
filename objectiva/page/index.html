@@ -38,13 +38,15 @@
       <label>Who “you” is<input id="songYou" placeholder="Listener"></label>
       <label class="check" title="Off: a chorus or line that comes back is read only the first time, since singing it again says nothing new."><input type="checkbox" id="songRepeats"> Count a repeated chorus every time</label>
     </div>
+    <div class="wpbar"><label class="switch" title="Point at any word to see its path through the whole piece"><input type="checkbox" id="wpOn" role="switch"><span class="knob" aria-hidden="true"></span> Word paths</label></div>
     <textarea id="lines" spellcheck="false" aria-label="The words"></textarea>
+    <div id="wpView" class="wpview" hidden tabindex="0" aria-label="The words, with word paths"><div class="wpin"><svg class="wpnet" aria-hidden="true"></svg><div id="wpText"></div></div></div>
+    <div class="wpinfo" id="wpInfo" aria-live="polite"></div>
     <div class="hint" id="kindHint"></div>
     <div class="readnote" id="readNote"></div>
     <div class="error" id="error"></div>
     <div class="row" style="margin-top:12px">
       <button class="primary" id="run" title="Predict (Ctrl+Enter)">Predict</button>
-      <button id="wpBtn" title="Every word in the box, and where each I, you, we, it, this or that lands">Word paths</button>
       <button id="openBtn" title="A text file (conversation, song, poem or script), or a Reddit or Hacker News thread saved from the browser as .json">Open a file…</button>
       <input type="file" id="openIn" accept=".json,.txt,.text,.md,application/json,text/plain" hidden>
     </div>
@@ -414,18 +416,6 @@
   </div>
 </dialog>
 
-<dialog id="wp" aria-labelledby="wpTitle">
-  <div class="dhead"><h2 id="wpTitle" style="margin:0">Word paths</h2><button id="wpClose">Close</button></div>
-  <div class="body">
-    <div class="bar">
-      <span class="seg"><button id="wpRefs" aria-pressed="true">Where references land</button> <button id="wpWords" aria-pressed="false">Every word</button></span>
-      <input type="search" id="wpFind" placeholder="Find a word" aria-label="Find a word">
-      <select id="wpSort" aria-label="Order" hidden><option value="first">In order of use</option><option value="count">Most used first</option><option value="az">A to Z</option></select>
-    </div>
-    <p class="caption" id="wpNote" style="margin:0 0 8px"></p>
-    <div id="wpBody"></div>
-  </div>
-</dialog>
 <dialog id="terms" aria-labelledby="termsTitle">
   <div class="dhead"><h2 id="termsTitle" style="margin:0">Terms</h2><button id="termsClose">Close</button></div>
   <div class="body">
@@ -488,7 +478,8 @@
     <h3>Seeing what was read</h3>
     <p><b>What the engine read</b>, under the box, shows each line and where it came from. <b>Edit these lines by hand</b> lets you change them; <b>Back to the original words</b> undoes that. Lines about I, you or we that gave nothing are listed with an <b>Add</b> button.</p>
     <h3>Word paths</h3>
-    <p><b>Word paths</b>, next to Predict, shows where each reference word lands (I on the speaker, you on the one addressed, it or that on the nearest earlier quality or thing) and lists every word. It is only shown and never changes a prediction.</p>
+    <p>Turn on the <b>Word paths</b> switch over the box and the words show as turns. Point at any word to see its path through the whole piece: a dashed line to every other place the same word comes back, a blue line to where it lands if it refers to something, and an orange line from every word that refers to it. Click a word to hold its path while you look; click it again to let go. The line under the box says how often the word is used, its axiom, and where it lands and why. Point at a speaker's name to see every I, me, you and she that lands on them.</p>
+    <p>Where words land: I and me on the speaker; you on the one addressed (or the last other person who spoke, or in a song the listener); we on both, or everyone; he, she and they on the last person named outside the exchange; it, this and that on the nearest earlier quality or thing (“Kind? That's me”, “I was afraid. I got over it”). These are simple rules and can be wrong. The paths are only shown and never change a prediction. Turn the switch off to edit the words again.</p>
   </div>
   <div class="tabpage" data-page="talk" hidden>
     <h3>Setting it up</h3>

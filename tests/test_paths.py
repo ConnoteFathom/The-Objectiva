@@ -37,6 +37,16 @@ class PathsTest(unittest.TestCase):
         self.assertIn(("That", None, "thing-none"), lands("Ana: That."))
         self.assertIn(("that", "kind", "thing"), lands("Ana: I am kind. Is it that? Yes."))
 
+    def test_targets_name_the_places_a_word_lands(self):
+        m = word_paths(parse_transcript("Ben: Kind? That's me.\nAna: I was afraid. I got over it.\nCy: She left."))
+        refs = {r["id"]: r for r in m["refs"]}
+        self.assertEqual(refs["w1.1"]["targets"], ["w1.0"])  # That's -> Kind
+        self.assertEqual(refs["w1.2"]["targets"], ["s1"])    # me -> Ben, the speaker of turn 1
+        self.assertEqual(refs["w2.6"]["targets"], ["w2.2"])  # it -> afraid
+        self.assertEqual(refs["w3.0"]["targets"], ["s1"])    # She -> Ben (Ana is the one Cy answers)
+        self.assertEqual([t["k"] for t in m["turns"][0]["tokens"]], ["kind", "that", "me"])
+        self.assertEqual(m["turns"][1]["key"], "ana")
+
     def test_word_directory(self):
         m = word_paths(parse_transcript("Ana: I am kind.\nBen: I am kind too."))
         w = {e["word"]: e for e in m["words"]}

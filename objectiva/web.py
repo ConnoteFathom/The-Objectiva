@@ -45,7 +45,7 @@ from . import marker, phone, pieces, talk, talks, update
 
 PAGE_DIR = Path(__file__).with_name("page")
 # The page's script, in the order it runs: each file is one part of the page, joined into one script when served.
-SCRIPTS = ("base.js", "steps.js", "pieces.js", "blind.js", "advanced.js", "help.js", "examples.js", "updates.js",
+SCRIPTS = ("base.js", "steps.js", "pieces.js", "blind.js", "advanced.js", "help.js", "paths.js", "examples.js", "updates.js",
            "phone.js", "talk.js", "start.js")
 # this version of the code, so a phone that loaded an older page can tell the laptop has updated
 BUILD = hashlib.sha256(b"".join(f.read_bytes() for f in sorted(Path(__file__).parent.glob("*.py")) + sorted(f for f in PAGE_DIR.iterdir() if f.is_file()))).hexdigest()[:12]
