@@ -70,7 +70,7 @@ No words yet? Pick one under **Or try an example** and press **Load** (see *Exam
 
 ### 2. See the predictions and mark what really happened
 
-Each self-description gets a row: who it is about ("Ana is “kind”"), who said what ("Ana said it; Ben said twice that Ana is not"), and the predicted end. Press what you think really happened, or **Not sure** to take a mark away. A ✓ or ✗ shows at once whether the engine agrees. If you take a line out and press Predict again, marks on self-descriptions that are no longer there go by themselves. The [coding guide](https://claude.ai/artifact/XyXNdM8s9RB2xdNbuXjM3N) says how to decide.
+Each self-description gets a row: who it is about ("Ana is “kind”", or for the whole self the words that made it: "Ana’s self: “I will be what I am”"), who said what ("Ana said it; Ben said twice that Ana is not"), and the predicted end. A "we" statement is about both people, so it gives a row for each. Press what you think really happened, or **Not sure** to take a mark away. A ✓ or ✗ shows at once whether the engine agrees. If you take a line out and press Predict again, marks on self-descriptions that are no longer there go by themselves. The [coding guide](https://claude.ai/artifact/XyXNdM8s9RB2xdNbuXjM3N) says how to decide.
 
 ### 3. How well it agreed
 
