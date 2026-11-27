@@ -18,7 +18,9 @@ import unittest
 from itertools import product
 from pathlib import Path
 
-from objectiva.dynamics import ASIS, Params, eigenvalues3, equilibria, jacobian, lambda_c, rhs, vanature_roots
+from objectiva.dynamics import (
+    ASIS, Params, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs, vanature_roots,
+)
 from objectiva.logic import B, T, VERDICTS, Verdict, withdraw
 
 LEAN = Path(__file__).resolve().parent.parent / "lean"
@@ -185,6 +187,47 @@ class LetGo(unittest.TestCase):
             self.assertEqual(van[0].stable, below, (p, lam, van[0]))
             checked += 1
         self.assertGreater(checked, 10)
+
+
+def eclipse_draws(n: int = 600, seed: int = 11):
+    """Weak forces, where lasting Eclipses can exist, plus the usual draws."""
+    rnd = random.Random(seed)
+    yield from draws()
+    for _ in range(n):
+        p = Params(*(rnd.uniform(0.2, 8) for _ in range(5)))
+        yield p, lambda_c(p) * rnd.uniform(0.001, 1.5)
+
+
+class Eclipse(unittest.TestCase):
+    """lean/Eclipse.lean against dynamics.py."""
+
+    @proves("Eclipse.eclipse_rest_equations")
+    def test_eclipse_rest_equations(self):
+        found = 0
+        for p, lam in eclipse_draws():
+            for C, E, A in eclipse_equilibria(p, lam):
+                found += 1
+                for x in rhs(p, (C, E, A), lam):
+                    self.assertAlmostEqual(x, 0.0, delta=1e-7)
+                tol = 1e-7 * (1 + p.alpha + p.gamma + p.delta + p.beta * lam)
+                self.assertAlmostEqual(A, 1 - (E - C), delta=1e-9)
+                self.assertAlmostEqual(p.alpha * A * (1 - C), p.gamma * E, delta=tol)
+                self.assertAlmostEqual(p.delta * (E - C) * (1 - E), p.beta * lam, delta=tol)
+        self.assertGreater(found, 10)
+
+    @proves("Eclipse.eclipse_needs_weak_force")
+    def test_eclipse_needs_weak_force(self):
+        found = 0
+        for p, lam in eclipse_draws():
+            eclipses = [s for s in eclipse_equilibria(p, lam) if s[1] >= s[0]]
+            bound = p.delta * p.alpha * p.gamma / (p.alpha + p.gamma) ** 2
+            if p.beta * lam > bound * (1 + 1e-9):
+                self.assertEqual(eclipses, [], (p, lam))
+            for C, E, A in eclipses:
+                found += 1
+                self.assertLessEqual(p.beta * lam * (p.alpha + p.gamma) ** 2,
+                                     p.delta * p.alpha * p.gamma * (1 + 1e-9))
+        self.assertGreater(found, 10)
 
 
 class LeanCoverage(unittest.TestCase):
