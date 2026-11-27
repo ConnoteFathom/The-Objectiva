@@ -92,11 +92,12 @@ LEAD_INS = {"so", "now", "yes", "yeah", "yep", "no", "nope", "well", "honestly",
 OPINION = re.compile(r"\bi\s+(?:really\s+|honestly\s+|truly\s+|just\s+)?(?:think|feel|know|guess|believe|mean|swear|admit|promise|bet)\b(?:\s+that)?",
                      re.I)
 COORDINATE = re.compile(r"\b(?:and|but|so|or|yet|plus)\b|\s[-–—]\s", re.I)
-CUT = re.compile(r"\s+(?:because|cause|cuz|coz|bc|since|when|if|so that|unless|every|each|until|til|till|who|which|that|than|and|or|for|to|at|in|on|with|of|about|by|as|i|you|we|he|she|they)\b.*",
+CUT = re.compile(r"\s+(?:because|cause|cuz|coz|bc|since|when|where|if|so that|unless|every|each|until|til|till|who|which|that|than|and|or|for|to|at|in|on|with|of|about|by|as|i|you|we|he|she|they)\b.*",
                  re.I)
 SENTENCES = re.compile(r"[^.!?;:()\n]+[.!?;:()\n]*")
 CLAUSES = re.compile(r",\s*(?:but|and|so|though)?\s*|\s+\bbut\b\s+|\s+\bthough\b\s+", re.I)
-ANCHOR = re.compile(r"^(i|you)\s+(will|must)\s+be\s+what\s+(i|you)\s+(am|are)$", re.I)
+# "I will be what I am", "you must be what I am", and in a poem "we will be what it is"
+ANCHOR = re.compile(r"^(i|you|we)\s+(will|must)\s+be\s+what\s+(i|you|we|it)\s+(am|are|is)$", re.I)
 UNIVERSAL = re.compile(r"^(nothing|everything)\s+is\s+(not\s+)?([a-z]+)$", re.I)
 WORD = re.compile(r"[a-z][a-z'-]*", re.I)
 # "I stopped drinking", "I have quit smoking", "I used to be a bartender": what someone no longer is
@@ -153,10 +154,11 @@ def _description(rest: str, loose: bool = False) -> str | None:
         return None
     if cut.startswith("to ") and (words[-1] in BEFORE_TO or words[-1].endswith("ed")):
         return None  # "we are required to sign", "I am allowed to rest"
-    if words[-1] in EMPTY and cut.startswith(("who", "that", "which")):
+    if words[-1] in EMPTY and cut.startswith(("who", "that", "which", "where")):
         return None
-    if article == "the" and rest != full:
+    if article == "the" and rest != full and not (loose and re.match(r"(?:where|who|which|that)\b", cut)):
         return None  # "the plain version of her sister": only says something with what was cut
+        # (in a song or poem "I am the line where all something and nothing meet" is still "the line")
     if words[-1] in PLACES or words[0] in PLACES:
         return None
     if any((len(w) >= 5 and w.endswith("ing") or w.endswith("in'")) and w not in QUALITIES | ING_NOUNS for w in words):
@@ -172,7 +174,8 @@ NOT_A_STATE = {"town", "bed", "school", "class", "work", "time", "case", "fact",
 # "I will become the enemy", "you have now become a ghoul": in a song, who someone is (or is turning into)
 FUTURE = re.compile(r"\b(i|you|we)\s+(?:will\s+be|(?:will|have)\s+(?:now\s+|just\s+|finally\s+)?become)\b(?!\s+what\b)", re.I)
 # "A ghoul is what you have now become", "kind is what I am": the description put first
-PUT_FIRST = re.compile(r"^(?P<what>.+?)\s+is\s+what\s+(?P<who>i|you|we)\s+(?:have\s+)?(?:now\s+|just\s+|finally\s+)?(?:become|became|am|are)\s*[.!]?$", re.I)
+# (but "If this is / What we are" is a condition, not "we are if this")
+PUT_FIRST = re.compile(r"^(?!(?:if|when|whether|because|since|as|unless|though|although)\b)(?P<what>.+?)\s+is\s+what\s+(?P<who>i|you|we)\s+(?:have\s+)?(?:now\s+|just\s+|finally\s+)?(?:become|became|am|are)\s*[.!]?$", re.I)
 # words that show a line is about someone in the conversation, so a line with them that gave no
 # statement is listed as left out rather than dropped without a word
 PERSONAL = re.compile(r"\b(?:i|me|my|myself|mine|you|your|yourself|yours|we|us|our|ourselves)\b", re.I)
@@ -337,9 +340,10 @@ def to_lines(turns: list[dict], listeners: list[str] | None = None, loose: bool 
             neg = " no longer" if s.get("left") else " not" if s["negated"] else ""
             subj = s["subject"]
             if subj == "anchor":
-                target = to if s["what"].lower().startswith("you") else None
-                if s["what"].lower().startswith("you") and not target:
-                    problems.append(f"turn {i + 1}: could not tell who \"you\" is in \"{s['source']}\"")
+                us = s["what"].lower().split()[0] in ("you", "we")  # "you must be ...", "we will be ...": said to someone
+                target = to if us else None
+                if us and not target:
+                    problems.append(f"turn {i + 1}: could not tell who \"{s['what'].split()[0].lower()}\" is in \"{s['source']}\"")
                     continue
                 line = f"{sp}>{target}: {s['what']}." if target else f"{sp}: {s['what']}."
             elif subj == "universal":

@@ -44,14 +44,16 @@ TIMES = re.compile(r"\s*[\[(]\s*(?:x\s*(\d+)|(\d+)\s*x)\s*[\])]\s*$|\s+(?:x\s*(\
 # A line is read on into the next one, as one sentence, until a mark ends it. A full stop, "!", "?", ";" or ":"
 # always ends a sentence, and a comma or dash at the end of a line always carries on. Most lyrics leave the marks
 # off, so a line with no mark at the end carries on only when it is plainly unfinished: it stops on a word such as
-# "the", "and", "I am" or "I will be" (UNFINISHED), or the next line starts in small letters or with a word such
+# "the", "and", "I am" or "I will be" (UNFINISHED), or opens a clause it has not finished ("Line where all",
+# "The one which": RELATIVE), or the next line starts in small letters or with a word such
 # as "what" or "than" (GOES_ON). Otherwise the line break is read as the end, as it is sung.
 ENDS = re.compile(r"[.!?;:…]+[\"'’”)\]]*$")
 CARRIES = re.compile(r"(?:,|\s[-–—]+|[-–—]{2,})$")
 UNFINISHED = re.compile(r"(?:\b(?:not|never|no|longer|a|an|the|my|your|our|their|so|and|but|yet|or|nor|of|than)"
                         r"|\b(?:am|are|is|was|were|been)"
                         r"|\b(?:will|shall|to|gonna|wanna|\w+['’]ll)\s+(?:be|become))$", re.I)
-WHAT_I_AM = re.compile(r"\b(?:what|who|where)\s+\S+\s+(?:am|are|is|was|were)$", re.I)  # "what I am" is whole
+WHAT_I_AM = re.compile(r"\b(?:what|who|where)\s+(?:\S+\s+)?(?:am|are|is|was|were)$", re.I)  # "what I am", "what is" are whole
+RELATIVE = re.compile(r"\b(?:where|which|whom|whose)(?:\s+\S+)?$", re.I)  # "Line where all / Something and / Nothing meet"
 GOES_ON = re.compile(r"^(?:what|who|whom|whose|which|than)\b", re.I)
 
 
@@ -118,7 +120,7 @@ def _carries_on(line: str, after: str, small: bool) -> bool:
     line = line.rstrip()
     if ENDS.search(line):
         return False
-    if CARRIES.search(line) or (UNFINISHED.search(line) and not WHAT_I_AM.search(line)) or GOES_ON.match(after):
+    if CARRIES.search(line) or ((UNFINISHED.search(line) or RELATIVE.search(line)) and not WHAT_I_AM.search(line)) or GOES_ON.match(after):
         return True
     return small and after[:1].islower()
 
