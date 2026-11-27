@@ -346,6 +346,22 @@ def simulate(p: Params, s0: State, lam: Force, t_end: float, rtol: float = 1e-10
 
 KAPPA = 2.0  # rivalry strength; any value above 1 is winner-take-all
 RHO = 0.0  # rehearsal strength; 0 is the paper
+OMEGA = 0.0  # "we" coupling strength: linked speakers share wholeness A; 0 is the paper
+
+
+def we_share(states: list[State], links: list[list[int]], omega: float, i: int) -> float:
+    """The "we" coupling's pull on cell i's wholeness: omega * sum over linked j of (A_j - A_i)."""
+    return omega * sum(states[j][2] - states[i][2] for j in links[i])
+
+
+def rhs_linked(p: Params, states: list[State], lam: float, links: list[list[int]], omega: float) -> list[State]:
+    """Right-hand side for cells linked by "we" (no rivals, no rehearsal): the paper's
+    system for each cell, with the coupling added to dA/dt."""
+    out = []
+    for i, s in enumerate(states):
+        dC, dE, dA = rhs(p, s, lam)
+        out.append((dC, dE, dA + we_share(states, links, omega, i)))
+    return out
 
 
 def rhs_rivals(p: Params, states: list[State], lam: float, rivals: list[list[int]],
@@ -364,16 +380,27 @@ def rhs_rivals(p: Params, states: list[State], lam: float, rivals: list[list[int
 
 def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, rivals: list[list[int]],
                     kappa: float = KAPPA, rho: float = RHO, rtol: float = 1e-10, atol: float = 1e-12,
-                    max_steps: int = 2_000_000) -> list[Trajectory]:
+                    max_steps: int = 2_000_000, links: list[list[int]] | None = None,
+                    omega: float = OMEGA) -> list[Trajectory]:
     """Run cells that compete as rivals together, with rehearsal at strength rho; one
     trajectory per cell, on shared times.
 
     Same variables and integrator as simulate, so a cell with no rivals and rho = 0
-    follows the paper's system, and the faces C = 0 and E = 0 stay invariant."""
-    if kappa < 0 or rho < 0:
-        raise ValueError("kappa and rho must be 0 or more")
+    follows the paper's system, and the faces C = 0 and E = 0 stay invariant.
+
+    links (optional, the "we" coupling): for each cell, the cells it is linked to by a
+    "we" (Ambiture). Linked cells share wholeness: each one's A is drawn toward the
+    others' at rate omega, dA_i/dt gains omega * sum over linked j of (A_j - A_i).
+    With omega = 0 (the default) links change nothing. Proved in lean/WeLink.lean:
+    the coupling leaves Asis a resting point and never slows the return of wholeness."""
+    if kappa < 0 or rho < 0 or omega < 0:
+        raise ValueError("kappa, rho and omega must be 0 or more")
     if len(rivals) != len(states) or any(j == i or not 0 <= j < len(states) for i, r in enumerate(rivals) for j in r):
         raise ValueError("rivals must list, for each cell, the other cells it competes with")
+    links = links or [[] for _ in states]
+    if len(links) != len(states) or any(j == i or not 0 <= j < len(states) or i not in links[j]
+                                        for i, r in enumerate(links) for j in r):
+        raise ValueError("links must list, for each cell, the other cells it is linked to, both ways")
     packed = [_log_vars(s) for s in states]
     y0 = [x for y, *_ in packed for x in y]
 
@@ -386,10 +413,11 @@ def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, ri
         out: list[float] = []
         for i, ((C, E, A), (_, _, zc, ze)) in enumerate(zip(ss, packed)):
             crowd = kappa * sum(ss[j][0] for j in rivals[i])
+            share = we_share(ss, links, omega, i)
             out += [
                 0.0 if zc else p.alpha * A * (1 - C - crowd) - p.gamma * E,
                 0.0 if ze else -p.beta * lt - rho * C + p.delta * (1 - A) * (1 - E),
-                p.eta * (1 - pos(E - C) - A),
+                p.eta * (1 - pos(E - C) - A) + share,
             ]
         return out
 

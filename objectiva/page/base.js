@@ -10,7 +10,7 @@ async function post(path, body, headers = JSON_POST, fallback = "something went 
 }
 // What to say when a call fails: the engine's own words, or that its window was closed.
 function problem(e) { return e.message.includes("fetch") ? CLOSED : e.message; }
-let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01, kappa: 2, rho: 0 }, result = null, chosen = null, preview = null;
+let defaults = { params: [5, 1, 1, 7, 1], lam: 0.01, kappa: 2, rho: 0, omega: 0 }, result = null, chosen = null, preview = null;
 // Playback: frame is the moment being shown (an index into result.frames), or null when not playing.
 let frame = null, timer = null, lastSig = null;
 
@@ -38,6 +38,7 @@ function recall(k) { try { return localStorage.getItem("objectiva." + k); } catc
 function setDefaults() {
   defaults.params.forEach((v, i) => $("p" + i).value = v);
   $("gap").value = 1; $("tend").value = 400; $("kappa").value = defaults.kappa; $("rho").value = defaults.rho;
+  $("omega").value = defaults.omega || 0;
   $("sharedNot").checked = false;
   force = { shape: "constant", lam: defaults.lam }; levels = STEP_LEVELS.map(r => r.slice());
   renderForce();

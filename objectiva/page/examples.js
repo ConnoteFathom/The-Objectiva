@@ -19,7 +19,7 @@ function clean(s) {
     if (Object.keys(o).length) out.observed = o;
   }
   if (s.shared_not === true) out.shared_not = true;
-  for (const k of ["gap", "t_end", "kappa", "rho"]) if (Number.isFinite(Number(s[k])) && s[k] !== "" && s[k] !== null) out[k] = Number(s[k]);
+  for (const k of ["gap", "t_end", "kappa", "rho", "omega"]) if (Number.isFinite(Number(s[k])) && s[k] !== "" && s[k] !== null) out[k] = Number(s[k]);
   if (Array.isArray(s.params) && s.params.length === 5 && s.params.every(x => Number.isFinite(Number(x)))) out.params = s.params.map(Number);
   if (typeof s.force === "number" || typeof s.force === "string") out.force = { shape: "constant", lam: s.force };
   else if (s.force && SHAPES[s.force.shape]) out.force = s.force.shape === "steps"
@@ -37,7 +37,7 @@ function snapshot(name) {
   return { name, saved: new Date().toISOString().slice(0, 10),
     lines: engineLines().filter(l => l.trim()), rivals: $("rivals").value.trim(), force,
     gap: num($("gap").value), t_end: num($("tend").value), params: [0, 1, 2, 3, 4].map(i => num($("p" + i).value)),
-    kappa: num($("kappa").value), rho: num($("rho").value), shared_not: $("sharedNot").checked,
+    kappa: num($("kappa").value), rho: num($("rho").value), omega: num($("omega").value), shared_not: $("sharedNot").checked,
     ...(obsCount() ? { observed: JSON.parse(JSON.stringify(observed)) } : {}) };
 }
 
@@ -60,6 +60,7 @@ function apply(s) {
   if (s.t_end !== undefined) $("tend").value = s.t_end;
   if (s.kappa !== undefined) $("kappa").value = s.kappa;
   if (s.rho !== undefined) $("rho").value = s.rho;
+  $("omega").value = s.omega !== undefined ? s.omega : 0;
   $("sharedNot").checked = s.shared_not === true;
   if (s.params) s.params.forEach((v, i) => $("p" + i).value = v);
   if (s.force) {
@@ -97,7 +98,7 @@ async function scenariosToPieces(list) {
   for (const sc of list) {
     let name = sc.name, k = 2;
     while (pieces.some(p => p.name.toLowerCase() === name.toLowerCase())) name = `${sc.name} (${k++})`;
-    const settings = Object.fromEntries(["gap", "t_end", "params", "kappa", "rho", "shared_not"].filter(x => sc[x] !== undefined).map(x => [x, sc[x]]));
+    const settings = Object.fromEntries(["gap", "t_end", "params", "kappa", "rho", "omega", "shared_not"].filter(x => sc[x] !== undefined).map(x => [x, sc[x]]));
     await piecesAsk("save", { piece: { name, kind: "lines", text: sc.lines.join("\n"), lines: sc.lines.filter(l => l.trim()),
       observed: sc.observed || {}, force: sc.force, rivals: sc.rivals || "", settings } });
     added++;

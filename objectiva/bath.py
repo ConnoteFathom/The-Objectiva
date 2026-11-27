@@ -42,10 +42,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .dynamics import KAPPA, RHO, Params
-from .force import Schedule
+from .dynamics import KAPPA, OMEGA, RHO, Params, simulate_rivals
+from .force import Schedule, from_clock
 from .lexicon import tokenize
-from .lexomorph import Lexomorph
+from .lexomorph import Lexomorph, _at
 from .text import COLLECTIVE, DEFAULT_LAMBDA, DEFAULT_PARAMS, INTERNAL, REPORTING, ClauseReading, read_clauses
 
 YOU = {"you", "your", "yours", "yourself"}
@@ -83,6 +83,7 @@ class Bath:
     shared_not: bool = False  # two speakers agreeing on a "not" make it let go (off = paper)
     nots: dict[tuple[str, str], set[str]] = field(default_factory=dict)  # (who, word) -> who said "not"
     let_go: list[tuple[str, str]] = field(default_factory=list)  # (who, word), each time a shared not let go
+    omega: float = OMEGA  # "we" coupling: linked speakers share wholeness on the linked word (0 = paper)
 
     def speaker(self, name: str) -> Lexomorph:
         if name not in self.speakers:
@@ -175,8 +176,42 @@ class Bath:
 
     def live(self, duration: float, at: list[float] | None = None) -> dict[str, dict[str, list]]:
         """Let the room run on; with `at`, also every cell's state at those times (see Lexomorph.live)."""
-        seen = {n: sp.live(duration, at) for n, sp in self.speakers.items()}
+        if self.omega > 0 and self._we_pairs():
+            seen = self._live_linked(duration, at)
+        else:
+            seen = {n: sp.live(duration, at) for n, sp in self.speakers.items()}
         self.clock += duration
+        return seen
+
+    def _we_pairs(self) -> list[tuple[tuple[str, str], tuple[str, str]]]:
+        """Linked cells that both exist: ((speaker, word), (speaker, word))."""
+        out = []
+        for attr, pairs in self.links.items():
+            for pair in pairs:
+                a, b = sorted(pair)
+                if attr in self.speakers[a].cells and attr in self.speakers[b].cells:
+                    out.append(((a, attr), (b, attr)))
+        return out
+
+    def _live_linked(self, duration: float, at: list[float] | None) -> dict[str, dict[str, list]]:
+        """The whole room as one system, so linked cells can share wholeness."""
+        keys = [(n, a) for n, sp in self.speakers.items() for a in sp.cells]
+        index = {k: i for i, k in enumerate(keys)}
+        rivals = [[index[(n, b)] for b in self.speakers[n].rivals_of(a)] for n, a in keys]
+        links: list[list[int]] = [[] for _ in keys]
+        for x, y in self._we_pairs():
+            links[index[x]].append(index[y])
+            links[index[y]].append(index[x])
+        lam = from_clock(self.lam, self.clock)
+        trs = simulate_rivals(self.params, [self.speakers[n].cells[a].state for n, a in keys], lam, duration,
+                              rivals, self.kappa, self.rho, links=links, omega=self.omega)
+        seen: dict[str, dict[str, list]] = {n: {} for n in self.speakers}
+        for (n, a), traj in zip(keys, trs):
+            self.speakers[n].cells[a].state = traj.final
+            if at:
+                seen[n][a] = [_at(traj.t, traj.states, t) for t in at]
+        for sp in self.speakers.values():
+            sp.clock += duration
         return seen
 
     def outcomes(self) -> dict[str, dict[str, str]]:

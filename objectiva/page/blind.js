@@ -248,7 +248,7 @@ $("btAddSave").onclick = async () => {
     if (!lines.length) { msg.textContent = "The reader found no statements about who someone is in these words, so there would be nothing to test."; return; }
     const sn = snapshot(name);  // the settings on the page now, as a piece saved from the main screen keeps them
     await piecesAsk("save", { piece: { name, kind: btAddKind, text, lines, observed: {}, seen: false, song, force: sn.force, rivals: sn.rivals,
-      settings: { gap: sn.gap, t_end: sn.t_end, params: sn.params, kappa: sn.kappa, rho: sn.rho, shared_not: sn.shared_not } } });
+      settings: { gap: sn.gap, t_end: sn.t_end, params: sn.params, kappa: sn.kappa, rho: sn.rho, omega: sn.omega, shared_not: sn.shared_not } } });
   } catch (e) { msg.textContent = problem(e); return; }
   $("btAddName").value = ""; $("btAddText").value = "";
   btPicked.add(name);

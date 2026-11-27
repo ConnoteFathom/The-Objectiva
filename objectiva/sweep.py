@@ -19,7 +19,7 @@ from .text import DEFAULT_PARAMS
 VARIABLES = {
     "lam": "steady force λ",
     "alpha": "α restore", "beta": "β erase", "gamma": "γ erode", "delta": "δ reinforce", "eta": "η cohere",
-    "kappa": "rivalry κ", "rho": "rehearsal ρ",
+    "kappa": "rivalry κ", "rho": "rehearsal ρ", "omega": "“we” coupling ω",
     "gap": "time between lines", "t_end": "time after last line",
 }
 PARAMS = ("alpha", "beta", "gamma", "delta", "eta")

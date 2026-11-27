@@ -21,7 +21,7 @@ from pathlib import Path
 
 from objectiva.dynamics import (
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
-    simulate, vanature_roots,
+    rhs_linked, simulate, simulate_rivals, vanature_roots, we_share,
 )
 from objectiva.logic import (
     B, F, N, T, VERDICTS, And, Atom, Not, Or, Valuation, entails, entangle, evaluate, knot_operator, Verdict,
@@ -474,6 +474,101 @@ class Settle(unittest.TestCase):
                     self.assertTrue(E <= e + 1e-12 and C >= c - 1e-12 and A >= 1 - m - 1e-12, (p, lam, t))
                     self.assertLessEqual((1 - C) + K * E + (1 - A), W0 * math.exp(-s * t) + 1e-7)
         self.assertGreater(tested, 20)
+
+    @proves("Settle.letgo_escape")
+    def test_letgo_escape(self):
+        """Above lambda_c, a path starting next to let go with a little told-true leaves the window."""
+        found = 0
+        for p, lam in draws(n=1500):
+            if not lambda_c(p) < lam < p.delta / (4 * p.beta):
+                continue
+            E_star = max(vanature_roots(p, lam))
+            rate = p.alpha * (1 - E_star) - p.gamma * E_star
+            self.assertGreater(rate, -1e-12)
+            if rate < 0.05:
+                continue
+            eps = min(0.02, rate / (4 * (p.alpha + p.gamma + 1)))
+            c1, a1, e1 = eps, 1 - E_star - eps, E_star + eps
+            if p.alpha * a1 * (1 - c1) - p.gamma * e1 <= 0:
+                continue
+            found += 1
+            tr = simulate(p, (1e-4, E_star, 1 - E_star), lam, 60.0 / rate)
+            left = any(C > c1 or A < a1 or E > e1 for C, E, A in tr.states)
+            self.assertTrue(left, (p, lam))
+        self.assertGreater(found, 2)
+
+
+class WeLink(unittest.TestCase):
+    """lean/WeLink.lean against we_share, rhs_linked and simulate_rivals in dynamics.py."""
+
+    def nets(self, n=200, seed=41):
+        rnd = random.Random(seed)
+        for _ in range(n):
+            k = rnd.randint(2, 6)
+            links = [[] for _ in range(k)]
+            for i in range(k):
+                for j in range(i + 1, k):
+                    if rnd.random() < 0.5:
+                        links[i].append(j)
+                        links[j].append(i)
+            yield rnd, k, links, rnd.uniform(0, 5)
+
+    @proves("WeLink.share_equal", "WeLink.share_at_asis")
+    def test_share_equal(self):
+        for rnd, k, links, omega in self.nets():
+            a = rnd.uniform(0, 1)
+            states = [(rnd.uniform(0, 1), rnd.uniform(0, 1), a) for _ in range(k)]
+            for i in range(k):
+                self.assertEqual(we_share(states, links, omega, i), 0.0)
+        # Asis stays a resting point of the linked system, and the run stays there
+        p = DEFAULTS
+        links = [[1], [0]]
+        for d in rhs_linked(p, [ASIS, ASIS], 0.3, links, 2.0):
+            for x in d:
+                self.assertAlmostEqual(x, 0.0, places=12)
+        for tr in simulate_rivals(p, [ASIS, ASIS], 0.3, 5.0, [[], []], links=links, omega=2.0):
+            self.assertEqual(tr.final, ASIS)
+
+    @proves("WeLink.share_sum_identity", "WeLink.we_energy")
+    def test_we_energy(self):
+        for rnd, k, links, omega in self.nets():
+            eta = rnd.uniform(0.05, 10)
+            u = [rnd.uniform(-1, 1) for _ in range(k)]
+            w = [[1.0 if j in links[i] else 0.0 for j in range(k)] for i in range(k)]
+            S = sum(w[i][j] * u[i] * (u[j] - u[i]) for i in range(k) for j in range(k))
+            Q = sum(w[i][j] * (u[i] - u[j]) ** 2 for i in range(k) for j in range(k))
+            self.assertAlmostEqual(2 * S, -Q, places=10)
+            # the engine's coupling, written for u = 1 - A, in the region E <= C
+            states = [(1.0, 0.0, 1 - x) for x in u]
+            p = Params(DEFAULTS.alpha, DEFAULTS.beta, DEFAULTS.gamma, DEFAULTS.delta, eta)
+            du = [-d[2] for d in rhs_linked(p, states, 0.3, links, omega)]
+            lhs = sum(x * dx for x, dx in zip(u, du))
+            self.assertLessEqual(lhs, -eta * sum(x * x for x in u) + 1e-9)
+
+    @proves("WeLink.we_two_charpoly", "WeLink.we_two_stable")
+    def test_we_two(self):
+        rnd = random.Random(43)
+        for _ in range(100):
+            eta, omega = rnd.uniform(0.05, 10), rnd.uniform(0, 5)
+            p = Params(DEFAULTS.alpha, DEFAULTS.beta, DEFAULTS.gamma, DEFAULTS.delta, eta)
+            h = 1e-6
+            # the engine's wholeness part at two linked Asis cells, by small nudges
+            J = []
+            for k in range(2):
+                nudged = [list(ASIS), list(ASIS)]
+                nudged[k][2] -= h
+                d = rhs_linked(p, [tuple(x) for x in nudged], 0.3, [[1], [0]], omega)
+                J.append([d[0][2] / -h, d[1][2] / -h])
+            J = [[J[0][0], J[1][0]], [J[0][1], J[1][1]]]
+            self.assertAlmostEqual(J[0][0], -eta - omega, places=5)
+            self.assertAlmostEqual(J[0][1], omega, places=5)
+            tr = J[0][0] + J[1][1]
+            det = J[0][0] * J[1][1] - J[0][1] * J[1][0]
+            disc = math.sqrt(max(tr * tr - 4 * det, 0))
+            roots = sorted(((tr - disc) / 2, (tr + disc) / 2))
+            self.assertAlmostEqual(roots[0], -eta - 2 * omega, places=4)
+            self.assertAlmostEqual(roots[1], -eta, places=4)
+            self.assertTrue(all(r < 0 for r in roots))
 
 
 class LeanCoverage(unittest.TestCase):
