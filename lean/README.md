@@ -78,4 +78,4 @@ theorem can be left without a check.
 `LetGo.lean`, `Eclipse.lean` and `Entropy.lean` go in the same Mathlib project, next to `Asis.lean`.
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
-`LetGo.lean`, `Eclipse.lean` and `Logic.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.
+`LetGo.lean`, `Eclipse.lean`, `Logic.lean` and `Entropy.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.
