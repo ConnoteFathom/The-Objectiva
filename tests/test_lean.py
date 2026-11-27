@@ -20,6 +20,7 @@ from itertools import product
 from pathlib import Path
 
 from objectiva.dynamics import (
+    in_no_return, in_return_r1, in_return_r2, t_eps_a_posteriori,
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
 )
@@ -951,6 +952,87 @@ class Bridge(unittest.TestCase):
     def test_lambda_c_le_quarter(self):
         for p, _ in draws(400):
             self.assertLessEqual(lambda_c(p), line_force(p) * (1 + 1e-12))
+
+
+class Regions(unittest.TestCase):
+    """lean/Regions.lean against in_return_r1, in_return_r2, in_no_return, lambda_c,
+    vanature_roots, t_eps_a_posteriori and simulate in dynamics.py."""
+
+    def states(self, n=20000, seed=71):
+        rnd = random.Random(seed)
+        for _ in range(n):
+            p = Params(*(rnd.uniform(0.05, 10) for _ in range(5)))
+            yield rnd, p, rnd.uniform(1e-3, 2), (rnd.uniform(0, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+
+    @proves("Regions.e_rate")
+    def test_e_rate(self):
+        for rnd, p, lam, s in self.states(3000):
+            amin = rnd.uniform(0, s[2])
+            self.assertLessEqual(rhs(p, s, lam)[1], -(p.beta * lam - p.delta * (1 - amin)) * s[1] + 1e-12)
+
+    @proves("Regions.r1_E_falls", "Regions.r2_E_holds", "Regions.r2_A_rises",
+            "Regions.v_C_falls", "Regions.v_E_grows")
+    def test_regions(self):
+        seen = {"r1": 0, "r2": 0, "v": 0}
+        for rnd, p, lam, s in self.states():
+            d = rhs(p, s, lam)
+            if in_return_r1(p, s, lam) and s[1] > 0:
+                seen["r1"] += 1
+                self.assertLess(d[1], 0)
+            if in_return_r2(p, s, lam):
+                seen["r2"] += 1
+                self.assertLessEqual(d[1], 1e-15)
+                self.assertGreaterEqual(d[2], 0)
+            if in_no_return(p, s, lam):
+                seen["v"] += 1
+                self.assertLess(d[0], 0)
+                self.assertGreaterEqual(d[1], -1e-15)
+        self.assertTrue(all(v >= 20 for v in seen.values()), seen)
+
+    @proves("Regions.letgo_needs_quarter", "Regions.letgo_level_root")
+    def test_letgo_levels(self):
+        for p, lam in draws():
+            roots = vanature_roots(p, lam)
+            self.assertEqual(roots is None, 4 * p.beta * lam > p.delta)
+            if roots is not None:
+                upper = (1 + math.sqrt(1 - 4 * p.beta * lam / p.delta)) / 2
+                self.assertAlmostEqual(roots[1], upper, places=12)
+                for E in roots:
+                    self.assertAlmostEqual(p.delta * E * (1 - E), p.beta * lam, places=9)
+
+    @proves("Regions.letgo_trap_small_alpha")
+    def test_letgo_trap_small_alpha(self):
+        rnd = random.Random(72)
+        for _ in range(300):
+            g = rnd.uniform(0.05, 20)
+            p = Params(rnd.uniform(0.01, g), rnd.uniform(0.05, 40), g, rnd.uniform(0.05, 40), rnd.uniform(0.05, 10))
+            self.assertAlmostEqual(lambda_c(p), p.delta / (4 * p.beta), places=12)
+            lam = rnd.uniform(0, 1) * p.delta / (4 * p.beta)
+            roots = vanature_roots(p, lam)
+            E2 = roots[1]
+            self.assertLessEqual(p.alpha * (1 - E2) - p.gamma * E2, 1e-12)
+
+    @proves("Regions.decay", "Regions.e_decay", "Regions.t_eps_bound", "Regions.t_eps_a_posteriori")
+    def test_t_eps(self):
+        rnd = random.Random(73)
+        eps, done = 1e-3, 0
+        while done < 40:
+            p = Params(*(rnd.uniform(0.5, 6) for _ in range(5)))
+            lam = rnd.uniform(0.05, 1)
+            s0 = (rnd.uniform(0.3, 1), rnd.uniform(0.05, 0.6), rnd.uniform(0.5, 1))
+            tr = simulate(p, s0, lam, 60.0)
+            amin = min(s[2] for s in tr.states)
+            r = p.beta * lam - p.delta * (1 - amin)
+            if r <= 0:
+                continue
+            done += 1
+            for t, s in zip(tr.t, tr.states):
+                self.assertLessEqual(s[1], s0[1] * math.exp(-r * t) * (1 + 1e-6) + 1e-12)
+            bound = t_eps_a_posteriori(p, lam, s0[1], amin, eps)
+            self.assertAlmostEqual(bound, max(0.0, math.log(s0[1] / eps)) / r, places=12)
+            for t, s in zip(tr.t, tr.states):
+                if t >= bound:
+                    self.assertLessEqual(s[1], eps * (1 + 1e-6))
 
 
 class LeanCoverage(unittest.TestCase):

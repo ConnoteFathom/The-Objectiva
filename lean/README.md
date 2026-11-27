@@ -12,17 +12,17 @@ Machine-checked statements about The Exonegalysis, written with the
 | `WeLink.lean` | The "we" coupling (optional, off by default): linked speakers share wholeness. It adds nothing when all are equally whole, so Asis stays a resting point; the pulls cancel into a sum of squares, so the coupling never slows the return of wholeness; two linked speakers at Asis have rates −η and −η − 2ω. | Mathlib |
 | `Rivals.lean` | Rivals (κ), rehearsal (ρ) and the "we" coupling (ω) together, as the engine runs them: with all three at 0 each cell is the paper's; a self or outside word at 0 stays at 0; one rival whole and the others gone is a resting point; near it the rates are −α and α(1 − κ), so above κ = 1 the winner takes all and below it two rivals rest together at 1/(1 + κ); once a rival holds 1/κ this self can only fall; rehearsal only wears the outside word down, keeps Asis returning even with no force, and changes nothing at let go. | Mathlib |
 | `SharedNot.lean` | Shared "not" lets go (optional, off by default): one speaker never makes it let go, however often; two different speakers always do, in either order; letting go puts C at 0, keeps E and A, twice is the same as once, and C then stays at 0. | Mathlib |
+| `Regions.lean` | The paper's regions (Proposition 3) and its time bound: in R1 the outside word falls; in R2 it cannot rise and wholeness cannot fall; in the region of no return the self falls and the outside word cannot fall; let go has levels only when βλ ≤ δ/4, and when α ≤ γ the upper one is a trap (so λc = δ/(4β) there); while A stays at least A_min, E(t) ≤ E(0)·e^(−rt), so E is below ε from t = ln(E(0)/ε)/r on. | Mathlib |
 | `Words.lean` | Words to numbers (the Lexomorphia side): the step rule and n/(n+1) agree; each record shrinks the gap to 1 by a fixed share and never reaches 1; the order of what is said does not change the counts, and saying more never takes a record back; the three anchor sentences and "I used to be" start where the owner placed them; told true and false is a knot; two "not"s cancel in the reader, as in the logic. | Mathlib |
 | `Bridge.lean` | The bridge to the Riemann Hypothesis: one shared mirror, s ↦ 1 − (s flipped), whose resting points are exactly the critical line Re s = 1/2. The Riemann Hypothesis is the same as "every zero of zeta that is not trivial rests under the mirror". The let-go level δE(1 − E) = βλ keeps zeta's reflection E ↦ 1 − E and the flip, and past λ = δ/(4β) its roots lie exactly on the critical line: its own Riemann Hypothesis. That force is never below λc. It does not prove the Riemann Hypothesis and does not use it. | Mathlib |
 | `Asis.lean` | From the paper's three equations: Asis (1, 0, 1) is a resting point; near it the equations' straight-line part is the matrix `asisJ`; its stability numbers are exactly -α, -βλ, -η; all three are negative for positive constants and force. | Mathlib |
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
 
-Not proved yet (the engine checks them by running, in `objectiva/paper.py`): the
-regions of return and no return (Proposition 3, `in_return_r1`, `in_return_r2`,
-`in_no_return`), kicks out of Asis (`kick_absorbed`), the finite-tolerance time
-bounds (`t_eps_a_priori`, `t_eps_a_posteriori`), let go when α ≤ γ (the
-δ/(4β) branch of `lambda_c`), and the certified run (Algorithm 1, `certify.py`).
+Not proved yet (the engine checks them by running, in `objectiva/paper.py`): that a
+path in R1 or R2 goes on to reach Asis, and the kicks out of Asis (Proposition 3 (c),
+(d), `kick_absorbed`); the a priori time bound needs A to stay at least A(0), which
+Lean takes as given; and the certified run (Algorithm 1, `certify.py`).
 
 ## Lean is the rulebook
 
@@ -95,6 +95,11 @@ these checks: it keeps the version you have and says which check failed.
 | `level_reflect`, `level_conj`, `level_mirror_root` | the let-go level keeps zeta's reflection and the flip, so the mirror of a root is a root | `Bridge.test_level_symmetry` (`level`, `letgo_levels`) |
 | `level_on_line`, `level_rh` | past λ = δ/(4β) both let-go roots lie on the critical line | `Bridge.test_level_on_line` (and `vanature_roots` finds no real level there) |
 | `lambda_c_le_quarter` | λc is never above δ/(4β): the roots reach the line only where letting go is no longer a trap | `Bridge.test_lambda_c_le_quarter` (`lambda_c` in dynamics.py) |
+| `e_rate` | where A ≥ A_min, E' ≤ −(βλ − δ(1 − A_min)) E | `Regions.test_e_rate` |
+| `r1_E_falls`, `r2_E_holds`, `r2_A_rises`, `v_C_falls`, `v_E_grows` | the signs in R1, R2 and the region of no return | `Regions.test_regions` (`in_return_r1`, `in_return_r2`, `in_no_return` on random states) |
+| `letgo_needs_quarter`, `letgo_level_root` | let go has levels exactly when βλ ≤ δ/4 | `Regions.test_letgo_levels` (`vanature_roots`) |
+| `letgo_trap_small_alpha` | when α ≤ γ the upper let-go level is a trap, so λc = δ/(4β) | `Regions.test_letgo_trap_small_alpha` (`lambda_c`) |
+| `decay`, `e_decay`, `t_eps_bound`, `t_eps_a_posteriori` | E(t) ≤ E(0)·e^(−rt), so E is below ε from ln(E(0)/ε)/r on | `Regions.test_t_eps` (`simulate` runs and `t_eps_a_posteriori`) |
 | `step_sat`, `fresh_count` | one record at a time from nothing gives exactly n/(n+1) | `Words.test_step_matches_saturate` (`_step` in lexomorph.py, `saturate` in text.py) |
 | `gap_step`, `gap_after` | each record shrinks the gap to 1 by (n+1)/(n+2) | `Words.test_gap` |
 | `step_bounds`, `never_whole`, `sat_lt_one`, `sat_strictMono` | a record never goes backward or past 1, words alone never make whole, more is always more | `Words.test_bounds` |
@@ -119,7 +124,7 @@ theorem can be left without a check.
    Create Project Using Mathlib…), copy the file into it, and open it. The
    first load of Mathlib takes a few minutes.
 
-`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean` and `SharedNot.lean` go in the same Mathlib project, next to `Asis.lean`.
+`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean`, `SharedNot.lean` and `Regions.lean` go in the same Mathlib project, next to `Asis.lean`.
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
-`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check. `Bridge.lean` is not yet checked on the PC. `Rivals.lean` and `SharedNot.lean` were checked on 2026-11-27 (0 errors; style warnings since tidied).
+`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check. `Bridge.lean` is not yet checked on the PC. `Regions.lean` was checked on 2026-11-27 (0 errors). `Rivals.lean` and `SharedNot.lean` were checked on 2026-11-27 (0 errors; style warnings since tidied).
