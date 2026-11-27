@@ -131,6 +131,8 @@ The **dot** in the middle of the logo is the Update button. Its colour says how 
 
 The app checks quietly when it opens, every five minutes and when you come back to its window, and downloads a newer version ahead of time. Nothing pops up and nothing installs until you press the dot and then **Update now** (or **Not now**, or **More…** for the full window). The app restarts on the new version; your pieces, talks and files are kept, and the box starts empty.
 
+Before installing, the app checks the new version against the proved maths: every theorem in the `lean/` folder has a matching check, and a new version whose engine fails one is not installed. You keep the version you have, and the Update window says which check failed (for example *the new version fails the Lean checks (test_asis_stable)*). That is a fault in the new version, not in your copy, so there is nothing to fix on your side.
+
 The first time, the Update window asks for a key, because the repository is private. On GitHub's new key page: name it `Objectiva updates`, choose the longest expiry, pick *Only select repositories* → **The-Objectiva**, set *Repository permissions* → **Contents** to **Read-only**, press **Generate token**, and paste the key (it starts `github_pat_`). It is kept in your AppData folder and can only read this one repository.
 
 ## On your phone
