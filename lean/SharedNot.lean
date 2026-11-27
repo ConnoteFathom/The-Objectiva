@@ -36,7 +36,7 @@ theorem one_voice_never (l : List S) (a : S) (h : ∀ x ∈ l, x = a) : ¬ agree
 
 /-- After a let go the count starts afresh, so one new "not" is not enough. -/
 theorem afresh (a : S) : ¬ agreed [a] :=
-  one_voice_never [a] a (fun x hx => List.mem_singleton.mp hx)
+  one_voice_never [a] a (fun _ hx => List.mem_singleton.mp hx)
 
 /-- Two different voices always let go. -/
 theorem two_voices (l : List S) (a b : S) (hab : a ≠ b) (ha : a ∈ l) (hb : b ∈ l) :

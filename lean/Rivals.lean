@@ -72,25 +72,31 @@ theorem together_off (α β γ δ η lam : ℝ) (r w : Fin n → Fin n → ℝ) 
     rivE β δ lam 0 C E A i = -β * lam * E i + δ * (1 - A i) * (1 - E i) * E i ∧
     rivA η 0 w C E A i = η * (1 - max (E i - C i) 0 - A i) := by
   refine ⟨?_, ?_, ?_⟩
-  · simp only [rivC, pairC] <;> ring
-  · simp only [rivE, rehE] <;> ring
-  · simp only [rivA] <;> ring
+  · simp only [rivC, pairC]
+    ring
+  · simp only [rivE, rehE]
+    ring
+  · simp only [rivA]
+    ring
 
 /-- A cell with no rivals named follows the paper, whatever κ is. -/
 theorem rivals_none (α γ κ : ℝ) (r : Fin n → Fin n → ℝ) (C E A : Fin n → ℝ) (i : Fin n)
     (h : ∀ j, r i j = 0) :
     rivC α γ κ r C E A i = α * A i * C i * (1 - C i) - γ * E i * C i := by
-  simp only [rivC, pairC, h, zero_mul, Finset.sum_const_zero] <;> ring
+  simp only [rivC, pairC, h, zero_mul, Finset.sum_const_zero]
+  ring
 
 /-- A self that is gone stays gone (C = 0 does not move). -/
 theorem face_C (α γ κ : ℝ) (r : Fin n → Fin n → ℝ) (C E A : Fin n → ℝ) (i : Fin n)
     (h : C i = 0) : rivC α γ κ r C E A i = 0 := by
-  simp only [rivC, pairC, h] <;> ring
+  simp only [rivC, pairC, h]
+  ring
 
 /-- An outside word that is gone stays gone (E = 0 does not move), rehearsal or not. -/
 theorem face_E (β δ lam ρ : ℝ) (C E A : Fin n → ℝ) (i : Fin n)
     (h : E i = 0) : rivE β δ lam ρ C E A i = 0 := by
-  simp only [rivE, rehE, h] <;> ring
+  simp only [rivE, rehE, h]
+  ring
 
 /-! ## Resting points -/
 
@@ -100,12 +106,15 @@ theorem winner_rest (α γ κ : ℝ) (r : Fin n → Fin n → ℝ) (C E A : Fin 
     (hE : E i = 0) (hA : A i = 1) (h : C i = 0 ∨ (C i = 1 ∧ ∑ j, r i j * C j = 0)) :
     rivC α γ κ r C E A i = 0 := by
   rcases h with h0 | ⟨h1, hs⟩
-  · simp only [rivC, pairC, h0] <;> ring
-  · simp only [rivC, pairC, hE, hA, h1, hs] <;> ring
+  · simp only [rivC, pairC, h0]
+    ring
+  · simp only [rivC, pairC, hE, hA, h1, hs]
+    ring
 
 /-- With no outside word, rehearsal adds nothing, so those cells rest in E too. -/
 theorem rehearse_face (β δ lam ρ C A : ℝ) : rehE β δ lam ρ C 0 A = 0 := by
-  simp only [rehE] <;> ring
+  simp only [rehE]
+  ring
 
 /-- With everyone whole and no outside word on this cell, the A equation (coupling
 included) rests too. -/
@@ -121,12 +130,14 @@ theorem together_A_rest (η ω : ℝ) (w : Fin n → Fin n → ℝ) (C E A : Fin
 part plus products of small amounts. -/
 theorem expand_winner (α γ κ c₁ c₂ : ℝ) :
     pairC α γ κ (1 + c₁) 0 1 c₂ = (-α * c₁ - α * κ * c₂) + (-α * c₁ ^ 2 - α * κ * c₁ * c₂) := by
-  simp only [pairC] <;> ring
+  simp only [pairC]
+  ring
 
 /-- The rival that is gone (C = c₂, E = 0, A = 1) while the winner is at 1 + c₁. -/
 theorem expand_loser (α γ κ c₁ c₂ : ℝ) :
     pairC α γ κ c₂ 0 1 (1 + c₁) = α * (1 - κ) * c₂ + (-α * c₂ ^ 2 - α * κ * c₁ * c₂) := by
-  simp only [pairC] <;> ring
+  simp only [pairC]
+  ring
 
 /-- The straight-line part in (c₁, c₂). -/
 def rivJ (α κ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![-α, -(α * κ); 0, α * (1 - κ)]
@@ -135,7 +146,7 @@ def rivJ (α κ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![-α, -(α * κ); 0, α
 theorem rival_charpoly (α κ x : ℝ) :
     (rivJ α κ - x • (1 : Matrix (Fin 2) (Fin 2) ℝ)).det = (-α - x) * (α * (1 - κ) - x) := by
   rw [Matrix.det_fin_two]
-  simp [rivJ, Matrix.sub_apply, Matrix.smul_apply] <;> ring
+  simp [rivJ, Matrix.sub_apply, Matrix.smul_apply]
 
 /-- Above κ = 1 both are negative: the winner keeps its place, and a rival that is
 not yet there cannot get in. -/
@@ -180,7 +191,8 @@ theorem rehearse_lowers (β δ lam ρ C E A : ℝ) (hρ : 0 ≤ ρ) (hC : 0 ≤ 
 theorem expand_rehearse (β δ lam ρ c e a : ℝ) :
     rehE β δ lam ρ (1 + c) e (1 + a)
       = (-(β * lam + ρ) * e) + (-ρ * c * e - δ * a * e + δ * a * e ^ 2) := by
-  simp only [rehE] <;> ring
+  simp only [rehE]
+  ring
 
 /-- So with rehearsal on, Asis returns to balance even with no outside force. -/
 theorem rehearse_stable (β lam ρ : ℝ) (hβ : 0 ≤ β) (hlam : 0 ≤ lam) (hρ : 0 < ρ) :
@@ -191,6 +203,7 @@ theorem rehearse_stable (β lam ρ : ℝ) (hβ : 0 ≤ β) (hlam : 0 ≤ lam) (h
 /-- At let go (C = 0) rehearsal changes nothing: let go and λc are the paper's. -/
 theorem rehearse_letgo_same (β δ lam ρ E A : ℝ) :
     rehE β δ lam ρ 0 E A = rehE β δ lam 0 0 E A := by
-  simp only [rehE] <;> ring
+  simp only [rehE]
+  ring
 
 end Rivals

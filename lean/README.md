@@ -122,4 +122,4 @@ theorem can be left without a check.
 `LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean` and `SharedNot.lean` go in the same Mathlib project, next to `Asis.lean`.
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
-`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check. `Bridge.lean`, `Rivals.lean` and `SharedNot.lean` are not yet checked on the PC.
+`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check. `Bridge.lean` is not yet checked on the PC. `Rivals.lean` and `SharedNot.lean` were checked on 2026-11-27 (0 errors; style warnings since tidied).
