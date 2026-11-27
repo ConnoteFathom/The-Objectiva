@@ -6,6 +6,7 @@ Machine-checked statements about The Exonegalysis, written with the
 | File | What it proves | Needs |
 |---|---|---|
 | `Knot.lean` | Knot negation swaps the two records, so "not" leaves a knot a knot; double "not" changes nothing; withdrawing a knot leaves "told true". | Lean only |
+| `Logic.lean` | The logic layer: entangling is commutative, associative, idempotent, has "neither" as its unit and never loses what was told; a claim entangled with its "not" is a knot; "not", and, or are order-preserving and withdrawal only takes away; the knot operator's four regions; Theorem 1 (a) no explosion, (b) "x and not x" holds exactly at a knot, (d) permanence under entangling for every formula. | Lean only |
 | `Asis.lean` | From the paper's three equations: Asis (1, 0, 1) is a resting point; near it the equations' straight-line part is the matrix `asisJ`; its stability numbers are exactly -α, -βλ, -η; all three are negative for positive constants and force. | Mathlib |
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
@@ -26,6 +27,19 @@ these checks: it keeps the version you have and says which check failed.
 | `not_not` | "not" twice gives back what was there | `Knot.test_not_not` (all four verdicts) |
 | `withdraw_knot` | withdrawing a knot leaves "told true" | `Knot.test_withdraw_knot` |
 | `withdraw_twice` | withdrawing twice changes nothing more | `Knot.test_withdraw_twice` |
+| `ent_comm` | entangling is commutative | `Logic.test_ent_comm` |
+| `ent_assoc` | entangling is associative | `Logic.test_ent_assoc` |
+| `ent_idem` | entangling with itself changes nothing | `Logic.test_ent_idem` |
+| `ent_neither` | "neither" is the unit of entangling | `Logic.test_ent_neither` |
+| `ent_grows` | entangling never loses anything told | `Logic.test_ent_grows` |
+| `knot_from_entangling` | a claim entangled with its "not" is a knot | `Logic.test_knot_from_entangling` |
+| `neg_mono` | "not" keeps the information order | `Logic.test_neg_mono` |
+| `conj_mono`, `disj_mono` | and, or keep the information order | `Logic.test_conj_disj_mono` |
+| `withdraw_lowers` | withdrawal only takes away | `Logic.test_withdraw_lowers` |
+| `knot_regions` | the knot operator's four regions (b, t, f, n) | `Logic.test_knot_regions` (`knot_operator` in logic.py) |
+| `non_explosion` | Theorem 1 (a): p and not-p do not give everything | `Logic.test_non_explosion` (`entails` and the Lean witness) |
+| `contradiction_is_knot` | Theorem 1 (b): "x and not x" holds exactly at a knot | `Logic.test_contradiction_is_knot` |
+| `permanence` | Theorem 1 (d): entangling never takes back a verdict | `Logic.test_permanence` (random formulas with and, or, not) |
 | `asis_is_rest` | Asis (1, 0, 1) is a resting point | `Asis.test_asis_is_rest` (`rhs` is exactly 0 there) |
 | `expand_C`, `expand_E`, `expand_A` | near Asis: straight-line part plus small products | `Asis.test_expansions` (`rhs` near Asis matches the expansions) |
 | `linear_part_is_asisJ` | the straight-line part is the matrix `asisJ` | `Asis.test_linear_part_is_asisJ` (the engine's own Jacobian at Asis equals `asisJ`) |
@@ -48,7 +62,7 @@ theorem can be left without a check.
 ## Checking them
 
 1. Install VS Code and its Lean 4 extension.
-2. `Knot.lean`: open it on its own; no red lines means it is checked.
+2. `Knot.lean` and `Logic.lean`: open them on their own; no red lines means they are checked.
 3. `Asis.lean`: create a project with Mathlib (∀ menu → New Project →
    Create Project Using Mathlib…), copy the file into it, and open it. The
    first load of Mathlib takes a few minutes.
@@ -56,4 +70,4 @@ theorem can be left without a check.
 `LetGo.lean` and `Eclipse.lean` go in the same Mathlib project, next to `Asis.lean`.
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
-`LetGo.lean` and `Eclipse.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.
+`LetGo.lean`, `Eclipse.lean` and `Logic.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.

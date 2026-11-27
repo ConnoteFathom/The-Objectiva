@@ -21,7 +21,10 @@ from pathlib import Path
 from objectiva.dynamics import (
     ASIS, Params, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs, vanature_roots,
 )
-from objectiva.logic import B, T, VERDICTS, Verdict, withdraw
+from objectiva.logic import (
+    B, F, N, T, VERDICTS, And, Atom, Not, Or, Valuation, entails, entangle, evaluate, knot_operator, Verdict,
+    withdraw,
+)
 
 LEAN = Path(__file__).resolve().parent.parent / "lean"
 DEFAULTS = Params(5.0, 27.0, 1.0, 7.0, 1.0)
@@ -228,6 +231,94 @@ class Eclipse(unittest.TestCase):
                 self.assertLessEqual(p.beta * lam * (p.alpha + p.gamma) ** 2,
                                      p.delta * p.alpha * p.gamma * (1 + 1e-9))
         self.assertGreater(found, 10)
+
+
+class Logic(unittest.TestCase):
+    """lean/Logic.lean against logic.py."""
+
+    @proves("Logic.ent_comm")
+    def test_ent_comm(self):
+        for u, w in product(VERDICTS, repeat=2):
+            self.assertEqual(entangle(u, w), entangle(w, u))
+
+    @proves("Logic.ent_assoc")
+    def test_ent_assoc(self):
+        for u, w, z in product(VERDICTS, repeat=3):
+            self.assertEqual(entangle(entangle(u, w), z), entangle(u, entangle(w, z)))
+
+    @proves("Logic.ent_idem")
+    def test_ent_idem(self):
+        for u in VERDICTS:
+            self.assertEqual(entangle(u, u), u)
+
+    @proves("Logic.ent_neither")
+    def test_ent_neither(self):
+        for u in VERDICTS:
+            self.assertEqual(entangle(u, N), u)
+
+    @proves("Logic.ent_grows")
+    def test_ent_grows(self):
+        for u, w in product(VERDICTS, repeat=2):
+            self.assertTrue(u <= entangle(u, w))
+
+    @proves("Logic.knot_from_entangling")
+    def test_knot_from_entangling(self):
+        self.assertEqual(entangle(T, ~T), B)
+
+    @proves("Logic.neg_mono")
+    def test_neg_mono(self):
+        for u, w in product(VERDICTS, repeat=2):
+            if u <= w:
+                self.assertTrue(~u <= ~w)
+
+    @proves("Logic.conj_mono", "Logic.disj_mono")
+    def test_conj_disj_mono(self):
+        for u, u2, w, w2 in product(VERDICTS, repeat=4):
+            if u <= u2 and w <= w2:
+                self.assertTrue((u & w) <= (u2 & w2))
+                self.assertTrue((u | w) <= (u2 | w2))
+
+    @proves("Logic.withdraw_lowers")
+    def test_withdraw_lowers(self):
+        for u in VERDICTS:
+            self.assertTrue(withdraw(u) <= u)
+
+    @proves("Logic.knot_regions")
+    def test_knot_regions(self):
+        v = knot_operator({1, 2}, {2, 3})  # 2 said and negated, 1 only said, 3 only negated, 4 neither
+        self.assertEqual((v[2], v[1], v[3], v[4]), (B, T, F, N))
+
+    @proves("Logic.non_explosion")
+    def test_non_explosion(self):
+        p, q = Atom(0), Atom(1)
+        self.assertFalse(entails([p, Not(p)], q))
+        v = Valuation({0: B})  # the Lean witness: 0 is a knot, everything else neither
+        self.assertTrue(evaluate(p, v).designated and evaluate(Not(p), v).designated)
+        self.assertFalse(evaluate(q, v).designated)
+
+    @proves("Logic.contradiction_is_knot")
+    def test_contradiction_is_knot(self):
+        x = Atom("x")
+        for u in VERDICTS:
+            self.assertEqual(evaluate(And(x, Not(x)), Valuation({"x": u})).designated, u == B)
+
+    @proves("Logic.permanence")
+    def test_permanence(self):
+        rnd = random.Random(13)
+
+        def formula(depth):
+            if depth == 0 or rnd.random() < 0.3:
+                return Atom(rnd.randrange(3))
+            k = rnd.randrange(3)
+            if k == 0:
+                return Not(formula(depth - 1))
+            return (And if k == 1 else Or)(formula(depth - 1), formula(depth - 1))
+
+        for _ in range(400):
+            f = formula(4)
+            v = Valuation({x: rnd.choice(VERDICTS) for x in range(3)})
+            w = Valuation({x: rnd.choice(VERDICTS) for x in range(3)})
+            self.assertTrue(evaluate(f, v) <= evaluate(f, v.entangle(w)))
 
 
 class LeanCoverage(unittest.TestCase):
