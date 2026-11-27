@@ -18,7 +18,7 @@ import unittest
 from itertools import product
 from pathlib import Path
 
-from objectiva.dynamics import ASIS, Params, eigenvalues3, jacobian, rhs
+from objectiva.dynamics import ASIS, Params, eigenvalues3, equilibria, jacobian, lambda_c, rhs, vanature_roots
 from objectiva.logic import B, T, VERDICTS, Verdict, withdraw
 
 LEAN = Path(__file__).resolve().parent.parent / "lean"
@@ -144,6 +144,47 @@ class Asis(unittest.TestCase):
         for p, lam in draws():
             eigs = eigenvalues3(jacobian(p, ASIS, lam))
             self.assertTrue(all(z.real < 0 for z in eigs), (p, lam, eigs))
+
+
+class LetGo(unittest.TestCase):
+    """lean/LetGo.lean against dynamics.py."""
+
+    @proves("LetGo.letgo_is_rest")
+    def test_letgo_is_rest(self):
+        found = 0
+        for p, lam in draws():
+            roots = vanature_roots(p, lam)
+            if roots is None:
+                continue
+            for E in roots:
+                found += 1
+                for x in rhs(p, (0.0, E, 1 - E), lam):
+                    self.assertAlmostEqual(x, 0.0, delta=1e-9 * (1 + p.beta * lam + p.delta))
+        self.assertGreater(found, 10)
+
+    @proves("LetGo.letgo_trap_iff")
+    def test_letgo_trap_iff(self):
+        checked = 0
+        for p, lam in draws(400):
+            if not p.alpha > p.gamma:
+                continue
+            roots = vanature_roots(p, lam)
+            if roots is None:
+                continue
+            E = roots[1]  # the upper let-go level, E >= 1/2
+            lc = lambda_c(p)
+            if abs(lam - lc) <= 1e-6 * lc:
+                continue
+            below = lam < lc
+            # the theorem's two sides, as the engine computes them
+            self.assertEqual(p.alpha * (1 - E) - p.gamma * E < 0, below, (p, lam))
+            self.assertEqual(p.beta * lam * (p.alpha + p.gamma) ** 2 < p.delta * p.alpha * p.gamma, below)
+            # and the engine's own verdict on the let-go resting point
+            van = [q for q in equilibria(p, lam) if q.kind == "vanature"]
+            self.assertEqual(len(van), 1)
+            self.assertEqual(van[0].stable, below, (p, lam, van[0]))
+            checked += 1
+        self.assertGreater(checked, 10)
 
 
 class LeanCoverage(unittest.TestCase):
