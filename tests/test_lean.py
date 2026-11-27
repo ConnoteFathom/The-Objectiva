@@ -571,6 +571,88 @@ class WeLink(unittest.TestCase):
             self.assertTrue(all(r < 0 for r in roots))
 
 
+class Words(unittest.TestCase):
+    """lean/Words.lean against saturate, _step, read_clauses and state_from."""
+
+    @proves("Words.step_sat", "Words.fresh_count")
+    def test_step_matches_saturate(self):
+        from objectiva.lexomorph import _step
+        from objectiva.text import saturate
+        for n in range(200):
+            self.assertAlmostEqual(_step(saturate(n), n), saturate(n + 1), places=12)
+        x = 0.0
+        for n in range(200):
+            self.assertAlmostEqual(x, saturate(n), places=12)
+            x = _step(x, n)
+
+    @proves("Words.gap_step", "Words.gap_after")
+    def test_gap(self):
+        from objectiva.lexomorph import _step
+        rnd = random.Random(51)
+        for _ in range(300):
+            x, a, k = rnd.uniform(0, 1), rnd.randrange(50), rnd.randrange(50)
+            self.assertAlmostEqual(1 - _step(x, a), (1 - x) * (a + 1) / (a + 2), places=12)
+            y = x
+            for i in range(k):
+                y = _step(y, a + i)
+            self.assertAlmostEqual(1 - y, (1 - x) * (a + 1) / (a + k + 1), places=10)
+
+    @proves("Words.step_bounds", "Words.never_whole", "Words.sat_lt_one", "Words.sat_strictMono")
+    def test_bounds(self):
+        from objectiva.lexomorph import _step
+        from objectiva.text import saturate
+        rnd = random.Random(52)
+        for _ in range(300):
+            x, n = rnd.uniform(0, 1 - 1e-9), rnd.randrange(1000)
+            self.assertTrue(x <= _step(x, n) < 1)
+        self.assertEqual(_step(1.0, 3), 1.0)
+        for n in range(500):
+            self.assertLess(saturate(n), 1)
+            self.assertLess(saturate(n), saturate(n + 1))
+
+    @proves("Words.order_free", "Words.counts_grow")
+    def test_order_and_growth(self):
+        from objectiva.lexomorph import Lexomorph
+        from objectiva.text import read_clauses, state_from
+        lines = ["I am kind.", "They say I am not kind.", "I am kind.", "You must be what I am.",
+                 "I used to be kind.", "I am not kind."]
+        base = state_from([r for ln in lines for r in read_clauses(ln)]).cells
+        rnd = random.Random(53)
+        for _ in range(30):
+            order = lines[:]
+            rnd.shuffle(order)
+            cells = state_from([r for ln in order for r in read_clauses(ln)]).cells
+            for a in base:
+                self.assertAlmostEqual(cells[a][0], base[a][0], places=12)
+                self.assertAlmostEqual(cells[a][1], base[a][1], places=12)
+            sp, before = Lexomorph("x"), {}
+            for ln in order:
+                sp.say(ln)
+                for a, c in sp.cells.items():
+                    tt, tf = before.get(a, (0, 0))
+                    self.assertGreaterEqual(c.told_true, tt)
+                    self.assertGreaterEqual(c.told_false, tf)
+                    before[a] = (c.told_true, c.told_false)
+
+    @proves("Words.anchor_asis", "Words.anchor_eclipse", "Words.anchor_vanature",
+            "Words.left_behind_eclipse", "Words.told_both_knot")
+    def test_anchors(self):
+        from objectiva.text import read_clauses, state_from
+
+        def cells(text):
+            return state_from(read_clauses(text)).cells
+
+        C, E, _ = cells("I will be what I am")["self"]
+        self.assertEqual((C, E), (0.5, 0.0))
+        C, E, _ = cells("You must be what I am")["self"]
+        self.assertLess(C, E)
+        self.assertEqual(cells("God Object, Man Subject")["man"][0], 0.0)
+        C, E, _ = cells("I am no longer kind")["kind"]
+        self.assertTrue(0 < C < E)
+        ts = state_from(read_clauses("I am kind. I am not kind."))
+        self.assertEqual(ts.valuation["kind"], B)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
