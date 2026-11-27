@@ -52,5 +52,5 @@ theorem can be left without a check.
 
 `LetGo.lean` goes in the same Mathlib project, next to `Asis.lean`.
 
-`Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27
-(0 errors). The withdrawal theorems in `Knot.lean` were added after that check.
+`Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
+and `LetGo.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.

@@ -39,7 +39,7 @@ theorem letgo_is_rest (α β γ δ η lam E : ℝ) (hE : 0 ≤ E)
 /-- At the let-go resting point (E ≥ 1/2), the self cannot come back
 (its stability number α (1 - E) - γ E is negative) exactly when
 β λ (α + γ)^2 < δ α γ, that is, exactly when λ is below λc. -/
-theorem letgo_trap_iff (α β γ δ lam E : ℝ) (hα : 0 < α) (hγ : 0 < γ) (hαγ : γ < α)
+theorem letgo_trap_iff (α β γ δ lam E : ℝ) (_hα : 0 < α) (hγ : 0 < γ) (hαγ : γ < α)
     (hδ : 0 < δ) (hE : 1 / 2 ≤ E) (hrest : δ * E * (1 - E) = β * lam) :
     α * (1 - E) - γ * E < 0 ↔ β * lam * (α + γ) ^ 2 < δ * α * γ := by
   have key : δ * α * γ - β * lam * (α + γ) ^ 2
