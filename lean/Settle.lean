@@ -188,7 +188,7 @@ theorem stays_nonneg (f f' k : ℝ → ℝ) (hf : ∀ t, HasDerivAt f (f' t) t) 
   have hK0 : K 0 = 0 := intervalIntegral.integral_same
   simp only [hK0, neg_zero, exp_zero, mul_one] at h1
   by_contra hneg
-  push_neg at hneg
+  push Not at hneg
   have := mul_neg_of_neg_of_pos hneg (exp_pos (-K t))
   linarith
 
@@ -196,7 +196,7 @@ theorem stays_nonneg (f f' k : ℝ → ℝ) (hf : ∀ t, HasDerivAt f (f' t) t) 
 theorem first_touch_nonneg (g : ℝ → ℝ) (hg : Continuous g) (h0 : 0 < g 0) (τ : ℝ)
     (hτ : 0 ≤ τ) (hbefore : ∀ s, 0 ≤ s → s < τ → 0 < g s) : 0 ≤ g τ := by
   by_contra hneg
-  push_neg at hneg
+  push Not at hneg
   have hmem : (0 : ℝ) ∈ Set.Icc (g τ) (g 0) := ⟨hneg.le, h0.le⟩
   obtain ⟨s, hs, hgs⟩ := intermediate_value_Icc' hτ hg.continuousOn hmem
   rcases hs.2.lt_or_eq with hlt | heq
@@ -210,7 +210,9 @@ theorem touch_contra (g : ℝ → ℝ) (d τ : ℝ) (hd : HasDerivAt g d τ) (hp
   have hev : ∀ᶠ y in 𝓝[≠] τ, 0 < slope g τ y :=
     (hasDerivAt_iff_tendsto_slope.1 hd).eventually (lt_mem_nhds hpos)
   have hsub : 𝓝[<] τ ≤ 𝓝[≠] τ := nhdsWithin_mono τ (fun y (hy : y < τ) => ne_of_lt hy)
-  obtain ⟨y, hy1, hy2⟩ := ((hsub hev).and (Ioo_mem_nhdsLT hτ)).exists
+  have hev' : ∀ᶠ y in 𝓝[<] τ, 0 < slope g τ y := hsub hev
+  have hio : ∀ᶠ y in 𝓝[<] τ, y ∈ Set.Ioo 0 τ := Ioo_mem_nhdsLT hτ
+  obtain ⟨y, hy1, hy2⟩ := (hev'.and hio).exists
   rw [slope_def_field, hz, sub_zero] at hy1
   have hgy := hbefore y hy2.1.le hy2.2
   have hden : y - τ < 0 := by linarith [hy2.2]
@@ -232,7 +234,7 @@ theorem barrier3 (g1 g2 g3 g1' g2' g3' : ℝ → ℝ)
   by_contra hcon
   have hbad : g1 t1 ≤ 0 ∨ g2 t1 ≤ 0 ∨ g3 t1 ≤ 0 := by
     by_contra h
-    push_neg at h
+    push Not at h
     exact hcon h
   set S : Set ℝ := Set.Icc 0 t1 ∩ ({t | g1 t ≤ 0} ∪ ({t | g2 t ≤ 0} ∪ {t | g3 t ≤ 0}))
   have hSc : IsClosed S := isClosed_Icc.inter ((isClosed_le hc1 continuous_const).union
@@ -247,7 +249,7 @@ theorem barrier3 (g1 g2 g3 g1' g2' g3' : ℝ → ℝ)
     by_contra h
     have hb : g1 s ≤ 0 ∨ g2 s ≤ 0 ∨ g3 s ≤ 0 := by
       by_contra h'
-      push_neg at h'
+      push Not at h'
       exact h h'
     exact absurd (csInf_le hSb ⟨⟨hs, hsτ.le.trans hτS.1.2⟩, hb⟩) (not_le.2 hsτ)
   have hat1 := first_touch_nonneg g1 hc1 h01 τ hτ0 (fun s hs hst => (hbefore s hs hst).1)
