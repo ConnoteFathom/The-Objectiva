@@ -6,7 +6,7 @@ function times(k) { return k === 1 ? "" : k === 2 ? " twice" : ` ${k} times`; }
 
 // Who said what about each speaker's attribute, from the lines the engine read.
 function whoSaid(res = result) {
-  const out = {}, get = (n, a) => out[n + "\u0000" + a] = out[n + "\u0000" + a] || { own: { t: 0, f: 0 }, first: null, others: {}, god: 0, demon: 0, gone: 0 };
+  const out = {}, get = (n, a) => out[n + "\u0000" + a] = out[n + "\u0000" + a] || { own: { t: 0, f: 0, imp: 0 }, words: null, first: null, others: {}, god: 0, demon: 0, gone: 0 };
   for (const st of res.steps) {
     if (st.force) {
       for (const [n, as] of Object.entries(st.touched)) for (const a of as) get(n, a)[st.force === "GOD" ? "god" : "demon"]++;
@@ -17,7 +17,8 @@ function whoSaid(res = result) {
       const as = r.attribute ? [r.attribute] : (st.cells[n] || []).map(c => c.attribute);
       for (const a of as) {
         const w = get(n, a), t = r.record === "told_true", f = r.record === "told_false" || r.record === "left_behind";
-        if (st.speaker === n) { if (t) w.own.t++; if (f) w.own.f++; if (!w.first && (t || f)) w.first = t ? "t" : "f"; continue; }
+        if (a === "self" && !w.words && st.text) w.words = st.text.replace(/[.!]+$/, "");  // the words that made "the self" one
+        if (st.speaker === n) { if (t) w.own.t++; if (f) w.own.f++; if (r.record.startsWith("imposed")) w.own.imp++; if (!w.first && (t || f)) w.first = t ? "t" : "f"; continue; }
         const o = w.others[st.speaker] = w.others[st.speaker] || { t: 0, f: 0, imp: 0, lb: 0 };
         if (t) o.t++; else if (r.record === "left_behind") o.lb++; else if (f) o.f++; else if (r.record.startsWith("imposed")) o.imp++;
       }
@@ -31,7 +32,8 @@ function saidLine(n, w) {
   const bits = [];
   if (w.own.t) bits.push(`${n} said it${times(w.own.t)}`);
   if (w.own.f) bits.push(`${n} said${times(w.own.f)} they are not this (or no longer)`);
-  let pushed = false;
+  let pushed = !!w.own.imp;  // "We will be what it is", "I must be what you are": an outside word they put on themselves
+  if (w.own.imp) bits.push(`${n} said they will be what something else is${times(w.own.imp)}`);
   for (const [sp, o] of Object.entries(w.others)) {
     if (o.t) bits.push(`${sp} agreed${times(o.t)}`);
     if (o.f) { bits.push(`${sp} said${times(o.f)} that ${n} is not`); pushed = true; }
@@ -48,7 +50,7 @@ function saidLine(n, w) {
 }
 
 function predTitle(n, a, w) {
-  if (a === "self") return `${esc(n)}’s self`;
+  if (a === "self") return `${esc(n)}’s self` + (w && w.words ? `: “${esc(w.words)}”` : "");
   const not = w && w.first === "f" && !w.own.t;
   return `${esc(n)} is ${not ? "not " : ""}“${esc(a)}”`;
 }
@@ -305,7 +307,9 @@ function renderReadNote() {
     else {
       const d = read, n = d.lines.length, left = d.left_out || [];
       const what = d.stanzas !== undefined ? plural(d.stanzas, "verse") : `${plural(d.turns, "turn")} by ${plural(d.speakers.length, "person", "people")}`;
-      html += `<div>Read as ${KIND_WORDS[kind]}${guessed ? " (a guess)" : ""}: ${what}, ${plural(n, "statement")} about who someone is.`
+      const we = d.lines.filter(l => /^[^:]*>[^:]*:\s*We\b/.test(l.line)).length;  // a "we" line makes a row for each of the two
+      html += `<div>Read as ${KIND_WORDS[kind]}${guessed ? " (a guess)" : ""}: ${what}, ${plural(n, "statement")} about who someone is`
+        + (we ? ` (${we} with “we”, which ${we === 1 ? "shows" : "show"} once for each person)` : "") + "."
         + (d.repeats_skipped ? ` ${plural(d.repeats_skipped, "repeated line")} read only the first time.` : "") + "</div>";
       if (d.problems && d.problems.length) html += `<div style="color:var(--muted)">Left out: ${esc(d.problems.join("; "))}.</div>`;
       if (n) html += `<details><summary>What the engine read</summary><table>${d.lines.map(l =>
