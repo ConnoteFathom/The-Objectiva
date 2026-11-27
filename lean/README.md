@@ -7,6 +7,7 @@ Machine-checked statements about The Exonegalysis, written with the
 |---|---|---|
 | `Knot.lean` | Knot negation swaps the two records, so "not" leaves a knot a knot; double "not" changes nothing; withdrawing a knot leaves "told true". | Lean only |
 | `Asis.lean` | From the paper's three equations: Asis (1, 0, 1) is a resting point; near it the equations' straight-line part is the matrix `asisJ`; its stability numbers are exactly -α, -βλ, -η; all three are negative for positive constants and force. | Mathlib |
+| `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
 
 Not proved here: the textbook step that a negative straight-line part makes
@@ -30,6 +31,8 @@ these checks: it keeps the version you have and says which check failed.
 | `linear_part_is_asisJ` | the straight-line part is the matrix `asisJ` | `Asis.test_linear_part_is_asisJ` (the engine's own Jacobian at Asis equals `asisJ`) |
 | `charpoly_at_asis` | the stability numbers are exactly -α, -βλ, -η | `Asis.test_charpoly_at_asis` (and the engine's eigenvalues are those three) |
 | `asis_stable` | all three are negative: Asis returns to balance | `Asis.test_asis_stable` |
+| `eclipse_rest_equations` | at a resting Eclipse the three equations reduce to three simple ones | `Eclipse.test_eclipse_rest_equations` (the engine's `eclipse_equilibria` satisfy them, and `rhs` is 0 there) |
+| `eclipse_needs_weak_force` | an Eclipse can last only when λ ≤ λc | `Eclipse.test_eclipse_needs_weak_force` (the engine finds no Eclipse above the bound, and every one it finds is under it) |
 | `letgo_is_rest` | Let go, (0, E, 1 − E) with δE(1−E) = βλ, is a resting point | `LetGo.test_letgo_is_rest` (`rhs` is 0 at both let-go levels the engine finds) |
 | `letgo_trap_iff` | from let go the self stays let go exactly when λ < λc | `LetGo.test_letgo_trap_iff` (the engine's own Vanature stability matches λ < `lambda_c`) |
 
@@ -50,7 +53,7 @@ theorem can be left without a check.
    Create Project Using Mathlib…), copy the file into it, and open it. The
    first load of Mathlib takes a few minutes.
 
-`LetGo.lean` goes in the same Mathlib project, next to `Asis.lean`.
+`LetGo.lean` and `Eclipse.lean` go in the same Mathlib project, next to `Asis.lean`.
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
 and `LetGo.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.
