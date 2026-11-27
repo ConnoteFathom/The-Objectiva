@@ -8,7 +8,7 @@ Machine-checked statements about The Exonegalysis, written with the
 | `Knot.lean` | Knot negation swaps the two records, so "not" leaves a knot a knot; double "not" changes nothing; withdrawing a knot leaves "told true". | Lean only |
 | `Logic.lean` | The logic layer: entangling is commutative, associative, idempotent, has "neither" as its unit and never loses what was told; a claim entangled with its "not" is a knot; "not", and, or are order-preserving and withdrawal only takes away; the knot operator's four regions; Theorem 1 (a) no explosion, (b) "x and not x" holds exactly at a knot, (d) permanence under entangling for every formula. | Lean only |
 | `Entropy.lean` | Contradiction entropy H (bits of the told-true / told-false split): 0 at Asis and at let go and only there; above 0 while both are above 0, so a lasting Eclipse keeps its knot open; never above 1 bit, exactly 1 when C = E; unchanged when C and E swap. | Mathlib |
-| `Settle.lean` | Asis truly settles back: in a region around Asis each distance (1 − A, E, 1 − C) shrinks at a definite rate, the flow points back in at the C edges, one combined distance W shrinks at rate s, and so a path that stays in the region has W(t) ≤ W(0)·e^(−st). Trusted step: a path that starts in the region stays in it. | Mathlib |
+| `Settle.lean` | Asis truly settles back: in a region around Asis each distance (1 − A, E, 1 − C) shrinks at a definite rate, the flow points back in at the C edges, one combined distance W shrinks at rate s, and so a path that stays in the region has W(t) ≤ W(0)·e^(−st). It also proves a path that starts inside stays inside, so nothing is trusted: `settles_back_full`. | Mathlib |
 | `Asis.lean` | From the paper's three equations: Asis (1, 0, 1) is a resting point; near it the equations' straight-line part is the matrix `asisJ`; its stability numbers are exactly -α, -βλ, -η; all three are negative for positive constants and force. | Mathlib |
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
@@ -62,6 +62,10 @@ these checks: it keeps the version you have and says which check failed.
 | `keep_C_floor`, `keep_C_ceiling` | at the region's C edges the flow points back in | `Settle.test_edges_point_inward` |
 | `settle_lyapunov` | the combined distance W = (1 − C) + K E + (1 − A) shrinks at rate s | `Settle.test_settle_lyapunov` |
 | `decay`, `settles_back` | so W(t) ≤ W(0)·e^(−st): the self returns to Asis | `Settle.test_settles_back` (simulated paths stay in the region and stay under the bound) |
+| `stays_nonneg` | four walls no path crosses: E ≥ 0, C ≥ 0, A ≤ 1, C ≤ 1 | `Settle.test_walls` (paths from anywhere in the unit box) |
+| `first_touch_nonneg`, `touch_contra`, `barrier3` | a path cannot be first to cross an edge where the flow pushes strictly inward | `Settle.test_stays_in_region` |
+| `stays_in_region` | a path that starts strictly inside the region stays inside it | `Settle.test_stays_in_region` |
+| `settles_back_full` | the return to Asis with no trusted step | `Settle.test_stays_in_region` (paths stay inside and under W(0)·e^(−st)) |
 
 Proofs use exact numbers, the engine uses computer decimals, so a check covers
 the defaults (α=5, β=27, γ=1, δ=7, η=1) and a few hundred random positive
