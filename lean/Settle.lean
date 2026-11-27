@@ -383,4 +383,62 @@ theorem settles_back_full (α β γ δ η lam c e m s K : ℝ) (C E A : ℝ → 
     (stays_in_region α β γ δ η lam c e m C E A hα hγ hδ hη hc hc1 he hec hm hforce hroom
       hC hE hA hE0 hEe0 hcC0 hC10 hA0 hA10) t ht
 
+/-! ## Escaping let go -/
+
+/-- Above λc, let go is not a trap. Near the let-go point (C ≈ 0, A ≈ 1 − E*, E ≈ E*)
+the told-true part grows at rate α(1 − E*) − γE*, which is above 0 exactly when
+λ > λc (LetGo.letgo_trap_iff). So take any window C ≤ c₁, A ≥ a₁, E ≤ e₁ where
+the growth rate α a₁ (1 − c₁) − γ e₁ is at least some μ > 0: a path with any
+told-true part at all (C(0) > 0) cannot stay in that window forever. -/
+theorem letgo_escape (α γ c₁ a₁ e₁ μ : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (ha₁ : 0 ≤ a₁) (hc₁ : c₁ ≤ 1) (hμ : 0 < μ)
+    (hrate : μ ≤ α * a₁ * (1 - c₁) - γ * e₁)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hEc : Continuous E) (hAc : Continuous A) (hC0 : 0 < C 0) :
+    ¬ (∀ t, 0 ≤ t → C t ≤ c₁ ∧ a₁ ≤ A t ∧ E t ≤ e₁) := by
+  intro hstay
+  have hCc : Continuous C := continuous_iff_continuousAt.2 fun t => (hC t).continuousAt
+  have hCnn : ∀ t, 0 ≤ t → 0 ≤ C t :=
+    stays_nonneg C (fun t => exoC α γ (C t) (E t) (A t))
+      (fun t => α * A t * (1 - C t) - γ * E t) hC (by fun_prop)
+      (fun t _ => le_of_eq (by simp only [exoC]; ring)) hC0.le
+  -- while in the window, C grows at least like C(0) e^(μ t)
+  have hgrow : ∀ t, 0 ≤ t → 0 ≤ C t - C 0 * exp (μ * t) := by
+    have hd : ∀ t, HasDerivAt (fun t => C t - C 0 * exp (μ * t))
+        (exoC α γ (C t) (E t) (A t) - C 0 * (exp (μ * t) * μ)) t := by
+      intro t
+      have h1 : HasDerivAt (fun x => μ * x) μ t := by
+        simpa using (hasDerivAt_id t).const_mul μ
+      exact (hC t).sub (h1.exp.const_mul (C 0))
+    refine stays_nonneg (fun t => C t - C 0 * exp (μ * t))
+      (fun t => exoC α γ (C t) (E t) (A t) - C 0 * (exp (μ * t) * μ))
+      (fun _ => μ) hd continuous_const ?_ (by show 0 ≤ C 0 - C 0 * exp (μ * 0); simp)
+    intro t ht
+    show μ * (C t - C 0 * exp (μ * t)) ≤ exoC α γ (C t) (E t) (A t) - C 0 * (exp (μ * t) * μ)
+    obtain ⟨h1, h2, h3⟩ := hstay t ht
+    have hk : μ ≤ α * A t * (1 - C t) - γ * E t := by
+      nlinarith [mul_nonneg (mul_nonneg hα (sub_nonneg.2 h2)) (sub_nonneg.2 (le_trans h1 hc₁)),
+        mul_nonneg (mul_nonneg hα ha₁) (sub_nonneg.2 h1), mul_le_mul_of_nonneg_left h3 hγ]
+    have hx : exoC α γ (C t) (E t) (A t) = C t * (α * A t * (1 - C t) - γ * E t) := by
+      unfold exoC; ring
+    rw [hx]
+    nlinarith [mul_nonneg (hCnn t ht) (sub_nonneg.2 hk)]
+  -- pick a time late enough that C(0) e^(μ t) has passed c₁
+  have hp : 0 < C 0 * μ := mul_pos hC0 hμ
+  set T := (|c₁| + 1) / (C 0 * μ) with hT
+  have hT0 : 0 ≤ T := div_nonneg (by positivity) hp.le
+  have hTm : C 0 * μ * T = |c₁| + 1 := by
+    rw [hT]
+    exact mul_div_cancel₀ _ hp.ne'
+  have he : 1 + μ * T ≤ exp (μ * T) := by
+    have := add_one_le_exp (μ * T)
+    linarith
+  have hbig : c₁ < C 0 * exp (μ * T) := by
+    have h1 : C 0 * (1 + μ * T) ≤ C 0 * exp (μ * T) := mul_le_mul_of_nonneg_left he hC0.le
+    have h2 : c₁ ≤ |c₁| := le_abs_self c₁
+    nlinarith [hTm]
+  have hg := hgrow T hT0
+  have hw := (hstay T hT0).1
+  linarith
+
 end Settle

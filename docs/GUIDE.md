@@ -151,7 +151,7 @@ Phone access stays on until you untick the box; **Forget** makes a phone pair ag
 **Advanced** opens the full instrument under the three steps, on the same words and with your marks. You can ignore it day to day.
 
 - **Force** (left): how the outside force acts over the conversation, as Steady, Ramp, Fade or rise, Pulse, Wave or Steps, with labelled boxes. A chart shows it against the threshold λ꜀, with a mark for each line.
-- **Rivals and settings**: the rival words (`kind, calm`, groups separated by `;`), the timing, the constants α to η, rivalry κ, rehearsal ρ, and the **Shared “not” lets go** switch (see *Extensions*). **God and Demon** explains those two lines.
+- **Rivals and settings**: the rival words (`kind, calm`, groups separated by `;`), the timing, the constants α to η, rivalry κ, rehearsal ρ, the “we” coupling ω, and the **Shared “not” lets go** switch (see *Extensions*). **God and Demon** explains those two lines.
 - **Speakers**, **Table** and **Lines** (right): a card per speaker with C, E and A bars, every cell in one table (where you can also mark the observed end, with every end the engine gives), and what each line did.
 - **▶ Play** runs the conversation in time; **❚❚ Pause** holds it, **■ End** jumps to the end, and the slider moves to any moment. During playback most cells read *unresolved*, because they have not settled yet.
 - **Download ▾**: a results table (CSV), a time series (CSV), or the full run (JSON, which **Open a file…** in step 1 opens again).
@@ -233,6 +233,7 @@ A **speaker** (a Lexomorph) holds a cell for every attribute it has talked about
 
 - **Rivals**: words you name as competing for one place (`kind, calm`). As one grows the others shrink: dC/dt = α A C (1 − C − κ × the C of its rivals) − γ E C. With κ above 1 (default 2, measured about 2) the winner takes all; a self already settled cannot be pushed out by a later rival.
 - **Rehearsal**: a self that keeps holding itself wears the outside word down: dE/dt = −(β λ + ρ C) E + δ (1 − A)(1 − E) E. Default ρ = 0 (off); measured about 0.01.
+- **“We” coupling**: people linked by a "we" on a word share wholeness for that word while time runs on: each one's A is drawn toward the others' at rate ω, dA/dt gains ω × (sum of the differences). Default ω = 0 (off). Proved in lean/WeLink.lean: Asis stays a resting point and the coupling never slows the return of wholeness.
 - **Shared “not” lets go**: when two different people have both said a plain "not" about the same person and word (Ana: "I am not kind." and Ben to Ana: "You are not kind.", or both "We are not kind."), that person lets go of it at once. One person twice is not agreement; "no longer" lines are not a plain "not"; a word said again can be taken up anew.
 
 ### A force that changes over time
@@ -262,7 +263,7 @@ Open the `The-Objectiva-main` folder in File Explorer, click the address bar, ty
 | Read one text | `py -m objectiva text "I am strong, but they say I am not."` |
 | One speaker saying several things | `py -m objectiva speak "I am kind." "They say I am not." --gap 2 --rehearse` |
 | A room of speakers | `py -m objectiva bath "Ana: I am kind." "Ben>Ana: You are not kind." "GOD"` |
-| Rivals, rehearsal, shared "not" | add `--rivals "kind, calm"` (and `--kappa 2`), `--rho 0.01`, or `--shared-not` |
+| Rivals, rehearsal, “we” coupling, shared "not" | add `--rivals "kind, calm"` (and `--kappa 2`), `--rho 0.01`, `--omega 1`, or `--shared-not` |
 | A changing force | add `--lam ramp:0.01,2,0,20` (any shape above) |
 | Raw equations from chosen numbers | `py -m objectiva run --params 5 1 1 7 1 --lam 0.3 --state 0.5 0.4 1` (α β γ δ η; C E A) |
 | Words from threads, transcripts, songs or scripts | `py -m objectiva ingest LINK_OR_FILE --sheet sheet.csv` (`--as song --speaker Ana --listener Ben`, `--repeats`, or `--as script`) |

@@ -11,9 +11,9 @@ function tkSetupNow() {
 function tkRun() {
   const params = [0, 1, 2, 3, 4].map(i => parseFloat($("p" + i).value)), fv = $("tkForce").value.trim();
   const run = { force: fv === "" ? 0.01 : (isFinite(+fv) ? +fv : fv), rivals: $("tkRivals").value, params,
-                kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value), t_end: parseFloat($("tend").value),
+                kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value), omega: parseFloat($("omega").value), t_end: parseFloat($("tend").value),
                 shared_not: $("sharedNot").checked };
-  for (const k of ["kappa", "rho", "t_end"]) if (Number.isNaN(run[k])) delete run[k];
+  for (const k of ["kappa", "rho", "omega", "t_end"]) if (Number.isNaN(run[k])) delete run[k];
   if (params.some(Number.isNaN)) delete run.params;
   return run;
 }
