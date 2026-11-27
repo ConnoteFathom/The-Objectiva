@@ -51,6 +51,11 @@ from .text import COLLECTIVE, DEFAULT_LAMBDA, DEFAULT_PARAMS, INTERNAL, REPORTIN
 YOU = {"you", "your", "yours", "yourself"}
 
 
+def agreed(sayers) -> bool:
+    """A shared "not" lets go once two different speakers have said it (lean/SharedNot.lean)."""
+    return len(set(sayers)) > 1
+
+
 def about(r: ClauseReading) -> str:
     """Who a clause is about: i, you, we, or all (Omniture)."""
     if r.pattern == "universal":
@@ -132,7 +137,7 @@ class Bath:
                 self.speakers[n].hear(trace)
         if self.shared_not:
             for (n, attr), sayers in list(self.nots.items()):
-                if len(sayers) > 1:  # agreed: let go now, and start counting afresh
+                if agreed(sayers):  # let go now, and start counting afresh
                     del self.nots[(n, attr)]
                     if self.speakers[n].release(attr):
                         self.let_go.append((n, attr))

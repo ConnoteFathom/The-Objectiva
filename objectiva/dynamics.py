@@ -365,15 +365,19 @@ def rhs_linked(p: Params, states: list[State], lam: float, links: list[list[int]
 
 
 def rhs_rivals(p: Params, states: list[State], lam: float, rivals: list[list[int]],
-               kappa: float = KAPPA, rho: float = RHO) -> list[State]:
-    """Right-hand side for cells coupled by rivalry; rivals[i] lists the rivals of cell i."""
+               kappa: float = KAPPA, rho: float = RHO, links: list[list[int]] | None = None,
+               omega: float = OMEGA) -> list[State]:
+    """Right-hand side of the whole system simulate_rivals runs: rivalry (rivals[i] lists
+    the rivals of cell i), rehearsal, and the "we" coupling. It is rivC, rivE and rivA
+    of lean/Rivals.lean."""
+    links = links or [[] for _ in states]
     out = []
     for i, (C, E, A) in enumerate(states):
         crowd = kappa * sum(states[j][0] for j in rivals[i])
         out.append((
             p.alpha * A * C * (1 - C - crowd) - p.gamma * E * C,
             -(p.beta * lam + rho * C) * E + p.delta * (1 - A) * (1 - E) * E,
-            p.eta * (1 - pos(E - C) - A),
+            p.eta * (1 - pos(E - C) - A) + we_share(states, links, omega, i),
         ))
     return out
 

@@ -21,8 +21,10 @@ from pathlib import Path
 
 from objectiva.dynamics import (
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
-    rhs_linked, simulate, simulate_rivals, vanature_roots, we_share,
+    classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
 )
+from objectiva.bath import Bath, agreed
+from objectiva.lexomorph import Lexomorph
 from objectiva.bridge import FIRST_ZEROS, letgo_levels, level, line_force, mirror, riemann_zeta
 from objectiva.logic import (
     B, F, N, T, VERDICTS, And, Atom, Not, Or, Valuation, entails, entangle, evaluate, knot_operator, Verdict,
@@ -667,6 +669,217 @@ class Words(unittest.TestCase):
         self.assertEqual(read_clauses("I am neither kind nor calm")[0].record, "told_false")
 
 
+class Rivals(unittest.TestCase):
+    """lean/Rivals.lean against rhs_rivals and simulate_rivals in dynamics.py."""
+
+    def systems(self, n=200, seed=51):
+        """Random rooms: cells, rivals (both ways), links, kappa, rho, omega, states."""
+        rnd = random.Random(seed)
+        for _ in range(n):
+            k = rnd.randint(1, 5)
+            rivals, links = [[] for _ in range(k)], [[] for _ in range(k)]
+            for i in range(k):
+                for j in range(i + 1, k):
+                    if rnd.random() < 0.5:
+                        rivals[i].append(j)
+                        rivals[j].append(i)
+                    if rnd.random() < 0.5:
+                        links[i].append(j)
+                        links[j].append(i)
+            p = Params(*(rnd.uniform(0.05, 40) for _ in range(5)))
+            states = [tuple(rnd.uniform(0, 1) for _ in range(3)) for _ in range(k)]
+            yield (rnd, p, rnd.uniform(1e-4, 5), states, rivals, links,
+                   rnd.uniform(0, 4), rnd.uniform(0, 1), rnd.uniform(0, 5))
+
+    @proves("Rivals.together_off", "Rivals.rivals_none")
+    def test_together_off(self):
+        for _, p, lam, states, rivals, links, kappa, rho, omega in self.systems():
+            paper = [rhs(p, s, lam) for s in states]
+            off = rhs_rivals(p, states, lam, rivals, 0.0, 0.0, links, 0.0)
+            alone = rhs_rivals(p, states, lam, [[] for _ in states], kappa, 0.0)
+            for a, b, c in zip(paper, off, alone):
+                for x, y, z in zip(a, b, c):
+                    self.assertAlmostEqual(x, y, places=10)
+                    self.assertAlmostEqual(x, z, places=10)
+
+    @proves("Rivals.face_C", "Rivals.face_E")
+    def test_faces(self):
+        for rnd, p, lam, states, rivals, links, kappa, rho, omega in self.systems():
+            i = rnd.randrange(len(states))
+            for k in (0, 1):
+                st = list(states)
+                st[i] = tuple(0.0 if m == k else x for m, x in enumerate(st[i]))
+                self.assertEqual(rhs_rivals(p, st, lam, rivals, kappa, rho, links, omega)[i][k], 0.0)
+        # and the engine's runs keep a zero exactly zero
+        p = DEFAULTS
+        trs = simulate_rivals(p, [(0.0, 0.4, 0.6), (0.7, 0.0, 0.9)], 0.3, 20.0, [[1], [0]], 2.0, 0.05,
+                              links=[[1], [0]], omega=1.0)
+        self.assertTrue(all(s[0] == 0.0 for s in trs[0].states))
+        self.assertTrue(all(s[1] == 0.0 for s in trs[1].states))
+
+    @proves("Rivals.winner_rest", "Rivals.rehearse_face", "Rivals.together_A_rest")
+    def test_winner_rest(self):
+        for rnd, p, lam, states, rivals, links, kappa, rho, omega in self.systems():
+            # one winner per rival group: each cell is whole only if no rival of it is
+            win = []
+            for i in range(len(states)):
+                win.append(rnd.random() < 0.5 and not any(win[j] for j in rivals[i] if j < i))
+            st = [(1.0 if w else 0.0, 0.0, 1.0) for w in win]
+            for d in rhs_rivals(p, st, lam, rivals, kappa, rho, links, omega):
+                for x in d:
+                    self.assertEqual(x, 0.0)
+        trs = simulate_rivals(DEFAULTS, [ASIS, (0.0, 0.0, 1.0)], 0.3, 50.0, [[1], [0]], 2.0, 0.05,
+                              links=[[1], [0]], omega=1.0)
+        self.assertEqual([t.final for t in trs], [ASIS, (0.0, 0.0, 1.0)])
+
+    def two(self, p, lam, kappa, rho, c1, c2):
+        return rhs_rivals(p, [(1 + c1, 0.0, 1.0), (c2, 0.0, 1.0)], lam, [[1], [0]], kappa, rho)
+
+    @proves("Rivals.expand_winner", "Rivals.expand_loser")
+    def test_expansions(self):
+        rnd = random.Random(52)
+        for p, lam in draws():
+            kappa, c1, c2 = rnd.uniform(0, 4), rnd.uniform(-0.5, 0), rnd.uniform(0, 0.5)
+            a = p.alpha
+            w, l = self.two(p, lam, kappa, 0.0, c1, c2)
+            self.assertAlmostEqual(w[0], (-a * c1 - a * kappa * c2) + (-a * c1 ** 2 - a * kappa * c1 * c2), places=8)
+            self.assertAlmostEqual(l[0], a * (1 - kappa) * c2 + (-a * c2 ** 2 - a * kappa * c1 * c2), places=8)
+
+    @proves("Rivals.rival_charpoly", "Rivals.winner_takes_all", "Rivals.rival_gets_in")
+    def test_rival_rates(self):
+        rnd = random.Random(53)
+        h = 1e-6
+        for p, lam in draws(100):
+            kappa = rnd.choice([2.0, rnd.uniform(0, 4)])
+            # the engine's own straight-line part, by small nudges
+            J = [[(self.two(p, lam, kappa, 0.0, -h, 0.0)[k][0] / -h) for k in (0, 1)],
+                 [(self.two(p, lam, kappa, 0.0, 0.0, h)[k][0] / h) for k in (0, 1)]]
+            J = [[J[0][0], J[1][0]], [J[0][1], J[1][1]]]
+            for got, want in zip(sum(J, []), (-p.alpha, -p.alpha * kappa, 0.0, p.alpha * (1 - kappa))):
+                self.assertAlmostEqual(got, want, delta=1e-4 * (1 + abs(want)))
+            if kappa > 1:
+                self.assertTrue(J[0][0] < 0 and J[1][1] < 0)
+            elif kappa < 1:
+                self.assertGreater(J[1][1], 0)
+        # with the default kappa = 2, a rival that is not yet there cannot get in
+        trs = simulate_rivals(DEFAULTS, [ASIS, (1e-3, 0.0, 1.0)], 0.3, 50.0, [[1], [0]], 2.0)
+        self.assertEqual(classify(trs[0].final), "asis")
+        self.assertLess(trs[1].final[0], 1e-6)
+        # below 1 it can, and the two settle together
+        trs = simulate_rivals(DEFAULTS, [ASIS, (1e-3, 0.0, 1.0)], 0.3, 200.0, [[1], [0]], 0.5)
+        self.assertGreater(trs[1].final[0], 0.5)
+
+    @proves("Rivals.coexist_rest")
+    def test_coexist_rest(self):
+        rnd = random.Random(54)
+        for p, lam in draws():
+            kappa = rnd.uniform(0, 4)
+            c = 1 / (1 + kappa)
+            for d in rhs_rivals(p, [(c, 0.0, 1.0), (c, 0.0, 1.0)], lam, [[1], [0]], kappa, rnd.uniform(0, 1)):
+                for x in d:
+                    self.assertAlmostEqual(x, 0.0, places=12)
+
+    @proves("Rivals.displaced_falls")
+    def test_displaced_falls(self):
+        for rnd, p, lam, states, rivals, links, kappa, rho, omega in self.systems(400):
+            d = rhs_rivals(p, states, lam, rivals, kappa, rho, links, omega)
+            for i, (C, E, A) in enumerate(states):
+                if kappa * sum(states[j][0] for j in rivals[i]) >= 1:
+                    self.assertLessEqual(d[i][0], 1e-12)
+        # a run: once the rival is at 1/kappa or more, this self only falls
+        trs = simulate_rivals(DEFAULTS, [(0.9, 0.1, 0.9), (0.6, 0.0, 1.0)], 0.3, 30.0, [[1], [0]], 2.0)
+        Cs = [s[0] for s, r in zip(trs[0].states, trs[1].states) if 2.0 * r[0] >= 1]
+        self.assertTrue(all(b <= a + 1e-12 for a, b in zip(Cs, Cs[1:])))
+
+    @proves("Rivals.rehearse_lowers", "Rivals.rehearse_letgo_same")
+    def test_rehearse_lowers(self):
+        for rnd, p, lam, states, rivals, links, kappa, rho, omega in self.systems():
+            on = rhs_rivals(p, states, lam, rivals, kappa, rho, links, omega)
+            off = rhs_rivals(p, states, lam, rivals, kappa, 0.0, links, omega)
+            for (C, E, A), a, b in zip(states, on, off):
+                self.assertLessEqual(a[1], b[1] + 1e-12)
+            gone = [(0.0, E, A) for _, E, A in states]
+            on = rhs_rivals(p, gone, lam, rivals, kappa, rho, links, omega)
+            off = rhs_rivals(p, gone, lam, rivals, kappa, 0.0, links, omega)
+            self.assertEqual(on, off)
+
+    @proves("Rivals.expand_rehearse", "Rivals.rehearse_stable")
+    def test_rehearse_at_asis(self):
+        rnd = random.Random(55)
+        for p, lam in draws():
+            rho, c, e, a = rnd.uniform(0, 1), rnd.uniform(-0.3, 0), rnd.uniform(0, 0.3), rnd.uniform(-0.3, 0)
+            d = rhs_rivals(p, [(1 + c, e, 1 + a)], lam, [[]], 2.0, rho)[0][1]
+            want = (-(p.beta * lam + rho) * e) + (-rho * c * e - p.delta * a * e + p.delta * a * e ** 2)
+            self.assertAlmostEqual(d, want, places=9)
+        # with no outside force, rehearsal alone still brings Asis back
+        trs = simulate_rivals(DEFAULTS, [(0.95, 0.05, 0.95)], 0.0, 400.0, [[]], 2.0, 0.05)
+        self.assertEqual(classify(trs[0].final), "asis")
+
+    def test_simulate_runs_this_system(self):
+        """simulate_rivals moves each cell at the rate rhs_rivals gives (the same system)."""
+        for rnd, p, lam, states, rivals, links, kappa, rho, omega in self.systems(60):
+            states = [tuple(min(max(x, 0.05), 0.95) for x in s) for s in states]
+            dt = 1e-7
+            trs = simulate_rivals(p, states, lam, dt, rivals, kappa, rho, links=links, omega=omega)
+            for s, tr, d in zip(states, trs, rhs_rivals(p, states, lam, rivals, kappa, rho, links, omega)):
+                for x0, x1, dx in zip(s, tr.final, d):
+                    self.assertAlmostEqual((x1 - x0) / dt, dx, delta=1e-3 * (1 + abs(dx)))
+
+
+class SharedNot(unittest.TestCase):
+    """lean/SharedNot.lean against agreed and Bath in bath.py, and Lexomorph.release."""
+
+    def room(self):
+        bath = Bath(shared_not=True)
+        bath.say("ana", "I am kind. I am kind. I am kind.")
+        return bath
+
+    @proves("SharedNot.one_voice_never", "SharedNot.afresh")
+    def test_one_voice(self):
+        for n in range(1, 6):
+            self.assertFalse(agreed(["ana"] * n))
+        bath = self.room()
+        for _ in range(4):
+            bath.say("ana", "I am not kind.")
+        self.assertEqual(bath.let_go, [])
+        # after a let go, one new "not" is not enough
+        bath.say("ben", "you are not kind", to="ana")
+        self.assertEqual(bath.let_go, [("ana", "kind")])
+        bath.say("ana", "I am kind. I am kind.")
+        bath.say("ben", "you are not kind", to="ana")
+        self.assertEqual(bath.let_go, [("ana", "kind")])
+
+    @proves("SharedNot.two_voices", "SharedNot.order_free", "SharedNot.more_keeps")
+    def test_two_voices(self):
+        rnd = random.Random(61)
+        for _ in range(100):
+            names = [rnd.choice("abcd") for _ in range(rnd.randint(1, 6))]
+            self.assertEqual(agreed(names), len(set(names)) >= 2)
+            shuffled = names[:]
+            rnd.shuffle(shuffled)
+            self.assertEqual(agreed(names), agreed(shuffled))
+            if agreed(names):
+                self.assertTrue(agreed(names + [rnd.choice("abcd")]))
+        for first, second in ((("ana", "I am not kind.", None), ("ben", "you are not kind", "ana")),
+                              (("ben", "you are not kind", "ana"), ("ana", "I am not kind."))):
+            bath = self.room()
+            bath.say(*first)
+            bath.say(*second)
+            self.assertEqual(bath.let_go, [("ana", "kind")])
+            self.assertEqual(bath.speakers["ana"].cells["kind"].state[0], 0.0)
+
+    @proves("SharedNot.release_letgo", "SharedNot.release_twice", "SharedNot.stays_let_go")
+    def test_release(self):
+        lx = Lexomorph("ana")
+        lx.say("I am kind. They say I am not kind.")
+        C, E, A = lx.cells["kind"].state
+        self.assertTrue(lx.release("kind"))
+        self.assertEqual(lx.cells["kind"].state, (0.0, E, A))
+        self.assertFalse(lx.release("kind"))
+        self.assertEqual(lx.cells["kind"].state, (0.0, E, A))
+        lx.live(200.0)
+        self.assertEqual(lx.cells["kind"].state[0], 0.0)
+        self.assertEqual(lx.outcomes()["kind"], "vanature")
 class Bridge(unittest.TestCase):
     """lean/Bridge.lean against bridge.py and dynamics.py: the shared mirror."""
 
