@@ -19,7 +19,7 @@ from itertools import product
 from pathlib import Path
 
 from objectiva.dynamics import (
-    ASIS, Params, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs, vanature_roots,
+    ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs, vanature_roots,
 )
 from objectiva.logic import (
     B, F, N, T, VERDICTS, And, Atom, Not, Or, Valuation, entails, entangle, evaluate, knot_operator, Verdict,
@@ -319,6 +319,56 @@ class Logic(unittest.TestCase):
             v = Valuation({x: rnd.choice(VERDICTS) for x in range(3)})
             w = Valuation({x: rnd.choice(VERDICTS) for x in range(3)})
             self.assertTrue(evaluate(f, v) <= evaluate(f, v.entangle(w)))
+
+
+class Entropy(unittest.TestCase):
+    """lean/Entropy.lean against contradiction_entropy in dynamics.py."""
+
+    def pairs(self, n=400, seed=21):
+        rnd = random.Random(seed)
+        for _ in range(n):
+            yield rnd.uniform(1e-6, 1), rnd.uniform(1e-6, 1)
+
+    @proves("Entropy.entropy_asis")
+    def test_entropy_asis(self):
+        self.assertEqual(contradiction_entropy(ASIS), 0.0)
+        for C, _ in self.pairs():
+            self.assertEqual(contradiction_entropy((C, 0.0, 1.0)), 0.0)
+
+    @proves("Entropy.entropy_letgo")
+    def test_entropy_letgo(self):
+        for _, E in self.pairs():
+            self.assertEqual(contradiction_entropy((0.0, E, 1 - E)), 0.0)
+
+    @proves("Entropy.entropy_zero_iff", "Entropy.entropy_knot_pos")
+    def test_entropy_zero_only_at_the_ends(self):
+        for C, E in self.pairs():
+            self.assertGreater(contradiction_entropy((C, E, 0.5)), 0.0)
+
+    @proves("Entropy.eclipse_entropy_pos")
+    def test_eclipse_entropy_pos(self):
+        found = 0
+        for p, lam in eclipse_draws():
+            for C, E, A in eclipse_equilibria(p, lam):
+                if 0 < C <= E:
+                    found += 1
+                    self.assertGreater(contradiction_entropy((C, E, A)), 0.0)
+        self.assertGreater(found, 10)
+
+    @proves("Entropy.entropy_le_one")
+    def test_entropy_le_one(self):
+        for C, E in self.pairs():
+            self.assertLessEqual(contradiction_entropy((C, E, 0.5)), 1.0 + 1e-12)
+
+    @proves("Entropy.entropy_even")
+    def test_entropy_even(self):
+        for C, _ in self.pairs():
+            self.assertAlmostEqual(contradiction_entropy((C, C, 0.5)), 1.0, places=12)
+
+    @proves("Entropy.entropy_symm")
+    def test_entropy_symm(self):
+        for C, E in self.pairs():
+            self.assertAlmostEqual(contradiction_entropy((C, E, 0.5)), contradiction_entropy((E, C, 0.5)), places=12)
 
 
 class LeanCoverage(unittest.TestCase):
