@@ -118,10 +118,23 @@ $("updKeySave").onclick = async () => {
   try { const d = await updAsk("key", { key }); if (!d.error) $("updKeyIn").value = ""; updShow(d); updFound(d); }
   catch (e) { updShow({ error: "could not reach the Objectiva server", needs_key: true }); }
 };
-// every five minutes, and again whenever the window comes back into view (a hidden window's timers are slowed down)
+// The server looks at GitHub every two minutes on its own (update.watch), whether or not this window
+// is in front, so the page only asks the server what it last found: often, and at no cost. A window that
+// is behind others or minimised has its timers slowed down, so it asks again the moment it is seen,
+// and a fresh look at GitHub is made when the window is clicked into (at most once a minute).
 let updLookedAt = 0;
 function updLookSoon(gap) { if (!defaults.phone && Date.now() - updLookedAt >= gap) { updLookedAt = Date.now(); updLook(); } }
+// only what changes the dot counts as news, so the same answer is not acted on twice
+function updSame(a, b) {
+  const k = d => d ? [d.latest && d.latest.sha, !!d.available, !!d.downloaded, d.error || "", !!d.needs_key].join("|") : "";
+  return k(a) === k(b);
+}
+async function updSeen() {
+  if (defaults.phone) return;
+  try { const d = await updAsk("seen"); if ((d.latest || d.error) && !updSame(d, updLast)) updFound(d); }
+  catch (e) {}  // the next look tries again
+}
 setTimeout(() => updLookSoon(0), 1500);
-setInterval(() => updLookSoon(0), 5 * 60 * 1000);
+setInterval(updSeen, 15 * 1000);
 window.addEventListener("focus", () => updLookSoon(60 * 1000));
-document.addEventListener("visibilitychange", () => { if (!document.hidden) updLookSoon(60 * 1000); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) updSeen(); });

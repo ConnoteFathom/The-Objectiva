@@ -14,8 +14,10 @@ Before anything is written, the new version's own engine must pass the checks th
 Lean proofs (tests/test_lean.py, see lean/README.md). If it fails one, nothing is installed and
 the version you have stays: an update can never break maths that has been proved.
 
-The page looks quietly in the background and, when a newer version is out, downloads it ahead
-of time (download) into the same AppData folder as the key. Nothing is written over the folder
+The server looks quietly in the background (watch, every two minutes, so it does not matter whether
+the window is in front, behind or minimised) and, when a newer version is out, downloads it ahead
+of time (download) into the same AppData folder as the key. The page only asks the server what it
+last found (seen), which costs nothing. Nothing is written over the folder
 until Update now is pressed; apply then uses that download instead of fetching it again.
 """
 
@@ -27,6 +29,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import zipfile
 from pathlib import Path
 from typing import Callable
@@ -190,8 +194,10 @@ def _git(root: Path) -> bool:
     return (root / ".git").exists()
 
 
-def check(get: Fetch = fetch, root: Path = ROOT) -> dict:
-    """The newest version on GitHub and whether this folder already has it."""
+def check(get: Fetch = fetch, root: Path = ROOT, known: dict | None = None) -> dict:
+    """The newest version on GitHub and whether this folder already has it.
+    known: an earlier answer; when it was about the same two versions its list of changes is reused,
+    so looking often does not ask GitHub twice each time."""
     latest = json.loads(get(f"{API}/repos/{REPO}/commits/{BRANCH}", read_key()))
     sha = latest["sha"]
     commit = latest.get("commit", {})
@@ -201,7 +207,61 @@ def check(get: Fetch = fetch, root: Path = ROOT) -> dict:
                        "message": _title(commit.get("message") or "")},
             "available": here.get("sha") != sha, "git": _git(root),
             "downloaded": here.get("sha") != sha and download_file(sha).is_file(),
-            "changes": changes(get, here.get("sha"), sha) if here.get("sha") not in (None, sha) else []}
+            "changes": _changes(get, here.get("sha"), sha, known)}
+
+
+def _changes(get: Fetch, base: str | None, head: str, known: dict | None) -> list[str]:
+    if base in (None, head):
+        return []
+    if known and (known.get("latest") or {}).get("sha") == head and (known.get("installed") or {}).get("sha") == base \
+            and known.get("changes"):
+        return list(known["changes"])
+    return changes(get, base, head)
+
+
+# The background look: what it last found, for the page to ask about at any time.
+WATCH_EVERY = 120  # seconds; GitHub allows 60 questions an hour without a key, a look asks one (two when newer)
+_seen: dict = {}
+_seen_lock = threading.Lock()
+
+
+def remember(found: dict) -> None:
+    with _seen_lock:
+        _seen.clear()
+        _seen.update(found)
+
+
+def seen() -> dict:
+    """What the last look found ({} before the first one)."""
+    with _seen_lock:
+        return dict(_seen)
+
+
+def look(get: Fetch = fetch, root: Path = ROOT) -> dict:
+    """One quiet look: ask GitHub, download a newer version ahead of time, and remember what was found."""
+    try:
+        found = check(get, root, seen())
+    except NeedsKey as e:
+        found = {"needs_key": True, "error": str(e), "steps": KEY_STEPS, "git": _git(root)}
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        found = {"error": str(e) or "the update could not be checked"}
+    if found.get("available") and not found.get("git") and not found.get("downloaded"):
+        try:
+            download(get, root, found["latest"])
+            found["downloaded"] = True
+        except (NeedsKey, OSError, ValueError, KeyError):
+            pass  # it downloads again when Update now is pressed
+    remember(found)
+    return found
+
+
+def watch(stop: threading.Event, every: float = WATCH_EVERY, get: Fetch = fetch, root: Path = ROOT) -> None:
+    """Look now and then every `every` seconds until `stop` is set. Runs in the server, not the page,
+    because a browser slows down (or stops) the timers of a window that is behind others or minimised."""
+    while not stop.is_set():
+        started = time.monotonic()
+        look(get, root)
+        stop.wait(max(5.0, every - (time.monotonic() - started)))
 
 
 def changes(get: Fetch, base: str, head: str) -> list[str]:

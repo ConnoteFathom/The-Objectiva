@@ -129,7 +129,7 @@ After the thinking time it replies by fixed rules from where each self-descripti
 
 The **dot** in the middle of the logo is the Update button. Its colour says how your copy stands: **blue** (you have the newest), **flashing yellow** (a newer version is ready), **red** (could not check: no connection, or no key yet), **grey** (still asking).
 
-The app checks quietly when it opens, every five minutes and when you come back to its window, and downloads a newer version ahead of time. Nothing pops up and nothing installs until you press the dot and then **Update now** (or **Not now**, or **More…** for the full window). The app restarts on the new version; your pieces, talks and files are kept, and the box starts empty.
+The app checks quietly when it opens and then every two minutes, and downloads a newer version ahead of time. It does this even when its window is behind other windows or not clicked into, so the dot turns yellow within about two minutes of a new version, without you touching the window (clicking into it also checks straight away). Nothing pops up and nothing installs until you press the dot and then **Update now** (or **Not now**, or **More…** for the full window). The app restarts on the new version; your pieces, talks and files are kept, and the box starts empty.
 
 Before installing, the app checks the new version against the proved maths: every theorem in the `lean/` folder has a matching check, and a new version whose engine fails one is not installed. You keep the version you have, and the Update window says which check failed (for example *the new version fails the Lean checks (test_asis_stable)*). That is a fault in the new version, not in your copy, so there is nothing to fix on your side.
 

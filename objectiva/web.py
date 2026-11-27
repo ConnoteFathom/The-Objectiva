@@ -378,7 +378,11 @@ def _update_request(handler, action: str, body: dict) -> dict:
             update.save_key(str(body.get("key", "")))
             return {"saved": True, **update.check()}
         if action == "check":
-            return update.check()
+            out = update.check(known=update.seen())
+            update.remember(out)
+            return out
+        if action == "seen":
+            return update.seen()
         if action == "download":
             return update.download()
         if action == "apply":
@@ -672,6 +676,8 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
         pass
     if phone.load()["on"]:
         phone_start()
+    watching = threading.Event()  # set to stop the quiet look for new versions
+    threading.Thread(target=update.watch, args=(watching,), daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"The Objectiva is running at {url}")
     print("Leave this window open while you use the page. Close it (or press Ctrl+C) to stop.")
@@ -682,6 +688,7 @@ def serve(port: int = 8765, open_browser: bool = True) -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        watching.set()
         server.server_close()
         phone_stop()
     if getattr(server, "restart", False):
