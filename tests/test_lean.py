@@ -12,6 +12,7 @@ values, to within rounding.
 A new theorem: add `@proves("File.theorem_name")` to a check, and a row to lean/README.md.
 """
 
+import math
 import random
 import re
 import unittest
@@ -19,7 +20,8 @@ from itertools import product
 from pathlib import Path
 
 from objectiva.dynamics import (
-    ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs, vanature_roots,
+    ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
+    simulate, vanature_roots,
 )
 from objectiva.logic import (
     B, F, N, T, VERDICTS, And, Atom, Not, Or, Valuation, entails, entangle, evaluate, knot_operator, Verdict,
@@ -369,6 +371,75 @@ class Entropy(unittest.TestCase):
     def test_entropy_symm(self):
         for C, E in self.pairs():
             self.assertAlmostEqual(contradiction_entropy((C, E, 0.5)), contradiction_entropy((E, C, 0.5)), places=12)
+
+
+class Settle(unittest.TestCase):
+    """lean/Settle.lean against rhs and simulate in dynamics.py."""
+
+    def regions(self, n=150, seed=31):
+        """(p, lam, c, e, m, s, K) satisfying the file's conditions: defaults first, then random."""
+        rnd = random.Random(seed)
+        tries = [(DEFAULTS, 0.3, 0.5, 0.4, 0.5)]
+        for _ in range(n * 20):
+            p = Params(*(rnd.uniform(0.2, 30) for _ in range(5)))
+            tries.append((p, rnd.uniform(0.01, 5), rnd.uniform(0.1, 0.95), rnd.uniform(0, 0.5), rnd.uniform(0, 0.9)))
+        found = 0
+        for p, lam, c, e, m in tries:
+            r = p.beta * lam - p.delta * m
+            if not (e < c and r > 0 and p.gamma * e <= p.alpha * (1 - m) * (1 - c)):
+                continue
+            s = min(p.alpha * (1 - m) * c, r / 2, p.eta)
+            yield p, lam, c, e, m, s, 2 * p.gamma / r
+            found += 1
+            if found >= n:
+                return
+
+    def points(self, c, e, m, rnd, k=20):
+        for _ in range(k):
+            yield rnd.uniform(c, 1), rnd.uniform(0, e), rnd.uniform(1 - m, 1)
+
+    @proves("Settle.settle_A_rate", "Settle.settle_E_rate", "Settle.settle_C_rate")
+    def test_rates(self):
+        rnd = random.Random(1)
+        for p, lam, c, e, m, s, K in self.regions():
+            for C, E, A in self.points(c, e, m, rnd):
+                dC, dE, dA = rhs(p, (C, E, A), lam)
+                tol = 1e-9 * (1 + p.alpha + p.gamma + p.delta * 2 + p.beta * lam + p.eta)
+                self.assertAlmostEqual(dA, p.eta * (1 - A), delta=tol)
+                self.assertLessEqual(dE, -(p.beta * lam - p.delta * m) * E + tol)
+                self.assertLessEqual(-dC, -(p.alpha * (1 - m) * c) * (1 - C) + p.gamma * E + tol)
+
+    @proves("Settle.keep_C_floor", "Settle.keep_C_ceiling")
+    def test_edges_point_inward(self):
+        rnd = random.Random(2)
+        for p, lam, c, e, m, s, K in self.regions():
+            for _, E, A in self.points(c, e, m, rnd):
+                self.assertGreaterEqual(rhs(p, (c, E, A), lam)[0], -1e-12)
+                self.assertLessEqual(rhs(p, (1.0, E, A), lam)[0], 1e-12)
+
+    @proves("Settle.settle_lyapunov")
+    def test_settle_lyapunov(self):
+        rnd = random.Random(3)
+        for p, lam, c, e, m, s, K in self.regions():
+            for C, E, A in self.points(c, e, m, rnd):
+                dC, dE, dA = rhs(p, (C, E, A), lam)
+                W = (1 - C) + K * E + (1 - A)
+                tol = 1e-9 * (1 + p.alpha + p.gamma + p.delta * 2 + p.beta * lam + p.eta) * (1 + K)
+                self.assertLessEqual(-dC + K * dE - dA, -s * W + tol)
+
+    @proves("Settle.decay", "Settle.settles_back")
+    def test_settles_back(self):
+        rnd = random.Random(4)
+        for p, lam, c, e, m, s, K in list(self.regions(n=12)):
+            for C0, E0, A0 in self.points(c, e, m, rnd, k=4):
+                tr = simulate(p, (C0, E0, A0), lam, 10.0)
+                W0 = (1 - C0) + K * E0 + (1 - A0)
+                for t, (C, E, A) in zip(tr.t, tr.states):
+                    # the trusted step: the path stays in the region
+                    self.assertTrue(-1e-12 <= E <= e + 1e-12 and c - 1e-9 <= C <= 1 + 1e-12
+                                    and 1 - m - 1e-9 <= A <= 1 + 1e-12, (p, lam, t))
+                    W = (1 - C) + K * E + (1 - A)
+                    self.assertLessEqual(W, W0 * math.exp(-s * t) + 1e-7)
 
 
 class LeanCoverage(unittest.TestCase):
