@@ -84,7 +84,7 @@ theorem gap_after (x : ℝ) (a k : ℕ) :
     have h3 : (a : ℝ) + (k + 1) + 1 ≠ 0 := by positivity
     push_cast
     field_simp
-  ring
+    ring
 
 /-- A step never goes backward and never past 1. -/
 theorem step_bounds (x : ℝ) (n : ℕ) (_h0 : 0 ≤ x) (h1 : x ≤ 1) :
