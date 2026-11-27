@@ -121,11 +121,21 @@ def saturate(count: int) -> float:
     return count / (count + 1)
 
 
+def negations(toks: list[str]) -> int:
+    """How many times a clause says "not". Two cancel, as the logic's double "not" does
+    (lean/Knot.lean, not_not; owner's choice 2026-11-27): "I am not not kind" is told true.
+    "neither ... nor" is one "not", and "no longer" is read on its own (left behind)."""
+    n = sum(1 for t in toks if t in NEGATIONS or t.endswith("n't"))
+    if "neither" in toks and "nor" in toks:
+        n -= toks.count("nor")
+    return n
+
+
 def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
     toks = tokenize(clause)
     if not toks:
         return None
-    negated = any(t in NEGATIONS or t.endswith("n't") for t in toks)
+    negated = negations(toks) % 2 == 1
     first_person = next((t for t in toks if t in INTERNAL | EXTERNAL | COLLECTIVE), None)
     if first_person in COLLECTIVE:
         source = "collective"

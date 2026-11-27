@@ -652,6 +652,19 @@ class Words(unittest.TestCase):
         ts = state_from(read_clauses("I am kind. I am not kind."))
         self.assertEqual(ts.valuation["kind"], B)
 
+    @proves("Words.not_not_cancels", "Words.one_not")
+    def test_not_not(self):
+        from objectiva.ingest import statements
+        from objectiva.text import read_clauses
+        for k in range(6):
+            text = "I am " + "not " * k + "kind"
+            (r,) = read_clauses(text)
+            self.assertEqual(r.record, "told_false" if k % 2 else "told_true", text)
+            (st,) = statements(text + ".", [])
+            self.assertEqual(st["negated"], k % 2 == 1, text)
+        self.assertEqual(read_clauses("I can't not be kind")[0].record, "told_true")
+        self.assertEqual(read_clauses("I am neither kind nor calm")[0].record, "told_false")
+
 
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""

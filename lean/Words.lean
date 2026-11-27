@@ -27,7 +27,8 @@ Proved here:
   saying more never takes a record back (`counts_grow`);
 * the three anchor sentences start where the owner placed them (`anchor_asis`,
   `anchor_eclipse`, `anchor_vanature`), and "I used to be" starts as an Eclipse
-  (`left_behind_eclipse`); a claim told both true and false is a knot (`told_both_knot`).
+  (`left_behind_eclipse`); a claim told both true and false is a knot (`told_both_knot`);
+* two "not"s cancel in the reader too, matching the logic (`not_not_cancels`, `one_not`).
 -/
 
 namespace Words
@@ -166,6 +167,19 @@ theorem left_behind_eclipse : 0 < freshC [.leftBehind] ∧ freshC [.leftBehind] 
 
 /-- Told true and told false about the same word: both counts above 0 (the knot b). -/
 theorem told_both_knot : 0 < (counts [.toldTrue, .toldFalse]).1 ∧ 0 < (counts [.toldTrue, .toldFalse]).2 := by
+  decide
+
+/-- How a clause with k "not"s is read (owner's choice 2026-11-27): odd is told false,
+even is told true. -/
+def readNots (k : ℕ) : Record := if k % 2 = 1 then .toldFalse else .toldTrue
+
+/-- Two "not"s cancel, as the logic's double "not" does (Knot.not_not). -/
+theorem not_not_cancels (k : ℕ) : readNots (k + 2) = readNots k := by
+  unfold readNots
+  rw [Nat.add_mod_right]
+
+/-- One "not" is told false; none is told true. -/
+theorem one_not : readNots 1 = .toldFalse ∧ readNots 0 = .toldTrue := by
   decide
 
 end Words

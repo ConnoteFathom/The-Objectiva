@@ -181,7 +181,7 @@ The list under **Or try an example** holds ready-made situations. **Load** fills
 
 Only statements about who someone is are kept: "I am…", "you are (not)…", "we are…", or a participant's name followed by "is (not)…". Contractions are written out, hedges ("maybe", "honestly") dropped, and a reply's "you" goes to whoever it answers. Questions, past tense, "he" and "she", deleted comments, bots and quoted text are left out.
 
-What someone has **left behind** is kept as "no longer": "I stopped drinking" → `I am no longer drinking.`, "I used to be a bartender" → `I am no longer a bartender.`, "I used to know myself" → `I am no longer knowing myself.` The engine predicts **Defined by what it is not** for these, as you chose. A plain "I am not X" is read as before.
+What someone has **left behind** is kept as "no longer": "I stopped drinking" → `I am no longer drinking.`, "I used to be a bartender" → `I am no longer a bartender.`, "I used to know myself" → `I am no longer knowing myself.` The engine predicts **Defined by what it is not** for these, as you chose. A plain "I am not X" is read as before. Two "not"s cancel, as in the logic: "I am not not kind" is read as "I am kind", and three are a "not" again.
 
 Reddit often refuses to give a thread to an app, so save it from your browser: open the thread's address with `.json` on the end, save the page with Ctrl+S, then **Open a file…**. Very long threads hide comments behind "load more"; the message says how many were not read.
 
