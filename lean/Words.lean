@@ -50,14 +50,15 @@ theorem step_sat (n : ℕ) : step (sat n) n = sat (n + 1) := by
   have h2 : (n : ℝ) + 2 ≠ 0 := by positivity
   have h3 : (n : ℝ) + 1 + 1 ≠ 0 := by positivity
   push_cast
-  first | (field_simp; ring) | field_simp
+  field_simp
+  ring
 
 /-- From nothing, n told-true records give exactly n/(n + 1). -/
 theorem fresh_count (n : ℕ) : after 0 0 n = sat n := by
   induction n with
   | zero => simp [after, sat]
   | succ k ih =>
-    show step (after 0 0 k) (0 + k) = sat (k + 1)
+    change step (after 0 0 k) (0 + k) = sat (k + 1)
     rw [ih, zero_add, step_sat]
 
 /-- Each record shrinks the gap to 1 by the factor (n + 1)/(n + 2). -/
@@ -65,7 +66,8 @@ theorem gap_step (x : ℝ) (n : ℕ) :
     1 - step x n = (1 - x) * (((n : ℝ) + 1) / ((n : ℝ) + 2)) := by
   unfold step
   have h2 : (n : ℝ) + 2 ≠ 0 := by positivity
-  first | (field_simp; ring) | field_simp
+  field_simp
+  ring
 
 /-- After k records from count a, the gap is (1 − x)(a + 1)/(a + k + 1). -/
 theorem gap_after (x : ℝ) (a k : ℕ) :
@@ -75,16 +77,17 @@ theorem gap_after (x : ℝ) (a k : ℕ) :
     have h : (a : ℝ) + 1 ≠ 0 := by positivity
     simp [after, h]
   | succ k ih =>
-    show 1 - step (after x a k) (a + k) = _
+    change 1 - step (after x a k) (a + k) = _
     rw [gap_step, ih]
     have h1 : (a : ℝ) + k + 1 ≠ 0 := by positivity
     have h2 : (a : ℝ) + k + 2 ≠ 0 := by positivity
     have h3 : (a : ℝ) + (k + 1) + 1 ≠ 0 := by positivity
     push_cast
-    first | (field_simp; ring) | field_simp
+    field_simp
+  ring
 
 /-- A step never goes backward and never past 1. -/
-theorem step_bounds (x : ℝ) (n : ℕ) (h0 : 0 ≤ x) (h1 : x ≤ 1) :
+theorem step_bounds (x : ℝ) (n : ℕ) (_h0 : 0 ≤ x) (h1 : x ≤ 1) :
     x ≤ step x n ∧ step x n ≤ 1 := by
   have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   unfold step
@@ -162,11 +165,13 @@ theorem anchor_vanature : freshC [.toldFalse] = 0 := by
   norm_num [freshC, counts, Record.tt, sat]
 
 /-- "I used to be kind": still held, through a "not" that outweighs it (Eclipse). -/
-theorem left_behind_eclipse : 0 < freshC [.leftBehind] ∧ freshC [.leftBehind] < freshE [.leftBehind] := by
+theorem left_behind_eclipse :
+    0 < freshC [.leftBehind] ∧ freshC [.leftBehind] < freshE [.leftBehind] := by
   norm_num [freshC, freshE, counts, Record.tt, Record.tf, sat]
 
 /-- Told true and told false about the same word: both counts above 0 (the knot b). -/
-theorem told_both_knot : 0 < (counts [.toldTrue, .toldFalse]).1 ∧ 0 < (counts [.toldTrue, .toldFalse]).2 := by
+theorem told_both_knot :
+    0 < (counts [.toldTrue, .toldFalse]).1 ∧ 0 < (counts [.toldTrue, .toldFalse]).2 := by
   decide
 
 /-- How a clause with k "not"s is read (owner's choice 2026-11-27): odd is told false,
