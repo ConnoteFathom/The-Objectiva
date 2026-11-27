@@ -10,14 +10,18 @@ Machine-checked statements about The Exonegalysis, written with the
 | `Entropy.lean` | Contradiction entropy H (bits of the told-true / told-false split): 0 at Asis and at let go and only there; above 0 while both are above 0, so a lasting Eclipse keeps its knot open; never above 1 bit, exactly 1 when C = E; unchanged when C and E swap. | Mathlib |
 | `Settle.lean` | Asis truly settles back: in a region around Asis each distance (1 − A, E, 1 − C) shrinks at a definite rate, the flow points back in at the C edges, one combined distance W shrinks at rate s, and so a path that stays in the region has W(t) ≤ W(0)·e^(−st). It also proves a path that starts inside stays inside, so nothing is trusted: `settles_back_full`. | Mathlib |
 | `WeLink.lean` | The "we" coupling (optional, off by default): linked speakers share wholeness. It adds nothing when all are equally whole, so Asis stays a resting point; the pulls cancel into a sum of squares, so the coupling never slows the return of wholeness; two linked speakers at Asis have rates −η and −η − 2ω. | Mathlib |
+| `Rivals.lean` | Rivals (κ), rehearsal (ρ) and the "we" coupling (ω) together, as the engine runs them: with all three at 0 each cell is the paper's; a self or outside word at 0 stays at 0; one rival whole and the others gone is a resting point; near it the rates are −α and α(1 − κ), so above κ = 1 the winner takes all and below it two rivals rest together at 1/(1 + κ); once a rival holds 1/κ this self can only fall; rehearsal only wears the outside word down, keeps Asis returning even with no force, and changes nothing at let go. | Mathlib |
+| `SharedNot.lean` | Shared "not" lets go (optional, off by default): one speaker never makes it let go, however often; two different speakers always do, in either order; letting go puts C at 0, keeps E and A, twice is the same as once, and C then stays at 0. | Mathlib |
 | `Words.lean` | Words to numbers (the Lexomorphia side): the step rule and n/(n+1) agree; each record shrinks the gap to 1 by a fixed share and never reaches 1; the order of what is said does not change the counts, and saying more never takes a record back; the three anchor sentences and "I used to be" start where the owner placed them; told true and false is a knot; two "not"s cancel in the reader, as in the logic. | Mathlib |
 | `Asis.lean` | From the paper's three equations: Asis (1, 0, 1) is a resting point; near it the equations' straight-line part is the matrix `asisJ`; its stability numbers are exactly -α, -βλ, -η; all three are negative for positive constants and force. | Mathlib |
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
 
-Not proved here: the textbook step that a negative straight-line part makes
-the full system settle back (linearised stability). The `max (E - C) 0` term
-is handled on the side E ≤ 1 + c, which holds near Asis.
+Not proved yet (the engine checks them by running, in `objectiva/paper.py`): the
+regions of return and no return (Proposition 3, `in_return_r1`, `in_return_r2`,
+`in_no_return`), kicks out of Asis (`kick_absorbed`), the finite-tolerance time
+bounds (`t_eps_a_priori`, `t_eps_a_posteriori`), let go when α ≤ γ (the
+δ/(4β) branch of `lambda_c`), and the certified run (Algorithm 1, `certify.py`).
 
 ## Lean is the rulebook
 
@@ -72,6 +76,18 @@ these checks: it keeps the version you have and says which check failed.
 | `share_equal`, `share_at_asis` | the "we" coupling adds nothing when linked selves are equally whole, so Asis stays at rest | `WeLink.test_share_equal` (`we_share`, `rhs_linked`, `simulate_rivals` with links) |
 | `share_sum_identity`, `we_energy` | the coupling never slows the return of wholeness | `WeLink.test_we_energy` |
 | `we_two_charpoly`, `we_two_stable` | two linked speakers at Asis: rates −η and −η − 2ω, both negative | `WeLink.test_we_two` (the engine's own rates, by small nudges) |
+| `together_off`, `rivals_none` | with κ, ρ, ω at 0 (or no rivals named) each cell follows the paper | `Rivals.test_together_off` (`rhs_rivals` against `rhs`) |
+| `face_C`, `face_E` | a self or outside word at 0 stays at 0, all parts on | `Rivals.test_faces` (`rhs_rivals`, and `simulate_rivals` keeps zeros exact) |
+| `winner_rest`, `rehearse_face`, `together_A_rest` | one rival whole and the others gone is a resting point | `Rivals.test_winner_rest` |
+| `expand_winner`, `expand_loser` | near that point: straight-line part plus small products | `Rivals.test_expansions` |
+| `rival_charpoly`, `winner_takes_all`, `rival_gets_in` | rates −α and α(1 − κ): above κ = 1 the winner takes all, below it a rival gets in | `Rivals.test_rival_rates` (the engine's own rates, by small nudges, and runs) |
+| `coexist_rest` | below κ = 1 two rivals rest together at 1/(1 + κ) | `Rivals.test_coexist_rest` |
+| `displaced_falls` | once a rival holds 1/κ, this self can only fall | `Rivals.test_displaced_falls` |
+| `rehearse_lowers`, `rehearse_letgo_same` | rehearsal only wears the outside word down, and does nothing at let go | `Rivals.test_rehearse_lowers` |
+| `expand_rehearse`, `rehearse_stable` | at Asis rehearsal adds −ρ, so Asis returns even with no force | `Rivals.test_rehearse_at_asis` |
+| `one_voice_never`, `afresh` | one speaker never makes a "not" let go, and after a let go one new "not" is not enough | `SharedNot.test_one_voice` (`agreed` and `Bath`) |
+| `two_voices`, `order_free`, `more_keeps` | two different speakers always do, in either order | `SharedNot.test_two_voices` |
+| `release_letgo`, `release_twice`, `stays_let_go` | letting go puts C at 0, keeps E and A, and C stays 0 | `SharedNot.test_release` (`Lexomorph.release`, then a run) |
 | `step_sat`, `fresh_count` | one record at a time from nothing gives exactly n/(n+1) | `Words.test_step_matches_saturate` (`_step` in lexomorph.py, `saturate` in text.py) |
 | `gap_step`, `gap_after` | each record shrinks the gap to 1 by (n+1)/(n+2) | `Words.test_gap` |
 | `step_bounds`, `never_whole`, `sat_lt_one`, `sat_strictMono` | a record never goes backward or past 1, words alone never make whole, more is always more | `Words.test_bounds` |
@@ -96,7 +112,7 @@ theorem can be left without a check.
    Create Project Using Mathlib…), copy the file into it, and open it. The
    first load of Mathlib takes a few minutes.
 
-`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean` and `Words.lean` go in the same Mathlib project, next to `Asis.lean`.
+`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Rivals.lean` and `SharedNot.lean` go in the same Mathlib project, next to `Asis.lean`.
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
-`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.
+`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check. `Rivals.lean` and `SharedNot.lean` are not yet checked on the PC.
