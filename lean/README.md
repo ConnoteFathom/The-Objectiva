@@ -10,6 +10,7 @@ Machine-checked statements about The Exonegalysis, written with the
 | `Entropy.lean` | Contradiction entropy H (bits of the told-true / told-false split): 0 at Asis and at let go and only there; above 0 while both are above 0, so a lasting Eclipse keeps its knot open; never above 1 bit, exactly 1 when C = E; unchanged when C and E swap. | Mathlib |
 | `Settle.lean` | Asis truly settles back: in a region around Asis each distance (1 − A, E, 1 − C) shrinks at a definite rate, the flow points back in at the C edges, one combined distance W shrinks at rate s, and so a path that stays in the region has W(t) ≤ W(0)·e^(−st). It also proves a path that starts inside stays inside, so nothing is trusted: `settles_back_full`. | Mathlib |
 | `WeLink.lean` | The "we" coupling (optional, off by default): linked speakers share wholeness. It adds nothing when all are equally whole, so Asis stays a resting point; the pulls cancel into a sum of squares, so the coupling never slows the return of wholeness; two linked speakers at Asis have rates −η and −η − 2ω. | Mathlib |
+| `Words.lean` | Words to numbers (the Lexomorphia side): the step rule and n/(n+1) agree; each record shrinks the gap to 1 by a fixed share and never reaches 1; the order of what is said does not change the counts, and saying more never takes a record back; the three anchor sentences and "I used to be" start where the owner placed them; told true and false is a knot; two "not"s cancel in the reader, as in the logic. | Mathlib |
 | `Asis.lean` | From the paper's three equations: Asis (1, 0, 1) is a resting point; near it the equations' straight-line part is the matrix `asisJ`; its stability numbers are exactly -α, -βλ, -η; all three are negative for positive constants and force. | Mathlib |
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
@@ -71,6 +72,12 @@ these checks: it keeps the version you have and says which check failed.
 | `share_equal`, `share_at_asis` | the "we" coupling adds nothing when linked selves are equally whole, so Asis stays at rest | `WeLink.test_share_equal` (`we_share`, `rhs_linked`, `simulate_rivals` with links) |
 | `share_sum_identity`, `we_energy` | the coupling never slows the return of wholeness | `WeLink.test_we_energy` |
 | `we_two_charpoly`, `we_two_stable` | two linked speakers at Asis: rates −η and −η − 2ω, both negative | `WeLink.test_we_two` (the engine's own rates, by small nudges) |
+| `step_sat`, `fresh_count` | one record at a time from nothing gives exactly n/(n+1) | `Words.test_step_matches_saturate` (`_step` in lexomorph.py, `saturate` in text.py) |
+| `gap_step`, `gap_after` | each record shrinks the gap to 1 by (n+1)/(n+2) | `Words.test_gap` |
+| `step_bounds`, `never_whole`, `sat_lt_one`, `sat_strictMono` | a record never goes backward or past 1, words alone never make whole, more is always more | `Words.test_bounds` |
+| `order_free`, `counts_grow` | order does not change the counts; saying more never takes back | `Words.test_order_and_growth` (shuffled lines give the same cells; a speaker's counts only grow) |
+| `anchor_asis`, `anchor_eclipse`, `anchor_vanature`, `left_behind_eclipse`, `told_both_knot` | the anchors start where placed; told both is a knot | `Words.test_anchors` (`read_clauses` and `state_from` on the real sentences) |
+| `not_not_cancels`, `one_not` | two "not"s cancel when words are read, matching `not_not` in the logic | `Words.test_not_not` (`read_clauses` and the importer's `statements`) |
 
 Proofs use exact numbers, the engine uses computer decimals, so a check covers
 the defaults (α=5, β=27, γ=1, δ=7, η=1) and a few hundred random positive
@@ -89,7 +96,7 @@ theorem can be left without a check.
    Create Project Using Mathlib…), copy the file into it, and open it. The
    first load of Mathlib takes a few minutes.
 
-`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean` and `WeLink.lean` go in the same Mathlib project, next to `Asis.lean`.
+`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean` and `Words.lean` go in the same Mathlib project, next to `Asis.lean`.
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
-`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) and `WeLink.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.
+`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.

@@ -278,12 +278,16 @@ def statements(text: str, names: list[str], prev: str | None = None, loose: bool
             lead = OPINION.sub(" ", COORDINATE.split(said[:m.start()])[-1])
             if not _lead_ok(lead, by_lower, loose):
                 continue  # "if you are tired", "the part that I am behind": a condition or a side remark
-            what = _description(m.group(4), loose)
+            rest, nots = m.group(4), int(bool(m.group(3)))
+            if "longer" not in (m.group(3) or "").lower():
+                while (more := re.match(r"(?i)\s+(?:not|never)\b", rest)):  # "I am not not kind": two "not"s cancel
+                    rest, nots = rest[more.end():], nots + 1
+            what = _description(rest, loose)
             if what == "" and m.group(3):  # "maybe I am not": about whatever was just being said
                 what = last
             if what:
                 last = what
-                out.append({"subject": by_lower.get(subj, subj), "negated": bool(m.group(3)), "what": what, "source": heard})
+                out.append({"subject": by_lower.get(subj, subj), "negated": nots % 2 == 1, "what": what, "source": heard})
                 break
         else:
             m = NOT_LIKE_BEFORE.search(clause) if loose else None
