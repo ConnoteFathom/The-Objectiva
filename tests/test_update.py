@@ -65,6 +65,7 @@ class Updates(unittest.TestCase):
         self.checks = mock.patch.object(update, "run_checks")
         self.checks.start()
         self.addCleanup(self.checks.stop)
+        self.addCleanup(update.remember, {})  # what the quiet look found does not carry into the next test
 
     def tearDown(self):
         self.env.stop()
@@ -139,6 +140,42 @@ class Updates(unittest.TestCase):
         self.assertIn("objectiva/web.py", out["written"])
         self.assertFalse(update.download_file("s2").exists())  # used up
         self.assertFalse(update.check(hub, self.root)["downloaded"])
+
+    def test_the_quiet_look_downloads_ahead_and_remembers_without_the_window(self):
+        update.apply(GitHub("s1", V1), self.root)
+        hub = GitHub("s2", V2)
+        found = update.look(hub, self.root)
+        self.assertTrue(found["available"] and found["downloaded"])
+        self.assertTrue(update.download_file("s2").is_file())
+        self.assertEqual(update.seen()["latest"]["sha"], "s2")
+        hub.asked.clear()
+        update.look(hub, self.root)  # the same two versions: the list of changes and the download are reused
+        self.assertEqual([u for u, _ in hub.asked], [update.API + "/repos/" + update.REPO + "/commits/main"])
+        self.assertEqual(update.seen()["changes"], ["Keep words across a restart", "Ask before installing updates"])
+
+    def test_the_quiet_look_remembers_a_failure_too(self):
+        def down(url, key):
+            raise ValueError("could not reach GitHub")
+        self.assertEqual(update.look(down, self.root)["error"], "could not reach GitHub")
+        self.assertEqual(update.seen()["error"], "could not reach GitHub")
+        self.assertTrue(update.look(GitHub("s1", V1, key="k"), self.root)["needs_key"])
+
+    def test_watch_keeps_looking_until_stopped(self):
+        looked = threading.Event()
+        stop = threading.Event()
+        calls = []
+
+        def look(get, root):
+            calls.append(root)
+            if len(calls) == 2:
+                looked.set()
+        with mock.patch.object(update, "look", side_effect=look):
+            t = threading.Thread(target=update.watch, args=(stop, 0, None, self.root), daemon=True)
+            t.start()
+            self.assertTrue(looked.wait(30))
+            stop.set()
+            t.join(30)
+        self.assertFalse(t.is_alive())
 
     def test_only_the_newest_download_is_kept_and_a_broken_one_is_fetched_again(self):
         update.download(GitHub("s1", V1), self.root)
@@ -351,6 +388,14 @@ class Endpoints(unittest.TestCase):
             out = self.post("/update/check")
         self.assertTrue(out["needs_key"])
         self.assertIn("personal-access-tokens", out["steps"])
+
+    def test_the_page_asks_what_the_quiet_look_found(self):
+        update.remember({"available": True, "downloaded": True, "latest": {"sha": "s9"}})
+        self.addCleanup(update.remember, {})
+        self.assertEqual(self.post("/update/seen")["latest"]["sha"], "s9")
+        with mock.patch.object(update, "check", return_value={"available": False, "latest": {"sha": "s10"}}):
+            self.post("/update/check")
+        self.assertEqual(update.seen()["latest"]["sha"], "s10")  # a check by hand is remembered too
 
     def test_download_ahead_of_time(self):
         with mock.patch.object(update, "download", return_value={"downloaded": True, "latest": {"sha": "s"}}) as dl:
