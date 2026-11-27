@@ -7,6 +7,7 @@ Machine-checked statements about The Exonegalysis, written with the
 |---|---|---|
 | `Knot.lean` | Knot negation swaps the two records, so "not" leaves a knot a knot; double "not" changes nothing; withdrawing a knot leaves "told true". | Lean only |
 | `Logic.lean` | The logic layer: entangling is commutative, associative, idempotent, has "neither" as its unit and never loses what was told; a claim entangled with its "not" is a knot; "not", and, or are order-preserving and withdrawal only takes away; the knot operator's four regions; Theorem 1 (a) no explosion, (b) "x and not x" holds exactly at a knot, (d) permanence under entangling for every formula. | Lean only |
+| `Entropy.lean` | Contradiction entropy H (bits of the told-true / told-false split): 0 at Asis and at let go and only there; above 0 while both are above 0, so a lasting Eclipse keeps its knot open; never above 1 bit, exactly 1 when C = E; unchanged when C and E swap. | Mathlib |
 | `Asis.lean` | From the paper's three equations: Asis (1, 0, 1) is a resting point; near it the equations' straight-line part is the matrix `asisJ`; its stability numbers are exactly -α, -βλ, -η; all three are negative for positive constants and force. | Mathlib |
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
@@ -49,6 +50,13 @@ these checks: it keeps the version you have and says which check failed.
 | `eclipse_needs_weak_force` | an Eclipse can last only when λ ≤ λc | `Eclipse.test_eclipse_needs_weak_force` (the engine finds no Eclipse above the bound, and every one it finds is under it) |
 | `letgo_is_rest` | Let go, (0, E, 1 − E) with δE(1−E) = βλ, is a resting point | `LetGo.test_letgo_is_rest` (`rhs` is 0 at both let-go levels the engine finds) |
 | `letgo_trap_iff` | from let go the self stays let go exactly when λ < λc | `LetGo.test_letgo_trap_iff` (the engine's own Vanature stability matches λ < `lambda_c`) |
+| `entropy_asis` | at Asis (E = 0) the entropy is 0 | `Entropy.test_entropy_asis` (`contradiction_entropy` in dynamics.py) |
+| `entropy_letgo` | at let go (C = 0) the entropy is 0 | `Entropy.test_entropy_letgo` |
+| `entropy_zero_iff`, `entropy_knot_pos` | the entropy is 0 only at those two ends, and above 0 while C and E are both above 0 | `Entropy.test_entropy_zero_only_at_the_ends` |
+| `eclipse_entropy_pos` | a lasting Eclipse (0 < C ≤ E) keeps its knot open | `Entropy.test_eclipse_entropy_pos` (every Eclipse the engine finds has entropy above 0) |
+| `entropy_le_one` | never more than 1 bit | `Entropy.test_entropy_le_one` |
+| `entropy_even` | exactly 1 bit when C = E | `Entropy.test_entropy_even` |
+| `entropy_symm` | swapping C and E changes nothing | `Entropy.test_entropy_symm` |
 
 Proofs use exact numbers, the engine uses computer decimals, so a check covers
 the defaults (α=5, β=27, γ=1, δ=7, η=1) and a few hundred random positive
@@ -67,7 +75,7 @@ theorem can be left without a check.
    Create Project Using Mathlib…), copy the file into it, and open it. The
    first load of Mathlib takes a few minutes.
 
-`LetGo.lean` and `Eclipse.lean` go in the same Mathlib project, next to `Asis.lean`.
+`LetGo.lean`, `Eclipse.lean` and `Entropy.lean` go in the same Mathlib project, next to `Asis.lean`.
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
-`LetGo.lean`, `Eclipse.lean` and `Logic.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.
+`LetGo.lean`, `Eclipse.lean`, `Logic.lean` and `Entropy.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check.
