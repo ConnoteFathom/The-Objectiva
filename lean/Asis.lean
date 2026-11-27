@@ -72,4 +72,5 @@ theorem expand_A (η c e a : ℝ) (h : e ≤ 1 + c) :
 theorem linear_part_is_asisJ (α β γ η lam c e a : ℝ) :
     asisJ α β γ η lam *ᵥ ![c, e, a] = ![-α * c - γ * e, -(β * lam) * e, -η * a] := by
   ext i
-  fin_cases i <;> simp [asisJ, Matrix.mulVec, dotProduct, Fin.sum_univ_three] <;> ring
+  fin_cases i <;> simp [asisJ, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  ring
