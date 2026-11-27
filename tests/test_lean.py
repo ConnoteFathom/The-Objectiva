@@ -23,6 +23,7 @@ from objectiva.dynamics import (
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
     rhs_linked, simulate, simulate_rivals, vanature_roots, we_share,
 )
+from objectiva.bridge import FIRST_ZEROS, letgo_levels, level, line_force, mirror, riemann_zeta
 from objectiva.logic import (
     B, F, N, T, VERDICTS, And, Atom, Not, Or, Valuation, entails, entangle, evaluate, knot_operator, Verdict,
     withdraw,
@@ -664,6 +665,79 @@ class Words(unittest.TestCase):
             self.assertEqual(st["negated"], k % 2 == 1, text)
         self.assertEqual(read_clauses("I can't not be kind")[0].record, "told_true")
         self.assertEqual(read_clauses("I am neither kind nor calm")[0].record, "told_false")
+
+
+class Bridge(unittest.TestCase):
+    """lean/Bridge.lean against bridge.py and dynamics.py: the shared mirror."""
+
+    def points(self, n: int = 300, seed: int = 5):
+        rnd = random.Random(seed)
+        for _ in range(n):
+            yield complex(rnd.uniform(-5, 5), rnd.uniform(-40, 40))
+            yield complex(0.5, rnd.uniform(-40, 40))
+
+    @proves("Bridge.mirror_fixed_iff")
+    def test_mirror_fixed_iff(self):
+        for s in self.points():
+            self.assertEqual(mirror(s) == s, s.real == 0.5, s)
+
+    @proves("Bridge.mirror_mirror")
+    def test_mirror_mirror(self):
+        for s in self.points():
+            self.assertAlmostEqual(abs(mirror(mirror(s)) - s), 0.0, delta=1e-12)
+
+    @proves("Bridge.rh_iff_mirror")
+    def test_zeros_rest_under_the_mirror(self):
+        # the first zeros of zeta, found by the engine's own zeta, rest under the mirror
+        for t in FIRST_ZEROS:
+            for s in (complex(0.5, t), complex(0.5, -t)):
+                self.assertLess(abs(riemann_zeta(s)), 1e-9, s)
+                self.assertEqual(mirror(s), s)
+                # just off the line (or just above) it is not a zero
+                self.assertGreater(abs(riemann_zeta(s + 0.05)), 1e-3, s)
+                self.assertGreater(abs(riemann_zeta(s + 0.05j)), 1e-3, s)
+        # the trivial zeros are zeros, but not on the line: the hypothesis leaves them out
+        for n in (1, 2, 3):
+            s = complex(-2 * n, 0)
+            self.assertLess(abs(riemann_zeta(s)), 1e-6, s)
+            self.assertNotEqual(mirror(s), s)
+
+    @proves("Bridge.zeta_reflect")
+    def test_zeta_reflect(self):
+        for t in FIRST_ZEROS:
+            s = complex(0.5, t)
+            self.assertLess(abs(riemann_zeta(1 - s)), 1e-9, s)
+
+    @proves("Bridge.level_reflect", "Bridge.level_conj", "Bridge.level_mirror_root")
+    def test_level_symmetry(self):
+        rnd = random.Random(8)
+        for p, lam in draws():
+            E = complex(rnd.uniform(-3, 3), rnd.uniform(-3, 3))
+            scale = 1 + p.delta * (1 + abs(E)) ** 2 + p.beta * lam
+            self.assertAlmostEqual(abs(level(p, lam, 1 - E) - level(p, lam, E)), 0.0, delta=1e-12 * scale)
+            self.assertAlmostEqual(abs(level(p, lam, E.conjugate()) - level(p, lam, E).conjugate()), 0.0,
+                                   delta=1e-12 * scale)
+            for r in letgo_levels(p, lam):
+                self.assertAlmostEqual(abs(level(p, lam, mirror(r))), 0.0, delta=1e-9 * scale)
+
+    @proves("Bridge.level_on_line", "Bridge.level_rh")
+    def test_level_on_line(self):
+        past = 0
+        for p, lam in draws(400):
+            if not lam > line_force(p) * (1 + 1e-9):
+                continue
+            past += 1
+            self.assertIsNone(vanature_roots(p, lam))  # no real let-go level: the engine agrees
+            for r in letgo_levels(p, lam):
+                self.assertAlmostEqual(abs(level(p, lam, r)), 0.0, delta=1e-9 * (1 + p.beta * lam))
+                self.assertEqual(r.real, 0.5)
+                self.assertAlmostEqual(abs(mirror(r) - r), 0.0, delta=1e-12)
+        self.assertGreater(past, 10)
+
+    @proves("Bridge.lambda_c_le_quarter")
+    def test_lambda_c_le_quarter(self):
+        for p, _ in draws(400):
+            self.assertLessEqual(lambda_c(p), line_force(p) * (1 + 1e-12))
 
 
 class LeanCoverage(unittest.TestCase):
