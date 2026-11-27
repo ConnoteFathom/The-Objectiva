@@ -50,7 +50,7 @@ theorem eclipse_rest_equations (α β γ δ η lam C E A : ℝ) (hη : 0 < η)
 /-- A self still held (C ≥ 0) with the outside "not" above it (E ≥ C) can rest
 only when β λ (α + γ)^2 ≤ δ α γ: an Eclipse lasts only at or below λc. -/
 theorem eclipse_needs_weak_force (α β γ δ lam C E : ℝ) (hα : 0 < α) (hγ : 0 < γ)
-    (hδ : 0 < δ) (hC : 0 ≤ C) (hCE : C ≤ E) (hE1 : E ≤ 1)
+    (hδ : 0 < δ) (hC : 0 ≤ C) (_hCE : C ≤ E) (hE1 : E ≤ 1)
     (hrestC : α * (1 - (E - C)) * (1 - C) = γ * E)
     (hrestE : δ * (E - C) * (1 - E) = β * lam) :
     β * lam * (α + γ) ^ 2 ≤ δ * α * γ := by
