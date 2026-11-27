@@ -441,6 +441,40 @@ class Settle(unittest.TestCase):
                     W = (1 - C) + K * E + (1 - A)
                     self.assertLessEqual(W, W0 * math.exp(-s * t) + 1e-7)
 
+    @proves("Settle.stays_nonneg")
+    def test_walls(self):
+        """E >= 0, C >= 0, A <= 1, C <= 1 hold along paths from anywhere in the unit box."""
+        rnd = random.Random(5)
+        for p, lam in list(draws(n=20)):
+            s0 = (rnd.uniform(0, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            for C, E, A in simulate(p, s0, lam, 5.0).states:
+                self.assertGreaterEqual(E, 0.0)
+                self.assertGreaterEqual(C, 0.0)
+                self.assertLessEqual(A, 1.0 + 1e-12)
+                self.assertLessEqual(C, 1.0 + 1e-12)
+
+    @proves("Settle.first_touch_nonneg", "Settle.touch_contra", "Settle.barrier3",
+            "Settle.stays_in_region", "Settle.settles_back_full")
+    def test_stays_in_region(self):
+        """Starting strictly inside (with the strict conditions), paths never leave and W decays."""
+        rnd = random.Random(6)
+        tested = 0
+        for p, lam, c, e, m, s, K in list(self.regions(n=40)):
+            r = p.beta * lam - p.delta * m
+            if not (e > 0 and m > 0 and c <= 1 and p.gamma * e < p.alpha * (1 - m) * (1 - c) and r > 0):
+                continue
+            for _ in range(3):
+                C0, E0, A0 = rnd.uniform(c, 1), rnd.uniform(0, e), rnd.uniform(1 - m, 1)
+                if not (C0 > c and E0 < e and A0 > 1 - m):
+                    continue
+                tested += 1
+                tr = simulate(p, (C0, E0, A0), lam, 10.0)
+                W0 = (1 - C0) + K * E0 + (1 - A0)
+                for t, (C, E, A) in zip(tr.t, tr.states):
+                    self.assertTrue(E <= e + 1e-12 and C >= c - 1e-12 and A >= 1 - m - 1e-12, (p, lam, t))
+                    self.assertLessEqual((1 - C) + K * E + (1 - A), W0 * math.exp(-s * t) + 1e-7)
+        self.assertGreater(tested, 20)
+
 
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""

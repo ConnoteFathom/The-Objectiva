@@ -23,14 +23,19 @@ Proved here:
 * anything that shrinks at rate s is below its start times e^(−s t) (`decay`);
 * so a path that stays in the region has W(t) ≤ W(0) e^(−s t) (`settles_back`).
 
-Trusted step, not proved here: that a path starting in the region stays in it.
-The edge facts above are the reason it does (the flow points inward at every edge),
-and the engine's checks confirm it on simulated paths.
+The second half of the file proves that a path which starts inside the region
+stays in it (`stays_in_region`), so the return to Asis needs no trusted step
+(`settles_back_full`). How:
+* four "walls" no path can cross, for any start in the unit box: E ≥ 0, C ≥ 0,
+  A ≤ 1, C ≤ 1 (`stays_nonneg`, the integrating-factor argument);
+* three edges where the flow pushes strictly inward: E = e, C = c, A = 1 − m;
+  a path cannot be the first to touch such an edge (`first_touch_nonneg`,
+  `touch_contra`, `barrier3`).
 -/
 
 namespace Settle
 
-open Real
+open Real Topology Filter
 
 /-- The paper's three equations, as in Asis.lean. -/
 def exoC (α γ C E A : ℝ) : ℝ := α * A * C * (1 - C) - γ * E * C
@@ -154,5 +159,228 @@ theorem settles_back (α β γ δ η lam c e m s K : ℝ) (C E A : ℝ → ℝ)
   have := settle_lyapunov α β γ δ η lam c e m s K (C x) (E x) (A x)
     hα hγ hδ hc hm1 hec hK0 hK hs1 hs2 hs3 h1 h2 h3 h4 h5 h6
   linarith
+
+/-! ## Staying in the region -/
+
+/-- If f' ≥ k f with k continuous, f cannot go from 0 or above to below 0. -/
+theorem stays_nonneg (f f' k : ℝ → ℝ) (hf : ∀ t, HasDerivAt f (f' t) t) (hk : Continuous k)
+    (hge : ∀ t, 0 ≤ t → k t * f t ≤ f' t) (h0 : 0 ≤ f 0) (t : ℝ) (ht : 0 ≤ t) :
+    0 ≤ f t := by
+  set K : ℝ → ℝ := fun u => ∫ x in (0 : ℝ)..u, k x
+  have hK : ∀ u, HasDerivAt K (k u) u := fun u => (hk.integral_hasStrictDerivAt 0 u).hasDerivAt
+  have hh : ∀ u, HasDerivAt (fun u => f u * exp (-K u))
+      (f' u * exp (-K u) + f u * (exp (-K u) * -k u)) u := by
+    intro u
+    exact (hf u).mul (hK u).neg.exp
+  have hmono : MonotoneOn (fun u => f u * exp (-K u)) (Set.Ici 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg
+      (f' := fun u => f' u * exp (-K u) + f u * (exp (-K u) * -k u)) (convex_Ici 0) ?_ ?_ ?_
+    · exact fun x _ => (hh x).continuousAt.continuousWithinAt
+    · intro x _
+      exact (hh x).hasDerivWithinAt
+    · intro x hx
+      rw [interior_Ici] at hx
+      show 0 ≤ f' x * exp (-K x) + f x * (exp (-K x) * -k x)
+      have h := hge x (le_of_lt hx)
+      have he := exp_pos (-K x)
+      nlinarith [h, he]
+  have h1 := hmono (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 ht) ht
+  have hK0 : K 0 = 0 := intervalIntegral.integral_same
+  simp only [hK0, neg_zero, exp_zero, mul_one] at h1
+  by_contra hneg
+  push Not at hneg
+  have := mul_neg_of_neg_of_pos hneg (exp_pos (-K t))
+  linarith
+
+/-- A continuous g that starts above 0 and stays above 0 before time τ is not below 0 at τ. -/
+theorem first_touch_nonneg (g : ℝ → ℝ) (hg : Continuous g) (h0 : 0 < g 0) (τ : ℝ)
+    (hτ : 0 ≤ τ) (hbefore : ∀ s, 0 ≤ s → s < τ → 0 < g s) : 0 ≤ g τ := by
+  by_contra hneg
+  push Not at hneg
+  have hmem : (0 : ℝ) ∈ Set.Icc (g τ) (g 0) := ⟨hneg.le, h0.le⟩
+  obtain ⟨s, hs, hgs⟩ := intermediate_value_Icc' hτ hg.continuousOn hmem
+  rcases hs.2.lt_or_eq with hlt | heq
+  · exact (hbefore s hs.1 hlt).ne' hgs
+  · rw [heq] at hgs
+    linarith
+
+/-- A function above 0 before τ, equal to 0 at τ, cannot have a positive slope at τ. -/
+theorem touch_contra (g : ℝ → ℝ) (d τ : ℝ) (hd : HasDerivAt g d τ) (hpos : 0 < d)
+    (hz : g τ = 0) (hτ : 0 < τ) (hbefore : ∀ s, 0 ≤ s → s < τ → 0 < g s) : False := by
+  have hev : ∀ᶠ y in 𝓝[≠] τ, 0 < slope g τ y :=
+    (hasDerivAt_iff_tendsto_slope.1 hd).eventually (lt_mem_nhds hpos)
+  have hsub : 𝓝[<] τ ≤ 𝓝[≠] τ := nhdsWithin_mono τ (fun y (hy : y < τ) => ne_of_lt hy)
+  have hev' : ∀ᶠ y in 𝓝[<] τ, 0 < slope g τ y := hsub hev
+  have hio : ∀ᶠ y in 𝓝[<] τ, y ∈ Set.Ioo 0 τ := Ioo_mem_nhdsLT hτ
+  obtain ⟨y, hy1, hy2⟩ := (hev'.and hio).exists
+  rw [slope_def_field, hz, sub_zero] at hy1
+  have hgy := hbefore y hy2.1.le hy2.2
+  have hden : y - τ < 0 := by linarith [hy2.2]
+  have := div_neg_of_pos_of_neg hgy hden
+  linarith
+
+/-- Three margins that start above 0, and are pushed strictly back up whenever one
+of them reaches 0, stay above 0 for all later times. -/
+theorem barrier3 (g1 g2 g3 g1' g2' g3' : ℝ → ℝ)
+    (hd1 : ∀ t, HasDerivAt g1 (g1' t) t) (hd2 : ∀ t, HasDerivAt g2 (g2' t) t)
+    (hd3 : ∀ t, HasDerivAt g3 (g3' t) t)
+    (h01 : 0 < g1 0) (h02 : 0 < g2 0) (h03 : 0 < g3 0)
+    (hpush : ∀ t, 0 ≤ t → 0 ≤ g1 t → 0 ≤ g2 t → 0 ≤ g3 t →
+      (g1 t = 0 → 0 < g1' t) ∧ (g2 t = 0 → 0 < g2' t) ∧ (g3 t = 0 → 0 < g3' t))
+    (t1 : ℝ) (ht1 : 0 ≤ t1) : 0 < g1 t1 ∧ 0 < g2 t1 ∧ 0 < g3 t1 := by
+  have hc1 : Continuous g1 := continuous_iff_continuousAt.2 fun t => (hd1 t).continuousAt
+  have hc2 : Continuous g2 := continuous_iff_continuousAt.2 fun t => (hd2 t).continuousAt
+  have hc3 : Continuous g3 := continuous_iff_continuousAt.2 fun t => (hd3 t).continuousAt
+  by_contra hcon
+  have hbad : g1 t1 ≤ 0 ∨ g2 t1 ≤ 0 ∨ g3 t1 ≤ 0 := by
+    by_contra h
+    push Not at h
+    exact hcon h
+  set S : Set ℝ := Set.Icc 0 t1 ∩ ({t | g1 t ≤ 0} ∪ ({t | g2 t ≤ 0} ∪ {t | g3 t ≤ 0}))
+  have hSc : IsClosed S := isClosed_Icc.inter ((isClosed_le hc1 continuous_const).union
+    ((isClosed_le hc2 continuous_const).union (isClosed_le hc3 continuous_const)))
+  have hSne : S.Nonempty := ⟨t1, ⟨ht1, le_rfl⟩, hbad⟩
+  have hSb : BddBelow S := ⟨0, fun t ht => ht.1.1⟩
+  have hτS : sInf S ∈ S := hSc.csInf_mem hSne hSb
+  set τ := sInf S
+  have hτ0 : 0 ≤ τ := hτS.1.1
+  have hbefore : ∀ s, 0 ≤ s → s < τ → 0 < g1 s ∧ 0 < g2 s ∧ 0 < g3 s := by
+    intro s hs hsτ
+    by_contra h
+    have hb : g1 s ≤ 0 ∨ g2 s ≤ 0 ∨ g3 s ≤ 0 := by
+      by_contra h'
+      push Not at h'
+      exact h h'
+    exact absurd (csInf_le hSb ⟨⟨hs, hsτ.le.trans hτS.1.2⟩, hb⟩) (not_le.2 hsτ)
+  have hat1 := first_touch_nonneg g1 hc1 h01 τ hτ0 (fun s hs hst => (hbefore s hs hst).1)
+  have hat2 := first_touch_nonneg g2 hc2 h02 τ hτ0 (fun s hs hst => (hbefore s hs hst).2.1)
+  have hat3 := first_touch_nonneg g3 hc3 h03 τ hτ0 (fun s hs hst => (hbefore s hs hst).2.2)
+  have hp := hpush τ hτ0 hat1 hat2 hat3
+  have hτpos : 0 < τ := by
+    rcases hτ0.lt_or_eq with h | h
+    · exact h
+    · exfalso
+      have hz : (0 : ℝ) ∈ S := by rw [h]; exact hτS
+      rcases hz.2 with h' | h' | h'
+      · exact absurd h' (not_le.2 h01)
+      · exact absurd h' (not_le.2 h02)
+      · exact absurd h' (not_le.2 h03)
+  rcases hτS.2 with h | h | h
+  · have hz : g1 τ = 0 := le_antisymm h hat1
+    exact touch_contra g1 _ τ (hd1 τ) (hp.1 hz) hz hτpos (fun s hs hst => (hbefore s hs hst).1)
+  · have hz : g2 τ = 0 := le_antisymm h hat2
+    exact touch_contra g2 _ τ (hd2 τ) (hp.2.1 hz) hz hτpos
+      (fun s hs hst => (hbefore s hs hst).2.1)
+  · have hz : g3 τ = 0 := le_antisymm h hat3
+    exact touch_contra g3 _ τ (hd3 τ) (hp.2.2 hz) hz hτpos
+      (fun s hs hst => (hbefore s hs hst).2.2)
+
+/-- A path that follows the paper's equations and starts strictly inside the region
+stays in the region for all later times. -/
+theorem stays_in_region (α β γ δ η lam c e m : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η)
+    (hc : 0 < c) (hc1 : c ≤ 1) (he : 0 < e) (hec : e < c) (hm : 0 < m)
+    (hforce : δ * m < β * lam) (hroom : γ * e < α * (1 - m) * (1 - c))
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hEe0 : E 0 < e) (hcC0 : c < C 0) (hC10 : C 0 ≤ 1)
+    (hA0 : 1 - m < A 0) (hA10 : A 0 ≤ 1) :
+    ∀ t, 0 ≤ t → 0 ≤ E t ∧ E t ≤ e ∧ c ≤ C t ∧ C t ≤ 1 ∧ 1 - m ≤ A t ∧ A t ≤ 1 := by
+  have hCc : Continuous C := continuous_iff_continuousAt.2 fun t => (hC t).continuousAt
+  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
+  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+  -- wall 1: E ≥ 0
+  have hEnn : ∀ t, 0 ≤ t → 0 ≤ E t :=
+    stays_nonneg E (fun t => exoE β δ lam (E t) (A t))
+      (fun t => -β * lam + δ * (1 - A t) * (1 - E t)) hE (by fun_prop)
+      (fun t _ => le_of_eq (by simp only [exoE]; ring)) hE0
+  -- wall 2: C ≥ 0
+  have hCnn : ∀ t, 0 ≤ t → 0 ≤ C t :=
+    stays_nonneg C (fun t => exoC α γ (C t) (E t) (A t))
+      (fun t => α * A t * (1 - C t) - γ * E t) hC (by fun_prop)
+      (fun t _ => le_of_eq (by simp only [exoC]; ring)) (by show 0 ≤ C 0; linarith)
+  -- wall 3: A ≤ 1
+  have hAle : ∀ t, 0 ≤ t → 0 ≤ 1 - A t := by
+    refine stays_nonneg (fun t => 1 - A t) (fun t => 0 - exoA η (C t) (E t) (A t))
+      (fun _ => -η) (fun t => (hasDerivAt_const t (1 : ℝ)).sub (hA t)) continuous_const ?_
+      (by show 0 ≤ 1 - A 0; linarith)
+    intro t _
+    show -η * (1 - A t) ≤ 0 - exoA η (C t) (E t) (A t)
+    unfold exoA
+    nlinarith [mul_nonneg hη.le (le_max_right (E t - C t) 0)]
+  -- wall 4: C ≤ 1
+  have hCle : ∀ t, 0 ≤ t → 0 ≤ 1 - C t := by
+    refine stays_nonneg (fun t => 1 - C t) (fun t => 0 - exoC α γ (C t) (E t) (A t))
+      (fun t => -(α * A t * C t)) (fun t => (hasDerivAt_const t (1 : ℝ)).sub (hC t))
+      (by fun_prop) ?_ (by show 0 ≤ 1 - C 0; linarith)
+    intro t ht
+    show -(α * A t * C t) * (1 - C t) ≤ 0 - exoC α γ (C t) (E t) (A t)
+    unfold exoC
+    nlinarith [mul_nonneg (mul_nonneg hγ (hEnn t ht)) (hCnn t ht)]
+  -- the three pushed edges
+  have hpush : ∀ t, 0 ≤ t → 0 ≤ e - E t → 0 ≤ C t - c → 0 ≤ A t - (1 - m) →
+      (e - E t = 0 → 0 < 0 - exoE β δ lam (E t) (A t)) ∧
+      (C t - c = 0 → 0 < exoC α γ (C t) (E t) (A t) - 0) ∧
+      (A t - (1 - m) = 0 → 0 < exoA η (C t) (E t) (A t) - 0) := by
+    intro t ht hg1 hg2 hg3
+    have hA1 := hAle t ht
+    refine ⟨fun hz => ?_, fun hz => ?_, fun hz => ?_⟩
+    · -- at E = e the flow pushes E down
+      have hEt : E t = e := by linarith
+      have hq : (1 - A t) * (1 - e) ≤ m := by
+        nlinarith [mul_nonneg hA1 he.le]
+      unfold exoE
+      rw [hEt]
+      nlinarith [mul_nonneg (mul_nonneg hδ he.le) (sub_nonneg.2 hq),
+        mul_pos (sub_pos.2 hforce) he]
+    · -- at C = c the flow pushes C up
+      have hCt : C t = c := by linarith
+      have hEe : E t ≤ e := by linarith
+      have hk : 0 < α * A t * (1 - c) - γ * E t := by
+        nlinarith [mul_nonneg (mul_nonneg hα (sub_nonneg.2 hc1)) hg3,
+          mul_le_mul_of_nonneg_left hEe hγ]
+      have hx : exoC α γ (C t) (E t) (A t) = c * (α * A t * (1 - c) - γ * E t) := by
+        unfold exoC; rw [hCt]; ring
+      rw [hx, sub_zero]
+      exact mul_pos hc hk
+    · -- at A = 1 - m the flow pushes A up
+      have hAt : A t = 1 - m := by linarith
+      have hEC : E t - C t ≤ 0 := by linarith
+      unfold exoA
+      rw [max_eq_right hEC, hAt]
+      nlinarith [mul_pos hη hm]
+  have hb := barrier3 (fun t => e - E t) (fun t => C t - c) (fun t => A t - (1 - m))
+    (fun t => 0 - exoE β δ lam (E t) (A t)) (fun t => exoC α γ (C t) (E t) (A t) - 0)
+    (fun t => exoA η (C t) (E t) (A t) - 0)
+    (fun t => (hasDerivAt_const t e).sub (hE t)) (fun t => (hC t).sub (hasDerivAt_const t c))
+    (fun t => (hA t).sub (hasDerivAt_const t (1 - m)))
+    (by show 0 < e - E 0; linarith) (by show 0 < C 0 - c; linarith)
+    (by show 0 < A 0 - (1 - m); linarith) hpush
+  intro t ht
+  have h123 : 0 < e - E t ∧ 0 < C t - c ∧ 0 < A t - (1 - m) := hb t ht
+  obtain ⟨h1, h2, h3⟩ := h123
+  exact ⟨hEnn t ht, by linarith, by linarith, by linarith [hCle t ht], by linarith,
+    by linarith [hAle t ht]⟩
+
+/-- The whole result, with no trusted step: a path that starts strictly inside the
+region returns to Asis, W(t) ≤ W(0) e^(−s t). -/
+theorem settles_back_full (α β γ δ η lam c e m s K : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η)
+    (hc : 0 < c) (hc1 : c ≤ 1) (he : 0 < e) (hec : e < c) (hm : 0 < m) (hm1 : m ≤ 1)
+    (hforce : δ * m < β * lam) (hroom : γ * e < α * (1 - m) * (1 - c))
+    (hK0 : 0 ≤ K) (hK : K * (β * lam - δ * m) = 2 * γ)
+    (hs1 : s ≤ α * (1 - m) * c) (hs2 : 2 * s ≤ β * lam - δ * m) (hs3 : s ≤ η)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hEe0 : E 0 < e) (hcC0 : c < C 0) (hC10 : C 0 ≤ 1)
+    (hA0 : 1 - m < A 0) (hA10 : A 0 ≤ 1) (t : ℝ) (ht : 0 ≤ t) :
+    (1 - C t) + K * E t + (1 - A t)
+      ≤ ((1 - C 0) + K * E 0 + (1 - A 0)) * exp (-s * t) :=
+  settles_back α β γ δ η lam c e m s K C E A hα hγ hδ hc.le hm1 hec hK0 hK hs1 hs2 hs3
+    hC hE hA
+    (stays_in_region α β γ δ η lam c e m C E A hα hγ hδ hη hc hc1 he hec hm hforce hroom
+      hC hE hA hE0 hEe0 hcC0 hC10 hA0 hA10) t ht
 
 end Settle
