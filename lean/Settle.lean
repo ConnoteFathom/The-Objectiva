@@ -153,7 +153,6 @@ theorem settles_back (α β γ δ η lam c e m s K : ℝ) (C E A : ℝ → ℝ)
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hR x hx
   have := settle_lyapunov α β γ δ η lam c e m s K (C x) (E x) (A x)
     hα hγ hδ hc hm1 hec hK0 hK hs1 hs2 hs3 h1 h2 h3 h4 h5 h6
-  try simp only
   linarith
 
 end Settle
