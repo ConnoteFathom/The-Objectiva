@@ -61,6 +61,10 @@ class Updates(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, {"APPDATA": self.home.name}, clear=False)
         self.env.start()
         os.environ.pop("OBJECTIVA_GITHUB_KEY", None)
+        # these stand-in versions have no engine; the Lean checks have their own tests (LeanGate)
+        self.checks = mock.patch.object(update, "run_checks")
+        self.checks.start()
+        self.addCleanup(self.checks.stop)
 
     def tearDown(self):
         self.env.stop()
@@ -245,6 +249,77 @@ class Icon(unittest.TestCase):
         ico = app.icon_ico(32)
         self.assertEqual(struct.unpack("<HHH", ico[:6]), (0, 1, 1))
         self.assertEqual(ico[22:], png)
+
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def this_version(**changed: str) -> dict[str, str]:
+    """The engine, its Lean checks and lean/ as they are now, with some files changed."""
+    files = {}
+    for pattern in ("objectiva/*.py", "lean/*", "tests/__init__.py", "tests/test_lean.py"):
+        for f in REPO.glob(pattern):
+            files[f.relative_to(REPO).as_posix()] = f.read_text(encoding="utf-8")
+    files.update(changed)
+    return files
+
+
+class LeanGate(unittest.TestCase):
+    """A new version is installed only if its engine passes the checks that mirror the Lean proofs."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        env = mock.patch.dict(os.environ, {"APPDATA": home.name}, clear=False)
+        env.start()
+        self.addCleanup(env.stop)
+        (self.root / "objectiva").mkdir()
+        (self.root / "objectiva" / "logic.py").write_text("the version you have")
+
+    def test_a_version_that_keeps_the_proofs_is_installed(self):
+        out = update.apply(GitHub("s1", this_version()), self.root)
+        self.assertIn("objectiva/logic.py", out["written"])
+        self.assertIn("tests/test_lean.py", out["written"])
+
+    def test_a_version_that_breaks_a_proof_is_refused_and_nothing_changes(self):
+        logic = (REPO / "objectiva" / "logic.py").read_text(encoding="utf-8")
+        broken = logic.replace("return Verdict(u.a, 0)", "return Verdict(u.a, u.d)")  # withdrawal keeps "told false"
+        self.assertNotEqual(broken, logic)
+        with self.assertRaises(update.FailsChecks) as e:
+            update.apply(GitHub("s2", this_version(**{"objectiva/logic.py": broken})), self.root)
+        self.assertIn("test_withdraw_knot", str(e.exception))
+        self.assertIn("not installed", str(e.exception))
+        self.assertEqual((self.root / "objectiva" / "logic.py").read_text(), "the version you have")
+        self.assertFalse((self.root / update.RECORD).exists())
+
+    def test_a_proof_without_a_check_is_refused(self):
+        knot = (REPO / "lean" / "Knot.lean").read_text(encoding="utf-8")
+        more = knot + "\ntheorem knot_is_knot : knot = knot := rfl\n"
+        with self.assertRaises(update.FailsChecks):
+            update.apply(GitHub("s3", this_version(**{"lean/Knot.lean": more})), self.root)
+        self.assertEqual((self.root / "objectiva" / "logic.py").read_text(), "the version you have")
+
+    def test_a_version_without_the_checks_is_refused(self):
+        files = this_version()
+        del files["tests/test_lean.py"]
+        with self.assertRaises(update.FailsChecks):
+            update.apply(GitHub("s4", files), self.root)
+
+    def test_the_page_shows_why(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        req = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}/update/apply", b"{}",
+                                     {"Content-Type": "application/json", "X-Objectiva": "1"})
+        why = "the new version fails the Lean checks (test_asis_stable), so it was not installed and you keep this version"
+        with mock.patch.object(update, "apply", side_effect=update.FailsChecks(why)):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(req)
+        self.assertEqual(json.load(e.exception)["error"], why)
 
 
 class Endpoints(unittest.TestCase):

@@ -10,6 +10,10 @@ disturbed unless it really changed. Files the previous update wrote that the new
 no longer has are removed; anything else in the folder (results, your own files) is kept.
 What was installed is recorded in .objectiva-version.json beside the code.
 
+Before anything is written, the new version's own engine must pass the checks that mirror the
+Lean proofs (tests/test_lean.py, see lean/README.md). If it fails one, nothing is installed and
+the version you have stays: an update can never break maths that has been proved.
+
 The page looks quietly in the background and, when a newer version is out, downloads it ahead
 of time (download) into the same AppData folder as the key. Nothing is written over the folder
 until Update now is pressed; apply then uses that download instead of fetching it again.
@@ -20,6 +24,9 @@ from __future__ import annotations
 import io
 import json
 import os
+import subprocess
+import sys
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Callable
@@ -38,6 +45,44 @@ Fetch = Callable[[str, str | None], bytes]
 
 class NeedsKey(Exception):
     """GitHub refused: there is no key, or the key cannot read the repository."""
+
+
+class FailsChecks(ValueError):
+    """The new version's engine fails a check that mirrors a Lean proof, so it is not installed."""
+
+
+LEAN_CHECKS = "tests.test_lean"
+
+
+def _python() -> str:
+    """The Python running the app; python.exe rather than pythonw.exe, so the checks' output can be read."""
+    exe = Path(sys.executable)
+    console = exe.with_name("python.exe")
+    return str(console) if exe.name.lower() == "pythonw.exe" and console.is_file() else str(exe)
+
+
+def run_checks(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo]) -> None:
+    """Unpack the new version on the side and run its Lean checks with this Python. Raises FailsChecks."""
+    if LEAN_CHECKS.replace(".", "/") + ".py" not in members:
+        raise FailsChecks("the new version has no Lean checks (tests/test_lean.py), so it was not installed")
+    with tempfile.TemporaryDirectory(prefix="objectiva-check-") as tmp:
+        for rel, info in members.items():
+            target = Path(tmp, *rel.split("/"))
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(zf.read(info))
+        env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+        try:
+            run = subprocess.run([_python(), "-B", "-m", "unittest", LEAN_CHECKS], cwd=tmp, env=env,
+                                 capture_output=True, text=True, timeout=300,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.TimeoutExpired) as e:
+            raise FailsChecks(f"the new version's Lean checks could not be run ({e}), so it was not installed") from None
+    if run.returncode != 0:
+        failed = [line.split("(")[0].split(":", 1)[1].strip() for line in run.stderr.splitlines()
+                  if line.startswith(("FAIL:", "ERROR:"))]
+        raise FailsChecks("the new version fails the Lean checks"
+                          + (f" ({', '.join(failed)})" if failed else "")
+                          + ", so it was not installed and you keep this version")
 
 
 def key_file() -> Path:
@@ -203,6 +248,7 @@ def apply(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) -> 
         zf, members = _zip(early.read_bytes())
     except (OSError, ValueError):  # not downloaded ahead of time, or that download is broken
         zf, members = _zip(get(f"{API}/repos/{REPO}/zipball/{latest['sha']}", read_key()))
+    run_checks(zf, members)  # looked up when called, so tests can stand in for it
     root_r = root.resolve()
     written, same = [], 0
     for rel, info in members.items():

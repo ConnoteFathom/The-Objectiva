@@ -1,0 +1,176 @@
+"""The Lean proofs (lean/*.lean) as checks the engine must pass.
+
+Lean is the rulebook: each theorem proved in the lean/ folder has a check here, run
+against the engine's own code (logic.py, dynamics.py), so a change that breaks proved
+maths fails. The update refuses a new version whose engine fails these checks
+(update.run_checks), and every theorem in lean/ must have one (LeanCoverage).
+
+Proofs use exact numbers; the engine uses computer decimals. So where a theorem holds
+for every value, the check tries the defaults (α=5 β=27 γ=1 δ=7 η=1) and many random
+values, to within rounding.
+
+A new theorem: add `@proves("File.theorem_name")` to a check, and a row to lean/README.md.
+"""
+
+import random
+import re
+import unittest
+from itertools import product
+from pathlib import Path
+
+from objectiva.dynamics import ASIS, Params, eigenvalues3, jacobian, rhs
+from objectiva.logic import B, T, VERDICTS, Verdict, withdraw
+
+LEAN = Path(__file__).resolve().parent.parent / "lean"
+DEFAULTS = Params(5.0, 27.0, 1.0, 7.0, 1.0)
+LAMS = (0.001, 0.05, 0.3, 1.0, 4.0)
+
+PROVED: dict[str, str] = {}  # "File.theorem" -> the check's name
+
+
+def proves(*names: str):
+    def mark(fn):
+        for name in names:
+            PROVED[name] = fn.__name__
+        return fn
+    return mark
+
+
+def draws(n: int = 200, seed: int = 99):
+    """The defaults first, then random positive constants and forces."""
+    rnd = random.Random(seed)
+    for lam in LAMS:
+        yield DEFAULTS, lam
+    for _ in range(n):
+        yield Params(*(rnd.uniform(0.05, 40) for _ in range(5))), rnd.uniform(1e-4, 5)
+
+
+def asisJ(p: Params, lam: float) -> list[list[float]]:
+    """The matrix of Asis.lean, written out the same way."""
+    return [[-p.alpha, -p.gamma, 0.0],
+            [0.0, -(p.beta * lam), 0.0],
+            [0.0, 0.0, -p.eta]]
+
+
+def det3(M: list[list[float]]) -> float:
+    return (M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1])
+            - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0])
+            + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]))
+
+
+class Knot(unittest.TestCase):
+    """lean/Knot.lean against logic.py."""
+
+    @proves("Knot.knot_survives_not")
+    def test_knot_survives_not(self):
+        self.assertEqual(~B, B)
+
+    @proves("Knot.not_not")
+    def test_not_not(self):
+        for v in VERDICTS:
+            self.assertEqual(~~v, v)
+
+    @proves("Knot.withdraw_knot")
+    def test_withdraw_knot(self):
+        self.assertEqual(withdraw(B), T)
+        self.assertEqual(withdraw(B), Verdict(1, 0))
+
+    @proves("Knot.withdraw_twice")
+    def test_withdraw_twice(self):
+        for v in VERDICTS:
+            self.assertEqual(withdraw(withdraw(v)), withdraw(v))
+
+
+class Asis(unittest.TestCase):
+    """lean/Asis.lean against dynamics.py."""
+
+    @proves("Asis.asis_is_rest")
+    def test_asis_is_rest(self):
+        self.assertEqual(ASIS, (1.0, 0.0, 1.0))
+        for p, lam in draws():
+            self.assertEqual(rhs(p, ASIS, lam), (0.0, 0.0, 0.0))
+
+    @proves("Asis.expand_C", "Asis.expand_E", "Asis.expand_A")
+    def test_expansions(self):
+        rnd = random.Random(7)
+        for p, lam in draws():
+            a_, b_, g_, d_, h_ = p.alpha, p.beta, p.gamma, p.delta, p.eta
+            for _ in range(5):
+                c, e, a = (rnd.uniform(-0.3, 0.3) for _ in range(3))
+                if e > 1 + c:  # expand_A needs e <= 1 + c (true near Asis)
+                    continue
+                dC, dE, dA = rhs(p, (1 + c, e, 1 + a), lam)
+                C = (-a_ * c - g_ * e) + (-a_ * c ** 2 - a_ * a * c - a_ * a * c ** 2 - g_ * e * c)
+                E = (-(b_ * lam) * e) + (-d_ * a * e + d_ * a * e ** 2)
+                A = -h_ * a
+                scale = 1 + a_ + b_ * lam + g_ + d_ + h_
+                self.assertAlmostEqual(dC, C, delta=1e-12 * scale)
+                self.assertAlmostEqual(dE, E, delta=1e-12 * scale)
+                self.assertAlmostEqual(dA, A, delta=1e-12 * scale)
+
+    @proves("Asis.linear_part_is_asisJ")
+    def test_linear_part_is_asisJ(self):
+        # the matrix times (c, e, a) is the straight-line part, and the engine's own
+        # Jacobian at Asis (taken numerically from rhs) is that same matrix
+        rnd = random.Random(3)
+        for p, lam in draws():
+            J = asisJ(p, lam)
+            c, e, a = (rnd.uniform(-1, 1) for _ in range(3))
+            Jv = [sum(J[i][k] * x for k, x in enumerate((c, e, a))) for i in range(3)]
+            want = [-p.alpha * c - p.gamma * e, -(p.beta * lam) * e, -p.eta * a]
+            for x, y in zip(Jv, want):
+                self.assertAlmostEqual(x, y, places=9)
+            # dA/dt has its kink at E = C, far from Asis, so the numerical Jacobian is valid there
+            num = jacobian(p, ASIS, lam)
+            for i, j in product(range(3), repeat=2):
+                self.assertAlmostEqual(num[i][j], J[i][j], delta=1e-5 * (1 + abs(J[i][j])))
+
+    @proves("Asis.charpoly_at_asis")
+    def test_charpoly_at_asis(self):
+        rnd = random.Random(5)
+        for p, lam in draws(60):
+            J = asisJ(p, lam)
+            for x in [rnd.uniform(-50, 50) for _ in range(6)]:
+                M = [[J[i][j] - (x if i == j else 0.0) for j in range(3)] for i in range(3)]
+                want = (-p.alpha - x) * (-(p.beta * lam) - x) * (-p.eta - x)
+                self.assertAlmostEqual(det3(M), want, delta=1e-9 * (1 + abs(want)))
+            # and the engine finds exactly those three numbers
+            got = sorted(z.real for z in eigenvalues3(jacobian(p, ASIS, lam)))
+            for g, w in zip(got, sorted((-p.alpha, -(p.beta * lam), -p.eta))):
+                self.assertAlmostEqual(g, w, delta=1e-4 * (1 + abs(w)))
+
+    @proves("Asis.asis_stable")
+    def test_asis_stable(self):
+        for p, lam in draws():
+            eigs = eigenvalues3(jacobian(p, ASIS, lam))
+            self.assertTrue(all(z.real < 0 for z in eigs), (p, lam, eigs))
+
+
+class LeanCoverage(unittest.TestCase):
+    """Every theorem in lean/ has a check here, and every check names a real theorem."""
+
+    def theorems(self) -> set[str]:
+        found = set()
+        for f in sorted(LEAN.glob("*.lean")):
+            for name in re.findall(r"^\s*(?:theorem|lemma)\s+([^\s(:{\[]+)", f.read_text(encoding="utf-8"), re.M):
+                found.add(f"{f.stem}.{name}")
+        return found
+
+    def test_every_theorem_has_a_check(self):
+        theorems = self.theorems()
+        self.assertTrue(theorems, "no theorems found in lean/")
+        missing = sorted(theorems - set(PROVED))
+        self.assertFalse(missing, f"these Lean theorems have no Python check yet: {missing}")
+
+    def test_every_check_names_a_theorem(self):
+        stale = sorted(set(PROVED) - self.theorems())
+        self.assertFalse(stale, f"these checks name theorems that are not in lean/: {stale}")
+
+    def test_readme_lists_every_theorem(self):
+        readme = (LEAN / "README.md").read_text(encoding="utf-8")
+        missing = sorted(t for t in self.theorems() if f"`{t.split('.', 1)[1]}`" not in readme)
+        self.assertFalse(missing, f"lean/README.md does not list: {missing}")
+
+
+if __name__ == "__main__":
+    unittest.main()

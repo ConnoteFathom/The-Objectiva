@@ -226,7 +226,10 @@ def update_cmd(args: argparse.Namespace) -> None:
     elif not info["available"]:
         print("already up to date")
     elif not args.check:
-        out = update.apply(latest=info["latest"])
+        try:
+            out = update.apply(latest=info["latest"])
+        except update.FailsChecks as e:
+            raise SystemExit(f"not updated: {e}")
         print(f"updated: {len(out['written'])} file(s) written, {len(out['removed'])} removed, {out['unchanged']} unchanged")
 
 

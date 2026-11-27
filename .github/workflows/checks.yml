@@ -1,0 +1,22 @@
+name: Checks
+
+# Runs on every pull request: the checks that mirror the Lean proofs (tests/test_lean.py,
+# see lean/README.md) first, then the whole test suite.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Lean checks (proved maths)
+        run: python -m unittest -v tests.test_lean
+      - name: All tests
+        run: python -m unittest
