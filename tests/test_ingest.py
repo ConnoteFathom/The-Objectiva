@@ -442,6 +442,25 @@ class SentencesAcrossLines(unittest.TestCase):
         self.assertEqual(self.read("I am what I am\nYou are free"), ["I am what I am", "You are free"])
         self.assertEqual(self.read("I am lost\nthan ever"), ["I am lost than ever"])
 
+    def test_the_lesson_of_it(self):
+        """The owner's poem "The Lesson of It" (2026-11-27): three verses the reader used to miss or misread."""
+        from objectiva.works import parse_song
+        self.assertEqual(self.read("It is a simulation of what is\nWe will be\nWhat it is"),
+                         ["It is a simulation of what is", "We will be What it is"])
+        self.assertEqual(self.read("I am the\nLine where all\nSomething and\nNothing meet"),
+                         ["I am the Line where all Something and Nothing meet"])
+        self.assertEqual(self.read("The one which\nWe all kept"), ["The one which We all kept"])
+        self.assertEqual(self.read("I know where I am\nYou are free"), ["I know where I am", "You are free"])
+        text = ("It is a simulation of what is\nWe will be\nWhat it is\n\nIf this is\nWhat we are\n\n"
+                "I am the\nLine where all\nSomething and\nNothing meet")
+        got = to_lines(parse_song(text, "Connor", "You")["turns"], ["You"], loose=True)
+        self.assertEqual([x["line"] for x in got["lines"]], ["Connor>You: We will be what it is.", "Connor: I am line."])
+        self.assertIn("If this is What we are", [x["source"] for x in got["left_out"]])  # a condition, not "we are if this"
+        self.assertEqual(statements("Kind is what we are", [], loose=True)[0]["what"], "kind")  # put first still works
+        self.assertEqual(statements("I am the line where we meet", []), [])  # talk is read as before
+        r = _run_request({"lines": ["Connor>You: We will be what it is."]})
+        self.assertEqual(sorted(r["final"]), ["Connor", "You"])
+
     def test_small_letters_carry_on_unless_the_whole_work_is_small(self):
         self.assertEqual(self.read("I am lost\nin the dark"), ["I am lost in the dark"])
         self.assertEqual(self.read("i am lost\ni am free"), ["i am lost", "i am free"])
