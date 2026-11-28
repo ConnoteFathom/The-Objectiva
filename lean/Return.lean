@@ -657,7 +657,8 @@ theorem shift_deriv (f f' : ℝ → ℝ) (a : ℝ) (ha : 0 ≤ a)
 /-- A function continuous from time 0 on is still so after a forward time shift. -/
 theorem shift_cont (f : ℝ → ℝ) (a : ℝ) (ha : 0 ≤ a) (hf : ContinuousOn f (Set.Ici 0)) :
     ContinuousOn (fun x => f (x + a)) (Set.Ici 0) := by
-  refine hf.comp (continuous_add_right a).continuousOn ?_
+  have hc : Continuous (fun x : ℝ => x + a) := by fun_prop
+  refine hf.comp hc.continuousOn ?_
   intro x hx
   have hx0 : (0 : ℝ) ≤ x := hx
   change 0 ≤ x + a
