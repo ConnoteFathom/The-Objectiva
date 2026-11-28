@@ -2227,6 +2227,113 @@ class RelapseKicks(unittest.TestCase):
         self.assertEqual(certified_relapse_kick(p, 0.9 * lambda_c(p)), (1.0, None))
 
 
+class Join(unittest.TestCase):
+    """lean/Join.lean: the reader, the logic, the equations, Algorithm 1 and the bridge, joined
+    the way run_text joins them."""
+
+    TEXTS = ("I will be what I am", "You must be what I am", "God Object, Man Subject",
+             "I am kind. I am not kind. We are kind.", "I used to be kind", "I am not not kind",
+             "They say I am strong. I am not strong. You must be strong. We are strong.",
+             "I am calm. I am calm. We are calm. We are calm.", "I am not brave. I am not brave.")
+    TT = {"told_true": 1, "told_false": 0, "imposed": 1, "imposed_modal": 1, "left_behind": 1, "none": 0}
+    TF = {"told_true": 0, "told_false": 1, "imposed": 1, "imposed_modal": 2, "left_behind": 2, "none": 0}
+
+    @staticmethod
+    def start(tt: int, tf: int, we: int) -> tuple[float, float, float]:
+        """Join.start, written out the same way."""
+        from objectiva.text import saturate
+        C, E = saturate(tt), saturate(tf)
+        rest = 1 - max(E - C, 0)
+        return C, E, rest + (1 - rest) * saturate(we)
+
+    def readings(self):
+        """(cell, tt, tf, we) for each attribute of each text, counted by Words.lean's records."""
+        from objectiva.text import text_to_state
+        for t in self.TEXTS:
+            ts = text_to_state(t)
+            for attr, cell in ts.cells.items():
+                rs = [r for r in ts.trace if r.attribute == attr and r.pattern != "universal"]
+                tt = sum(self.TT[r.record] for r in rs)
+                tf = sum(self.TF[r.record] for r in rs)
+                we = sum(1 for r in rs if r.source == "collective" and not r.negated)
+                yield ts, attr, cell, tt, tf, we
+
+    @proves("Join.sat_zero", "Join.sat_nonneg", "Join.sat_pos", "Join.sat_le_one", "Join.rest_bounds",
+            "Join.start_in_cube", "Join.reading_fresh")
+    def test_start_is_the_readers(self):
+        from objectiva.text import saturate
+        self.assertEqual(saturate(0), 0)
+        for n in range(1, 100):
+            self.assertTrue(0 < saturate(n) <= 1)
+        for _, _, cell, tt, tf, we in self.readings():
+            for got, want in zip(cell, self.start(tt, tf, we)):
+                self.assertAlmostEqual(got, want, places=12)
+            self.assertTrue(all(0 <= x <= 1 for x in cell))
+        for tt, tf, we in product(range(6), repeat=3):
+            C, E, A = self.start(tt, tf, we)
+            self.assertTrue(0 <= 1 - max(E - C, 0) <= 1 and 0 <= A <= 1)
+
+    @proves("Join.start_rests", "Join.asis_anchor_start", "Join.eclipse_anchor_start")
+    def test_start_rests_and_anchors(self):
+        from objectiva.text import text_to_state
+        for tt, tf in product(range(8), repeat=2):
+            s = self.start(tt, tf, 0)
+            self.assertAlmostEqual(rhs(DEFAULTS, s, 0.3)[2], 0, places=12)
+        self.assertEqual(text_to_state("I will be what I am").cells["self"], (0.5, 0.0, 1.0))
+        self.assertLess(text_to_state("You must be what I am").cells["self"][2], 1)
+
+    @proves("Join.verdict_ent", "Join.verdict_grows", "Join.knot_iff_entropy")
+    def test_verdicts(self):
+        def verdict(tt, tf):
+            return Verdict(int(tt > 0), int(tf > 0))
+        for a, b, c, d in product(range(3), repeat=4):
+            self.assertEqual(entangle(verdict(a, b), verdict(c, d)), verdict(a + c, b + d))
+            self.assertTrue(verdict(a, b) <= verdict(a + c, b + d))
+        for ts, attr, cell, tt, tf, _ in self.readings():
+            self.assertEqual(ts.valuation[attr], verdict(tt, tf))
+            if tt + tf:
+                self.assertEqual(ts.valuation[attr] == B, contradiction_entropy(cell) > 0)
+
+    @proves("Join.same_C", "Join.same_E", "Join.same_A", "Join.reading_has_path")
+    def test_every_text_runs(self):
+        for _, _, cell, _, _, _ in self.readings():
+            for p, lam in list(draws(20, seed=61))[:10]:
+                tr = simulate(p, cell, lam, 50)
+                for s in tr.states:
+                    self.assertTrue(all(-1e-9 <= x <= 1 + 1e-9 for x in s))
+
+    @proves("Join.reading_reaches_asis", "Join.asis_anchor_home", "Join.reading_certified")
+    def test_texts_come_home(self):
+        from objectiva.text import run_text
+        p = DEFAULTS
+        lam = 1.5 * lambda_c(p)
+        for t in self.TEXTS:
+            _, outs = run_text(t, p, lam, t_end=200)
+            for o in outs:
+                if o.start[0] > 0:
+                    self.assertEqual(o.end_state, "asis", (t, o))
+                    self.assertEqual(o.certified, ASIS_STATUS, (t, o))
+
+    @proves("Join.bridge_level_real", "Join.bridge_root_iff", "Join.letgo_line_level",
+            "Join.letgo_rest_iff_root", "Join.letgo_gone_on_line")
+    def test_bridge_is_letgo(self):
+        for p, lam in draws(100, seed=62):
+            for E in (0.1, 0.3, 0.5, 0.8):
+                self.assertAlmostEqual(level(p, lam, complex(E)).real,
+                                       p.delta * E * (1 - E) - p.beta * lam, places=9)
+                self.assertAlmostEqual(rhs(p, (0.0, E, 1 - E), lam)[1],
+                                       E * (p.delta * E * (1 - E) - p.beta * lam), places=9)
+            r1, r2 = letgo_levels(p, lam)
+            if p.delta > 4 * p.beta * lam:
+                for r in (r1, r2):
+                    self.assertAlmostEqual(abs(complex(*rhs(p, (0.0, r.real, 1 - r.real), lam)[:2])), 0, places=8)
+            elif p.delta < 4 * p.beta * lam:
+                self.assertAlmostEqual(r1.real, 0.5, places=12)
+                self.assertAlmostEqual(r2.real, 0.5, places=12)
+                for E in (0.05, 0.3, 0.5, 0.7, 0.95):
+                    self.assertNotAlmostEqual(rhs(p, (0.0, E, 1 - E), lam)[1], 0, places=12)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
