@@ -1829,4 +1829,513 @@ theorem global_quarter_t (α β γ δ η lam0 : ℝ) (lam : ℝ → ℝ) (C E A 
   refine ⟨h1.le, by nlinarith [mul_nonneg hκ0.le hEnn], ?_⟩
   exact hres t ht
 
+/-! ## New: corner boxes (groundwork for λc < λ ≤ δ/(4β))
+
+Order states by C up, E down, A up. A box "above the corner (c, e, a)",
+{C > c, E < e, A > a}, is never left when at the corner itself the flow points into
+the box on every face: the self grows (γe < αa(1 − c)), the outside word fades
+(δ(1 − a)(1 − e) < βλ), and wholeness rises (a + max(e − c, 0) < 1). On each face
+the other two coordinates can only help, so checking the corner is enough
+(`corner_box`). This is the step the staircase to Asis is built from. -/
+
+/-- A box above a rising corner is never left. -/
+theorem corner_box (α β γ δ η lam c e a : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η)
+    (hc : 0 < c) (hc1 : c < 1) (he : 0 < e) (he1 : e ≤ 1)
+    (h1 : γ * e < α * a * (1 - c)) (h2 : δ * (1 - a) * (1 - e) < β * lam)
+    (h3 : a + max (e - c) 0 < 1)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC0 : c < C 0) (hE0 : E 0 < e) (hA0 : a < A 0) :
+    ∀ t, 0 ≤ t → c < C t ∧ E t < e ∧ a < A t := by
+  have hpush : ∀ t, 0 ≤ t → 0 ≤ C t - c → 0 ≤ e - E t → 0 ≤ A t - a →
+      (C t - c = 0 → 0 < exoC α γ (C t) (E t) (A t) - 0) ∧
+      (e - E t = 0 → 0 < 0 - exoE β δ lam (E t) (A t)) ∧
+      (A t - a = 0 → 0 < exoA η (C t) (E t) (A t) - 0) := by
+    intro t _ hg1 hg2 hg3
+    refine ⟨fun hz => ?_, fun hz => ?_, fun hz => ?_⟩
+    · -- at C = c the self grows
+      have hCt : C t = c := by linarith
+      have hk1 : α * a * (1 - c) ≤ α * A t * (1 - c) := by
+        nlinarith [mul_nonneg (mul_nonneg hα (sub_nonneg.2 hc1.le)) hg3]
+      have hk2 : γ * E t ≤ γ * e := mul_le_mul_of_nonneg_left (by linarith) hγ
+      have hk : 0 < α * A t * (1 - c) - γ * E t := by linarith
+      unfold exoC
+      rw [hCt]
+      nlinarith [mul_pos hc hk]
+    · -- at E = e the outside word fades
+      have hEt : E t = e := by linarith
+      have hk1 : δ * (1 - A t) * (1 - e) ≤ δ * (1 - a) * (1 - e) := by
+        nlinarith [mul_nonneg (mul_nonneg hδ (sub_nonneg.2 he1)) hg3]
+      have hk : 0 < β * lam - δ * (1 - A t) * (1 - e) := by linarith
+      unfold exoE
+      rw [hEt]
+      nlinarith [mul_pos he hk]
+    · -- at A = a wholeness rises
+      have hAt : A t = a := by linarith
+      have hmx : max (E t - C t) 0 ≤ max (e - c) 0 := max_le_max (by linarith) le_rfl
+      unfold exoA
+      rw [hAt]
+      nlinarith [mul_le_mul_of_nonneg_left hmx hη.le,
+        mul_pos hη (by linarith : 0 < 1 - max (e - c) 0 - a)]
+  have hb := barrier3 (fun t => C t - c) (fun t => e - E t) (fun t => A t - a)
+    (fun t => exoC α γ (C t) (E t) (A t) - 0) (fun t => 0 - exoE β δ lam (E t) (A t))
+    (fun t => exoA η (C t) (E t) (A t) - 0)
+    (fun t => (hC t).sub (hasDerivAt_const t c))
+    (fun t => (hasDerivAt_const t e).sub (hE t))
+    (fun t => (hA t).sub (hasDerivAt_const t a))
+    (by show 0 < C 0 - c; linarith) (by show 0 < e - E 0; linarith)
+    (by show 0 < A 0 - a; linarith) hpush
+  intro t ht
+  have h : 0 < C t - c ∧ 0 < e - E t ∧ 0 < A t - a := hb t ht
+  exact ⟨by linarith [h.1], by linarith [h.2.1], by linarith [h.2.2]⟩
+
+/-! ## New: Theorem 3 between the two thresholds, λc < λ ≤ δ/(4β)
+
+The paper orders the states and uses Kamke's theorem. Here, instead, look at the
+best eventual bounds: c* (C is eventually above anything below c*), e* (E is
+eventually below anything above e*) and a* (A likewise). If any of the three could be
+pushed further, the flow would push it there (`c_up`, `e_down`, `a_up`), so they
+obey the three rest conditions as inequalities. Above λc no state with C > 0 other
+than Asis can rest, and the same algebra shows those inequalities cannot hold with
+e* > 0 (`no_limit_box`). So e* = 0 and a* = 1: the path enters R1 and goes home
+(`global_between`). This covers every λ > λc, not only those up to δ/(4β). -/
+
+/-- The best eventual bounds cannot be a "resting box" when λ > λc:
+δαγ < βλ(α + γ)² (and βλ > δ/4 when α ≤ γ). -/
+theorem no_limit_box (α β γ δ lam c e a : ℝ) (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
+    (hL : 0 < β * lam) (hno : δ * α * γ < β * lam * (α + γ) ^ 2)
+    (hq : α ≤ γ → δ < 4 * (β * lam))
+    (hc : 0 ≤ c) (he1 : e ≤ 1) (ha1 : a ≤ 1)
+    (hI : α * a * (1 - c) ≤ γ * e) (hII : β * lam ≤ δ * (1 - a) * (1 - e))
+    (hIII : 1 - a ≤ max (e - c) 0) : False := by
+  have h1a : 0 < 1 - a := by
+    rcases (sub_nonneg.2 ha1).lt_or_eq with h | h
+    · exact h
+    · exfalso
+      have h0 : δ * (1 - a) * (1 - e) = 0 := by rw [← h]; ring
+      linarith
+  have h1e : 0 < 1 - e := by
+    rcases (sub_nonneg.2 he1).lt_or_eq with h | h
+    · exact h
+    · exfalso
+      have h0 : δ * (1 - a) * (1 - e) = 0 := by rw [← h]; ring
+      linarith
+  have hue : 0 < e - c := by
+    by_contra h
+    push Not at h
+    rw [max_eq_right h] at hIII
+    linarith
+  rw [max_eq_left hue.le] at hIII
+  obtain ⟨u, hudef⟩ : ∃ u : ℝ, u = e - c := ⟨_, rfl⟩
+  rw [← hudef] at hIII hue
+  have he : e = u + c := by linarith
+  have hu1 : u < 1 := by linarith
+  have hue' : u ≤ e := by linarith
+  -- βλ ≤ δ u (1 − e)
+  have hE2 : β * lam ≤ δ * u * (1 - e) := by
+    nlinarith [mul_nonneg (mul_nonneg hδ (sub_nonneg.2 hIII)) h1e.le]
+  obtain ⟨s, hsdef⟩ : ∃ s : ℝ, s = α + γ := ⟨_, rfl⟩
+  rw [← hsdef] at hno
+  have hs : 0 < s := by rw [hsdef]; linarith
+  by_cases hcase : s * u ≤ α
+  · -- the told-true part's floor is what keeps the outside word up: G(u) ≤ αγ/(α + γ)²
+    have hαu := mul_pos hα (sub_pos.2 hu1)
+    have hD : 0 < α * (1 - u) + γ := by linarith
+    have hc1 : 0 ≤ 1 - c := by linarith
+    have hIa : α * (1 - u) * (1 - c) ≤ α * a * (1 - c) := by
+      nlinarith [mul_nonneg (mul_nonneg hα.le hc1) (by linarith : (0 : ℝ) ≤ a - (1 - u))]
+    have hcD : α * (1 - u) - γ * u ≤ c * (α * (1 - u) + γ) := by
+      rw [he] at hI
+      nlinarith
+    have hkey : (1 - u - c) * (α * (1 - u) + γ) ≤ γ - α * u * (1 - u) := by nlinarith
+    have hE3 : β * lam * (α * (1 - u) + γ) ≤ δ * u * (γ - α * u * (1 - u)) := by
+      have h1 : 1 - e = 1 - u - c := by linarith
+      rw [h1] at hE2
+      have h3 := mul_le_mul_of_nonneg_right hE2 hD.le
+      have h2 := mul_le_mul_of_nonneg_left hkey (mul_nonneg hδ hue.le)
+      nlinarith
+    have hαs : α ≤ s := by rw [hsdef]; linarith
+    have hγs : γ ≤ s := by rw [hsdef]; linarith
+    have hss : α * γ ≤ s * s := mul_le_mul hαs hγs hγ hs.le
+    have h4 : 0 ≤ 4 * s ^ 2 - α * γ := by nlinarith
+    have hQ : 0 ≤ α * s * u ^ 2 - α * γ * u + γ * s := by
+      nlinarith [sq_nonneg (2 * α * s * u - α * γ), mul_nonneg (mul_nonneg hα.le hγ) h4,
+        mul_pos hα hs]
+    have hid : α * γ * (α * (1 - u) + γ) - s ^ 2 * (u * (γ - α * u * (1 - u)))
+        = (α - s * u) * (α * s * u ^ 2 - α * γ * u + γ * s) := by
+      rw [hsdef]
+      ring
+    have h7 : 0 ≤ δ * (α * γ * (α * (1 - u) + γ) - s ^ 2 * (u * (γ - α * u * (1 - u)))) := by
+      rw [hid]
+      exact mul_nonneg hδ (mul_nonneg (by linarith) hQ)
+    have h5 := mul_le_mul_of_nonneg_left hE3 (sq_nonneg s)
+    nlinarith [mul_pos (sub_pos.2 hno) hD]
+  · -- the outside word alone is above the let-go level
+    push Not at hcase
+    have hse : α < s * e := by nlinarith [mul_le_mul_of_nonneg_left hue' hs.le]
+    have hE4 : β * lam ≤ δ * e * (1 - e) := by
+      nlinarith [mul_le_mul_of_nonneg_right hue' (mul_nonneg hδ h1e.le)]
+    by_cases hg : γ ≤ s * e
+    · have hprod : 0 ≤ (s * e - α) * (s * e - γ) := mul_nonneg (by linarith) (by linarith)
+      have hid : s ^ 2 * (e * (1 - e)) - α * γ = -((s * e - α) * (s * e - γ)) := by
+        rw [hsdef]
+        ring
+      have h1 : s ^ 2 * (e * (1 - e)) ≤ α * γ := by linarith
+      have h2 := mul_le_mul_of_nonneg_left hE4 (sq_nonneg s)
+      have h3 := mul_le_mul_of_nonneg_left h1 hδ
+      nlinarith
+    · push Not at hg
+      have hαγ : α ≤ γ := by linarith
+      have h4 := hq hαγ
+      nlinarith [mul_nonneg hδ (sq_nonneg (2 * e - 1))]
+
+/-- If A stays above a from time T on and δ(1 − a)(1 − e) < βλ, the outside word
+eventually falls below e and stays there. -/
+theorem e_down (β δ lam a e T : ℝ) (E A : ℝ → ℝ) (hδ : 0 ≤ δ) (hT : 0 ≤ T)
+    (he : 0 < e) (he1 : e ≤ 1) (hgap : δ * (1 - a) * (1 - e) < β * lam)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hw : ∀ t, 0 ≤ t → 0 ≤ E t ∧ A t ≤ 1)
+    (hA : ∀ t, T ≤ t → a < A t) :
+    ∃ T', T ≤ T' ∧ ∀ t, T' ≤ t → E t < e := by
+  obtain ⟨μ, hμdef⟩ : ∃ μ : ℝ, μ = β * lam - δ * (1 - a) * (1 - e) := ⟨_, rfl⟩
+  have hμ : 0 < μ := by rw [hμdef]; linarith
+  have hrate : ∀ t, T ≤ t → e ≤ E t → exoE β δ lam (E t) (A t) ≤ -μ * E t := by
+    intro t ht hEt
+    obtain ⟨hEnn, hA1⟩ := hw t (le_trans hT ht)
+    have hAa := hA t ht
+    have hq1 : (1 - A t) * (1 - E t) ≤ (1 - A t) * (1 - e) :=
+      mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+    have hq2 : (1 - A t) * (1 - e) ≤ (1 - a) * (1 - e) :=
+      mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+    have hq : (1 - A t) * (1 - E t) ≤ (1 - a) * (1 - e) := le_trans hq1 hq2
+    rw [hμdef]
+    unfold exoE
+    nlinarith [mul_le_mul_of_nonneg_left hq (mul_nonneg hδ hEnn)]
+  -- it cannot stay at or above e
+  have hfirst : ∃ t₁, T ≤ t₁ ∧ E t₁ < e := by
+    by_contra hno
+    push Not at hno
+    have hdec : ∀ x, 0 ≤ x → E (x + T) ≤ E (0 + T) * exp (-μ * x) := by
+      intro x hx
+      refine decay (fun x => E (x + T)) (fun x => exoE β δ lam (E (x + T)) (A (x + T))) μ
+        (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T hE) ?_ x hx
+      intro y hy
+      exact hrate (y + T) (by linarith) (hno (y + T) (by linarith))
+    have hE0 : 0 ≤ E (0 + T) := by
+      rw [zero_add]
+      exact (hw T hT).1
+    obtain ⟨x, hx, hlt⟩ := eventually_below (E (0 + T)) μ e hE0 hμ he
+    have h1 := hdec x hx
+    have h2 := hlt x le_rfl
+    have h3 := hno (x + T) (by linarith)
+    linarith
+  obtain ⟨t₁, ht₁, hEt₁⟩ := hfirst
+  -- and once below e it stays below
+  have hpush : ∀ x, 0 ≤ x → 0 ≤ e - E (x + t₁) → 0 ≤ (fun _ => (1 : ℝ)) x →
+      0 ≤ (fun _ => (1 : ℝ)) x →
+      (e - E (x + t₁) = 0 → 0 < 0 - exoE β δ lam (E (x + t₁)) (A (x + t₁))) ∧
+      ((fun _ => (1 : ℝ)) x = 0 → 0 < (fun _ => (0 : ℝ)) x) ∧
+      ((fun _ => (1 : ℝ)) x = 0 → 0 < (fun _ => (0 : ℝ)) x) := by
+    intro x hx _ _ _
+    refine ⟨fun hz => ?_, fun hz => ?_, fun hz => ?_⟩
+    · have hEx : E (x + t₁) = e := by linarith
+      have h := hrate (x + t₁) (by linarith) (le_of_eq hEx.symm)
+      rw [hEx] at h ⊢
+      nlinarith [mul_pos hμ he]
+    · norm_num at hz
+    · norm_num at hz
+  have hb := barrier3 (fun x => e - E (x + t₁)) (fun _ => (1 : ℝ)) (fun _ => (1 : ℝ))
+    (fun x => 0 - exoE β δ lam (E (x + t₁)) (A (x + t₁))) (fun _ => (0 : ℝ)) (fun _ => (0 : ℝ))
+    (fun x => (hasDerivAt_const x e).sub
+      (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) t₁ hE x))
+    (fun x => hasDerivAt_const x (1 : ℝ)) (fun x => hasDerivAt_const x (1 : ℝ))
+    (by show 0 < e - E (0 + t₁); rw [zero_add]; linarith) (by norm_num) (by norm_num) hpush
+  refine ⟨t₁, ht₁, fun t ht => ?_⟩
+  have h : 0 < e - E ((t - t₁) + t₁) ∧ (0 : ℝ) < 1 ∧ (0 : ℝ) < 1 := hb (t - t₁) (by linarith)
+  rw [sub_add_cancel] at h
+  linarith [h.1]
+
+/-- If from time T on E stays below e and A above a, with γe < αa(1 − c), the self
+eventually rises above c and stays there. -/
+theorem c_up (α γ c e a T : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ)
+    (hc : 0 < c) (hc1 : c < 1) (ha : 0 ≤ a) (hgap : γ * e < α * a * (1 - c))
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hEc : Continuous E) (hAc : Continuous A) (hCT : 0 < C T)
+    (hE : ∀ t, T ≤ t → E t < e) (hA : ∀ t, T ≤ t → a < A t) :
+    ∃ T', T ≤ T' ∧ ∀ t, T' ≤ t → c < C t := by
+  have hesc := letgo_escape α γ c a e (α * a * (1 - c) - γ * e)
+    (fun t => C (t + T)) (fun t => E (t + T)) (fun t => A (t + T)) hα hγ ha hc1.le
+    (by linarith) le_rfl (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T hC)
+    (by fun_prop) (by fun_prop) (by simpa using hCT)
+  have hfirst : ∃ t₁, T ≤ t₁ ∧ c < C t₁ := by
+    by_contra hno
+    push Not at hno
+    apply hesc
+    intro t ht
+    exact ⟨hno (t + T) (by linarith), (hA (t + T) (by linarith)).le,
+      (hE (t + T) (by linarith)).le⟩
+  obtain ⟨t₁, ht₁, hCt₁⟩ := hfirst
+  have hpush : ∀ x, 0 ≤ x → 0 ≤ C (x + t₁) - c → 0 ≤ (fun _ => (1 : ℝ)) x →
+      0 ≤ (fun _ => (1 : ℝ)) x →
+      (C (x + t₁) - c = 0 → 0 < exoC α γ (C (x + t₁)) (E (x + t₁)) (A (x + t₁)) - 0) ∧
+      ((fun _ => (1 : ℝ)) x = 0 → 0 < (fun _ => (0 : ℝ)) x) ∧
+      ((fun _ => (1 : ℝ)) x = 0 → 0 < (fun _ => (0 : ℝ)) x) := by
+    intro x hx _ _ _
+    refine ⟨fun hz => ?_, fun hz => ?_, fun hz => ?_⟩
+    · have hCx : C (x + t₁) = c := by linarith
+      have hAx := hA (x + t₁) (by linarith)
+      have hEx := hE (x + t₁) (by linarith)
+      have hk1 : α * a * (1 - c) ≤ α * A (x + t₁) * (1 - c) := by
+        nlinarith [mul_nonneg (mul_nonneg hα (sub_nonneg.2 hc1.le)) (sub_nonneg.2 hAx.le)]
+      have hk2 : γ * E (x + t₁) ≤ γ * e := mul_le_mul_of_nonneg_left hEx.le hγ
+      have hk : 0 < α * A (x + t₁) * (1 - c) - γ * E (x + t₁) := by linarith
+      unfold exoC
+      rw [hCx]
+      nlinarith [mul_pos hc hk]
+    · norm_num at hz
+    · norm_num at hz
+  have hb := barrier3 (fun x => C (x + t₁) - c) (fun _ => (1 : ℝ)) (fun _ => (1 : ℝ))
+    (fun x => exoC α γ (C (x + t₁)) (E (x + t₁)) (A (x + t₁)) - 0) (fun _ => (0 : ℝ))
+    (fun _ => (0 : ℝ))
+    (fun x => (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) t₁ hC x).sub
+      (hasDerivAt_const x c))
+    (fun x => hasDerivAt_const x (1 : ℝ)) (fun x => hasDerivAt_const x (1 : ℝ))
+    (by show 0 < C (0 + t₁) - c; rw [zero_add]; linarith) (by norm_num) (by norm_num) hpush
+  refine ⟨t₁, ht₁, fun t ht => ?_⟩
+  have h : 0 < C ((t - t₁) + t₁) - c ∧ (0 : ℝ) < 1 ∧ (0 : ℝ) < 1 := hb (t - t₁) (by linarith)
+  rw [sub_add_cancel] at h
+  linarith [h.1]
+
+/-- If from time T on E stays below e and C at least c, with a < 1 − max(e − c, 0),
+wholeness eventually rises above a and stays there. -/
+theorem a_up (η c e a T : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η)
+    (hgap : a < 1 - max (e - c) 0)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE : ∀ t, T ≤ t → E t < e) (hC : ∀ t, T ≤ t → c ≤ C t) :
+    ∃ T', T ≤ T' ∧ ∀ t, T' ≤ t → a < A t := by
+  obtain ⟨b, hbdef⟩ : ∃ b : ℝ, b = 1 - max (e - c) 0 := ⟨_, rfl⟩
+  rw [← hbdef] at hgap
+  have hdec : ∀ x, 0 ≤ x → b - A (x + T) ≤ (b - A (0 + T)) * exp (-η * x) := by
+    intro x hx
+    refine decay (fun x => b - A (x + T))
+      (fun x => 0 - exoA η (C (x + T)) (E (x + T)) (A (x + T))) η
+      (fun y => (hasDerivAt_const y b).sub
+        (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T hA y)) ?_ x hx
+    intro y hy
+    have hmx : max (E (y + T) - C (y + T)) 0 ≤ max (e - c) 0 :=
+      max_le_max (by linarith [hE (y + T) (by linarith), hC (y + T) (by linarith)]) le_rfl
+    change 0 - exoA η (C (y + T)) (E (y + T)) (A (y + T)) ≤ -η * (b - A (y + T))
+    unfold exoA
+    rw [hbdef]
+    nlinarith [mul_le_mul_of_nonneg_left hmx hη.le]
+  have hW0 : 0 ≤ max (b - A (0 + T)) 0 := le_max_right _ _
+  obtain ⟨x₀, hx₀, hlt⟩ := eventually_below (max (b - A (0 + T)) 0) η (b - a) hW0 hη
+    (by linarith)
+  refine ⟨x₀ + T, by linarith, fun t ht => ?_⟩
+  have h1 := hdec (t - T) (by linarith)
+  rw [sub_add_cancel] at h1
+  have h2 := hlt (t - T) (by linarith)
+  have h3 : (b - A (0 + T)) * exp (-η * (t - T)) ≤ max (b - A (0 + T)) 0 * exp (-η * (t - T)) :=
+    mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
+  linarith
+
+/-- Theorem 3 (global convergence) for every constant force above λc: from every start
+in the cube with C(0) > 0 the path reaches Asis. Here λ > λc is written as
+δαγ < βλ(α + γ)², and βλ > δ/4 when α ≤ γ. -/
+theorem global_between (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
+    (hno : δ * α * γ < β * lam * (α + γ) ^ 2) (hq : α ≤ γ → δ < 4 * (β * lam))
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
+    ∃ s K T : ℝ, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
+      (1 - C (t + T)) + K * E (t + T) + (1 - A (t + T))
+        ≤ ((1 - C T) + K * E T + (1 - A T)) * exp (-s * t) := by
+  have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0.le hC10 hA10
+  have hw2 := walls2 α β γ δ η lam C E A hγ hη hL.le hC hE hA hE0 hE10 hC0.le hC10 hA00 hA10
+  have hpos := c_pos α β γ δ η lam C E A hα.le hγ hη hL.le hC hE hA hE0 hE10 hC0 hC10
+    hA00 hA10
+  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
+  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+  -- the eventual bounds
+  set SC : Set ℝ := {c | ∃ T, 0 ≤ T ∧ ∀ t, T ≤ t → c < C t}
+  set SE : Set ℝ := {e | ∃ T, 0 ≤ T ∧ ∀ t, T ≤ t → E t < e}
+  set SA : Set ℝ := {a | ∃ T, 0 ≤ T ∧ ∀ t, T ≤ t → a < A t}
+  have h0C : (0 : ℝ) ∈ SC := ⟨0, le_rfl, fun t ht => hpos t ht⟩
+  have h2E : (2 : ℝ) ∈ SE := ⟨0, le_rfl, fun t ht => by linarith [(hw2 t ht).1]⟩
+  have hmA : (-1 : ℝ) ∈ SA := ⟨0, le_rfl, fun t ht => by linarith [(hw2 t ht).2]⟩
+  have hSC1 : ∀ c ∈ SC, c ≤ 1 := by
+    intro c hc
+    obtain ⟨T, hT, h⟩ := hc
+    exact le_of_lt (lt_of_lt_of_le (h T le_rfl) (hw T hT).2.2.2)
+  have hSE0 : ∀ e ∈ SE, 0 ≤ e := by
+    intro e he
+    obtain ⟨T, hT, h⟩ := he
+    exact le_of_lt (lt_of_le_of_lt (hw T hT).1 (h T le_rfl))
+  have hSA1 : ∀ a ∈ SA, a ≤ 1 := by
+    intro a ha
+    obtain ⟨T, hT, h⟩ := ha
+    exact le_of_lt (lt_of_lt_of_le (h T le_rfl) (hw T hT).2.2.1)
+  have hbC : BddAbove SC := ⟨1, fun c hc => hSC1 c hc⟩
+  have hbE : BddBelow SE := ⟨0, fun e he => hSE0 e he⟩
+  have hbA : BddAbove SA := ⟨1, fun a ha => hSA1 a ha⟩
+  obtain ⟨cs, hcs⟩ : ∃ x : ℝ, x = sSup SC := ⟨_, rfl⟩
+  obtain ⟨es, hes⟩ : ∃ x : ℝ, x = sInf SE := ⟨_, rfl⟩
+  obtain ⟨as, has⟩ : ∃ x : ℝ, x = sSup SA := ⟨_, rfl⟩
+  have hCle : ∀ c ∈ SC, c ≤ cs := fun c hc => by rw [hcs]; exact le_csSup hbC hc
+  have hEge : ∀ e ∈ SE, es ≤ e := fun e he => by rw [hes]; exact csInf_le hbE he
+  have hAle : ∀ a ∈ SA, a ≤ as := fun a ha => by rw [has]; exact le_csSup hbA ha
+  have hCin : ∀ c, c < cs → c ∈ SC := by
+    intro c hc
+    rw [hcs] at hc
+    obtain ⟨c', hc'S, hcc'⟩ := exists_lt_of_lt_csSup ⟨0, h0C⟩ hc
+    obtain ⟨T, hT, h⟩ := hc'S
+    exact ⟨T, hT, fun t ht => lt_trans hcc' (h t ht)⟩
+  have hEin : ∀ e, es < e → e ∈ SE := by
+    intro e he
+    rw [hes] at he
+    obtain ⟨e', he'S, he'e⟩ := exists_lt_of_csInf_lt ⟨2, h2E⟩ he
+    obtain ⟨T, hT, h⟩ := he'S
+    exact ⟨T, hT, fun t ht => lt_trans (h t ht) he'e⟩
+  have hAin : ∀ a, a < as → a ∈ SA := by
+    intro a ha
+    rw [has] at ha
+    obtain ⟨a', ha'S, haa'⟩ := exists_lt_of_lt_csSup ⟨-1, hmA⟩ ha
+    obtain ⟨T, hT, h⟩ := ha'S
+    exact ⟨T, hT, fun t ht => lt_trans haa' (h t ht)⟩
+  have hcs0 : 0 ≤ cs := hCle 0 h0C
+  have hes0 : 0 ≤ es := by rw [hes]; exact le_csInf ⟨2, h2E⟩ hSE0
+  have has1 : as ≤ 1 := by rw [has]; exact csSup_le ⟨-1, hmA⟩ hSA1
+  have hes1 : es ≤ 1 := by
+    by_contra h
+    push Not at h
+    have hm : (1 + es) / 2 ∈ SE := ⟨0, le_rfl, fun t ht => by linarith [(hw2 t ht).1]⟩
+    have := hEge _ hm
+    linarith
+  have has0 : 0 ≤ as := by
+    by_contra h
+    push Not at h
+    have hm : as / 2 ∈ SA := ⟨0, le_rfl, fun t ht => by linarith [(hw2 t ht).2]⟩
+    have := hAle _ hm
+    linarith
+  -- (I) the self's bound: α a* (1 − c*) ≤ γ e*
+  have hI : α * as * (1 - cs) ≤ γ * es := by
+    by_contra h
+    push Not at h
+    have hg : 0 < α * as * (1 - cs) - γ * es := by linarith
+    have hγes : 0 ≤ γ * es := mul_nonneg hγ hes0
+    have hcs1 : cs < 1 := by
+      by_contra h'
+      push Not at h'
+      nlinarith [mul_nonneg (mul_nonneg hα.le has0) (by linarith : (0 : ℝ) ≤ cs - 1)]
+    have has0' : 0 < as := by
+      by_contra h'
+      push Not at h'
+      have h0 : as = 0 := le_antisymm h' has0
+      rw [h0] at h
+      nlinarith
+    have h4 : 0 < 4 * (2 * α + γ + 1) := by linarith
+    obtain ⟨q, hqid, hq0⟩ : ∃ q : ℝ, 4 * (2 * α + γ + 1) * q = α * as * (1 - cs) - γ * es ∧
+        0 < q := ⟨(α * as * (1 - cs) - γ * es) / (4 * (2 * α + γ + 1)),
+          mul_div_cancel₀ _ h4.ne', div_pos hg h4⟩
+    obtain ⟨ε, hε0, hεq, hεa, hεc⟩ : ∃ ε : ℝ, 0 < ε ∧ ε ≤ q ∧ ε ≤ as / 2 ∧ ε ≤ (1 - cs) / 2 :=
+      ⟨min (min q (as / 2)) ((1 - cs) / 2), lt_min (lt_min hq0 (by linarith)) (by linarith),
+        le_trans (min_le_left _ _) (min_le_left _ _),
+        le_trans (min_le_left _ _) (min_le_right _ _), min_le_right _ _⟩
+    have hgap' : γ * (es + ε) < α * (as - ε) * (1 - (cs + ε)) := by
+      nlinarith [mul_nonneg hα.le (sq_nonneg ε),
+        mul_le_mul_of_nonneg_left hεq (by linarith : (0 : ℝ) ≤ 2 * α + γ),
+        mul_nonneg (mul_nonneg hα.le hε0.le) (by linarith : (0 : ℝ) ≤ 1 - as + cs),
+        mul_nonneg hα.le hq0.le, mul_nonneg hγ hq0.le]
+    obtain ⟨T₁, hT₁, h₁⟩ := hEin (es + ε) (by linarith)
+    obtain ⟨T₂, hT₂, h₂⟩ := hAin (as - ε) (by linarith)
+    obtain ⟨T', hT', h'⟩ := c_up α γ (cs + ε) (es + ε) (as - ε) (max T₁ T₂) C E A hα.le hγ
+      (by linarith) (by linarith) (by linarith) hgap' hC hEc hAc
+      (hpos _ (le_max_of_le_left hT₁)) (fun t ht => h₁ t (le_trans (le_max_left _ _) ht))
+      (fun t ht => h₂ t (le_trans (le_max_right _ _) ht))
+    have := hCle (cs + ε) ⟨T', le_trans (le_max_of_le_left hT₁) hT', h'⟩
+    linarith
+  -- (II) the outside word's bound: if e* > 0, βλ ≤ δ(1 − a*)(1 − e*)
+  have hII : 0 < es → β * lam ≤ δ * (1 - as) * (1 - es) := by
+    intro hes'
+    by_contra h
+    push Not at h
+    have hg : 0 < β * lam - δ * (1 - as) * (1 - es) := by linarith
+    have h6 : 0 < 6 * (δ + 1) := by linarith
+    obtain ⟨q, hqid, hq0⟩ : ∃ q : ℝ, 6 * (δ + 1) * q = β * lam - δ * (1 - as) * (1 - es) ∧
+        0 < q := ⟨(β * lam - δ * (1 - as) * (1 - es)) / (6 * (δ + 1)),
+          mul_div_cancel₀ _ h6.ne', div_pos hg h6⟩
+    obtain ⟨ε, hε0, hεq, hεe, hε1⟩ : ∃ ε : ℝ, 0 < ε ∧ ε ≤ q ∧ ε ≤ es / 2 ∧ ε ≤ 1 :=
+      ⟨min (min q (es / 2)) 1, lt_min (lt_min hq0 (by linarith)) one_pos,
+        le_trans (min_le_left _ _) (min_le_left _ _),
+        le_trans (min_le_left _ _) (min_le_right _ _), min_le_right _ _⟩
+    have hδε : 0 ≤ δ * ε := mul_nonneg hδ hε0.le
+    have hεε : ε * ε ≤ ε * 1 := mul_le_mul_of_nonneg_left hε1 hε0.le
+    have hgap' : δ * (1 - (as - ε)) * (1 - (es - ε)) < β * lam := by
+      nlinarith [mul_le_mul_of_nonneg_left (by linarith : 1 - as ≤ 1) hδε,
+        mul_le_mul_of_nonneg_left (by linarith : 1 - es ≤ 1) hδε,
+        mul_le_mul_of_nonneg_left hεε hδ, mul_le_mul_of_nonneg_left hεq hδ,
+        mul_nonneg hδ hq0.le]
+    obtain ⟨T₂, hT₂, h₂⟩ := hAin (as - ε) (by linarith)
+    obtain ⟨T', hT', h'⟩ := e_down β δ lam (as - ε) (es - ε) T₂ E A hδ hT₂ (by linarith)
+      (by linarith) hgap' hE (fun t ht => ⟨(hw t ht).1, (hw t ht).2.2.1⟩) h₂
+    have := hEge (es - ε) ⟨T', le_trans hT₂ hT', h'⟩
+    linarith
+  -- (III) wholeness's bound: 1 − a* ≤ max(e* − c*, 0)
+  have hIII : 1 - as ≤ max (es - cs) 0 := by
+    by_contra h
+    push Not at h
+    obtain ⟨ε, hεdef⟩ : ∃ ε : ℝ, ε = (1 - as - max (es - cs) 0) / 4 := ⟨_, rfl⟩
+    have hε0 : 0 < ε := by rw [hεdef]; linarith
+    have hmx : max ((es + ε) - (cs - ε)) 0 ≤ max (es - cs) 0 + 2 * ε :=
+      max_le (by linarith [le_max_left (es - cs) 0]) (by linarith [le_max_right (es - cs) 0])
+    have hgap' : as + ε < 1 - max ((es + ε) - (cs - ε)) 0 := by linarith
+    obtain ⟨T₁, hT₁, h₁⟩ := hEin (es + ε) (by linarith)
+    obtain ⟨T₂, hT₂, h₂⟩ := hCin (cs - ε) (by linarith)
+    obtain ⟨T', hT', h'⟩ := a_up η (cs - ε) (es + ε) (as + ε) (max T₁ T₂) C E A hη
+      hgap' hA (fun t ht => h₁ t (le_trans (le_max_left _ _) ht))
+      (fun t ht => (h₂ t (le_trans (le_max_right _ _) ht)).le)
+    have := hAle (as + ε) ⟨T', le_trans (le_max_of_le_left hT₁) hT', h'⟩
+    linarith
+  -- so the outside word goes and wholeness returns: e* = 0 and a* = 1
+  have hes00 : es = 0 := by
+    by_contra h
+    have hes' : 0 < es := lt_of_le_of_ne hes0 (Ne.symm h)
+    exact no_limit_box α β γ δ lam cs es as hα hγ hδ hL hno hq hcs0 hes1 has1 hI
+      (hII hes') hIII
+  have has11 : as = 1 := by
+    rw [hes00] at hIII
+    have h0 : max (0 - cs) 0 = 0 := max_eq_right (by linarith)
+    rw [h0] at hIII
+    linarith
+  -- so the path enters the R1 box, and r1_reaches_asis takes it home
+  obtain ⟨m₁, m₂, K₂, s₂, c, e, m, s, K, hm₁, hm₁₂, hm₂, hforce₂, hK₂, hK₂r, hs₂, hs₂η, hs₂K,
+    hc, hc1, he, hec, hm, hm1, hforce, hroom, hK0, hK, hs0, hs1, hs2, hs3⟩ :=
+    sizes_exist α β γ δ η lam hα hγ hδ hη hL
+  obtain ⟨T₁, hT₁, h₁⟩ := hEin m₁ (by linarith)
+  obtain ⟨T₂, hT₂, h₂⟩ := hAin (1 - m₂) (by linarith)
+  have hT₃ : 0 ≤ max T₁ T₂ := le_max_of_le_left hT₁
+  obtain ⟨hEnn, _, hA1, hC1⟩ := hw (max T₁ T₂) hT₃
+  have hEm : E (max T₁ T₂) < m₁ := h₁ _ (le_max_left _ _)
+  have hAm : 1 - m₂ < A (max T₁ T₂) := h₂ _ (le_max_right _ _)
+  have hCT : 0 < C (max T₁ T₂) := hpos _ hT₃
+  obtain ⟨T, hT, hb⟩ := r1_reaches_asis α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K
+    (fun t => C (t + max T₁ T₂)) (fun t => E (t + max T₁ T₂)) (fun t => A (t + max T₁ T₂))
+    hα.le hγ hδ hη hm₁ hm₁₂ hm₂ hforce₂ hK₂ hK₂r hs₂ hs₂η hs₂K hc hc1 he hec hm hm1
+    hforce hroom hK0 hK hs1 hs2 hs3
+    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) (max T₁ T₂) hC)
+    (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) (max T₁ T₂) hE)
+    (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) (max T₁ T₂) hA)
+    (by simpa using hEnn) (by simpa using hEm) (by simpa using hCT)
+    (by simpa using hC1) (by simpa using hAm) (by simpa using hA1)
+  refine ⟨s, K, T + max T₁ T₂, hs0, hK0, by linarith, fun t ht => ?_⟩
+  have h := hb t ht
+  have key : ∀ y, y + T + max T₁ T₂ = y + (T + max T₁ T₂) := fun y => add_assoc y T _
+  simp only [key] at h
+  exact h
+
 end Return
