@@ -2338,4 +2338,453 @@ theorem global_between (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
   simp only [key] at h
   exact h
 
+/-! ## New: the rest of Proposition 3, and the order of states (Kamke)
+
+The paper's region of no return and its order arguments use boxes whose faces are
+pushed only weakly (rate ≥ 0, not > 0). `barrier3_weak` handles those: if, whenever a
+margin sits at −d with the others at least −d, its rate is at least −L d, then margins
+that start at 0 or above stay there. (Shift each margin up by ε e^((L+1)t), use
+`barrier3`, and let ε go to 0.)
+
+* Proposition 3 (b): the no-return box {C ≤ c, E ≥ e, A ≤ a₀} is never left
+  (`no_return_box`), and in it C(t) ≤ C(0) e^(−(γe − αa₀)t) (`no_return_decay`).
+  Every state below a (V) state lies in its box, so this covers them too. (V) states
+  with C > 0 exist exactly when λ < λc (`v_needs_low_force`, `v_exists`).
+* Proposition 3 (c): a path at Asis stays home for every force βλ > 0 (`no_relapse`).
+* The order of states: C up, E down, A up. Two paths that start in order stay in
+  order (`order_kept`), Kamke's theorem for this system. So a path that starts above
+  a path that reaches Asis reaches Asis at least as fast (`above_reaches_asis`): every
+  state above an R2 state comes home (Proposition 3 (a)). -/
+
+/-- A weak barrier: margins pushed back at least at rate −L d when at −d stay ≥ 0. -/
+theorem barrier3_weak (g1 g2 g3 g1' g2' g3' : ℝ → ℝ) (L : ℝ) (hL : 0 ≤ L)
+    (hd1 : ∀ t, HasDerivAt g1 (g1' t) t) (hd2 : ∀ t, HasDerivAt g2 (g2' t) t)
+    (hd3 : ∀ t, HasDerivAt g3 (g3' t) t)
+    (h01 : 0 ≤ g1 0) (h02 : 0 ≤ g2 0) (h03 : 0 ≤ g3 0)
+    (hpush : ∀ t, 0 ≤ t → ∀ d, 0 < d → -d ≤ g1 t → -d ≤ g2 t → -d ≤ g3 t →
+      (g1 t = -d → -(L * d) ≤ g1' t) ∧ (g2 t = -d → -(L * d) ≤ g2' t) ∧
+      (g3 t = -d → -(L * d) ≤ g3' t))
+    (t1 : ℝ) (ht1 : 0 ≤ t1) : 0 ≤ g1 t1 ∧ 0 ≤ g2 t1 ∧ 0 ≤ g3 t1 := by
+  have hlin : ∀ t, HasDerivAt (fun x => (L + 1) * x) (L + 1) t := fun t => by
+    simpa using (hasDerivAt_id t).const_mul (L + 1)
+  have key : ∀ ε, 0 < ε → 0 < g1 t1 + ε * exp ((L + 1) * t1) ∧
+      0 < g2 t1 + ε * exp ((L + 1) * t1) ∧ 0 < g3 t1 + ε * exp ((L + 1) * t1) := by
+    intro ε hε
+    have hexp : ∀ t, HasDerivAt (fun x => ε * exp ((L + 1) * x))
+        (ε * (exp ((L + 1) * t) * (L + 1))) t := fun t => ((hlin t).exp).const_mul ε
+    have hp : ∀ t, 0 ≤ t → 0 ≤ g1 t + ε * exp ((L + 1) * t) →
+        0 ≤ g2 t + ε * exp ((L + 1) * t) → 0 ≤ g3 t + ε * exp ((L + 1) * t) →
+        (g1 t + ε * exp ((L + 1) * t) = 0 → 0 < g1' t + ε * (exp ((L + 1) * t) * (L + 1))) ∧
+        (g2 t + ε * exp ((L + 1) * t) = 0 → 0 < g2' t + ε * (exp ((L + 1) * t) * (L + 1))) ∧
+        (g3 t + ε * exp ((L + 1) * t) = 0 →
+          0 < g3' t + ε * (exp ((L + 1) * t) * (L + 1))) := by
+      intro t ht h1 h2 h3
+      have hd : 0 < ε * exp ((L + 1) * t) := mul_pos hε (exp_pos _)
+      obtain ⟨p1, p2, p3⟩ := hpush t ht _ hd (by linarith) (by linarith) (by linarith)
+      have hLd : 0 ≤ L * (ε * exp ((L + 1) * t)) := mul_nonneg hL hd.le
+      refine ⟨fun hz => ?_, fun hz => ?_, fun hz => ?_⟩
+      · have h := p1 (by linarith)
+        nlinarith
+      · have h := p2 (by linarith)
+        nlinarith
+      · have h := p3 (by linarith)
+        nlinarith
+    exact barrier3 (fun t => g1 t + ε * exp ((L + 1) * t))
+      (fun t => g2 t + ε * exp ((L + 1) * t)) (fun t => g3 t + ε * exp ((L + 1) * t))
+      (fun t => g1' t + ε * (exp ((L + 1) * t) * (L + 1)))
+      (fun t => g2' t + ε * (exp ((L + 1) * t) * (L + 1)))
+      (fun t => g3' t + ε * (exp ((L + 1) * t) * (L + 1)))
+      (fun t => (hd1 t).add (hexp t)) (fun t => (hd2 t).add (hexp t))
+      (fun t => (hd3 t).add (hexp t))
+      (by simp only [mul_zero, exp_zero, mul_one]; linarith)
+      (by simp only [mul_zero, exp_zero, mul_one]; linarith)
+      (by simp only [mul_zero, exp_zero, mul_one]; linarith) hp t1 ht1
+  have fin : ∀ x : ℝ, (∀ ε, 0 < ε → 0 < x + ε * exp ((L + 1) * t1)) → 0 ≤ x := by
+    intro x hx
+    by_contra h
+    push Not at h
+    have he : (-x * exp (-((L + 1) * t1))) * exp ((L + 1) * t1) = -x := by
+      rw [mul_assoc, ← Real.exp_add]
+      simp
+    have h' := hx (-x * exp (-((L + 1) * t1))) (mul_pos (by linarith) (exp_pos _))
+    rw [he] at h'
+    linarith
+  exact ⟨fin _ (fun ε hε => (key ε hε).1), fin _ (fun ε hε => (key ε hε).2.1),
+    fin _ (fun ε hε => (key ε hε).2.2)⟩
+
+/-- Proposition 3 (b): the box of no return {C ≤ c, E ≥ e, A ≤ a₀} is never left,
+when αa₀ ≤ γe, βλ ≤ δ(1 − a₀)(1 − e), 1 − e + c ≤ a₀ ≤ 1. -/
+theorem no_return_box (α β γ δ η lam c e a₀ : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
+    (ha₁ : a₀ ≤ 1) (ha₀ : 1 - e + c ≤ a₀) (hV1 : α * a₀ ≤ γ * e)
+    (hV2 : β * lam ≤ δ * (1 - a₀) * (1 - e))
+    (hCc0 : C 0 ≤ c) (hEe0 : e ≤ E 0) (hAa0 : A 0 ≤ a₀) :
+    ∀ t, 0 ≤ t → C t ≤ c ∧ e ≤ E t ∧ A t ≤ a₀ := by
+  have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
+  have hw2 := walls2 α β γ δ η lam C E A hγ hη hβlam hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
+  have hL : 0 ≤ α + γ + δ + η := by linarith
+  have hpush : ∀ t, 0 ≤ t → ∀ d, 0 < d → -d ≤ c - C t → -d ≤ E t - e → -d ≤ a₀ - A t →
+      (c - C t = -d → -((α + γ + δ + η) * d) ≤ 0 - exoC α γ (C t) (E t) (A t)) ∧
+      (E t - e = -d → -((α + γ + δ + η) * d) ≤ exoE β δ lam (E t) (A t) - 0) ∧
+      (a₀ - A t = -d → -((α + γ + δ + η) * d) ≤ 0 - exoA η (C t) (E t) (A t)) := by
+    intro t ht d hd h1 h2 h3
+    obtain ⟨hEnn, hCnn, hA1, hC1⟩ := hw t ht
+    obtain ⟨hE1, hAnn⟩ := hw2 t ht
+    have hαd := mul_nonneg hα hd.le
+    have hγd := mul_nonneg hγ hd.le
+    have hδd := mul_nonneg hδ hd.le
+    have hηd := mul_nonneg hη.le hd.le
+    refine ⟨fun _ => ?_, fun hz => ?_, fun hz => ?_⟩
+    · -- C at c + d: the self's bracket is at most (α + γ) d
+      have hA' : A t * (1 - C t) ≤ a₀ + d := by nlinarith [mul_nonneg hAnn hCnn]
+      have hb : α * A t * (1 - C t) - γ * E t ≤ (α + γ) * d := by
+        nlinarith [mul_le_mul_of_nonneg_left hA' hα,
+          mul_le_mul_of_nonneg_left (by linarith : e - d ≤ E t) hγ]
+      have hx : exoC α γ (C t) (E t) (A t) = C t * (α * A t * (1 - C t) - γ * E t) := by
+        unfold exoC
+        ring
+      rw [hx]
+      nlinarith [mul_le_mul_of_nonneg_left hb hCnn,
+        mul_le_mul_of_nonneg_right hC1 (add_nonneg hαd hγd)]
+    · -- E at e − d: the outside word's bracket is at least −δ d
+      have hq : -d ≤ (1 - A t) * (1 - E t) - (1 - a₀) * (1 - e) := by
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ a₀ - A t + d) (sub_nonneg.2 hE1),
+          mul_nonneg (sub_nonneg.2 ha₁) (by linarith : (0 : ℝ) ≤ e - E t),
+          mul_nonneg hd.le hEnn]
+      have hbr : -(δ * d) ≤ -β * lam + δ * (1 - A t) * (1 - E t) := by
+        nlinarith [mul_le_mul_of_nonneg_left hq hδ]
+      have hx : exoE β δ lam (E t) (A t) = E t * (-β * lam + δ * (1 - A t) * (1 - E t)) := by
+        unfold exoE
+        ring
+      rw [hx]
+      nlinarith [mul_le_mul_of_nonneg_left hbr hEnn,
+        mul_nonneg (sub_nonneg.2 hE1) hδd]
+    · -- A at a₀ + d: wholeness's rate is at most η d
+      have hmx : E t - C t ≤ max (E t - C t) 0 := le_max_left _ _
+      have hk : 1 - max (E t - C t) 0 - A t ≤ d := by linarith
+      unfold exoA
+      nlinarith [mul_le_mul_of_nonneg_left hk hη.le]
+  intro t ht
+  have hb := barrier3_weak (fun t => c - C t) (fun t => E t - e) (fun t => a₀ - A t)
+    (fun t => 0 - exoC α γ (C t) (E t) (A t)) (fun t => exoE β δ lam (E t) (A t) - 0)
+    (fun t => 0 - exoA η (C t) (E t) (A t)) (α + γ + δ + η) hL
+    (fun t => (hasDerivAt_const t c).sub (hC t)) (fun t => (hE t).sub (hasDerivAt_const t e))
+    (fun t => (hasDerivAt_const t a₀).sub (hA t))
+    (by show 0 ≤ c - C 0; linarith) (by show 0 ≤ E 0 - e; linarith)
+    (by show 0 ≤ a₀ - A 0; linarith) hpush t ht
+  have h : 0 ≤ c - C t ∧ 0 ≤ E t - e ∧ 0 ≤ a₀ - A t := hb
+  exact ⟨by linarith [h.1], by linarith [h.2.1], by linarith [h.2.2]⟩
+
+/-- Proposition 3 (b), the decay: in the box of no return,
+C(t) ≤ C(0) e^(−(γe − αa₀)t). -/
+theorem no_return_decay (α β γ δ η lam c e a₀ : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
+    (ha₁ : a₀ ≤ 1) (ha₀ : 1 - e + c ≤ a₀) (hV1 : α * a₀ ≤ γ * e)
+    (hV2 : β * lam ≤ δ * (1 - a₀) * (1 - e))
+    (hCc0 : C 0 ≤ c) (hEe0 : e ≤ E 0) (hAa0 : A 0 ≤ a₀) :
+    ∀ t, 0 ≤ t → C t ≤ C 0 * exp (-(γ * e - α * a₀) * t) := by
+  have hbox := no_return_box α β γ δ η lam c e a₀ C E A hα hγ hδ hη hβlam hC hE hA hE0 hE10
+    hC0 hC10 hA00 hA10 ha₁ ha₀ hV1 hV2 hCc0 hEe0 hAa0
+  have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
+  have hw2 := walls2 α β γ δ η lam C E A hγ hη hβlam hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
+  refine decay C (fun t => exoC α γ (C t) (E t) (A t)) (γ * e - α * a₀) hC ?_
+  intro t ht
+  obtain ⟨_, he, ha⟩ := hbox t ht
+  obtain ⟨_, hCnn, _, _⟩ := hw t ht
+  obtain ⟨_, hAnn⟩ := hw2 t ht
+  have hA' : A t * (1 - C t) ≤ a₀ := by nlinarith [mul_nonneg hAnn hCnn]
+  have hb : α * A t * (1 - C t) - γ * E t ≤ α * a₀ - γ * e := by
+    nlinarith [mul_le_mul_of_nonneg_left hA' hα, mul_le_mul_of_nonneg_left he hγ]
+  have hx : exoC α γ (C t) (E t) (A t) = C t * (α * A t * (1 - C t) - γ * E t) := by
+    unfold exoC
+    ring
+  change exoC α γ (C t) (E t) (A t) ≤ -(γ * e - α * a₀) * C t
+  rw [hx]
+  nlinarith [mul_le_mul_of_nonneg_left hb hCnn]
+
+/-- Proposition 3 (b), existence, one way: a (V) state with C > 0 needs λ < λc,
+that is βλ(α + γ)² < δαγ when α > γ, and 4βλ < δ when α ≤ γ. -/
+theorem v_needs_low_force (α β γ δ lam C E A : ℝ) (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
+    (hL : 0 < β * lam) (hC : 0 < C) (hE1 : E ≤ 1)
+    (hV1 : α * max A (1 - E + C) < γ * E)
+    (hV2 : β * lam ≤ δ * (1 - max A (1 - E + C)) * (1 - E)) :
+    (γ < α → β * lam * (α + γ) ^ 2 < δ * α * γ) ∧ (α ≤ γ → 4 * (β * lam) < δ) := by
+  have hm1 : 1 - E + C ≤ max A (1 - E + C) := le_max_right _ _
+  have h1E : 0 < 1 - E := by
+    rcases (sub_nonneg.2 hE1).lt_or_eq with h | h
+    · exact h
+    · exfalso
+      have h0 : δ * (1 - max A (1 - E + C)) * (1 - E) = 0 := by rw [← h]; ring
+      linarith
+  have hδ' : 0 < δ := by
+    rcases hδ.lt_or_eq with h | h
+    · exact h
+    · exfalso
+      have h0 : δ * (1 - max A (1 - E + C)) * (1 - E) = 0 := by rw [← h]; ring
+      linarith
+  -- βλ < δE(1 − E), since 1 − a₀ ≤ E − C < E
+  have hlt : β * lam < δ * E * (1 - E) := by
+    nlinarith [mul_pos (mul_pos hδ' hC) h1E,
+      mul_le_mul_of_nonneg_left hm1 (mul_nonneg hδ h1E.le)]
+  -- E > α/(α + γ): α(1 − E) < γE
+  have hs : α < (α + γ) * E := by
+    nlinarith [mul_le_mul_of_nonneg_left hm1 hα.le, mul_pos hα hC]
+  refine ⟨fun hga => ?_, fun _ => ?_⟩
+  · have hprod : 0 ≤ ((α + γ) * E - α) * ((α + γ) * E - γ) :=
+      mul_nonneg (by linarith) (by linarith)
+    have hid : (α + γ) ^ 2 * (E * (1 - E)) - α * γ
+        = -(((α + γ) * E - α) * ((α + γ) * E - γ)) := by
+      ring
+    have h2 := mul_lt_mul_of_pos_left hlt (pow_pos (by linarith : (0 : ℝ) < α + γ) 2)
+    nlinarith [mul_le_mul_of_nonneg_left (by linarith : (α + γ) ^ 2 * (E * (1 - E)) ≤ α * γ)
+      hδ]
+  · nlinarith [mul_nonneg hδ (sq_nonneg (2 * E - 1))]
+
+/-- Proposition 3 (b), existence, the other way: for λ < λc there is a (V) state with
+C > 0 in the cube. -/
+theorem v_exists (α β γ δ lam : ℝ) (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
+    (hL : 0 < β * lam)
+    (hlow : (γ < α → β * lam * (α + γ) ^ 2 < δ * α * γ) ∧ (α ≤ γ → 4 * (β * lam) < δ)) :
+    ∃ C E A : ℝ, 0 < C ∧ C < E ∧ E ≤ 1 ∧ 0 ≤ A ∧ A ≤ 1 ∧
+      α * max A (1 - E + C) < γ * E ∧ β * lam ≤ δ * (1 - max A (1 - E + C)) * (1 - E) := by
+  have hs : 0 < α + γ := by linarith
+  -- a level e₀ with (α + γ) e₀ ≥ α and δ e₀ (1 − e₀) > βλ
+  obtain ⟨e₀, hse, hgap⟩ : ∃ e₀ : ℝ, α ≤ (α + γ) * e₀ ∧ β * lam < δ * e₀ * (1 - e₀) := by
+    by_cases hga : γ < α
+    · obtain ⟨x, hx, -⟩ : ∃ x : ℝ, (α + γ) * x = α ∧ 0 < x :=
+        ⟨α / (α + γ), mul_div_cancel₀ _ hs.ne', div_pos hα hs⟩
+      refine ⟨x, hx.ge, ?_⟩
+      have h := hlow.1 hga
+      have hid : δ * x * (1 - x) * (α + γ) ^ 2 = δ * α * γ := by
+        have h3 : δ * x * (1 - x) * (α + γ) ^ 2
+            = δ * ((α + γ) * x) * ((α + γ) - (α + γ) * x) := by ring
+        rw [h3, hx]
+        ring
+      have h2 : 0 < (α + γ) ^ 2 := pow_pos hs 2
+      by_contra h'
+      push Not at h'
+      nlinarith [mul_le_mul_of_nonneg_right h' h2.le]
+    · push Not at hga
+      exact ⟨1 / 2, by linarith, by nlinarith [hlow.2 hga]⟩
+  have hδ0 : 0 < δ * e₀ * (1 - e₀) := lt_trans hL hgap
+  have he₀1 : e₀ < 1 := by
+    by_contra h
+    push Not at h
+    nlinarith [mul_nonneg (mul_nonneg hδ (by linarith : (0 : ℝ) ≤ e₀))
+      (by linarith : (0 : ℝ) ≤ e₀ - 1)]
+  have he₀0 : 0 < e₀ := by
+    by_contra h
+    push Not at h
+    nlinarith [mul_nonneg (mul_nonneg hδ (by linarith : (0 : ℝ) ≤ -e₀))
+      (by linarith : (0 : ℝ) ≤ 1 - e₀)]
+  -- a small step τ
+  have hk : 0 < 2 * δ + 1 := by linarith
+  obtain ⟨q, hqid, hq0⟩ : ∃ q : ℝ, (2 * δ + 1) * q = δ * e₀ * (1 - e₀) - β * lam ∧ 0 < q :=
+    ⟨(δ * e₀ * (1 - e₀) - β * lam) / (2 * δ + 1), mul_div_cancel₀ _ hk.ne',
+      div_pos (by linarith) hk⟩
+  obtain ⟨τ, hτ0, hτq, hτe⟩ : ∃ τ : ℝ, 0 < τ ∧ τ ≤ q ∧ τ ≤ (1 - e₀) / 4 :=
+    ⟨min q ((1 - e₀) / 4), lt_min hq0 (by linarith), min_le_left _ _, min_le_right _ _⟩
+  refine ⟨τ, e₀ + 2 * τ, 1 - (e₀ + 2 * τ) + τ, hτ0, by linarith, by linarith, by linarith,
+    by linarith, ?_, ?_⟩
+  · rw [max_self]
+    nlinarith [mul_pos hα hτ0, mul_le_mul_of_nonneg_left (by linarith : α ≤ α + γ) hτ0.le]
+  · rw [max_self]
+    have h1 : 0 ≤ τ * (1 - e₀ - 2 * τ) := mul_nonneg hτ0.le (by linarith)
+    have h2 : δ * (2 * τ * e₀) ≤ δ * (2 * τ) :=
+      mul_le_mul_of_nonneg_left (by nlinarith) hδ
+    nlinarith [mul_le_mul_of_nonneg_left hτq (by linarith : (0 : ℝ) ≤ 2 * δ),
+      mul_nonneg hδ h1]
+
+/-- Proposition 3 (c): a path at Asis stays home for every force βλ > 0. -/
+theorem no_relapse (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC0 : C 0 = 1) (hE0 : E 0 = 0) (hA0 : A 0 = 1) :
+    ∃ s K T : ℝ, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
+      (1 - C (t + T)) + K * E (t + T) + (1 - A (t + T))
+        ≤ ((1 - C T) + K * E T + (1 - A T)) * exp (-s * t) :=
+  kick_absorbed α β γ δ η lam 0 C E A hα hγ hδ hη hL hC hE hA hC0 hE0 hA0 le_rfl
+    (by rw [zero_mul]; exact hα)
+
+/-- Kamke, the self's face: with both states in the cube, C₂ = C₁ − d, E₂ ≤ E₁ + d and
+A₂ ≥ A₁ − d, the gap C₂ − C₁ is pushed back at least at rate −(2α + γ) d. -/
+theorem kamke_C (α γ C₁ E₁ A₁ C₂ E₂ A₂ d : ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hd : 0 < d)
+    (hC₂n : 0 ≤ C₂) (hC₂1 : C₂ ≤ 1) (hE₁n : 0 ≤ E₁)
+    (hA₁n : 0 ≤ A₁) (hA₁1 : A₁ ≤ 1)
+    (h2 : -d ≤ E₁ - E₂) (h3 : -d ≤ A₂ - A₁) (hz : C₂ - C₁ = -d) :
+    -((2 * α + γ) * d) ≤ exoC α γ C₂ E₂ A₂ - exoC α γ C₁ E₁ A₁ := by
+  have hid : exoC α γ C₂ E₂ A₂ - exoC α γ C₁ E₁ A₁
+      = α * (C₂ * (1 - C₂)) * (A₂ - A₁) + γ * C₂ * (E₁ - E₂)
+        + (C₂ - C₁) * (α * A₁ * (1 - C₁ - C₂) - γ * E₁) := by
+    unfold exoC
+    ring
+  rw [hid, hz]
+  have hq : 0 ≤ C₂ * (1 - C₂) := mul_nonneg hC₂n (by linarith)
+  have hq1 : C₂ * (1 - C₂) ≤ 1 := by
+    have : C₂ * C₂ ≥ 0 := mul_nonneg hC₂n hC₂n
+    linarith [show C₂ * (1 - C₂) = C₂ - C₂ * C₂ by ring]
+  have p1a := mul_le_mul_of_nonneg_left h3 (mul_nonneg hα hq)
+  have p1b := mul_le_mul_of_nonneg_left hq1 (mul_nonneg hα hd.le)
+  have p2a := mul_le_mul_of_nonneg_left h2 (mul_nonneg hγ hC₂n)
+  have p2b := mul_le_mul_of_nonneg_left hC₂1 (mul_nonneg hγ hd.le)
+  have hy : A₁ * (1 - C₁ - C₂) ≤ 1 := by
+    have : 0 ≤ A₁ * (C₁ + C₂) := mul_nonneg hA₁n (by linarith)
+    linarith [show A₁ * (1 - C₁ - C₂) = A₁ - A₁ * (C₁ + C₂) by ring]
+  have hX : α * A₁ * (1 - C₁ - C₂) - γ * E₁ ≤ α := by
+    have h1 := mul_le_mul_of_nonneg_left hy hα
+    have h2 : 0 ≤ γ * E₁ := mul_nonneg hγ hE₁n
+    linarith [show α * A₁ * (1 - C₁ - C₂) = α * (A₁ * (1 - C₁ - C₂)) by ring]
+  have p3 := mul_le_mul_of_nonneg_left hX hd.le
+  have e1 : α * (C₂ * (1 - C₂)) * -d = -(α * d * (C₂ * (1 - C₂))) := by ring
+  have e2 : γ * C₂ * -d = -(γ * d * C₂) := by ring
+  have e3 : -d * (α * A₁ * (1 - C₁ - C₂) - γ * E₁)
+      = -(d * (α * A₁ * (1 - C₁ - C₂) - γ * E₁)) := by ring
+  rw [e3]
+  linarith
+
+/-- Kamke, the outside word's face: with E₁ = E₂ − d and A₂ ≥ A₁ − d, the gap E₁ − E₂ is
+pushed back at least at rate −2δ d. -/
+theorem kamke_E (β δ lam E₁ A₁ E₂ A₂ d : ℝ) (hδ : 0 ≤ δ) (hβlam : 0 ≤ β * lam) (hd : 0 < d)
+    (hE₁n : 0 ≤ E₁) (hE₁1 : E₁ ≤ 1) (hA₂n : 0 ≤ A₂) (hA₂1 : A₂ ≤ 1)
+    (h3 : -d ≤ A₂ - A₁) (hz : E₁ - E₂ = -d) :
+    -((2 * δ) * d) ≤ exoE β δ lam E₁ A₁ - exoE β δ lam E₂ A₂ := by
+  have hid : exoE β δ lam E₁ A₁ - exoE β δ lam E₂ A₂
+      = δ * (E₁ * (1 - E₁)) * (A₂ - A₁)
+        + (E₁ - E₂) * (-(β * lam) + δ * ((1 - A₂) * (1 - E₁ - E₂))) := by
+    unfold exoE
+    ring
+  rw [hid, hz]
+  have hq : 0 ≤ E₁ * (1 - E₁) := mul_nonneg hE₁n (by linarith)
+  have hq1 : E₁ * (1 - E₁) ≤ 1 := by
+    have : E₁ * E₁ ≥ 0 := mul_nonneg hE₁n hE₁n
+    linarith [show E₁ * (1 - E₁) = E₁ - E₁ * E₁ by ring]
+  have p1a := mul_le_mul_of_nonneg_left h3 (mul_nonneg hδ hq)
+  have p1b := mul_le_mul_of_nonneg_left hq1 (mul_nonneg hδ hd.le)
+  have hy : (1 - A₂) * (1 - E₁ - E₂) ≤ 1 := by
+    have h1 : 0 ≤ (1 - A₂) * (E₁ + E₂) := mul_nonneg (by linarith) (by linarith)
+    linarith [show (1 - A₂) * (1 - E₁ - E₂) = 1 - A₂ - (1 - A₂) * (E₁ + E₂) by ring]
+  have hY : -(β * lam) + δ * ((1 - A₂) * (1 - E₁ - E₂)) ≤ δ := by
+    have := mul_le_mul_of_nonneg_left hy hδ
+    linarith
+  have p2 := mul_le_mul_of_nonneg_left hY hd.le
+  have e1 : δ * (E₁ * (1 - E₁)) * -d = -(δ * d * (E₁ * (1 - E₁))) := by ring
+  have e3 : -d * (-(β * lam) + δ * ((1 - A₂) * (1 - E₁ - E₂)))
+      = -(d * (-(β * lam) + δ * ((1 - A₂) * (1 - E₁ - E₂)))) := by ring
+  rw [e3]
+  linarith
+
+/-- Kamke, wholeness's face: with A₂ = A₁ − d, C₂ ≥ C₁ − d and E₂ ≤ E₁ + d, the gap
+A₂ − A₁ is pushed back at least at rate −η d. -/
+theorem kamke_A (η C₁ E₁ A₁ C₂ E₂ A₂ d : ℝ) (hη : 0 < η) (hd : 0 < d)
+    (h1 : -d ≤ C₂ - C₁) (h2 : -d ≤ E₁ - E₂) (hz : A₂ - A₁ = -d) :
+    -(η * d) ≤ exoA η C₂ E₂ A₂ - exoA η C₁ E₁ A₁ := by
+  have hm : max (E₂ - C₂) 0 ≤ max (E₁ - C₁) 0 + 2 * d :=
+    max_le (by linarith [le_max_left (E₁ - C₁) 0])
+      (by linarith [le_max_right (E₁ - C₁) 0, hd])
+  have hk : -d ≤ (1 - max (E₂ - C₂) 0 - A₂) - (1 - max (E₁ - C₁) 0 - A₁) := by linarith
+  have h := mul_le_mul_of_nonneg_left hk hη.le
+  unfold exoA
+  linarith [show η * (1 - max (E₂ - C₂) 0 - A₂) - η * (1 - max (E₁ - C₁) 0 - A₁)
+    = η * ((1 - max (E₂ - C₂) 0 - A₂) - (1 - max (E₁ - C₁) 0 - A₁)) by ring]
+
+/-- Kamke's theorem for this system: two paths that start in the order of states
+(C up, E down, A up) stay in that order. -/
+theorem order_kept (α β γ δ η lam : ℝ) (C₁ E₁ A₁ C₂ E₂ A₂ : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
+    (hC₁ : ∀ t, HasDerivAt C₁ (exoC α γ (C₁ t) (E₁ t) (A₁ t)) t)
+    (hE₁ : ∀ t, HasDerivAt E₁ (exoE β δ lam (E₁ t) (A₁ t)) t)
+    (hA₁ : ∀ t, HasDerivAt A₁ (exoA η (C₁ t) (E₁ t) (A₁ t)) t)
+    (hC₂ : ∀ t, HasDerivAt C₂ (exoC α γ (C₂ t) (E₂ t) (A₂ t)) t)
+    (hE₂ : ∀ t, HasDerivAt E₂ (exoE β δ lam (E₂ t) (A₂ t)) t)
+    (hA₂ : ∀ t, HasDerivAt A₂ (exoA η (C₂ t) (E₂ t) (A₂ t)) t)
+    (hE₁0 : 0 ≤ E₁ 0) (hE₁10 : E₁ 0 ≤ 1) (hC₁0 : 0 ≤ C₁ 0) (hC₁10 : C₁ 0 ≤ 1)
+    (hA₁00 : 0 ≤ A₁ 0) (hA₁10 : A₁ 0 ≤ 1)
+    (hE₂0 : 0 ≤ E₂ 0) (hE₂10 : E₂ 0 ≤ 1) (hC₂0 : 0 ≤ C₂ 0) (hC₂10 : C₂ 0 ≤ 1)
+    (hA₂00 : 0 ≤ A₂ 0) (hA₂10 : A₂ 0 ≤ 1)
+    (hoC : C₁ 0 ≤ C₂ 0) (hoE : E₂ 0 ≤ E₁ 0) (hoA : A₁ 0 ≤ A₂ 0) :
+    ∀ t, 0 ≤ t → C₁ t ≤ C₂ t ∧ E₂ t ≤ E₁ t ∧ A₁ t ≤ A₂ t := by
+  have hw₁ := walls α β γ δ η lam C₁ E₁ A₁ hγ hη hC₁ hE₁ hA₁ hE₁0 hC₁0 hC₁10 hA₁10
+  have hv₁ := walls2 α β γ δ η lam C₁ E₁ A₁ hγ hη hβlam hC₁ hE₁ hA₁ hE₁0 hE₁10 hC₁0 hC₁10
+    hA₁00 hA₁10
+  have hw₂ := walls α β γ δ η lam C₂ E₂ A₂ hγ hη hC₂ hE₂ hA₂ hE₂0 hC₂0 hC₂10 hA₂10
+  have hv₂ := walls2 α β γ δ η lam C₂ E₂ A₂ hγ hη hβlam hC₂ hE₂ hA₂ hE₂0 hE₂10 hC₂0 hC₂10
+    hA₂00 hA₂10
+  have hL : 0 ≤ 2 * α + γ + 2 * δ + η := by linarith
+  have hpush : ∀ t, 0 ≤ t → ∀ d, 0 < d → -d ≤ C₂ t - C₁ t → -d ≤ E₁ t - E₂ t →
+      -d ≤ A₂ t - A₁ t →
+      (C₂ t - C₁ t = -d → -((2 * α + γ + 2 * δ + η) * d) ≤
+        exoC α γ (C₂ t) (E₂ t) (A₂ t) - exoC α γ (C₁ t) (E₁ t) (A₁ t)) ∧
+      (E₁ t - E₂ t = -d → -((2 * α + γ + 2 * δ + η) * d) ≤
+        exoE β δ lam (E₁ t) (A₁ t) - exoE β δ lam (E₂ t) (A₂ t)) ∧
+      (A₂ t - A₁ t = -d → -((2 * α + γ + 2 * δ + η) * d) ≤
+        exoA η (C₂ t) (E₂ t) (A₂ t) - exoA η (C₁ t) (E₁ t) (A₁ t)) := by
+    intro t ht d hd h1 h2 h3
+    obtain ⟨hE₁n, _, hA₁1, _⟩ := hw₁ t ht
+    obtain ⟨hE₁1, hA₁n⟩ := hv₁ t ht
+    obtain ⟨_, hC₂n, hA₂1, hC₂1⟩ := hw₂ t ht
+    obtain ⟨_, hA₂n⟩ := hv₂ t ht
+    have hαd := mul_nonneg hα hd.le
+    have hγd := mul_nonneg hγ hd.le
+    have hδd := mul_nonneg hδ hd.le
+    have hηd := mul_nonneg hη.le hd.le
+    refine ⟨fun hz => ?_, fun hz => ?_, fun hz => ?_⟩
+    · have k := kamke_C α γ (C₁ t) (E₁ t) (A₁ t) (C₂ t) (E₂ t) (A₂ t) d hα hγ hd
+        hC₂n hC₂1 hE₁n hA₁n hA₁1 h2 h3 hz
+      linarith
+    · have k := kamke_E β δ lam (E₁ t) (A₁ t) (E₂ t) (A₂ t) d hδ hβlam hd hE₁n hE₁1
+        hA₂n hA₂1 h3 hz
+      linarith
+    · have k := kamke_A η (C₁ t) (E₁ t) (A₁ t) (C₂ t) (E₂ t) (A₂ t) d hη hd h1 h2 hz
+      linarith
+  intro t ht
+  have hb := barrier3_weak (fun t => C₂ t - C₁ t) (fun t => E₁ t - E₂ t) (fun t => A₂ t - A₁ t)
+    (fun t => exoC α γ (C₂ t) (E₂ t) (A₂ t) - exoC α γ (C₁ t) (E₁ t) (A₁ t))
+    (fun t => exoE β δ lam (E₁ t) (A₁ t) - exoE β δ lam (E₂ t) (A₂ t))
+    (fun t => exoA η (C₂ t) (E₂ t) (A₂ t) - exoA η (C₁ t) (E₁ t) (A₁ t))
+    (2 * α + γ + 2 * δ + η) hL
+    (fun t => (hC₂ t).sub (hC₁ t)) (fun t => (hE₁ t).sub (hE₂ t)) (fun t => (hA₂ t).sub (hA₁ t))
+    (by show 0 ≤ C₂ 0 - C₁ 0; linarith) (by show 0 ≤ E₁ 0 - E₂ 0; linarith)
+    (by show 0 ≤ A₂ 0 - A₁ 0; linarith) hpush t ht
+  have h : 0 ≤ C₂ t - C₁ t ∧ 0 ≤ E₁ t - E₂ t ∧ 0 ≤ A₂ t - A₁ t := hb
+  exact ⟨by linarith [h.1], by linarith [h.2.1], by linarith [h.2.2]⟩
+
+/-- Proposition 3 (a), every state above: a path that starts above a path that
+reaches Asis reaches it at least as fast. -/
+theorem above_reaches_asis (α β γ δ η lam s K T : ℝ) (C₁ E₁ A₁ C₂ E₂ A₂ : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
+    (hK : 0 ≤ K) (hT : 0 ≤ T)
+    (hC₁ : ∀ t, HasDerivAt C₁ (exoC α γ (C₁ t) (E₁ t) (A₁ t)) t)
+    (hE₁ : ∀ t, HasDerivAt E₁ (exoE β δ lam (E₁ t) (A₁ t)) t)
+    (hA₁ : ∀ t, HasDerivAt A₁ (exoA η (C₁ t) (E₁ t) (A₁ t)) t)
+    (hC₂ : ∀ t, HasDerivAt C₂ (exoC α γ (C₂ t) (E₂ t) (A₂ t)) t)
+    (hE₂ : ∀ t, HasDerivAt E₂ (exoE β δ lam (E₂ t) (A₂ t)) t)
+    (hA₂ : ∀ t, HasDerivAt A₂ (exoA η (C₂ t) (E₂ t) (A₂ t)) t)
+    (hE₁0 : 0 ≤ E₁ 0) (hE₁10 : E₁ 0 ≤ 1) (hC₁0 : 0 ≤ C₁ 0) (hC₁10 : C₁ 0 ≤ 1)
+    (hA₁00 : 0 ≤ A₁ 0) (hA₁10 : A₁ 0 ≤ 1)
+    (hE₂0 : 0 ≤ E₂ 0) (hE₂10 : E₂ 0 ≤ 1) (hC₂0 : 0 ≤ C₂ 0) (hC₂10 : C₂ 0 ≤ 1)
+    (hA₂00 : 0 ≤ A₂ 0) (hA₂10 : A₂ 0 ≤ 1)
+    (hoC : C₁ 0 ≤ C₂ 0) (hoE : E₂ 0 ≤ E₁ 0) (hoA : A₁ 0 ≤ A₂ 0)
+    (hreach : ∀ t, 0 ≤ t → (1 - C₁ (t + T)) + K * E₁ (t + T) + (1 - A₁ (t + T))
+        ≤ ((1 - C₁ T) + K * E₁ T + (1 - A₁ T)) * exp (-s * t)) :
+    ∀ t, 0 ≤ t → (1 - C₂ (t + T)) + K * E₂ (t + T) + (1 - A₂ (t + T))
+        ≤ ((1 - C₁ T) + K * E₁ T + (1 - A₁ T)) * exp (-s * t) := by
+  intro t ht
+  have ho := order_kept α β γ δ η lam C₁ E₁ A₁ C₂ E₂ A₂ hα hγ hδ hη hβlam hC₁ hE₁ hA₁ hC₂ hE₂
+    hA₂ hE₁0 hE₁10 hC₁0 hC₁10 hA₁00 hA₁10 hE₂0 hE₂10 hC₂0 hC₂10 hA₂00 hA₂10 hoC hoE hoA
+    (t + T) (by linarith)
+  have h := hreach t ht
+  nlinarith [mul_le_mul_of_nonneg_left ho.2.1 hK]
+
 end Return
