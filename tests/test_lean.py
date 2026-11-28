@@ -26,6 +26,7 @@ from objectiva.dynamics import (
 )
 from objectiva.bath import Bath, agreed
 from objectiva.certify import ASIS_STATUS, VANATURE_STATUS, certify, make_stepper, step_hi, step_lo
+from objectiva.force import Sine
 from objectiva.lexomorph import Lexomorph
 from objectiva.bridge import FIRST_ZEROS, letgo_levels, level, line_force, mirror, riemann_zeta
 from objectiva.logic import (
@@ -1685,6 +1686,72 @@ class Soundness(unittest.TestCase):
             self.assertLessEqual(b[0], a[0] + 1e-9)
             self.assertLess(b[0], 1e-2)
         self.assertGreater(seen, 3)
+
+
+    @proves("Soundness.first_touch_on", "Soundness.barrier3_on", "Soundness.barrier3_weak_on",
+            "Soundness.order_kept_on", "Soundness.order_kept_two", "Soundness.c_pos_cube")
+    def test_order_two_forces(self):
+        rnd = random.Random(406)
+        for _ in range(30):
+            p = Params(*(rnd.uniform(0.3, 6) for _ in range(5)))
+            l1 = rnd.uniform(0.01, 1.5)
+            l2 = l1 + rnd.uniform(0, 1)
+            a = self.cube(rnd)
+            b = (rnd.uniform(a[0], 1), rnd.uniform(0, a[1]), rnd.uniform(a[2], 1))
+            for t in (0.3, 1.0, 3.0):
+                x, y = simulate(p, a, l1, t).final, simulate(p, b, l2, t).final
+                self.assertGreater(x[0], 0)
+                self.assertLessEqual(x[0], y[0] + 1e-8)
+                self.assertLessEqual(y[1], x[1] + 1e-8)
+                self.assertLessEqual(x[2], y[2] + 1e-8)
+
+    @proves("Soundness.one_lo_t", "Soundness.one_hi_t", "Soundness.loT_box", "Soundness.hiT_box",
+            "Soundness.enclosure_t")
+    def test_enclosure_t(self):
+        rnd = random.Random(407)
+        for _ in range(10):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            force = Sine(rnd.uniform(0.3, 1.5), rnd.uniform(0, 0.3), rnd.uniform(0.5, 4))
+            s0, h = self.cube(rnd), 0.01
+            lo = hi = (math.log(s0[0]), s0[1], s0[2])
+            for n in range(40):
+                f_lo, f_hi = force.bounds(n * h, n * h + h)
+                field_lo, rem_lo = make_stepper(p, f_lo, h, 1e-12)
+                field_hi, rem_hi = make_stepper(p, f_hi, h, 1e-12)
+                lo = step_lo(lo, field_lo(lo), rem_lo(field_lo(lo)), h)
+                hi = step_hi(hi, field_hi(hi), rem_hi(field_hi(hi)), h)
+                C, E, A = simulate(p, s0, force, (n + 1) * h).final
+                ell = math.log(C)
+                self.assertTrue(lo[0] <= ell + 1e-9 <= hi[0] + 2e-9)
+                self.assertTrue(hi[1] <= E + 1e-9 <= lo[1] + 2e-9)
+                self.assertTrue(lo[2] <= A + 1e-9 <= hi[2] + 2e-9)
+
+    @proves("Soundness.verdict_asis_t", "Soundness.verdict_floor_t", "Soundness.verdict_v_t",
+            "Soundness.eps_box_t")
+    def test_verdicts_t(self):
+        rnd = random.Random(408)
+        asis = van = 0
+        for _ in range(40):
+            p = Params(rnd.uniform(0.3, 3), rnd.uniform(5, 30), rnd.uniform(0.5, 6),
+                       rnd.uniform(3, 9), rnd.uniform(0.3, 3))
+            mean = rnd.choice([rnd.uniform(0.002, 0.03), rnd.uniform(0.3, 1.5)])
+            force = Sine(mean, mean * rnd.uniform(0, 0.5), rnd.uniform(0.5, 4))
+            s0 = self.cube(rnd)
+            cert = certify(p, s0, force, eps=1e-2, h=1e-2, n_max=3000)
+            if cert.status == ASIS_STATUS:
+                asis += 1
+                if math.isfinite(cert.t_box):
+                    C, E, A = simulate(p, s0, force, cert.t_box).final
+                    self.assertLessEqual(max(E, 1 - C, 1 - A), 1e-2 + 1e-7)
+                C, E, A = simulate(p, s0, force, cert.t_cert + 400).final
+                self.assertLess(max(E, 1 - C, 1 - A), 1e-2)
+            elif cert.status == VANATURE_STATUS:
+                van += 1
+                a = simulate(p, s0, force, cert.t_cert).final
+                b = simulate(p, s0, force, cert.t_cert + 50).final
+                self.assertLessEqual(b[0], a[0] + 1e-9)
+        self.assertGreater(asis, 3)
+        self.assertGreater(van, 1)
 
 class PathExists(unittest.TestCase):
     """PathExists.lean: every start in the cube has a path, built from the clamped field."""
