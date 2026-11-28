@@ -138,7 +138,8 @@ theorem one_lo (α β γ δ η lam h ρ : ℝ) (C E A : ℝ → ℝ)
   obtain ⟨s1, s2, s3⟩ := hs
   have ho := Return.order_kept α β γ δ η lam Y1 Y2 Y3 C E A hα hγ hδ hη hβlam dY1 dY2 dY3
     hC hE hA (by rw [h20]; linarith) (by rw [h20]; exact hyE)
-    (by rw [h10]; exact (Real.exp_pos _).le) (by rw [h10]; linarith) (by rw [h30]; exact hyA) (by rw [h30]; linarith)
+    (by rw [h10]; exact (Real.exp_pos _).le) (by rw [h10]; linarith) (by rw [h30]; exact hyA)
+    (by rw [h30]; linarith)
     e0 e1 c0.le c1 a0 a1 (by rw [h10]; exact hex) (by rw [h20]; exact hy2) (by rw [h30]; exact hy3)
   obtain ⟨o1, o2, o3⟩ := ho h hh
   have hl : Real.log (Y1 h) ≤ Real.log (C h) := Real.log_le_log (hYpos h hh) o1
