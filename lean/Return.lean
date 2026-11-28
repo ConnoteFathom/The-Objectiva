@@ -1298,4 +1298,184 @@ theorem t_eps_a_priori (α β γ δ η lam ε : ℝ) (C E A : ℝ → ℝ) (hγ 
   (e_decay_a_priori α β γ δ η lam C E A hγ hδ hη hC hE hA hE0.le hE01 hC0 hC10 hA00 hA10
     hforce t ht0).trans (t_eps_bound _ (E 0) ε t (by linarith) hE0 hε ht)
 
+/-! ## New: Theorem 3, global convergence when βλ > δ/4
+
+For a constant force with βλ > δ/4, every start in the cube with C(0) > 0 reaches
+Asis. The paper compares with the face C = 0 (Kamke's theorem); here the same fact is
+shown directly. Pick κ > 0 with δ(1 + κ)/4 < βλ. Then the larger of 1 − A and (1 + κ)E
+shrinks at a rate ρ > 0: while 1 − A is the larger, wholeness returns faster than the
+outside word can hold it back; while (1 + κ)E is the larger, (1 − A)(1 − E) is at most
+(1 + κ)E(1 − E) ≤ (1 + κ)/4 < βλ/δ, so the outside word fades (`quarter_box`). The self
+is never lost (`c_pos`), so the path enters the R1 box and `r1_reaches_asis` takes it
+home (`global_quarter`). -/
+
+/-- The self is never lost: from C(0) > 0, C(t) > 0 for every t ≥ 0. -/
+theorem c_pos (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hη : 0 < η)
+    (hβlam : 0 ≤ β * lam)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
+    ∀ t, 0 ≤ t → 0 < C t := by
+  have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0.le hC10 hA10
+  have hw2 := walls2 α β γ δ η lam C E A hγ hη hβlam hC hE hA hE0 hE10 hC0.le hC10 hA00 hA10
+  intro t ht
+  refine stays_pos_upto C (fun t => exoC α γ (C t) (E t) (A t)) (fun _ => -γ) t ht hC
+    continuous_const ?_ hC0
+  intro x hx _
+  obtain ⟨hEnn, hCnn, _, hC1⟩ := hw x hx
+  obtain ⟨hE1, hAnn⟩ := hw2 x hx
+  unfold exoC
+  nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hα hAnn) hCnn) (sub_nonneg.2 hC1),
+    mul_nonneg (mul_nonneg hγ hCnn) (sub_nonneg.2 hE1)]
+
+/-- With δ(1 + κ)/4 < βλ and ρ below both rates, 1 − A and (1 + κ)E both stay below
+M e^(−ρ t) once they start below M. -/
+theorem quarter_box (α β γ δ η lam κ ρ x M : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
+    (hη : 0 < η) (hβlam : 0 ≤ β * lam) (hκ : 0 ≤ κ)
+    (hxid : (1 + κ) * x = η * κ) (hρx : ρ < x)
+    (hρR : ρ < β * lam - δ * (1 + κ) / 4)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
+    (hM1 : 1 - A 0 < M) (hM2 : (1 + κ) * E 0 < M) :
+    ∀ t, 0 ≤ t → 1 - A t < M * exp (-ρ * t) ∧ (1 + κ) * E t < M * exp (-ρ * t) := by
+  have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
+  have hw2 := walls2 α β γ δ η lam C E A hγ hη hβlam hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
+  have h1κ : 0 < 1 + κ := by linarith
+  have hM : 0 < M := by linarith [mul_nonneg h1κ.le hE0]
+  have hlin : ∀ t, HasDerivAt (fun x => -ρ * x) (-ρ) t := fun t => by
+    simpa using (hasDerivAt_id t).const_mul (-ρ)
+  have hexp : ∀ t, HasDerivAt (fun x => M * exp (-ρ * x)) (M * (exp (-ρ * t) * -ρ)) t :=
+    fun t => ((hlin t).exp).const_mul M
+  have hpush : ∀ t, 0 ≤ t → 0 ≤ M * exp (-ρ * t) - (1 - A t) →
+      0 ≤ M * exp (-ρ * t) - (1 + κ) * E t → 0 ≤ (fun _ => (1 : ℝ)) t →
+      (M * exp (-ρ * t) - (1 - A t) = 0 →
+        0 < M * (exp (-ρ * t) * -ρ) - (0 - exoA η (C t) (E t) (A t))) ∧
+      (M * exp (-ρ * t) - (1 + κ) * E t = 0 →
+        0 < M * (exp (-ρ * t) * -ρ) - (1 + κ) * exoE β δ lam (E t) (A t)) ∧
+      ((fun _ => (1 : ℝ)) t = 0 → 0 < (fun _ => (0 : ℝ)) t) := by
+    intro t ht hg1 hg2 _
+    obtain ⟨hEnn, hCnn, hA1, _⟩ := hw t ht
+    obtain ⟨hE1, _⟩ := hw2 t ht
+    have hX : 0 < M * exp (-ρ * t) := mul_pos hM (exp_pos _)
+    refine ⟨fun hz => ?_, fun hz => ?_, fun hz => ?_⟩
+    · -- 1 − A is at the bound: wholeness returns faster than the bound falls
+      have hAt : A t = 1 - M * exp (-ρ * t) := by linarith
+      have hmx : max (E t - C t) 0 ≤ E t := max_le (by linarith) hEnn
+      have h1 : η * (M * exp (-ρ * t) - E t) ≤ exoA η (C t) (E t) (A t) := by
+        unfold exoA
+        rw [hAt]
+        nlinarith [mul_le_mul_of_nonneg_left hmx hη.le]
+      have h2 : η * κ * (M * exp (-ρ * t)) ≤ (1 + κ) * (η * (M * exp (-ρ * t) - E t)) := by
+        nlinarith [mul_nonneg hη.le hg2]
+      have h3 : (1 + κ) * ρ * (M * exp (-ρ * t)) < η * κ * (M * exp (-ρ * t)) := by
+        have hxX : (1 + κ) * x * (M * exp (-ρ * t)) = η * κ * (M * exp (-ρ * t)) := by
+          rw [hxid]
+        nlinarith [mul_pos (mul_pos h1κ (sub_pos.2 hρx)) hX]
+      have h1' := mul_le_mul_of_nonneg_left h1 h1κ.le
+      by_contra hneg
+      push Not at hneg
+      have h4 := mul_le_mul_of_nonneg_left hneg h1κ.le
+      nlinarith
+    · -- (1 + κ)E is at the bound: the outside word fades faster than the bound falls
+      have hEX : (1 + κ) * E t = M * exp (-ρ * t) := by linarith
+      have hEpos : 0 < E t := by
+        by_contra h
+        push Not at h
+        nlinarith
+      have hg1' : 1 - A t ≤ (1 + κ) * E t := by linarith
+      have hq : (1 - A t) * (1 - E t) ≤ (1 + κ) / 4 := by
+        nlinarith [mul_le_mul_of_nonneg_right hg1' (sub_nonneg.2 hE1),
+          mul_nonneg h1κ.le (sq_nonneg (2 * E t - 1))]
+      have hE' : exoE β δ lam (E t) (A t) ≤ -(β * lam - δ * (1 + κ) / 4) * E t := by
+        unfold exoE
+        nlinarith [mul_le_mul_of_nonneg_left hq (mul_nonneg hδ hEnn)]
+      have hρX : ρ * (M * exp (-ρ * t)) = ρ * ((1 + κ) * E t) := by rw [hEX]
+      nlinarith [mul_le_mul_of_nonneg_left hE' h1κ.le,
+        mul_pos (mul_pos h1κ hEpos) (sub_pos.2 hρR)]
+    · norm_num at hz
+  have hb := barrier3 (fun t => M * exp (-ρ * t) - (1 - A t))
+    (fun t => M * exp (-ρ * t) - (1 + κ) * E t) (fun _ => (1 : ℝ))
+    (fun t => M * (exp (-ρ * t) * -ρ) - (0 - exoA η (C t) (E t) (A t)))
+    (fun t => M * (exp (-ρ * t) * -ρ) - (1 + κ) * exoE β δ lam (E t) (A t))
+    (fun _ => (0 : ℝ))
+    (fun t => (hexp t).sub ((hasDerivAt_const t (1 : ℝ)).sub (hA t)))
+    (fun t => (hexp t).sub ((hE t).const_mul (1 + κ)))
+    (fun t => hasDerivAt_const t (1 : ℝ))
+    (by simp only [mul_zero, exp_zero, mul_one]; linarith)
+    (by simp only [mul_zero, exp_zero, mul_one]; linarith)
+    (by norm_num) hpush
+  intro t ht
+  have h123 : 0 < M * exp (-ρ * t) - (1 - A t) ∧ 0 < M * exp (-ρ * t) - (1 + κ) * E t ∧
+      (0 : ℝ) < 1 := hb t ht
+  obtain ⟨h1, h2, _⟩ := h123
+  exact ⟨by linarith, by linarith⟩
+
+/-- Theorem 3 (global convergence, βλ > δ/4, constant force): every start in the cube
+with C(0) > 0 reaches Asis: from some time T on, the distance
+W = (1 − C) + K E + (1 − A) shrinks at a rate s > 0. -/
+theorem global_quarter (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hq : δ / 4 < β * lam)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
+    ∃ s K T : ℝ, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
+      (1 - C (t + T)) + K * E (t + T) + (1 - A (t + T))
+        ≤ ((1 - C T) + K * E T + (1 - A T)) * exp (-s * t) := by
+  have hL : 0 < β * lam := by linarith
+  obtain ⟨m₁, m₂, K₂, s₂, c, e, m, s, K, hm₁, hm₁₂, hm₂, hforce₂, hK₂, hK₂r, hs₂, hs₂η, hs₂K,
+    hc, hc1, he, hec, hm, hm1, hforce, hroom, hK0, hK, hs0, hs1, hs2, hs3⟩ :=
+    sizes_exist α β γ δ η lam hα hγ hδ hη hL
+  -- κ with δ κ < 4βλ − δ, then x = ηκ/(1 + κ) and ρ below both rates
+  have hD : 0 < 4 * (β * lam) - δ := by linarith
+  have h2d : 0 < 2 * δ + 2 := by linarith
+  obtain ⟨κ, hκid, hκ0⟩ : ∃ k : ℝ, (2 * δ + 2) * k = 4 * (β * lam) - δ ∧ 0 < k :=
+    ⟨(4 * (β * lam) - δ) / (2 * δ + 2), mul_div_cancel₀ _ h2d.ne', div_pos hD h2d⟩
+  have hδκ : 0 ≤ δ * κ := mul_nonneg hδ hκ0.le
+  have hR : 0 < β * lam - δ * (1 + κ) / 4 := by nlinarith
+  have h1κ : 0 < 1 + κ := by linarith
+  obtain ⟨x, hxid, hx0⟩ : ∃ y : ℝ, (1 + κ) * y = η * κ ∧ 0 < y :=
+    ⟨η * κ / (1 + κ), mul_div_cancel₀ _ h1κ.ne', div_pos (mul_pos hη hκ0) h1κ⟩
+  have hρ0 : 0 < min (x / 2) ((β * lam - δ * (1 + κ) / 4) / 2) :=
+    lt_min (by linarith) (by linarith)
+  have hρx : min (x / 2) ((β * lam - δ * (1 + κ) / 4) / 2) < x :=
+    lt_of_le_of_lt (min_le_left _ _) (by linarith)
+  have hρR : min (x / 2) ((β * lam - δ * (1 + κ) / 4) / 2) < β * lam - δ * (1 + κ) / 4 :=
+    lt_of_le_of_lt (min_le_right _ _) (by linarith)
+  have hbox := quarter_box α β γ δ η lam κ (min (x / 2) ((β * lam - δ * (1 + κ) / 4) / 2)) x
+    ((1 - A 0) + (1 + κ) * E 0 + 1) C E A hγ hδ hη hL.le hκ0.le hxid hρx hρR hC hE hA
+    hE0 hE10 hC0.le hC10 hA00 hA10 (by nlinarith [mul_nonneg h1κ.le hE0]) (by linarith)
+  have hpos := c_pos α β γ δ η lam C E A hα.le hγ hη hL.le hC hE hA hE0 hE10 hC0 hC10
+    hA00 hA10
+  have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0.le hC10 hA10
+  obtain ⟨T₁, hT₁, hlate⟩ := eventually_below ((1 - A 0) + (1 + κ) * E 0 + 1)
+    (min (x / 2) ((β * lam - δ * (1 + κ) / 4) / 2)) m₁ (by nlinarith [mul_nonneg h1κ.le hE0])
+    hρ0 hm₁
+  obtain ⟨hb1, hb2⟩ := hbox T₁ hT₁
+  have hl := hlate T₁ le_rfl
+  obtain ⟨hEnn, hCnn, hA1, hC1⟩ := hw T₁ hT₁
+  have hEm : E T₁ < m₁ := by nlinarith [mul_nonneg hκ0.le hEnn]
+  have hAm : 1 - m₂ < A T₁ := by linarith
+  have hCT : 0 < C T₁ := hpos T₁ hT₁
+  obtain ⟨T, hT, hb⟩ := r1_reaches_asis α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K
+    (fun t => C (t + T₁)) (fun t => E (t + T₁)) (fun t => A (t + T₁))
+    hα.le hγ hδ hη hm₁ hm₁₂ hm₂ hforce₂ hK₂ hK₂r hs₂ hs₂η hs₂K hc hc1 he hec hm hm1
+    hforce hroom hK0 hK hs1 hs2 hs3
+    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T₁ hC)
+    (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T₁ hE)
+    (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T₁ hA)
+    (by simpa using hEnn) (by simpa using hEm) (by simpa using hCT)
+    (by simpa using hC1) (by simpa using hAm) (by simpa using hA1)
+  refine ⟨s, K, T + T₁, hs0, hK0, by linarith, fun t ht => ?_⟩
+  have h := hb t ht
+  have key : ∀ y, y + T + T₁ = y + (T + T₁) := fun y => add_assoc y T T₁
+  simp only [key] at h
+  exact h
+
 end Return
