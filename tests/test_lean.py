@@ -1430,7 +1430,7 @@ class Return(unittest.TestCase):
                 self.assertEqual(E, 0.0)
                 self.assertAlmostEqual(A, 1.0, places=12)
 
-    @proves("Return.order_kept", "Return.above_reaches_asis")
+    @proves("Return.kamke_C", "Return.kamke_E", "Return.kamke_A", "Return.order_kept", "Return.above_reaches_asis")
     def test_order_kept(self):
         """Kamke: two starts in order (C up, E down, A up) stay in order, at any force,
         and a start above an R2 start reaches Asis."""

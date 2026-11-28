@@ -2618,6 +2618,86 @@ theorem no_relapse (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
   kick_absorbed α β γ δ η lam 0 C E A hα hγ hδ hη hL hC hE hA hC0 hE0 hA0 le_rfl
     (by rw [zero_mul]; exact hα)
 
+/-- Kamke, the self's face: with both states in the cube, C₂ = C₁ − d, E₂ ≤ E₁ + d and
+A₂ ≥ A₁ − d, the gap C₂ − C₁ is pushed back at least at rate −(2α + γ) d. -/
+theorem kamke_C (α γ C₁ E₁ A₁ C₂ E₂ A₂ d : ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hd : 0 < d)
+    (hC₁n : 0 ≤ C₁) (hC₂n : 0 ≤ C₂) (hC₂1 : C₂ ≤ 1) (hE₁n : 0 ≤ E₁)
+    (hA₁n : 0 ≤ A₁) (hA₁1 : A₁ ≤ 1)
+    (h2 : -d ≤ E₁ - E₂) (h3 : -d ≤ A₂ - A₁) (hz : C₂ - C₁ = -d) :
+    -((2 * α + γ) * d) ≤ exoC α γ C₂ E₂ A₂ - exoC α γ C₁ E₁ A₁ := by
+  have hid : exoC α γ C₂ E₂ A₂ - exoC α γ C₁ E₁ A₁
+      = α * (C₂ * (1 - C₂)) * (A₂ - A₁) + γ * C₂ * (E₁ - E₂)
+        + (C₂ - C₁) * (α * A₁ * (1 - C₁ - C₂) - γ * E₁) := by
+    unfold exoC
+    ring
+  rw [hid, hz]
+  have hq : 0 ≤ C₂ * (1 - C₂) := mul_nonneg hC₂n (by linarith)
+  have hq1 : C₂ * (1 - C₂) ≤ 1 := by
+    have : C₂ * C₂ ≥ 0 := mul_nonneg hC₂n hC₂n
+    linarith [show C₂ * (1 - C₂) = C₂ - C₂ * C₂ by ring]
+  have p1a := mul_le_mul_of_nonneg_left h3 (mul_nonneg hα hq)
+  have p1b := mul_le_mul_of_nonneg_left hq1 (mul_nonneg hα hd.le)
+  have p2a := mul_le_mul_of_nonneg_left h2 (mul_nonneg hγ hC₂n)
+  have p2b := mul_le_mul_of_nonneg_left hC₂1 (mul_nonneg hγ hd.le)
+  have hy : A₁ * (1 - C₁ - C₂) ≤ 1 := by
+    have : 0 ≤ A₁ * (C₁ + C₂) := mul_nonneg hA₁n (by linarith)
+    linarith [show A₁ * (1 - C₁ - C₂) = A₁ - A₁ * (C₁ + C₂) by ring]
+  have hX : α * A₁ * (1 - C₁ - C₂) - γ * E₁ ≤ α := by
+    have h1 := mul_le_mul_of_nonneg_left hy hα
+    have h2 : 0 ≤ γ * E₁ := mul_nonneg hγ hE₁n
+    linarith [show α * A₁ * (1 - C₁ - C₂) = α * (A₁ * (1 - C₁ - C₂)) by ring]
+  have p3 := mul_le_mul_of_nonneg_left hX hd.le
+  have e1 : α * (C₂ * (1 - C₂)) * -d = -(α * d * (C₂ * (1 - C₂))) := by ring
+  have e2 : γ * C₂ * -d = -(γ * d * C₂) := by ring
+  have e3 : -d * (α * A₁ * (1 - C₁ - C₂) - γ * E₁)
+      = -(d * (α * A₁ * (1 - C₁ - C₂) - γ * E₁)) := by ring
+  rw [e3]
+  linarith
+
+/-- Kamke, the outside word's face: with E₁ = E₂ − d and A₂ ≥ A₁ − d, the gap E₁ − E₂ is
+pushed back at least at rate −2δ d. -/
+theorem kamke_E (β δ lam E₁ A₁ E₂ A₂ d : ℝ) (hδ : 0 ≤ δ) (hβlam : 0 ≤ β * lam) (hd : 0 < d)
+    (hE₁n : 0 ≤ E₁) (hE₁1 : E₁ ≤ 1) (hE₂n : 0 ≤ E₂) (hA₂n : 0 ≤ A₂) (hA₂1 : A₂ ≤ 1)
+    (h3 : -d ≤ A₂ - A₁) (hz : E₁ - E₂ = -d) :
+    -((2 * δ) * d) ≤ exoE β δ lam E₁ A₁ - exoE β δ lam E₂ A₂ := by
+  have hid : exoE β δ lam E₁ A₁ - exoE β δ lam E₂ A₂
+      = δ * (E₁ * (1 - E₁)) * (A₂ - A₁)
+        + (E₁ - E₂) * (-(β * lam) + δ * ((1 - A₂) * (1 - E₁ - E₂))) := by
+    unfold exoE
+    ring
+  rw [hid, hz]
+  have hq : 0 ≤ E₁ * (1 - E₁) := mul_nonneg hE₁n (by linarith)
+  have hq1 : E₁ * (1 - E₁) ≤ 1 := by
+    have : E₁ * E₁ ≥ 0 := mul_nonneg hE₁n hE₁n
+    linarith [show E₁ * (1 - E₁) = E₁ - E₁ * E₁ by ring]
+  have p1a := mul_le_mul_of_nonneg_left h3 (mul_nonneg hδ hq)
+  have p1b := mul_le_mul_of_nonneg_left hq1 (mul_nonneg hδ hd.le)
+  have hy : (1 - A₂) * (1 - E₁ - E₂) ≤ 1 := by
+    have h1 : 0 ≤ (1 - A₂) * (E₁ + E₂) := mul_nonneg (by linarith) (by linarith)
+    linarith [show (1 - A₂) * (1 - E₁ - E₂) = 1 - A₂ - (1 - A₂) * (E₁ + E₂) by ring]
+  have hY : -(β * lam) + δ * ((1 - A₂) * (1 - E₁ - E₂)) ≤ δ := by
+    have := mul_le_mul_of_nonneg_left hy hδ
+    linarith
+  have p2 := mul_le_mul_of_nonneg_left hY hd.le
+  have e1 : δ * (E₁ * (1 - E₁)) * -d = -(δ * d * (E₁ * (1 - E₁))) := by ring
+  have e3 : -d * (-(β * lam) + δ * ((1 - A₂) * (1 - E₁ - E₂)))
+      = -(d * (-(β * lam) + δ * ((1 - A₂) * (1 - E₁ - E₂)))) := by ring
+  rw [e3]
+  linarith
+
+/-- Kamke, wholeness's face: with A₂ = A₁ − d, C₂ ≥ C₁ − d and E₂ ≤ E₁ + d, the gap
+A₂ − A₁ is pushed back at least at rate −η d. -/
+theorem kamke_A (η C₁ E₁ A₁ C₂ E₂ A₂ d : ℝ) (hη : 0 < η)
+    (h1 : -d ≤ C₂ - C₁) (h2 : -d ≤ E₁ - E₂) (hz : A₂ - A₁ = -d) :
+    -(η * d) ≤ exoA η C₂ E₂ A₂ - exoA η C₁ E₁ A₁ := by
+  have hm : max (E₂ - C₂) 0 ≤ max (E₁ - C₁) 0 + 2 * d :=
+    max_le (by linarith [le_max_left (E₁ - C₁) 0]) (by linarith [le_max_right (E₁ - C₁) 0])
+  have hk : -d ≤ (1 - max (E₂ - C₂) 0 - A₂) - (1 - max (E₁ - C₁) 0 - A₁) := by linarith
+  have h := mul_le_mul_of_nonneg_left hk hη.le
+  unfold exoA
+  linarith [show η * (1 - max (E₂ - C₂) 0 - A₂) - η * (1 - max (E₁ - C₁) 0 - A₁)
+    = η * ((1 - max (E₂ - C₂) 0 - A₂) - (1 - max (E₁ - C₁) 0 - A₁)) by ring]
+
 /-- Kamke's theorem for this system: two paths that start in the order of states
 (C up, E down, A up) stay in that order. -/
 theorem order_kept (α β γ δ η lam : ℝ) (C₁ E₁ A₁ C₂ E₂ A₂ : ℝ → ℝ)
@@ -2650,61 +2730,23 @@ theorem order_kept (α β γ δ η lam : ℝ) (C₁ E₁ A₁ C₂ E₂ A₂ : �
       (A₂ t - A₁ t = -d → -((2 * α + γ + 2 * δ + η) * d) ≤
         exoA η (C₂ t) (E₂ t) (A₂ t) - exoA η (C₁ t) (E₁ t) (A₁ t)) := by
     intro t ht d hd h1 h2 h3
-    obtain ⟨hE₁n, hC₁n, hA₁1, hC₁1⟩ := hw₁ t ht
+    obtain ⟨hE₁n, hC₁n, hA₁1, _⟩ := hw₁ t ht
     obtain ⟨hE₁1, hA₁n⟩ := hv₁ t ht
     obtain ⟨hE₂n, hC₂n, hA₂1, hC₂1⟩ := hw₂ t ht
-    obtain ⟨hE₂1, hA₂n⟩ := hv₂ t ht
+    obtain ⟨_, hA₂n⟩ := hv₂ t ht
     have hαd := mul_nonneg hα hd.le
     have hγd := mul_nonneg hγ hd.le
     have hδd := mul_nonneg hδ hd.le
     have hηd := mul_nonneg hη.le hd.le
     refine ⟨fun hz => ?_, fun hz => ?_, fun hz => ?_⟩
-    · -- the self: three pieces, each at least −(its constant)·d
-      have hid : exoC α γ (C₂ t) (E₂ t) (A₂ t) - exoC α γ (C₁ t) (E₁ t) (A₁ t)
-          = α * (C₂ t * (1 - C₂ t)) * (A₂ t - A₁ t) + γ * C₂ t * (E₁ t - E₂ t)
-            + (C₂ t - C₁ t) * (α * A₁ t * (1 - C₁ t - C₂ t) - γ * E₁ t) := by
-        unfold exoC
-        ring
-      rw [hid, hz]
-      have hq : 0 ≤ C₂ t * (1 - C₂ t) := mul_nonneg hC₂n (by linarith)
-      have hq1 : C₂ t * (1 - C₂ t) ≤ 1 := by nlinarith
-      have p1 : -(α * d) ≤ α * (C₂ t * (1 - C₂ t)) * (A₂ t - A₁ t) := by
-        nlinarith [mul_nonneg (mul_nonneg hα hq) (by linarith : (0 : ℝ) ≤ A₂ t - A₁ t + d),
-          mul_nonneg hαd (sub_nonneg.2 hq1)]
-      have p2 : -(γ * d) ≤ γ * C₂ t * (E₁ t - E₂ t) := by
-        nlinarith [mul_nonneg (mul_nonneg hγ hC₂n) (by linarith : (0 : ℝ) ≤ E₁ t - E₂ t + d),
-          mul_nonneg hγd (sub_nonneg.2 hC₂1)]
-      have hX : α * A₁ t * (1 - C₁ t - C₂ t) - γ * E₁ t ≤ α := by
-        have hy : A₁ t * (1 - C₁ t - C₂ t) ≤ 1 := by
-          nlinarith [mul_nonneg hA₁n (add_nonneg hC₁n hC₂n)]
-        nlinarith [mul_le_mul_of_nonneg_left hy hα, mul_nonneg hγ hE₁n]
-      have p3 : -(α * d) ≤ -d * (α * A₁ t * (1 - C₁ t - C₂ t) - γ * E₁ t) := by
-        nlinarith [mul_le_mul_of_nonneg_left hX hd.le]
-      nlinarith
-    · -- the outside word: two pieces, each at least −δ d
-      have hid : exoE β δ lam (E₁ t) (A₁ t) - exoE β δ lam (E₂ t) (A₂ t)
-          = δ * (E₁ t * (1 - E₁ t)) * (A₂ t - A₁ t)
-            + (E₁ t - E₂ t) * (-β * lam + δ * (1 - A₂ t) * (1 - E₁ t - E₂ t)) := by
-        unfold exoE
-        ring
-      rw [hid, hz]
-      have hq : 0 ≤ E₁ t * (1 - E₁ t) := mul_nonneg hE₁n (by linarith)
-      have hq1 : E₁ t * (1 - E₁ t) ≤ 1 := by nlinarith
-      have p1 : -(δ * d) ≤ δ * (E₁ t * (1 - E₁ t)) * (A₂ t - A₁ t) := by
-        nlinarith [mul_nonneg (mul_nonneg hδ hq) (by linarith : (0 : ℝ) ≤ A₂ t - A₁ t + d),
-          mul_nonneg hδd (sub_nonneg.2 hq1)]
-      have hy : (1 - A₂ t) * (1 - E₁ t - E₂ t) ≤ 1 := by
-        nlinarith [mul_nonneg (sub_nonneg.2 hA₂1) (add_nonneg hE₁n hE₂n), mul_nonneg hA₂n hE₁n,
-          mul_nonneg hA₂n hE₂n]
-      have p2 : -(δ * d) ≤ -d * (-β * lam + δ * (1 - A₂ t) * (1 - E₁ t - E₂ t)) := by
-        nlinarith [mul_le_mul_of_nonneg_left hy hδd, mul_nonneg hd.le hβlam]
-      nlinarith
-    · -- wholeness: the max moves by at most 2d
-      have hm : max (E₂ t - C₂ t) 0 ≤ max (E₁ t - C₁ t) 0 + 2 * d :=
-        max_le (by linarith [le_max_left (E₁ t - C₁ t) 0])
-          (by linarith [le_max_right (E₁ t - C₁ t) 0])
-      unfold exoA
-      nlinarith [mul_le_mul_of_nonneg_left hm hη.le]
+    · have k := kamke_C α γ (C₁ t) (E₁ t) (A₁ t) (C₂ t) (E₂ t) (A₂ t) d hα hγ hd hC₁n
+        hC₂n hC₂1 hE₁n hA₁n hA₁1 h2 h3 hz
+      linarith
+    · have k := kamke_E β δ lam (E₁ t) (A₁ t) (E₂ t) (A₂ t) d hδ hβlam hd hE₁n hE₁1 hE₂n
+        hA₂n hA₂1 h3 hz
+      linarith
+    · have k := kamke_A η (C₁ t) (E₁ t) (A₁ t) (C₂ t) (E₂ t) (A₂ t) d hη h1 h2 hz
+      linarith
   intro t ht
   have hb := barrier3_weak (fun t => C₂ t - C₁ t) (fun t => E₁ t - E₂ t) (fun t => A₂ t - A₁ t)
     (fun t => exoC α γ (C₂ t) (E₂ t) (A₂ t) - exoC α γ (C₁ t) (E₁ t) (A₁ t))
