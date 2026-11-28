@@ -49,7 +49,12 @@ async function openTerm(id) {
   if (!$("terms").open) $("terms").showModal();
 }
 $("termsBtn").onclick = () => openTerm();
-$("proofsBtn").onclick = () => { $("moreMenu").open = false; window.open("/proofs", "_blank"); };
+// The proof map opens over the page, in the app's own window; its Back link closes it again.
+$("proofsBtn").onclick = () => {
+  $("moreMenu").open = false;
+  if (!$("proofsFrame").getAttribute("src")) $("proofsFrame").src = "/proofs";
+  $("proofs").showModal();
+};
 $("termsClose").onclick = () => $("terms").close();
 $("terms").addEventListener("click", e => { if (e.target === $("terms")) $("terms").close(); });
 $("termFind").addEventListener("input", termList);

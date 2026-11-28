@@ -121,7 +121,7 @@ a { color: var(--uses); }
   <header>
     <div>
       <h1>Objectiva Proof Map</h1>
-      <p class="sub"><a href="/">← Back to The Objectiva</a> · built from the Lean files in this version of the app</p>
+      <p class="sub"><a href="/" id="back" target="_top">← Back to The Objectiva</a> · built from the Lean files in this version of the app</p>
       <p class="sub">Every statement proved in Lean for The Exonegalysis, Lexomorphia, Algorithm 1 and the Riemann bridge, and the file that joins them. Each dot is a theorem or definition, grouped by file. A line joins a statement to one it uses; a band between two files carries every use that crosses between them, with its count, and points to the file being used.</p>
     </div>
     <div class="counts" id="counts"></div>
@@ -152,6 +152,8 @@ a { color: var(--uses); }
 
 <script src="/d3.min.js"></script>
 <script>
+// Inside the app the map sits in its own window over the page: Back closes that window.
+document.getElementById("back").addEventListener("click", ev => { const d = window.frameElement && window.frameElement.closest("dialog"); if (d) { ev.preventDefault(); d.close(); } });
 (async function () {
   const REPO = "https://github.com/ConnoteFathom/The-Objectiva/blob/main/lean/";
   const GROUPS = { "Exonegalysis": "--g-exo", "Algorithm 1": "--g-alg", "Lexomorphia": "--g-lex", "Riemann bridge": "--g-rh", "Joining": "--g-join" };
@@ -176,7 +178,7 @@ a { color: var(--uses); }
 
   document.getElementById("counts").innerHTML = [
     [thms, "theorems"], [nodes.length - thms, "definitions"], [data.files.length, "files"],
-    [edges.length, "uses"], [cross, "across files"], [data.sorry || 0, "sorry or axiom", "zero"]
+    [edges.length, "uses"], [cross, "across files"], [data.sorry || 0, "taken on trust", "zero"]
   ].map(([v, l, c]) => `<div class="${c || ""}"><b>${v}</b><span>${l}</span></div>`).join("");
   document.getElementById("names").innerHTML = nodes.map(n => `<option value="${n.id}">`).join("");
 
@@ -473,7 +475,7 @@ a { color: var(--uses); }
       .map(id => byId.get(id)).filter(Boolean);
     panel.innerHTML = `
       <h3>How to read it</h3>
-      <p class="note">Bigger dots are used more. Tap a dot to see what it uses (blue) and what uses it (orange), or tap a file's circle to list what it holds. No statement rests on <code>sorry</code> or a new axiom: every one is checked by Lean from the paper's three equations and Mathlib.</p>
+      <p class="note">Bigger dots are used more. Tap a dot to see what it uses (blue) and what uses it (orange), or tap a file's circle to list what it holds. Nothing is taken on trust: Lean lets a proof skip a step (<code>sorry</code>) or assume a new fact (an axiom), and the 0 at the top counts both. Every statement is checked by Lean from the paper's three equations and Mathlib.</p>
       ${finished.length ? `<div><h3>Headline results</h3><ul class="list">${finished.map(item).join("")}</ul></div>` : ""}
       <div><h3>Most used</h3><ul class="list">${top.map(n => item(n).replace("</span></button>", ` · ${n.usedBy.length}</span></button>`)).join("")}</ul></div>
       <div><h3>Files</h3><div class="files">${data.files.map(f => `<button type="button" data-file="${f.id}" style="color:${color(f.group)}">${f.id}.lean</button><span>${nodes.filter(n => n.file === f.id).length}</span>`).join("")}</div></div>`;
