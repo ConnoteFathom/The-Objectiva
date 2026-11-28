@@ -237,7 +237,7 @@ const KINDS = {
     ph: "BEN\n(to Ana)\nYou're not kind.\n\nANA\nI'm kind. I used to be afraid of you." },
 };
 const KIND_WORDS = { chat: "a conversation", song: "a song or poem", script: "a script" };
-let kind = "lines", read = null, opened = null, original = null, guessed = false;
+let kind = "chat", read = null, opened = null, original = null, guessed = false;
 
 function guessKind(text) {
   const ls = text.split("\n").map(l => l.trim()).filter(Boolean);

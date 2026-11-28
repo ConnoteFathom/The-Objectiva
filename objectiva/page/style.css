@@ -416,3 +416,26 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #updNew ul li { margin-bottom: 3px; }
 #updNew .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 #updNew .note { font-size: 12.5px; color: var(--muted); }
+
+/* newcomers: the name and its one-line purpose, the More menu, the endings legend and the welcome window */
+.brand button.name { border: 0; background: none; padding: 0; color: inherit; }
+.brand .tagline { font-size: 12px; color: var(--muted); margin-left: 4px; }
+@media (max-width: 1000px) { .brand .tagline { display: none; } }
+#moreMenu .pop { min-width: 300px; }
+#moreMenu .pop button { font-weight: 600; }
+#moreMenu .pop .sub { font-weight: 400; }
+.ends { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; align-items: center; font-size: 13px; margin: 6px 0 10px; }
+.ends .badge { justify-self: start; cursor: pointer; }
+.ends i { color: var(--muted); }
+.stephead .opt { font-size: 11px; font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; margin-left: 6px; vertical-align: 1px; }
+#welcome { width: min(580px, calc(100vw - 32px)); }
+#welcome .body { padding: 22px 26px; }
+#welcome .whead { display: flex; align-items: center; gap: 10px; }
+#welcome .whead svg { width: 28px; height: 28px; color: #2563eb; flex: none; }
+#welcome h2 { font-size: 19px; }
+#welcome .lead { font-size: 14.5px; line-height: 1.55; }
+#welcome .ends { font-size: 14px; margin: 14px 0; }
+#welcome .ends .badge { font-size: 12px; line-height: 20px; padding: 0 10px; cursor: default; }
+#welcome .note { color: var(--muted); font-size: 13px; }
+#welcome .row { margin-top: 16px; gap: 10px; flex-wrap: wrap; align-items: center; }
+#welcome .row button { font-size: 14px; padding: 6px 14px; }

@@ -13,25 +13,30 @@
 <body>
 <div class="phonebar" id="phoneBar" role="status" hidden><span id="phoneBarText"></span><button id="phoneBarGo" class="primary"></button><button id="phoneBarLater">Later</button></div>
 <header class="topbar">
-  <div class="brand"><span class="logobox"><button id="themeBtn" title="Switch to dark mode" aria-label="Switch to dark mode"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/></svg></button><button id="updBtn" title="Updates: checking…" aria-label="Updates: checking…"><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="core" cx="14" cy="14" r="10"/></svg></button></span><b>The Objectiva</b></div>
+  <div class="brand"><span class="logobox"><button id="themeBtn" title="Switch to dark mode" aria-label="Switch to dark mode"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/></svg></button><button id="updBtn" title="Updates: checking…" aria-label="Updates: checking…"><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="core" cx="14" cy="14" r="10"/></svg></button></span><button id="welcomeBtn" class="name" title="What The Objectiva is, and how to start"><b>The Objectiva</b></button><span class="tagline">predicts how what people say about themselves ends</span></div>
   <span class="grow"></span>
   <button id="piecesBtn" title="Everything you have saved, and how well the engine agrees across all of it">My pieces</button>
   <button id="talkBtn" title="Talk with the engine in a simulation you set up">Talk</button>
-  <button id="blindBtn" title="Mark your pieces before the engine's answers are shown, for a fair score">Blind test</button>
-  <button id="advBtn" aria-pressed="false" title="Force, rivals, constants, sweeps, batch runs, number tables and downloads">Advanced</button>
-  <button id="phoneBtn" title="Open The Objectiva on your phone over home Wi-Fi">Phone</button>
-  <button id="termsBtn" title="Every term the app uses: what it means and where it comes from">Terms</button>
+  <details class="menu" id="moreMenu">
+    <summary title="Blind test, Advanced, Phone and Terms">More ▾</summary>
+    <div class="pop">
+      <button id="blindBtn">Blind test<span class="sub">mark your pieces before the engine's answers show</span></button>
+      <button id="advBtn" aria-pressed="false">Advanced<span class="sub">force, rivals, constants, sweeps, tables, downloads</span></button>
+      <button id="phoneBtn">Phone<span class="sub">open the app on your phone over home Wi-Fi</span></button>
+      <button id="termsBtn">Terms<span class="sub">every word the app uses, and where it comes from</span></button>
+    </div>
+  </details>
   <button id="helpBtn" title="How to use this page" style="white-space:nowrap">? Help</button>
 </header>
 <main class="simple">
   <section class="panel step" aria-label="Step 1: bring in the words">
-    <div class="stephead"><span class="num">1</span><h2>Bring in the words</h2></div>
-    <p class="sub">Paste or type here, or open a file. Then say what kind of words they are (it makes a guess when you paste).</p>
+    <div class="stephead"><span class="num">1</span><h2>Paste some words</h2></div>
+    <p class="sub">Anything where people say who they are: a chat, a song, a poem, a script. Not sure? Try an example at the bottom.</p>
     <div class="kinds" role="radiogroup" aria-label="What the words are">
-      <button role="radio" data-kind="lines" title="Already written as Name: I am …, one per line, read exactly as they are">Ready lines</button>
       <button role="radio" data-kind="chat" title="Real talk, one Name: text per turn; only what someone says they are (or are not) is kept">Conversation</button>
       <button role="radio" data-kind="song" title="One voice; each verse is a turn and “you” is the listener">Song or poem</button>
       <button role="radio" data-kind="script" title="A play, screenplay or interview">Script</button>
+      <button role="radio" data-kind="lines" title="Already written as Name: I am …, one per line, read exactly as they are">Ready lines</button>
     </div>
     <div class="songopts" id="songRow" hidden>
       <label>Who sings it<input id="songBy" placeholder="Singer"></label>
@@ -48,25 +53,27 @@
       <input type="file" id="openIn" accept=".json,.txt,.text,.md,application/json,text/plain" hidden>
     </div>
     <div class="scen">
-      <span class="lab">Or try an example</span>
+      <span class="lab">Try an example</span>
       <select id="scenario" aria-label="Example"></select>
       <button id="scLoad" title="Put this example's words in the box and predict">Load</button>
     </div>
     <div class="about"><span id="scAbout"></span><span class="note" id="scNote"></span></div>
   </section>
   <section class="panel step" aria-label="Steps 2 and 3: predictions and agreement">
-    <div class="stephead"><span class="num">2</span><h2>See what the engine predicts, and mark what really happened</h2></div>
-    <p class="legend2">
-      <span class="badge asis" data-term="asis">Holds</span> asis: it stays
-      <span class="badge vanature" data-term="vanature">Let go</span> vanature: handed on or dropped
-      <span class="badge eclipse" data-term="eclipse">Defined by what it is not</span> eclipse
-      <span class="badge unresolved" data-term="unresolved">Undecided</span> still in the balance
-    </p>
+    <div class="stephead"><span class="num">2</span><h2>What the engine thinks will happen</h2></div>
+    <p class="sub">Each time someone says what they are, or are not, the engine predicts one of three endings. Click an ending to read more.</p>
+    <div class="ends">
+      <span class="badge asis" data-term="asis">Holds</span><span>it stays true for them. <i>“I will be what I am.”</i></span>
+      <span class="badge vanature" data-term="vanature">Let go</span><span>they drop it, or hand it on. <i>“God Object, Man Subject.”</i></span>
+      <span class="badge eclipse" data-term="eclipse">Defined by what it is not</span><span>it lives on only as what they are not: “I used to be…”, “no longer…”. <i>“You must be what I am.”</i></span>
+      <span class="badge unresolved" data-term="unresolved">Undecided</span><span>still in the balance when the words run out.</span>
+    </div>
+    <div id="preds"><p class="empty">Paste some words and press <b>Predict</b>, or try an example.</p></div>
+    <div class="stephead" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><span class="num">3</span><h2>Was it right? <span class="opt">optional</span></h2></div>
+    <p class="sub">Under each prediction, press what really happened. The app counts how often the engine was right, and you can keep it all in <b>My pieces</b>.</p>
     <div class="markrow"><button id="markBtn" title="A second coder, apart from the engine, marks what really happened">Mark for me</button>
       <a href="#" id="markerSet">How it marks</a><span class="caption" id="markNote"></span></div>
-    <div id="preds"><p class="empty">Press <b>Predict</b> to see where each self-description ends.</p></div>
-    <div class="stephead" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><span class="num">3</span><h2>How well it agreed</h2></div>
-    <div id="score"><p class="empty">Mark what really happened for at least one self-description above.</p></div>
+    <div id="score"><p class="empty">Nothing marked yet.</p></div>
     <div class="row" id="pieceRow" style="margin-top:12px">
       <button class="primary" id="pieceSave">Save to My pieces</button>
       <button id="pieceSaveNew" hidden>Save as a new piece…</button>
@@ -429,6 +436,20 @@
     <p>Author of the engine: <a href="https://www.instagram.com/connotefathom/" target="_blank" rel="noopener">@connotefathom</a> on Instagram.</p>
   </div>
 </dialog>
+<dialog id="welcome" aria-labelledby="welcomeTitle">
+  <div class="body">
+    <div class="whead"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="32" cy="32" r="8" fill="currentColor"/></svg><h2 id="welcomeTitle">Welcome to The Objectiva</h2></div>
+    <p class="lead">When someone says who they are (<i>“I am brave”</i>) and others push back (<i>“you are not”</i>), what becomes of that self? The Objectiva reads real words, a chat, a song, a poem, and predicts how each one ends.</p>
+    <div class="ends">
+      <span class="badge asis">Holds</span><span>it stays true for them</span>
+      <span class="badge vanature">Let go</span><span>they drop it, or hand it on</span>
+      <span class="badge eclipse">Defined by what it is not</span><span>it lives on only as “I used to be…”</span>
+    </div>
+    <p class="note">It runs only on this computer. Nothing you paste is sent anywhere.</p>
+    <div class="row"><button class="primary" id="welcomeTry">Show me an example</button><button id="welcomeOwn">Start with my own words</button>
+      <span class="grow"></span><a href="#" id="welcomeAbout">About The Objectiva</a></div>
+  </div>
+</dialog>
 <dialog id="help" aria-labelledby="helpTitle">
   <div class="dhead"><h2 id="helpTitle" style="margin:0">How to use The Objectiva</h2><span class="row" style="margin:0;gap:8px"><button id="aboutBtn">About The Objectiva</button><button id="helpClose" aria-label="Close help">Close</button></span></div>
   <div class="tabs" role="tablist">
@@ -441,26 +462,28 @@
   </div>
   <div class="tabpage" data-page="start">
     <h3>What it is for</h3>
-    <p>Your frameworks claim that when someone says who they are, and others push on it, the self-description ends one of three ways. You give the engine real words, it predicts each end, you mark what really happened, and the app counts how often it agreed.</p>
+    <p>When someone says who they are (“I am brave”), and others push on it (“you are not”), The Objectiva says that self-description ends one of three ways. You give the engine real words, it predicts each ending, and if you like you mark what really happened and the app counts how often it was right.</p>
     <table>
-      <tr><td><span class="badge asis" data-term="asis">Holds</span></td><td><b>asis</b>: it stays. “I will be what I am.”</td></tr>
-      <tr><td><span class="badge vanature" data-term="vanature">Let go</span></td><td><b>vanature</b>: handed on or dropped. “God Object, Man Subject.”</td></tr>
-      <tr><td><span class="badge eclipse" data-term="eclipse">Defined by what it is not</span></td><td><b>eclipse</b>: the self is carried by what it is not. “You must be what I am.”</td></tr>
-      <tr><td><span class="badge unresolved" data-term="unresolved">Undecided</span></td><td>Still in the balance when the run ends.</td></tr>
+      <tr><td><span class="badge asis" data-term="asis">Holds</span></td><td>It stays true for them. In the theory it is called <b>asis</b>: “I will be what I am.”</td></tr>
+      <tr><td><span class="badge vanature" data-term="vanature">Let go</span></td><td>They drop it, or hand it on. Called <b>vanature</b>: “God Object, Man Subject.”</td></tr>
+      <tr><td><span class="badge eclipse" data-term="eclipse">Defined by what it is not</span></td><td>It lives on only as what they are not: “I used to be…”, “no longer…”. Called <b>eclipse</b>: “You must be what I am.”</td></tr>
+      <tr><td><span class="badge unresolved" data-term="unresolved">Undecided</span></td><td>Still in the balance when the words run out.</td></tr>
     </table>
-    <p>Click any coloured end, here or on the page, to open its entry in <b>Terms</b>.</p>
-    <h3>1. Bring in the words</h3>
-    <p>The box starts empty each time. Paste or type into it, or press <b>Open a file…</b>. Above the box, pick what the words are: <b>Ready lines</b>, <b>Conversation</b>, <b>Song or poem</b> or <b>Script</b> (pasting picks one for you). Press <b>Predict</b> or Ctrl+Enter. No words yet? Pick one under <b>Or try an example</b> and press <b>Load</b>.</p>
-    <h3>2. Mark what really happened</h3>
-    <p>Each self-description gets a row: who it is about, who said what, and the predicted end. Press <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b>; <b>Not sure</b> takes a mark away. A ✓ or ✗ shows at once whether the engine agrees.</p>
-    <h3>3. How well it agreed</h3>
-    <p>The bottom counts your marks that agree (<b>2 of 3</b>), with the percentage and <b>Cohen's kappa</b>, which takes lucky guesses out (0 is chance, 1 is perfect).</p>
+    <p>Click any coloured ending, here or on the page, to read more about it in <b>Terms</b> (under <b>More</b>). Click the name <b>The Objectiva</b> at the top to see the welcome again.</p>
+    <h3>1. Paste some words</h3>
+    <p>Paste or type into the box, or press <b>Open a file…</b>. Above the box, say what the words are: a <b>Conversation</b> (one <code>Name: what they said</code> per line), a <b>Song or poem</b>, a <b>Script</b>, or <b>Ready lines</b> (short lines like <code>Ana: I am kind.</code>, read exactly as written). Pasting picks one for you. Then press <b>Predict</b> (or Ctrl+Enter). No words yet? Pick one under <b>Try an example</b> and press <b>Load</b>.</p>
+    <h3>2. What the engine thinks will happen</h3>
+    <p>Each time someone says what they are or are not, it gets a row: who it is about, who said what, and the predicted ending.</p>
+    <h3>3. Was it right? (optional)</h3>
+    <p>Under each row, press what really happened: <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b> (<b>Not sure</b> takes a mark away). A ✓ or ✗ shows at once whether the engine agrees. The bottom counts how many agree (<b>2 of 3</b>), with the percentage and <b>Cohen's kappa</b>, a score that takes lucky guesses out (0 is chance, 1 is perfect). <b>Save to My pieces</b> keeps the words and your marks.</p>
+    <h3>The other buttons</h3>
+    <p><b>My pieces</b>: everything you have saved. <b>Talk</b>: talk with the engine yourself. <b>More</b> holds <b>Blind test</b>, <b>Advanced</b> (every setting and tool), <b>Phone</b> and <b>Terms</b>. The tabs above explain each one.</p>
   </div>
   <div class="tabpage" data-page="keep" hidden>
     <h3>My pieces</h3>
     <p><b>Save to My pieces</b> keeps the words, how they were read, the settings and your marks, under a name you choose. Once a piece is open, the button saves changes to it, until you empty the box, paste or type over all of it, or open other words: then it saves a new piece. <b>My pieces</b> at the top lists them all with one total and each piece's score, always worked out by the engine as it is now. <b>Open</b>, <b>Delete</b> and <b>Download every mark</b> are there too. The pieces are kept in a file on this computer, so updates do not touch them.</p>
     <h3>Blind test</h3>
-    <p>On the main screen the engine's answer sits beside your mark, which can nudge you. <b>Blind test</b> hides it: pick pieces, choose <b>In order</b> or <b>Shuffled</b>, press <b>Start</b>, mark each self-description, then press <b>Reveal the engine's answers</b>.</p>
+    <p>On the main screen the engine's answer sits beside your mark, which can nudge you. <b>Blind test</b> (under <b>More</b>) hides it: pick pieces, choose <b>In order</b> or <b>Shuffled</b>, press <b>Start</b>, mark each self-description, then press <b>Reveal the engine's answers</b>.</p>
     <p>Your <b>blind score</b> is kept apart, and only the first test of each piece counts (a <i>retake</i> is kept, not counted). <b>Add new words for a blind test…</b> saves words without ever showing a prediction, so their test is <i>fresh</i>, the strongest evidence. <b>Undo this blind test</b> takes a finished set back; <b>Reset blind tests…</b> clears the ticked pieces' tests.</p>
     <h3>Mark for me</h3>
     <p>The engine cannot mark itself, or it would always agree. <b>Mark for me</b> asks a built-in second coder that never sees the engine's answers. Each row gets its mark and a reason, and step 3 shows how often it agrees with the engine and with you. Its marks never count as yours. They show only after you press it, and <b>Undo</b> takes a run back. <b>How it marks</b> lists its rules; it reads words, not meaning.</p>
@@ -502,7 +525,7 @@
     <p><b>Take back the last turn</b> undoes a turn. <b>Save to folder</b> saves it as a file in <b>Documents\Objectiva talks</b> (<b>Change…</b> picks another folder, on the laptop). <b>Open a saved talk…</b> lists them, newest first, with <b>Delete</b> beside each.</p>
   </div>
   <div class="tabpage" data-page="advanced" hidden>
-    <p><b>Advanced</b> opens the full instrument under the three steps, on the same words and with your marks. You can ignore it day to day.</p>
+    <p><b>Advanced</b> (under <b>More</b>) opens the full instrument under the three steps, on the same words and with your marks. You can ignore it day to day.</p>
     <h3>Force</h3>
     <p>λ is how strongly the outside “you are not” is let go: small keeps it in force, large lets it go. Pick <b>Steady</b>, <b>Ramp</b>, <b>Fade or rise</b>, <b>Pulse</b>, <b>Wave</b> or <b>Steps</b>. The dashed line on the chart is λ꜀: above it, an eclipse cannot hold.</p>
     <h3>Rivals and settings</h3>
@@ -523,7 +546,7 @@
     <h3>Batch</h3>
     <p>Runs a spreadsheet (CSV) of coded conversations and scores them together: one row per line and one per observation, with columns <code>conversation</code>, <code>line</code>, <code>speaker</code>, <code>attribute</code>, <code>observed</code>, and optional <code>force</code> and <code>rivals</code>. <b>Download ▾ → Template spreadsheet</b> shows the layout. For everyday scoring, My pieces is simpler.</p>
     <h3>Examples</h3>
-    <p>The ready-made examples under <b>Or try an example</b> each set up a whole situation (lines, force, rivals, settings): the three anchor sentences, a rating before speaking, rising pressure, relief, speaking first, rehearsal, a “we” link, a rival taking over or pushed out, and God and Demon. The line under the list says what to look for.</p>
+    <p>The ready-made examples under <b>Try an example</b> each set up a whole situation (lines, force, rivals, settings): the three anchor sentences, a rating before speaking, rising pressure, relief, speaking first, rehearsal, a “we” link, a rival taking over or pushed out, and God and Demon. The line under the list says what to look for.</p>
   </div>
   <div class="tabpage" data-page="app" hidden>
     <h3>Updating</h3>
@@ -531,7 +554,7 @@
     <h3>Dark mode</h3>
     <p>Press the <b>outer ring</b> of the logo to switch between dark and light. The choice is kept; until you press it, the page follows Windows.</p>
     <h3>On your phone</h3>
-    <p>Press <b>Phone</b> and tick <b>Let my phone open The Objectiva</b>. On your Android phone, on the same Wi-Fi, scan the square code and type the six-digit pairing code (once per phone), then in Chrome tap <b>⋮</b> → <b>Add to Home screen</b>. The phone uses this laptop's engine and pieces, so keep the app open here. Its dot shows the laptop's version, and it asks <i>Load it now?</i> after the laptop updates. <b>Forget</b> makes a phone pair again. <b>Paired phones</b> lists the phones connected in the last five minutes. One away longer drops off the list but stays paired, so it comes back without the code; <b>Forget them</b> unpairs those. Pairing again under the same name replaces the old pair, and a phone not used for 30 days is unpaired.</p>
+    <p>Press <b>More</b> → <b>Phone</b> and tick <b>Let my phone open The Objectiva</b>. On your Android phone, on the same Wi-Fi, scan the square code and type the six-digit pairing code (once per phone), then in Chrome tap <b>⋮</b> → <b>Add to Home screen</b>. The phone uses this laptop's engine and pieces, so keep the app open here. Its dot shows the laptop's version, and it asks <i>Load it now?</i> after the laptop updates. <b>Forget</b> makes a phone pair again. <b>Paired phones</b> lists the phones connected in the last five minutes. One away longer drops off the list but stays paired, so it comes back without the code; <b>Forget them</b> unpairs those. Pairing again under the same name replaces the old pair, and a phone not used for 30 days is unpaired.</p>
     <p>Everything runs on your own computer and home network. Nothing is sent to any outside service.</p>
   </div>
 </dialog>
