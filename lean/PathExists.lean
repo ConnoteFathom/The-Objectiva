@@ -251,30 +251,22 @@ theorem flowF_dist_le (α β γ δ η lam : ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ �
 theorem deriv_fst {f : ℝ → ℝ × ℝ × ℝ} {f' : ℝ × ℝ × ℝ} {t : ℝ} (h : HasDerivAt f f' t) :
     HasDerivAt (fun s => (f s).1) f'.1 t := by
   have h1 := (ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ)).hasFDerivAt.comp_hasDerivAt t h
-  first
-  | exact h1
-  | simpa [Function.comp_def] using h1
+  exact h1
 
 theorem deriv_snd {f : ℝ → ℝ × ℝ × ℝ} {f' : ℝ × ℝ × ℝ} {t : ℝ} (h : HasDerivAt f f' t) :
     HasDerivAt (fun s => (f s).2) f'.2 t := by
   have h1 := (ContinuousLinearMap.snd ℝ ℝ (ℝ × ℝ)).hasFDerivAt.comp_hasDerivAt t h
-  first
-  | exact h1
-  | simpa [Function.comp_def] using h1
+  exact h1
 
 theorem deriv_snd_fst {f : ℝ → ℝ × ℝ × ℝ} {f' : ℝ × ℝ × ℝ} {t : ℝ} (h : HasDerivAt f f' t) :
     HasDerivAt (fun s => (f s).2.1) f'.2.1 t := by
   have h1 := (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t (deriv_snd h)
-  first
-  | exact h1
-  | simpa [Function.comp_def] using h1
+  exact h1
 
 theorem deriv_snd_snd {f : ℝ → ℝ × ℝ × ℝ} {f' : ℝ × ℝ × ℝ} {t : ℝ} (h : HasDerivAt f f' t) :
     HasDerivAt (fun s => (f s).2.2) f'.2.2 t := by
   have h1 := (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t (deriv_snd h)
-  first
-  | exact h1
-  | simpa [Function.comp_def] using h1
+  exact h1
 
 /-- A path of the clamped field exists for all times, from any start. -/
 theorem clamped_path (α β γ δ η lam : ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
@@ -330,7 +322,7 @@ theorem clamped_path (α β γ δ η lam : ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ
     · exact (agree_le m n hm h ⟨h1, h3⟩).symm
   -- glue them
   refine ⟨fun t => Y (⌈t⌉₊ + 1) t, ?_, ?_⟩
-  · show Y (⌈(0 : ℝ)⌉₊ + 1) 0 = x₀
+  · change Y (⌈(0 : ℝ)⌉₊ + 1) 0 = x₀
     rw [Nat.ceil_zero]
     exact hY0 _
   · intro t ht
@@ -428,7 +420,7 @@ theorem path_exists (α β γ δ η lam C0 E0 A0 : ℝ) (hα : 0 ≤ α) (hγ : 
     intro t _ h
     have h2 : 1 - C t < 0 := h
     have h' : 1 < C t := by linarith
-    show 0 ≤ 0 - exoC α γ (cl (C t)) (cl (E t)) (cl (A t))
+    change 0 ≤ 0 - exoC α γ (cl (C t)) (cl (E t)) (cl (A t))
     rw [cl_of_gt _ h']
     unfold exoC
     nlinarith [mul_nonneg hγ (cl_mem (E t)).1]
@@ -446,7 +438,7 @@ theorem path_exists (α β γ δ η lam C0 E0 A0 : ℝ) (hα : 0 ≤ α) (hγ : 
     intro t _ h
     have h2 : 1 - E t < 0 := h
     have h' : 1 < E t := by linarith
-    show 0 ≤ 0 - exoE β δ lam (cl (E t)) (cl (A t))
+    change 0 ≤ 0 - exoE β δ lam (cl (E t)) (cl (A t))
     rw [cl_of_gt _ h']
     unfold exoE
     nlinarith
@@ -466,7 +458,7 @@ theorem path_exists (α β γ δ η lam C0 E0 A0 : ℝ) (hα : 0 ≤ α) (hγ : 
     intro t _ h
     have h2 : 1 - A t < 0 := h
     have h' : 1 < A t := by linarith
-    show 0 ≤ 0 - exoA η (cl (C t)) (cl (E t)) (cl (A t))
+    change 0 ≤ 0 - exoA η (cl (C t)) (cl (E t)) (cl (A t))
     rw [cl_of_gt _ h']
     unfold exoA
     nlinarith [mul_nonneg hη (le_max_right (cl (E t) - cl (C t)) 0)]
