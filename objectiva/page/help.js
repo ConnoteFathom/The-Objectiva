@@ -9,6 +9,8 @@ $("helpBtn").onclick = () => {
   showTab(t && document.querySelector(`[data-page="${t}"]`) ? t : "start"); $("help").showModal();
 };
 $("helpClose").onclick = () => $("help").close();
+$("aboutBtn").onclick = () => $("about").showModal();
+$("aboutClose").onclick = () => $("about").close();
 let concepts = null, termCur = "asis";
 async function loadTerms() {
   if (!concepts) concepts = await fetch("/concepts").then(r => r.json());
