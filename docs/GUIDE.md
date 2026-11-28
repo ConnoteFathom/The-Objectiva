@@ -6,7 +6,7 @@ This guide says what The Objectiva does and how to use it, without assuming you 
 
 The Objectiva runs two frameworks together. **The Exonegalysis** is the mathematical core: it treats a self-description, such as "I am kind", as a small system that changes over time, pushed on by what the self says and what others say about it. **Lexomorphia Objectiva** is the language layer on top: it reads ordinary sentences, works out who is speaking and what each one claims, and feeds that into the core.
 
-The frameworks claim that when someone says who they are, and others push on it, the self-description ends one of three ways:
+When someone says who they are ("I am brave"), and others push on it ("you are not"), The Objectiva says that self-description ends one of three ways:
 
 | Plain name | The paper's name | What it means |
 | --- | --- | --- |
@@ -32,7 +32,9 @@ After that, the app updates itself (see *Updating*).
 
 Double-click **Start Objectiva.bat** in that folder. The first time, it also puts a **The Objectiva** shortcut (a blue ring) on your desktop and in the Start menu, so you can start it from there afterwards. A black window opens (minimized when you use the shortcut): leave it open. The app opens in a window of its own.
 
-Along the top: the **logo**, then **My pieces**, **Talk**, **Blind test**, **Advanced**, **Phone**, **Terms** and **? Help**. Under it are the three steps.
+The very first time, a **welcome window** says in two sentences what the app does and shows the three endings. **Show me an example** loads the three anchor sentences and predicts them; **Start with my own words** takes you to the empty box. It shows only once; click the name **The Objectiva** at the top to see it again.
+
+Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Blind test**, **Advanced**, **Phone** and **Terms**. Under the top bar are the three steps.
 
 - The **dot** in the middle of the logo is the Update button (see *Updating*).
 - The **outer ring** of the logo switches between dark and light. The app remembers your choice; until you press it, it follows Windows. The phone keeps its own choice.
@@ -54,28 +56,31 @@ If you pinned it before and got an Edge icon, right-click that Edge icon, click 
 
 ## The three steps
 
-### 1. Bring in the words
+### 1. Paste some words
 
 The box starts empty every time the app opens. Paste or type into it, or press **Open a file…** for a text file or a thread saved from the browser. Above the box, say what the words are. Pasting picks one for you, and you can change it.
 
-- **Ready lines**: written for the engine, read exactly as they are. `Ana: I am kind.` speaks to everyone, `Ben>Ana: You are not kind.` speaks to one person, and `GOD` or `DEMON` on a line of its own brings in an outside force.
-- **Conversation**: real talk, one `Name: what they said` per turn.
+- **Conversation** (picked at the start): real talk, one `Name: what they said` per turn.
 - **Song or poem**: one voice. Two boxes say who sings it and who "you" is.
 - **Script**: a play, screenplay or interview.
+- **Ready lines**: written for the engine, read exactly as they are. `Ana: I am kind.` speaks to everyone, `Ben>Ana: You are not kind.` speaks to one person, and `GOD` or `DEMON` on a line of its own brings in an outside force.
 
 Press **Predict** (or Ctrl+Enter). For anything but ready lines, the words are read first and only the statements about who someone is are kept (see *How words are read*). Under the box, **What the engine read** shows each line it made and where it came from. **Edit these lines by hand** turns them into ready lines you can change, and **Back to the original words** undoes that. Lines about I, you or we that gave nothing are listed with an **Add** button, so nothing about the self is dropped without a word.
 
 **Open a file…** also opens a *Full run* downloaded under Advanced, exactly as it was, and a scenario file from an older version (its scenarios go into My pieces).
 
-No words yet? Pick one under **Or try an example** and press **Load** (see *Examples*).
+No words yet? Pick one under **Try an example** and press **Load** (see *Examples*).
 
-### 2. See the predictions and mark what really happened
+### 2. What the engine thinks will happen
+
+Above the rows, each ending is shown with its meaning in one line and its anchor sentence; click one to read its entry in Terms.
+
 
 Each self-description gets a row: who it is about ("Ana is “kind”", or for the whole self the words that made it: "Ana’s self: “I will be what I am”"), who said what ("Ana said it; Ben said twice that Ana is not"), and the predicted end. A "we" statement is about both people, so it gives a row for each. Press what you think really happened, or **Not sure** to take a mark away. A ✓ or ✗ shows at once whether the engine agrees. If you take a line out and press Predict again, marks on self-descriptions that are no longer there go by themselves. The [coding guide](https://claude.ai/artifact/XyXNdM8s9RB2xdNbuXjM3N) says how to decide.
 
-### 3. How well it agreed
+### 3. Was it right? (optional)
 
-The bottom counts your marks that agree (**2 of 3**), says how many are left, and gives the percentage and **Cohen's kappa**, which takes lucky guesses out (0 is chance, 1 is perfect).
+**Mark for me** and **How it marks** sit here (see *Mark for me*). The bottom counts your marks that agree (**2 of 3**), says how many are left, and gives the percentage and **Cohen's kappa**, which takes lucky guesses out (0 is chance, 1 is perfect).
 
 ## Keeping and testing your work
 
@@ -89,7 +94,7 @@ The bottom counts your marks that agree (**2 of 3**), says how many are left, an
 
 On the main screen the engine's answer sits beside your mark, which can nudge you. A blind test hides it, so blind marks are the fairer evidence.
 
-1. Press **Blind test**. Tick pieces (or **Select all** / **Only untested**), choose **In order** or **Shuffled**, and press **Start**.
+1. Press **More**, then **Blind test**. Tick pieces (or **Select all** / **Only untested**), choose **In order** or **Shuffled**, and press **Start**.
 2. Each piece is its own test: you see its words and self-descriptions, but not the engine's answers or your earlier marks. Mark each one (press again to take a mark away).
 3. Press **Reveal the engine's answers**. Each row shows ✓ or ✗ and the piece gets a score. **Next piece** goes on; a summary ends the set.
 
@@ -124,7 +129,7 @@ After the thinking time it replies by fixed rules from where each self-descripti
 
 ## Terms
 
-**Terms** is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a coloured end anywhere opens its entry.
+**Terms** (under **More**) is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a coloured end anywhere opens its entry.
 
 ## Updating
 
@@ -140,7 +145,7 @@ The first time, the Update window asks for a key, because the repository is priv
 
 Your Android phone can open The Objectiva over home Wi-Fi. The laptop does the work, so the phone sees your pieces and the laptop's version. Nothing leaves your home network.
 
-1. On the laptop, press **Phone** and tick **Let my phone open The Objectiva**. If Windows asks, tick **Private networks** and press **Allow**.
+1. On the laptop, press **More**, then **Phone**, and tick **Let my phone open The Objectiva**. If Windows asks, tick **Private networks** and press **Allow**.
 2. On the phone (same Wi-Fi), scan the square code with the camera, or type the address it shows into Chrome.
 3. Type the six-digit pairing code and press **Pair** (once per phone; five wrong tries make a new code).
 4. In Chrome, tap **⋮** → **Add to Home screen** for an icon of its own.
@@ -149,7 +154,7 @@ Phone access stays on until you untick the box; **Forget** makes a phone pair ag
 
 ## Advanced
 
-**Advanced** opens the full instrument under the three steps, on the same words and with your marks. You can ignore it day to day.
+**Advanced** (under **More**) opens the full instrument under the three steps, on the same words and with your marks. You can ignore it day to day.
 
 - **Force** (left): how the outside force acts over the conversation, as Steady, Ramp, Fade or rise, Pulse, Wave or Steps, with labelled boxes. A chart shows it against the threshold λ꜀, with a mark for each line.
 - **Rivals and settings**: the rival words (`kind, calm`, groups separated by `;`), the timing, the constants α to η, rivalry κ, rehearsal ρ, the “we” coupling ω, and the **Shared “not” lets go** switch (see *Extensions*). **God and Demon** explains those two lines.
@@ -161,7 +166,7 @@ Phone access stays on until you untick the box; **Forget** makes a phone pair ag
 
 ### Examples
 
-The list under **Or try an example** holds ready-made situations. **Load** fills in the lines, force, rivals and settings, and predicts. The tests rerun every one, so these stay true.
+The list under **Try an example** holds ready-made situations. **Load** fills in the lines, force, rivals and settings, and predicts. The tests rerun every one, so these stay true.
 
 | Example | What happens |
 | --- | --- |

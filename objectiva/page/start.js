@@ -1,4 +1,4 @@
-fetch("/scenarios").then(r => r.json()).then(list => { builtIn = list.map(clean).filter(Boolean); })
+const examplesReady = fetch("/scenarios").then(r => r.json()).then(list => { builtIn = list.map(clean).filter(Boolean); })
   .catch(() => {}).finally(() => { renderScenarios(recall("scenario") || "b:0"); $("scAbout").textContent = ""; });
 
 fetch("/defaults").then(r => r.json()).then(d => { defaults = d; if (d.phone) phoneMode(d); }).catch(() => {}).finally(() => {
@@ -18,3 +18,17 @@ fetch("/defaults").then(r => r.json()).then(d => { defaults = d; if (d.phone) ph
   }
   run();
 });
+
+// Welcome: shown the first time the page opens on this computer (or phone), and again from the name at the top.
+// "Show me an example" loads the three anchor sentences, which end all three ways, and predicts them.
+function welcomeDone() { store("welcomed", "1"); $("welcome").close(); }
+$("welcomeBtn").onclick = () => $("welcome").showModal();
+$("welcomeTry").onclick = async () => {
+  welcomeDone(); await examplesReady;
+  if (!builtIn.length) return;
+  $("scenario").value = "b:0"; showAbout(); $("scLoad").click();
+};
+$("welcomeOwn").onclick = () => { welcomeDone(); $("lines").focus(); };
+$("welcomeAbout").onclick = e => { e.preventDefault(); $("about").showModal(); };
+$("welcome").addEventListener("cancel", () => store("welcomed", "1"));
+if (!recall("welcomed")) $("welcome").showModal();
