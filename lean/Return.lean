@@ -1877,7 +1877,8 @@ theorem corner_box (α β γ δ η lam c e a : ℝ) (C E A : ℝ → ℝ)
       have hmx : max (E t - C t) 0 ≤ max (e - c) 0 := max_le_max (by linarith) le_rfl
       unfold exoA
       rw [hAt]
-      nlinarith [mul_le_mul_of_nonneg_left hmx hη.le, mul_pos hη (by linarith : 0 < 1 - max (e - c) 0 - a)]
+      nlinarith [mul_le_mul_of_nonneg_left hmx hη.le,
+        mul_pos hη (by linarith : 0 < 1 - max (e - c) 0 - a)]
   have hb := barrier3 (fun t => C t - c) (fun t => e - E t) (fun t => A t - a)
     (fun t => exoC α γ (C t) (E t) (A t) - 0) (fun t => 0 - exoE β δ lam (E t) (A t))
     (fun t => exoA η (C t) (E t) (A t) - 0)
@@ -1906,7 +1907,7 @@ e* > 0 (`no_limit_box`). So e* = 0 and a* = 1: the path enters R1 and goes home
 theorem no_limit_box (α β γ δ lam c e a : ℝ) (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
     (hL : 0 < β * lam) (hno : δ * α * γ < β * lam * (α + γ) ^ 2)
     (hq : α ≤ γ → δ < 4 * (β * lam))
-    (hc : 0 ≤ c) (he1 : e ≤ 1) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
+    (hc : 0 ≤ c) (he1 : e ≤ 1) (ha1 : a ≤ 1)
     (hI : α * a * (1 - c) ≤ γ * e) (hII : β * lam ≤ δ * (1 - a) * (1 - e))
     (hIII : 1 - a ≤ max (e - c) 0) : False := by
   have h1a : 0 < 1 - a := by
@@ -2058,7 +2059,7 @@ theorem e_down (β δ lam a e T : ℝ) (E A : ℝ → ℝ) (hδ : 0 ≤ δ) (hT 
 
 /-- If from time T on E stays below e and A above a, with γe < αa(1 − c), the self
 eventually rises above c and stays there. -/
-theorem c_up (α γ c e a T : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hT : 0 ≤ T)
+theorem c_up (α γ c e a T : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ)
     (hc : 0 < c) (hc1 : c < 1) (ha : 0 ≤ a) (hgap : γ * e < α * a * (1 - c))
     (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
     (hEc : Continuous E) (hAc : Continuous A) (hCT : 0 < C T)
@@ -2109,7 +2110,7 @@ theorem c_up (α γ c e a T : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ :
 
 /-- If from time T on E stays below e and C at least c, with a < 1 − max(e − c, 0),
 wholeness eventually rises above a and stays there. -/
-theorem a_up (η c e a T : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η) (hT : 0 ≤ T)
+theorem a_up (η c e a T : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η)
     (hgap : a < 1 - max (e - c) 0)
     (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE : ∀ t, T ≤ t → E t < e) (hC : ∀ t, T ≤ t → c ≤ C t) :
@@ -2125,7 +2126,7 @@ theorem a_up (η c e a T : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η) (hT : 0 ≤
     intro y hy
     have hmx : max (E (y + T) - C (y + T)) 0 ≤ max (e - c) 0 :=
       max_le_max (by linarith [hE (y + T) (by linarith), hC (y + T) (by linarith)]) le_rfl
-    show 0 - exoA η (C (y + T)) (E (y + T)) (A (y + T)) ≤ -η * (b - A (y + T))
+    change 0 - exoA η (C (y + T)) (E (y + T)) (A (y + T)) ≤ -η * (b - A (y + T))
     unfold exoA
     rw [hbdef]
     nlinarith [mul_le_mul_of_nonneg_left hmx hη.le]
@@ -2253,7 +2254,7 @@ theorem global_between (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
     obtain ⟨T₁, hT₁, h₁⟩ := hEin (es + ε) (by linarith)
     obtain ⟨T₂, hT₂, h₂⟩ := hAin (as - ε) (by linarith)
     obtain ⟨T', hT', h'⟩ := c_up α γ (cs + ε) (es + ε) (as - ε) (max T₁ T₂) C E A hα.le hγ
-      (le_max_of_le_left hT₁) (by linarith) (by linarith) (by linarith) hgap' hC hEc hAc
+      (by linarith) (by linarith) (by linarith) hgap' hC hEc hAc
       (hpos _ (le_max_of_le_left hT₁)) (fun t ht => h₁ t (le_trans (le_max_left _ _) ht))
       (fun t ht => h₂ t (le_trans (le_max_right _ _) ht))
     have := hCle (cs + ε) ⟨T', le_trans (le_max_of_le_left hT₁) hT', h'⟩
@@ -2296,7 +2297,7 @@ theorem global_between (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
     obtain ⟨T₁, hT₁, h₁⟩ := hEin (es + ε) (by linarith)
     obtain ⟨T₂, hT₂, h₂⟩ := hCin (cs - ε) (by linarith)
     obtain ⟨T', hT', h'⟩ := a_up η (cs - ε) (es + ε) (as + ε) (max T₁ T₂) C E A hη
-      (le_max_of_le_left hT₁) hgap' hA (fun t ht => h₁ t (le_trans (le_max_left _ _) ht))
+      hgap' hA (fun t ht => h₁ t (le_trans (le_max_left _ _) ht))
       (fun t ht => (h₂ t (le_trans (le_max_right _ _) ht)).le)
     have := hAle (as + ε) ⟨T', le_trans (le_max_of_le_left hT₁) hT', h'⟩
     linarith
@@ -2304,7 +2305,7 @@ theorem global_between (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
   have hes00 : es = 0 := by
     by_contra h
     have hes' : 0 < es := lt_of_le_of_ne hes0 (Ne.symm h)
-    exact no_limit_box α β γ δ lam cs es as hα hγ hδ hL hno hq hcs0 hes1 has0 has1 hI
+    exact no_limit_box α β γ δ lam cs es as hα hγ hδ hL hno hq hcs0 hes1 has1 hI
       (hII hes') hIII
   have has11 : as = 1 := by
     rw [hes00] at hIII
