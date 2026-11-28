@@ -1367,6 +1367,96 @@ class Return(unittest.TestCase):
                 self.assertTrue(0 < C <= 1 and 0 <= E <= 1 and 0 <= A <= 1)
 
 
+    def v_starts(self, n, seed):
+        rnd = random.Random(seed)
+        found = 0
+        while found < n:
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.02, 0.98)
+            s = (rnd.uniform(1e-3, 0.5), rnd.uniform(0.3, 1), rnd.uniform(0, 1))
+            if not in_no_return(p, s, lam):
+                continue
+            found += 1
+            yield p, lam, s
+
+    @proves("Return.barrier3_weak", "Return.no_return_box", "Return.no_return_decay")
+    def test_no_return_box(self):
+        """Proposition 3 (b): from a (V) state, or any state below it, the path stays in
+        the box {C <= c, E >= e, A <= a0} and C(t) <= C(0) e^(-(gamma e - alpha a0) t)."""
+        rnd = random.Random(191)
+        for p, lam, (c, e, A) in self.v_starts(40, 191):
+            a0 = max(A, 1 - e + c)
+            rate = p.gamma * e - p.alpha * a0
+            self.assertGreater(rate, 0)
+            for s0 in [(c, e, A), (rnd.uniform(1e-4, c), rnd.uniform(e, 1), rnd.uniform(0, A))]:
+                tr = simulate(p, s0, lam, 60.0)
+                for t, (C, E, A_) in zip(tr.t, tr.states):
+                    self.assertLessEqual(C, c * (1 + 1e-9) + 1e-12)
+                    self.assertGreaterEqual(E, e * (1 - 1e-9) - 1e-12)
+                    self.assertLessEqual(A_, a0 + 1e-9)
+                    self.assertLessEqual(C, s0[0] * math.exp(-rate * t) * (1 + 1e-6) + 1e-12)
+
+    @proves("Return.v_needs_low_force", "Return.v_exists")
+    def test_v_exists(self):
+        """(V) states with C > 0 exist exactly when lam < lambda_c."""
+        rnd = random.Random(201)
+        for _ in range(300):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lc = lambda_c(p)
+            lam = lc * rnd.uniform(1.0, 3)
+            for _ in range(200):
+                s = (rnd.uniform(1e-6, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+                self.assertFalse(in_no_return(p, s, lam))
+            # below lambda_c: the proof's own witness is a (V) state
+            lam = lc * rnd.uniform(0.02, 0.98)
+            s_ = p.alpha + p.gamma
+            e0 = p.alpha / s_ if p.gamma < p.alpha else 0.5
+            gap = p.delta * e0 * (1 - e0) - p.beta * lam
+            self.assertGreater(gap, 0)
+            tau = min(gap / (2 * p.delta + 1), (1 - e0) / 4)
+            w = (tau, e0 + 2 * tau, 1 - (e0 + 2 * tau) + tau)
+            self.assertTrue(in_no_return(p, w, lam), (p, lam, w))
+
+    @proves("Return.no_relapse")
+    def test_no_relapse(self):
+        rnd = random.Random(211)
+        for _ in range(40):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.001, 0.99)
+            self.assertTrue(in_return_r2(p, ASIS, lam))
+            tr = simulate(p, ASIS, lam, 50.0)
+            for C, E, A in tr.states:
+                self.assertAlmostEqual(C, 1.0, places=12)
+                self.assertEqual(E, 0.0)
+                self.assertAlmostEqual(A, 1.0, places=12)
+
+    @proves("Return.order_kept", "Return.above_reaches_asis")
+    def test_order_kept(self):
+        """Kamke: two starts in order (C up, E down, A up) stay in order, at any force,
+        and a start above an R2 start reaches Asis."""
+        rnd = random.Random(221)
+        for _ in range(40):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.02, 2)
+            x = (rnd.uniform(0, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            y = (rnd.uniform(x[0], 1), rnd.uniform(0, x[1]), rnd.uniform(x[2], 1))
+            for T in (0.5, 2.0, 8.0, 30.0):
+                a, b = simulate(p, x, lam, T).final, simulate(p, y, lam, T).final
+                self.assertLessEqual(a[0], b[0] + 1e-8)
+                self.assertGreaterEqual(a[1], b[1] - 1e-8)
+                self.assertLessEqual(a[2], b[2] + 1e-8)
+        done = 0
+        while done < 20:
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.02, 0.98)
+            x = (rnd.uniform(0.05, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            if not in_return_r2(p, x, lam):
+                continue
+            y = (rnd.uniform(x[0], 1), rnd.uniform(0, x[1]), rnd.uniform(x[2], 1))
+            done += 1
+            self.assertEqual(classify(simulate(p, y, lam, 400.0).final, tol=1e-3), "asis")
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
