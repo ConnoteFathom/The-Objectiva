@@ -40,7 +40,7 @@ from .scenarios import SCENARIOS
 from . import concepts
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
-from . import marker, phone, pieces, talk, talks, update
+from . import marker, phone, pieces, proofmap, talk, talks, update
 
 PAGE_DIR = Path(__file__).with_name("page")
 # The page's script, in the order it runs: each file is one part of the page, joined into one script when served.
@@ -556,6 +556,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, TEMPLATE.encode(), "text/csv; charset=utf-8")
         elif self.path == "/scenarios":
             self._send(200, json.dumps(SCENARIOS).encode(), "application/json")
+        elif self.path == "/proofs":  # the proof map: every Lean statement and what it uses
+            self._send(200, (PAGE_DIR / "proofs.html").read_bytes(), "text/html; charset=utf-8")
+        elif self.path == "/proofs.json":
+            self._send(200, json.dumps(proofmap.cached(), ensure_ascii=False).encode("utf-8"), "application/json")
+        elif self.path == "/d3.min.js":  # the drawing library, shipped with the app so the map works offline
+            self._send(200, (PAGE_DIR / "vendor" / "d3.min.js").read_bytes(), "text/javascript; charset=utf-8")
         elif self.path == "/concepts":
             self._send(200, json.dumps({"groups": concepts.GROUPS, "entries": concepts.ENTRIES}).encode(), "application/json")
         else:

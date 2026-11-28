@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Objectiva Proof Map</title>
+<script>try { const t = localStorage.getItem("objectiva.theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<style>
+/* Layout: a header strip with the counts, then the map (files as packed circles, statements as dots)
+   beside a reading panel that names the selected statement, what it uses and what uses it. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #18202b;
+  --muted: #5d6877;
+  --line: #d9dee6;
+  --edge: rgba(40, 56, 80, 0.24);
+  --g-exo: #1f7a8c;
+  --g-alg: #b5731a;
+  --g-lex: #7a4fb0;
+  --g-rh: #c0392b;
+  --g-join: #3d8b3d;
+  --uses: #1f6fd1;
+  --usedby: #d1531f;
+  --file-fill: rgba(30, 50, 80, 0.035);
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161d; --surface: #182029; --ink: #e6ebf2; --muted: #98a4b3; --line: #2a3542;
+    --edge: rgba(200, 215, 235, 0.22);
+    --g-exo: #4fb8cc; --g-alg: #e0a04a; --g-lex: #b08ae0; --g-rh: #ec6a5c; --g-join: #7cc47c;
+    --uses: #6aa8ff; --usedby: #ff8a5c; --file-fill: rgba(200, 220, 255, 0.035);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161d; --surface: #182029; --ink: #e6ebf2; --muted: #98a4b3; --line: #2a3542;
+  --edge: rgba(200, 215, 235, 0.22);
+  --g-exo: #4fb8cc; --g-alg: #e0a04a; --g-lex: #b08ae0; --g-rh: #ec6a5c; --g-join: #7cc47c;
+  --uses: #6aa8ff; --usedby: #ff8a5c; --file-fill: rgba(200, 220, 255, 0.035);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 28px;
+}
+.wrap { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: 26px; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 2px 0 0; max-width: 62ch; }
+.counts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-variant-numeric: tabular-nums; }
+.counts div { display: flex; flex-direction: column; }
+.counts b { font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 1.1; }
+.counts span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.counts .zero b { color: var(--g-exo); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.search { position: relative; flex: 1 1 240px; max-width: 360px; }
+.search input {
+  width: 100%; font: inherit; font-family: var(--font-mono); font-size: 13px; padding: 7px 10px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink);
+}
+.search input:focus-visible, button:focus-visible { outline: 2px solid var(--uses); outline-offset: 1px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: inherit; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.chip[aria-pressed="false"] { opacity: 0.45; }
+.key { color: var(--muted); font-size: 12.5px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.key svg { vertical-align: -2px; }
+.btn { font: inherit; font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
+.map { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; aspect-ratio: var(--ar, 1.6); max-height: min(78vh, 860px); min-height: 360px; }
+.map svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.map svg:active { cursor: grabbing; }
+.hint { position: absolute; left: 10px; bottom: 8px; color: var(--muted); font-size: 11.5px; pointer-events: none; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-family: var(--font-mono);
+  font-size: 12px; padding: 3px 7px; border-radius: 4px; white-space: nowrap; transform: translate(-50%, -130%);
+}
+aside { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: min(78vh, 860px); min-height: 460px; overflow: auto; min-width: 0; }
+aside h2 { font-family: var(--font-mono); font-weight: 500; font-size: 15px; margin: 0; word-break: break-word; }
+aside h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin: 0 0 4px; font-weight: 600; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.pill { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.what { margin: 0; }
+.doc { margin: 0; color: var(--muted); font-size: 13px; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.list button {
+  all: unset; cursor: pointer; display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 3px 6px; border-radius: 4px;
+  font-family: var(--font-mono); font-size: 12.5px; word-break: break-word;
+}
+.list button:hover, .list button:focus-visible { background: var(--file-fill); outline: 1px solid var(--line); }
+.list .f { color: var(--muted); font-size: 11px; flex: none; }
+.uses-h { color: var(--uses); }
+.usedby-h { color: var(--usedby); }
+.files { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13px; }
+.files button { all: unset; cursor: pointer; font-family: var(--font-mono); font-size: 12.5px; }
+.files button:hover { text-decoration: underline; }
+.files span { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+a { color: var(--uses); }
+.note { color: var(--muted); font-size: 12.5px; margin: 0; }
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .map { height: auto; aspect-ratio: var(--ar, 1); min-height: 0; }
+  aside { max-height: none; min-height: 0; }
+  .hint { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Objectiva Proof Map</h1>
+      <p class="sub"><a href="/">← Back to The Objectiva</a> · built from the Lean files in this version of the app</p>
+      <p class="sub">Every statement proved in Lean for The Exonegalysis, Lexomorphia, Algorithm 1 and the Riemann bridge, and the file that joins them. Each dot is a theorem or definition, grouped by file. A line joins a statement to one it uses; a band between two files carries every use that crosses between them, with its count, and points to the file being used.</p>
+    </div>
+    <div class="counts" id="counts"></div>
+  </header>
+  <div class="tools">
+    <div class="search">
+      <input id="q" type="search" placeholder="Find a theorem, e.g. global_between" list="names" autocomplete="off" aria-label="Find a theorem">
+      <datalist id="names"></datalist>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="key">
+      <span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--muted)"/></svg> theorem</span>
+      <span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.6"/></svg> definition</span>
+      <span class="uses-h">— uses</span>
+      <span class="usedby-h">— used by</span>
+    </div>
+    <button class="btn" id="reset" type="button">Show everything</button>
+  </div>
+  <main>
+    <div class="map" id="map">
+      <svg id="svg" role="img" aria-label="Map of the Lean theorems by file"></svg>
+      <div class="tip" id="tip" hidden></div>
+      <div class="hint">Drag to move, scroll or pinch to zoom (dots spread apart as you go in), point at a dot to light its lines, tap it to read it.</div>
+    </div>
+    <aside id="panel" aria-live="polite"></aside>
+  </main>
+</div>
+
+<script src="/d3.min.js"></script>
+<script>
+(async function () {
+  const REPO = "https://github.com/ConnoteFathom/The-Objectiva/blob/main/lean/";
+  const GROUPS = { "Exonegalysis": "--g-exo", "Algorithm 1": "--g-alg", "Lexomorphia": "--g-lex", "Riemann bridge": "--g-rh", "Joining": "--g-join" };
+  const panel = document.getElementById("panel");
+  let data;
+  try {
+    data = await (await fetch("/proofs.json")).json();
+  } catch (e) {
+    panel.innerHTML = "<p class='note'>The map's data did not load. Reload the page to try again.</p>";
+    return;
+  }
+  const css = getComputedStyle(document.documentElement);
+  const color = g => `var(${GROUPS[g]})`;
+  const fileById = new Map(data.files.map(f => [f.id, f]));
+  const nodes = data.nodes.map(n => ({ ...n, group: fileById.get(n.file).group }));
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const edges = data.edges.map(([s, t]) => ({ s: byId.get(s), t: byId.get(t) })).filter(e => e.s && e.t);
+  nodes.forEach(n => { n.uses = []; n.usedBy = []; });
+  edges.forEach(e => { e.s.uses.push(e.t); e.t.usedBy.push(e.s); });
+  const thms = nodes.filter(n => n.kind === "theorem").length;
+  const cross = edges.filter(e => e.s.file !== e.t.file).length;
+
+  document.getElementById("counts").innerHTML = [
+    [thms, "theorems"], [nodes.length - thms, "definitions"], [data.files.length, "files"],
+    [edges.length, "uses"], [cross, "across files"], [data.sorry || 0, "sorry or axiom", "zero"]
+  ].map(([v, l, c]) => `<div class="${c || ""}"><b>${v}</b><span>${l}</span></div>`).join("");
+  document.getElementById("names").innerHTML = nodes.map(n => `<option value="${n.id}">`).join("");
+
+  // Tidy layout: files are cards in columns, read left to right as the frameworks feed each
+  // other: Lexomorphia and the bridge, the Exonegalysis core, Algorithm 1, then the first
+  // Exonegalysis results. Join.lean, which uses every other file, is a bar along the bottom:
+  // each file has one lane in the gap to its left that runs straight down to the bar, so the
+  // joining lines never cross a card. Inside a card, statements sit in proof order.
+  const COLS = [
+    { head: [["Lexomorphia", 0], ["Riemann bridge", 3]], files: ["Words", "Logic", "Entropy", "Bridge"] },
+    { head: [["Exonegalysis", 0]], files: ["Return", "Regions", "Rates", "Timescales"] },
+    { head: [["Algorithm 1", 0]], files: ["Soundness", "PathExists", "Certify"] },
+    { head: [["Exonegalysis: first results", 0]], files: ["Knot", "Asis", "LetGo", "Eclipse"] },
+    { head: [], files: ["Settle", "WeLink", "Rivals", "SharedNot"] },
+  ];
+  const JOIN = "Join";
+  COLS[COLS.length - 1].files.push(...data.files.map(f => f.id).filter(id => id !== JOIN && !COLS.some(c => c.files.includes(id))));
+  const CELL = 17, PADX = 10, TOP = 26, PADB = 10, GAPY = 26, GAPX = 110, HEAD = 30;
+  const fc = new Map();
+  const count = id => nodes.filter(m => m.file === id).length;
+  const bandW = n => 1.6 + 1.4 * Math.sqrt(n);
+  const cardSize = id => {
+    const n = count(id);
+    const cols = Math.max(3, Math.ceil(Math.sqrt(n * 1.7)));
+    const w = Math.max(cols * CELL + 2 * PADX, (id.length + 5) * 6.7 + 34);
+    return { cols, w, h: Math.ceil(n / cols) * CELL + TOP + PADB };
+  };
+  // How many of Join's uses land in each file, for the lane widths.
+  const joinUses = d3.rollup(edges.filter(e => e.s.file === JOIN && e.t.file !== JOIN), v => v.length, e => e.t.file);
+  const heads = [];
+  let x = 0, maxY = 0;
+  COLS.forEach(col => {
+    const sizes = col.files.map(cardSize), w = Math.max(...sizes.map(z => z.w));
+    let y = HEAD;
+    col.files.forEach((id, i) => {
+      const hd = col.head.find(([, at]) => at === i);
+      if (hd && i > 0) { y += 18; }
+      if (hd) heads.push({ text: hd[0], x, y: y - 10, group: hd[0].split(":")[0] });
+      fc.set(id, { id, x, y, w, h: sizes[i].h, cols: sizes[i].cols, group: fileById.get(id).group });
+      y += sizes[i].h + GAPY;
+    });
+    // Lanes: the lowest card's lane is nearest the column, so no lane crosses another's way in.
+    let off = 14;
+    [...col.files].reverse().forEach(id => {
+      const n = joinUses.get(id) || 0, c = fc.get(id);
+      if (!n) return;
+      c.lane = x - off - bandW(n) / 2; off += bandW(n) + 5;
+    });
+    maxY = Math.max(maxY, y);
+    x += w + GAPX;
+  });
+  const W = x - GAPX;
+  const X0 = Math.min(0, ...[...fc.values()].filter(c => c.lane !== undefined).map(c => c.lane - 12));
+  // The Join bar along the bottom, as wide as the map.
+  const jn = count(JOIN), jcols = Math.max(3, Math.floor((W - X0 - 2 * PADX) / CELL));
+  const barY = maxY + 14;
+  fc.set(JOIN, { id: JOIN, x: X0, y: barY, w: W - X0, h: Math.ceil(jn / jcols) * CELL + TOP + PADB, cols: jcols, group: fileById.get(JOIN).group });
+  heads.push({ text: "Joining: the file that ties them together", x: X0, y: barY + fc.get(JOIN).h + 20, group: "Joining" });
+  const H = barY + fc.get(JOIN).h + 26;
+  fc.forEach(c => { c.cx = c.x + c.w / 2; c.cy = c.y + c.h / 2; });
+  const fileCards = [...fc.values()];
+  nodes.forEach(n => { n.r = n.kind === "theorem" ? 3 + Math.min(3, 0.8 * Math.sqrt(n.usedBy.length)) : 3.2; });
+  fc.forEach(c => {
+    nodes.filter(n => n.file === c.id).sort((a, b) => a.line - b.line).forEach((n, i) => {
+      n.x = c.x + PADX + CELL / 2 + (i % c.cols) * CELL;
+      n.y = c.y + TOP + CELL / 2 + Math.floor(i / c.cols) * CELL;
+    });
+  });
+
+  const svg = d3.select("#svg").attr("viewBox", [X0 - 20, -24, W - X0 + 100, H + 64]);
+  document.getElementById("map").style.setProperty("--ar", (W - X0 + 100) / (H + 64));
+  const g = svg.append("g");
+  const zoom = d3.zoom().scaleExtent([0.6, 12]).on("zoom", ev => {
+    g.attr("transform", ev.transform);
+    const k = ev.transform.k;
+    // Dots shrink a little as you zoom in, so the gaps (and the lines in them) open up.
+    nodeSel.attr("r", n => n.r / k ** 0.45);
+    // The file bands are for the overview: they thin and fade as you zoom into one file.
+    bandG.attr("opacity", Math.max(0.15, Math.min(1, 1.5 - 0.25 * k)));
+    bandSel.attr("stroke-width", p => (1.6 + 1.4 * Math.sqrt(p.n)) / k ** 0.6);
+    bandLabel.style("font-size", `${10 / k ** 0.8}px`).attr("stroke-width", 3 / k ** 0.8);
+    labels.style("font-size", `${11 / k ** 0.85}px`).attr("stroke-width", 3 / k ** 0.85);
+    fileLabel.style("font-size", `${11 / k ** 0.75}px`);
+    fileCount.style("font-size", `${10 / k ** 0.75}px`);
+    groupLabel.style("font-size", `${14 / k ** 0.75}px`);
+  });
+  svg.call(zoom).on("dblclick.zoom", null);
+
+  const groupLabel = g.append("g").selectAll("text").data(heads).join("text")
+    .attr("x", d => d.x).attr("y", d => d.y)
+    .attr("fill", d => color(d.group)).style("font-family", "var(--font-display)").style("font-size", "14px").style("font-weight", 600)
+    .text(d => d.text);
+  const fileG = g.append("g").selectAll("g").data(fileCards).join("g").style("cursor", "pointer").on("click", (ev, d) => { ev.stopPropagation(); showFile(d.id); });
+  fileG.append("rect").attr("x", d => d.x).attr("y", d => d.y).attr("width", d => d.w).attr("height", d => d.h).attr("rx", 7)
+    .attr("fill", "var(--file-fill)").attr("stroke", "var(--line)");
+  fileG.append("rect").attr("x", d => d.x).attr("y", d => d.y).attr("width", 4).attr("height", d => d.h).attr("rx", 2)
+    .attr("fill", d => color(d.group)).attr("opacity", 0.8);
+  const fileLabel = fileG.append("text").attr("x", d => d.x + PADX).attr("y", d => d.y + 16)
+    .attr("fill", "var(--ink)").style("font-family", "var(--font-mono)").style("font-size", "11px").style("font-weight", 500)
+    .text(d => `${d.id}.lean`);
+  const fileCount = fileG.append("text").attr("x", d => d.x + d.w - 8).attr("y", d => d.y + 16).attr("text-anchor", "end")
+    .attr("fill", "var(--muted)").style("font-family", "var(--font-mono)").style("font-size", "10px")
+    .text(d => nodes.filter(n => n.file === d.id).length);
+
+  // File-to-file bands: one per pair of files, as wide as the uses that cross between them,
+  // leaving the using file and pointing at the file it uses.
+  const pairs = d3.rollups(edges.filter(e => e.s.file !== e.t.file), v => v.length, e => e.s.file, e => e.t.file)
+    .flatMap(([a, ts]) => ts.map(([b, n]) => ({ a, b, n, group: fileById.get(a).group })));
+  const defs = svg.append("defs");
+  Object.keys(GROUPS).forEach(gname => defs.append("marker").attr("id", "arrow-" + GROUPS[gname].slice(4))
+    .attr("viewBox", "0 0 10 10").attr("refX", 5).attr("refY", 5).attr("markerUnits", "userSpaceOnUse").attr("markerWidth", 10).attr("markerHeight", 10)
+    .attr("orient", "auto-start-reverse").append("path").attr("d", "M0,0L10,5L0,10z").attr("fill", color(gname)));
+  // Which side of each card a band uses: toward the other card, or the right side when both
+  // cards share a column. Ports along a side are spread in the order of the other ends.
+  const ports = new Map();
+  pairs.forEach(p => { p.join = p.a === JOIN; });
+  pairs.filter(p => !p.join).forEach(p => {
+    const A = fc.get(p.a), B = fc.get(p.b), same = Math.abs(A.x - B.x) < 1;
+    p.sideA = same ? "R" : (B.x > A.x ? "R" : "L"); p.sideB = same ? "R" : (B.x > A.x ? "L" : "R");
+    for (const [card, side, other] of [[A, p.sideA, B], [B, p.sideB, A]]) {
+      const key = card.id + side;
+      if (!ports.has(key)) ports.set(key, []);
+      ports.get(key).push({ p, other, end: card === A ? "a" : "b" });
+    }
+  });
+  ports.forEach((list, key) => {
+    const card = fc.get(key.slice(0, -1));
+    list.sort((u, v) => u.other.cy - v.other.cy);
+    list.forEach((u, i) => { u.p["y" + u.end] = card.y + TOP / 2 + (card.h - TOP / 2) * (i + 1) / (list.length + 1); });
+  });
+  pairs.filter(p => !p.join && Math.abs(fc.get(p.a).x - fc.get(p.b).x) > 400).forEach((p, i) => { p.lane = i; });
+  const bandPath = p => {
+    const A = fc.get(p.a), B = fc.get(p.b);
+    if (p.join) {
+      // Up the file's lane from the Join bar, then right into the file's card.
+      const lx = B.lane, y = B.y + TOP / 2 + (B.h - TOP / 2) / 2, r = 8;
+      return { d: `M${lx},${barY}L${lx},${y + r}Q${lx},${y} ${lx + r},${y}L${B.x - 7},${y}`, mx: lx, my: Math.max(y + 22, (y + barY) / 2) };
+    }
+    const x1 = p.sideA === "R" ? A.x + A.w : A.x, x2 = p.sideB === "R" ? B.x + B.w + 7 : B.x - 7;
+    const y1 = p.ya, y2 = p.yb;
+    if (p.sideA === p.sideB) {
+      const ox = Math.max(x1, x2) + 26 + Math.min(40, Math.abs(y2 - y1) * 0.15);
+      return { d: `M${x1},${y1}C${ox},${y1} ${ox},${y2} ${x2},${y2}`, mx: ox - 6, my: (y1 + y2) / 2 };
+    }
+    const mx = (x1 + x2) / 2;
+    // A band that would cross a whole column of cards travels in the open lane above them.
+    const between = fileCards.some(c => c.x > Math.min(x1, x2) + 1 && c.x + c.w < Math.max(x1, x2) - 1);
+    if (between) {
+      const top = 4 - (p.lane || 0) * 7, dir = x2 > x1 ? 1 : -1;
+      return { d: `M${x1},${y1}C${x1 + dir * 50},${y1} ${x1 + dir * 20},${top} ${x1 + dir * 70},${top}` +
+        `L${x2 - dir * 70},${top}C${x2 - dir * 20},${top} ${x2 - dir * 50},${y2} ${x2},${y2}`, mx: mx + (p.lane || 0) * 26, my: top };
+    }
+    return { d: `M${x1},${y1}C${mx},${y1} ${mx},${y2} ${x2},${y2}`, mx, my: (y1 + y2) / 2 };
+  };
+  const bandG = g.append("g").attr("fill", "none").style("pointer-events", "none");
+  const bandSel = bandG.selectAll("path").data(pairs).join("path")
+    .attr("d", p => bandPath(p).d).attr("stroke", p => color(p.group))
+    .attr("stroke-width", p => 1.6 + 1.4 * Math.sqrt(p.n)).attr("stroke-linecap", "butt")
+    .attr("marker-end", p => `url(#arrow-${GROUPS[p.group].slice(4)})`);
+  const bandLabel = bandG.selectAll("text").data(pairs).join("text")
+    .attr("x", p => bandPath(p).mx).attr("y", p => bandPath(p).my).attr("dy", "0.35em").attr("text-anchor", "middle")
+    .attr("fill", "var(--ink)").attr("paint-order", "stroke").attr("stroke", "var(--surface)").attr("stroke-width", 3)
+    .style("font-family", "var(--font-mono)").style("font-size", "10px").style("font-weight", 500).text(p => p.n);
+  const edgeSel = g.append("g").attr("fill", "none").selectAll("path").data(edges).join("path")
+    .attr("d", e => {
+      if (e.s.file === e.t.file) {
+        const dx = e.t.x - e.s.x, dy = e.t.y - e.s.y, b = 0.22;
+        return `M${e.s.x},${e.s.y}Q${(e.s.x + e.t.x) / 2 + dy * b},${(e.s.y + e.t.y) / 2 - Math.abs(dx) * b - Math.abs(dy) * 0.05} ${e.t.x},${e.t.y}`;
+      }
+      const mx = (e.s.x + e.t.x) / 2, my = (e.s.y + e.t.y) / 2, dx = e.t.x - e.s.x, dy = e.t.y - e.s.y;
+      return `M${e.s.x},${e.s.y}Q${mx - dy * 0.18},${my + dx * 0.18} ${e.t.x},${e.t.y}`;
+    })
+    .attr("stroke", "var(--edge)").attr("stroke-width", 1.1).attr("vector-effect", "non-scaling-stroke");
+  const nodeSel = g.append("g").selectAll("circle").data(nodes).join("circle")
+    .attr("cx", n => n.x).attr("cy", n => n.y).attr("r", n => n.r)
+    .attr("fill", n => n.kind === "theorem" ? color(n.group) : "var(--surface)")
+    .attr("stroke", n => n.kind === "theorem" ? "var(--surface)" : color(n.group))
+    .attr("stroke-width", n => n.kind === "theorem" ? 0.8 : 1.6)
+    .style("cursor", "pointer")
+    .on("click", (ev, n) => { ev.stopPropagation(); select(n); })
+    .attr("vector-effect", "non-scaling-stroke")
+    .on("mouseenter", (ev, n) => { showTip(n); hover(n); }).on("mouseleave", () => { hideTip(); hover(null); });
+  const labels = g.append("g").style("font-family", "var(--font-mono)").style("pointer-events", "none").selectAll("text").data(nodes).join("text")
+    .attr("x", n => n.x).attr("y", n => n.y - n.r - 3).attr("text-anchor", "middle").attr("fill", "var(--ink)")
+    .attr("paint-order", "stroke").attr("stroke", "var(--surface)").attr("stroke-width", 3).style("font-size", "11px")
+    .text(n => n.name).attr("display", "none");
+  svg.on("click", () => clear());
+
+  const tip = document.getElementById("tip"), map = document.getElementById("map");
+  function showTip(n) {
+    const t = d3.zoomTransform(svg.node()), box = svg.node().getBoundingClientRect(), vb = svg.node().viewBox.baseVal;
+    const s = Math.min(box.width / vb.width, box.height / vb.height), ox = (box.width - vb.width * s) / 2, oy = (box.height - vb.height * s) / 2;
+    const [x, y] = t.apply([n.x, n.y]);
+    tip.style.left = `${ox + (x - vb.x) * s}px`; tip.style.top = `${oy + (y - vb.y) * s}px`;
+    tip.textContent = n.id; tip.hidden = false;
+  }
+  function hideTip() { tip.hidden = true; }
+
+  // Group filter chips
+  const on = new Set(Object.keys(GROUPS));
+  const legend = d3.select("#legend").selectAll("button").data(Object.keys(GROUPS)).join("button")
+    .attr("class", "chip").attr("type", "button").attr("aria-pressed", "true")
+    .html(gname => `<i style="background:${color(gname)}"></i>${gname} <span style="color:var(--muted)">${nodes.filter(n => n.group === gname).length}</span>`)
+    .on("click", function (ev, gname) {
+      on.has(gname) ? on.delete(gname) : on.add(gname);
+      this.setAttribute("aria-pressed", on.has(gname));
+      current ? select(current, false) : clear();
+    });
+
+  let current = null, fileMode = null;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const tidy = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+  const item = n => `<li><button type="button" data-id="${esc(n.id)}"><span>${esc(n.name)}</span><span class="f">${esc(n.file)}</span></button></li>`;
+
+  function select(n, zoomTo = true) {
+    current = n; fileMode = null;
+    const near = new Set([n, ...n.uses, ...n.usedBy]);
+    nodeSel.attr("opacity", m => near.has(m) ? 1 : on.has(m.group) ? 0.16 : 0.05)
+      .attr("stroke", m => m === n ? "var(--ink)" : m.kind === "theorem" ? "var(--surface)" : color(m.group))
+      .attr("stroke-width", m => m === n ? 2.2 : m.kind === "theorem" ? 0.8 : 1.6);
+    edgeSel.attr("stroke", e => e.s === n ? "var(--uses)" : e.t === n ? "var(--usedby)" : "var(--edge)")
+      .attr("stroke-width", e => e.s === n || e.t === n ? 2.4 : 1.1)
+      .attr("stroke-opacity", e => e.s === n || e.t === n ? 1 : e.s.file === e.t.file ? 0.35 : 0);
+    edgeSel.filter(e => e.s === n || e.t === n).raise();
+    bandSel.attr("stroke-opacity", 0.1);
+    bandLabel.attr("opacity", 0);
+    labels.attr("display", m => near.has(m) && (m === n || near.size < 30) ? null : "none")
+      .style("font-weight", m => m === n ? 600 : 400)
+      .attr("y", m => m === n ? m.y + m.r + 9 : m.y - m.r - 3);
+    const f = fileById.get(n.file);
+    const sortN = a => [...a].sort((x, y) => (x.file === n.file) - (y.file === n.file) || x.name.localeCompare(y.name));
+    panel.innerHTML = `
+      <div class="meta"><span class="pill" style="color:${color(n.group)}">${esc(n.group)}</span><span>${n.kind === "theorem" ? "theorem" : "definition"} in <button class="btn" type="button" data-file="${esc(n.file)}" style="padding:1px 7px;font-family:var(--font-mono)">${esc(n.file)}.lean</button></span></div>
+      <h2>${esc(n.id)}</h2>
+      ${n.what ? `<p class="what">${tidy(n.what)}</p>` : ""}
+      ${n.doc ? `<p class="doc">${tidy(n.doc)}</p>` : ""}
+      <p class="note"><a href="${REPO}${n.file}.lean#L${n.line}" target="_blank" rel="noopener">Open line ${n.line} on GitHub</a></p>
+      <div><h3 class="uses-h">Uses · ${n.uses.length}</h3>${n.uses.length ? `<ul class="list">${sortN(n.uses).map(item).join("")}</ul>` : `<p class="note">Nothing else from the proofs: it rests on Lean and Mathlib alone.</p>`}</div>
+      <div><h3 class="usedby-h">Used by · ${n.usedBy.length}</h3>${n.usedBy.length ? `<ul class="list">${sortN(n.usedBy).map(item).join("")}</ul>` : `<p class="note">Nothing uses it yet: it is one of the finished results.</p>`}</div>`;
+    if (zoomTo) {
+      const k = Math.max(d3.zoomTransform(svg.node()).k, 3);
+      svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-n.x, -n.y));
+    }
+  }
+
+  // Hovering a dot lights up its own lines (when nothing is selected).
+  function hover(n) {
+    if (current || fileMode) return;
+    if (!n) { clear(false); return; }
+    edgeSel.attr("stroke", e => e.s === n ? "var(--uses)" : e.t === n ? "var(--usedby)" : "var(--edge)")
+      .attr("stroke-width", e => e.s === n || e.t === n ? 2.4 : 1.1)
+      .attr("stroke-opacity", e => e.s === n || e.t === n ? 1 : e.s.file === e.t.file ? 0.25 : 0);
+    edgeSel.filter(e => e.s === n || e.t === n).raise();
+  }
+
+  function clear(withPanel = true) {
+    current = null; fileMode = null;
+    nodeSel.attr("opacity", m => on.has(m.group) ? 1 : 0.08)
+      .attr("stroke", m => m.kind === "theorem" ? "var(--surface)" : color(m.group))
+      .attr("stroke-width", m => m.kind === "theorem" ? 0.8 : 1.6);
+    edgeSel.attr("stroke", "var(--edge)").attr("stroke-width", 1.1)
+      .attr("stroke-opacity", e => e.s.file !== e.t.file ? 0 : on.has(e.s.group) ? 1 : 0.2);
+    bandSel.attr("stroke-opacity", p => on.has(fileById.get(p.a).group) && on.has(fileById.get(p.b).group) ? 0.55 : 0.08);
+    bandLabel.attr("opacity", p => on.has(fileById.get(p.a).group) && on.has(fileById.get(p.b).group) ? 1 : 0);
+    labels.attr("display", "none");
+    if (withPanel) overview();
+  }
+
+  function showFile(id) {
+    const f = fileById.get(id), list = nodes.filter(n => n.file === id).sort((a, b) => a.line - b.line);
+    current = null; fileMode = id;
+    nodeSel.attr("opacity", m => m.file === id ? 1 : 0.14);
+    edgeSel.attr("stroke", e => e.s.file === id && e.t.file !== id ? "var(--uses)" : e.t.file === id && e.s.file !== id ? "var(--usedby)" : "var(--edge)")
+      .attr("stroke-opacity", e => e.s.file === id || e.t.file === id ? (e.s.file === e.t.file ? 1 : 0.25) : 0.15);
+    bandSel.attr("stroke-opacity", p => p.a === id || p.b === id ? 0.9 : 0.06);
+    bandLabel.attr("opacity", p => p.a === id || p.b === id ? 1 : 0);
+    labels.attr("display", "none");
+    const c = fc.get(id);
+    const outF = [...new Set(edges.filter(e => e.s.file === id && e.t.file !== id).map(e => e.t.file))];
+    const inF = [...new Set(edges.filter(e => e.t.file === id && e.s.file !== id).map(e => e.s.file))];
+    panel.innerHTML = `
+      <div class="meta"><span class="pill" style="color:${color(f.group)}">${esc(f.group)}</span><span>${list.filter(n => n.kind === "theorem").length} theorems, ${list.filter(n => n.kind !== "theorem").length} definitions</span></div>
+      <h2>${esc(id)}.lean</h2>
+      <p class="what">${tidy(f.desc)}</p>
+      ${outF.length ? `<p class="note"><span class="uses-h">Uses</span> ${outF.map(x => `<code>${x}.lean</code>`).join(", ")}</p>` : ""}
+      ${inF.length ? `<p class="note"><span class="usedby-h">Used by</span> ${inF.map(x => `<code>${x}.lean</code>`).join(", ")}</p>` : ""}
+      <div><h3>In this file, in order</h3><ul class="list">${list.map(item).join("")}</ul></div>`;
+    svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(Math.min(6, 0.85 * Math.min(W / (c.w + 40), H / (c.h + 40)))).translate(-c.cx, -c.cy));
+  }
+
+  function overview() {
+    const top = [...nodes].sort((a, b) => b.usedBy.length - a.usedBy.length).filter(n => on.has(n.group)).slice(0, 8);
+    const finished = ["Join.reading_reaches_asis", "Join.knot_iff_entropy", "Join.letgo_gone_on_line", "Return.global_between", "Soundness.enclosure", "Settle.settles_back_full", "Logic.non_explosion", "Bridge.rh_iff_mirror", "Timescales.bottleneck_upper"]
+      .map(id => byId.get(id)).filter(Boolean);
+    panel.innerHTML = `
+      <h3>How to read it</h3>
+      <p class="note">Bigger dots are used more. Tap a dot to see what it uses (blue) and what uses it (orange), or tap a file's circle to list what it holds. No statement rests on <code>sorry</code> or a new axiom: every one is checked by Lean from the paper's three equations and Mathlib.</p>
+      ${finished.length ? `<div><h3>Headline results</h3><ul class="list">${finished.map(item).join("")}</ul></div>` : ""}
+      <div><h3>Most used</h3><ul class="list">${top.map(n => item(n).replace("</span></button>", ` · ${n.usedBy.length}</span></button>`)).join("")}</ul></div>
+      <div><h3>Files</h3><div class="files">${data.files.map(f => `<button type="button" data-file="${f.id}" style="color:${color(f.group)}">${f.id}.lean</button><span>${nodes.filter(n => n.file === f.id).length}</span>`).join("")}</div></div>`;
+  }
+
+  panel.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-id],[data-file]");
+    if (!b) return;
+    if (b.dataset.id) select(byId.get(b.dataset.id)); else showFile(b.dataset.file);
+  });
+  const q = document.getElementById("q");
+  q.addEventListener("change", pick);
+  q.addEventListener("keydown", ev => { if (ev.key === "Enter") pick(); });
+  function pick() {
+    const v = q.value.trim().toLowerCase();
+    if (!v) return;
+    const n = byId.get(q.value.trim()) || nodes.find(m => m.id.toLowerCase() === v) || nodes.find(m => m.name.toLowerCase() === v) || nodes.find(m => m.id.toLowerCase().includes(v));
+    if (n) select(n);
+  }
+  document.getElementById("reset").onclick = () => { q.value = ""; svg.transition().duration(400).call(zoom.transform, d3.zoomIdentity); clear(); };
+  clear();
+})();
+</script>
+
+</body>
+</html>
