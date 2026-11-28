@@ -42,6 +42,37 @@ class Certificate:
     steps: int
 
 
+def make_stepper(p: Params, lam: float, h: float, rho: float):
+    """Field f and step remainder Delta of Algorithm 1 under the constant force lam, in
+    y = (ln C, E, A): F = (alpha + gamma, beta lam + delta/4, eta) bounds the rates,
+    L = ((alpha, gamma, alpha), (0, beta lam + delta, delta/4), (eta, eta, eta)) is their
+    Lipschitz matrix, G = L F, and Delta_i = h^2/2 sum_j L_ij (|f_j| + h G_j) + rho
+    (Certify.lean: Dl, DE, DA)."""
+    al, be, ga, de, et = p.alpha, p.beta, p.gamma, p.delta, p.eta
+    bl = be * lam
+
+    def field(y: tuple[float, float, float]) -> tuple[float, float, float]:
+        ell, E, A = y
+        C = math.exp(ell)
+        return (
+            al * A * (1 - C) - ga * E,
+            -bl * E + de * (1 - A) * (1 - E) * E,
+            et * (1 - pos(E - C) - A),
+        )
+
+    F = (al + ga, bl + de / 4, et)
+    L = ((al, ga, al), (0.0, bl + de, de / 4), (et, et, et))
+    G = tuple(sum(L[j][k] * F[k] for k in range(3)) for j in range(3))
+
+    def remainder(fy: tuple[float, float, float]) -> tuple[float, float, float]:
+        return tuple(
+            (h * h / 2) * sum(L[i][j] * (abs(fy[j]) + h * G[j]) for j in range(3)) + rho
+            for i in range(3)
+        )
+
+    return field, remainder
+
+
 def certify(p: Params, s0: State, lam: float | Schedule, eps: float = 1e-3, h: float = 1e-3,
             n_max: int = 200_000, rho: float = 1e-12) -> Certificate:
     C0, E0, A0 = s0
@@ -53,39 +84,16 @@ def certify(p: Params, s0: State, lam: float | Schedule, eps: float = 1e-3, h: f
         raise ValueError("eps must lie in (0, 1)")
 
     force = as_schedule(lam)
-    al, be, ga, de, et = p.alpha, p.beta, p.gamma, p.delta, p.eta
     lc = lambda_c(p)
     steppers: dict[float, tuple] = {}
 
     def stepper(lam: float):
         """Field and step remainder of the system under the constant force lam."""
-        if lam in steppers:
-            return steppers[lam]
-        bl = be * lam
-
-        def field(y: tuple[float, float, float]) -> tuple[float, float, float]:
-            ell, E, A = y
-            C = math.exp(ell)
-            return (
-                al * A * (1 - C) - ga * E,
-                -bl * E + de * (1 - A) * (1 - E) * E,
-                et * (1 - pos(E - C) - A),
-            )
-
-        F = (al + ga, bl + de / 4, et)
-        L = ((al, ga, al), (0.0, bl + de, de / 4), (et, et, et))
-        G = tuple(sum(L[j][k] * F[k] for k in range(3)) for j in range(3))
-
-        def remainder(fy: tuple[float, float, float]) -> tuple[float, float, float]:
-            return tuple(
-                (h * h / 2) * sum(L[i][j] * (abs(fy[j]) + h * G[j]) for j in range(3)) + rho
-                for i in range(3)
-            )
-
-        if len(steppers) > 64:
-            steppers.clear()
-        steppers[lam] = field, remainder
-        return field, remainder
+        if lam not in steppers:
+            if len(steppers) > 64:
+                steppers.clear()
+            steppers[lam] = make_stepper(p, lam, h, rho)
+        return steppers[lam]
 
     def as_state(y: tuple[float, float, float]) -> State:
         return (math.exp(y[0]), y[1], y[2])

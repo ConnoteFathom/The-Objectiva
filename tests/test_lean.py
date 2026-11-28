@@ -25,6 +25,7 @@ from objectiva.dynamics import (
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
 )
 from objectiva.bath import Bath, agreed
+from objectiva.certify import make_stepper
 from objectiva.lexomorph import Lexomorph
 from objectiva.bridge import FIRST_ZEROS, letgo_levels, level, line_force, mirror, riemann_zeta
 from objectiva.logic import (
@@ -1464,6 +1465,110 @@ class Return(unittest.TestCase):
             y = (rnd.uniform(x[0], 1), rnd.uniform(0, x[1]), rnd.uniform(x[2], 1))
             done += 1
             self.assertEqual(classify(simulate(p, y, lam, 400.0).final, tol=1e-3), "asis")
+
+
+class Certify(unittest.TestCase):
+    """Certify.lean (one step of Algorithm 1) against make_stepper in certify.py."""
+
+    def rand(self, rnd):
+        p = Params(*(rnd.uniform(0, 8) for _ in range(5)))
+        return p, rnd.uniform(0, 3)
+
+    @staticmethod
+    def cube(rnd):
+        return (rnd.uniform(1e-3, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+
+    @staticmethod
+    def gl(p, C, E, A):
+        return p.alpha * A * (1 - C) - p.gamma * E
+
+    @proves("Certify.exoC_eq", "Certify.log_rate")
+    def test_log_rate(self):
+        rnd = random.Random(301)
+        for _ in range(20):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam, s0 = rnd.uniform(0.01, 2), self.cube(rnd)
+            a = simulate(p, s0, lam, 0.5).final
+            b = simulate(p, s0, lam, 0.5 + 1e-6).final
+            self.assertAlmostEqual(rhs(p, a, lam)[0], a[0] * self.gl(p, *a), places=12)
+            self.assertAlmostEqual((math.log(b[0]) - math.log(a[0])) / 1e-6, self.gl(p, *a), places=3)
+
+    @proves("Certify.exp_sub_le", "Certify.exp_lip", "Certify.c_lip", "Certify.lip2",
+            "Certify.max0_lip")
+    def test_small_lipschitz(self):
+        rnd = random.Random(302)
+        for _ in range(3000):
+            x, y = -rnd.expovariate(0.5), -rnd.expovariate(0.5)
+            self.assertLessEqual(abs(math.exp(x) - math.exp(y)), abs(x - y) + 1e-15)
+            if y <= x:
+                self.assertLessEqual(math.exp(x) - math.exp(y), x - y + 1e-15)
+            C, C2 = rnd.uniform(1e-6, 1), rnd.uniform(1e-6, 1)
+            self.assertLessEqual(abs(C - C2), abs(math.log(C) - math.log(C2)) + 1e-15)
+            a, b, a2, b2 = (rnd.uniform(0, 1) for _ in range(4))
+            self.assertLessEqual(abs(a * b - a2 * b2), abs(a - a2) + abs(b - b2) + 1e-15)
+            u, v = rnd.uniform(-2, 2), rnd.uniform(-2, 2)
+            self.assertLessEqual(abs(max(u, 0) - max(v, 0)), abs(u - v) + 1e-15)
+
+    @proves("Certify.rate_bounds", "Certify.lip_l", "Certify.lip_E", "Certify.lip_A")
+    def test_bounds_and_lipschitz(self):
+        rnd = random.Random(303)
+        for _ in range(3000):
+            p, lam = self.rand(rnd)
+            field, _ = make_stepper(p, lam, 0.01, 0.0)
+            bl = p.beta * lam
+            F = (p.alpha + p.gamma, bl + p.delta / 4, p.eta)
+            L = ((p.alpha, p.gamma, p.alpha), (0.0, bl + p.delta, p.delta / 4), (p.eta,) * 3)
+            s, s2 = self.cube(rnd), self.cube(rnd)
+            y = (math.log(s[0]), s[1], s[2])
+            y2 = (math.log(s2[0]), s2[1], s2[2])
+            f, f2 = field(y), field(y2)
+            for j in range(3):
+                self.assertLessEqual(abs(f[j]), F[j] + 1e-12)
+                bound = sum(L[j][k] * abs(y[k] - y2[k]) for k in range(3))
+                self.assertLessEqual(abs(f[j] - f2[j]), bound + 1e-12)
+
+    @proves("Certify.lin_bound", "Certify.mvt_le", "Certify.quad_bound")
+    def test_calculus_bounds(self):
+        rnd = random.Random(304)
+        for _ in range(500):
+            a, b, h = rnd.uniform(-2, 2), rnd.uniform(-2, 2), rnd.uniform(0, 2)
+            # g = a t + b sin t: rate at most |a| + |b|
+            g = lambda t: a * t + b * math.sin(t)
+            self.assertLessEqual(abs(g(h) - g(0)), (abs(a) + abs(b)) * h + 1e-12)
+            # rate -t^2 is never positive
+            self.assertLessEqual(-h ** 3 / 3, 0.0)
+            # u = (K/2) t^2 cos-like: u' = K t sin-ish stays within K t
+            K = abs(a)
+            u = lambda t: K * (t - math.sin(t))  # u' = K (1 - cos t) <= K t
+            self.assertLessEqual(abs(u(h)), K * h * h / 2 + 1e-12)
+
+    @proves("Certify.one_step")
+    def test_one_step(self):
+        rnd = random.Random(305)
+        for _ in range(60):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam, s0 = rnd.uniform(0.01, 2), self.cube(rnd)
+            h = rnd.choice((1e-3, 1e-2, 5e-2))
+            field, remainder = make_stepper(p, lam, h, 0.0)
+            y0 = (math.log(s0[0]), s0[1], s0[2])
+            f = field(y0)
+            d = remainder(f)
+            # the remainder is the file's Dl, DE, DA with rho = 0
+            bl = p.beta * lam
+            Gl = p.alpha * (p.alpha + p.gamma) + p.gamma * (bl + p.delta / 4) + p.alpha * p.eta
+            GE = (bl + p.delta) * (bl + p.delta / 4) + p.delta / 4 * p.eta
+            GA = p.eta * ((p.alpha + p.gamma) + (bl + p.delta / 4) + p.eta)
+            M = (abs(f[0]) + h * Gl, abs(f[1]) + h * GE, abs(f[2]) + h * GA)
+            mine = (h * h / 2 * (p.alpha * M[0] + p.gamma * M[1] + p.alpha * M[2]),
+                    h * h / 2 * ((bl + p.delta) * M[1] + p.delta / 4 * M[2]),
+                    h * h / 2 * p.eta * (M[0] + M[1] + M[2]))
+            for a, b in zip(d, mine):
+                self.assertAlmostEqual(a, b, delta=1e-15 + 1e-12 * abs(b))
+            # an exact step stays within the remainder of the Euler step
+            C, E, A = simulate(p, s0, lam, h).final
+            y = (math.log(C), E, A)
+            for i in range(3):
+                self.assertLessEqual(abs(y[i] - y0[i] - h * f[i]), d[i] + 1e-9)
 
 
 class PathExists(unittest.TestCase):
