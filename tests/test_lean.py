@@ -1325,6 +1325,48 @@ class Return(unittest.TestCase):
                 self.assertTrue(C > c - 1e-9 and E < e + 1e-9 and A > a - 1e-9)
 
 
+    @proves("Return.no_limit_box")
+    def test_no_limit_box(self):
+        """Above lambda_c no (c, e, a) with e > 0 meets the three resting inequalities;
+        at or below it some do (the Eclipse rests, or let go's upper level)."""
+        rnd = random.Random(171)
+        for _ in range(300):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(1.001, 3)
+            L = p.beta * lam
+            self.assertLess(p.delta * p.alpha * p.gamma, L * (p.alpha + p.gamma) ** 2)
+            if p.alpha <= p.gamma:
+                self.assertLess(p.delta, 4 * L)
+            for _ in range(200):
+                c, e, a = rnd.uniform(0, 1), rnd.uniform(1e-6, 1), rnd.uniform(0, 1)
+                ok = (p.alpha * a * (1 - c) <= p.gamma * e and L <= p.delta * (1 - a) * (1 - e)
+                      and 1 - a <= max(e - c, 0))
+                self.assertFalse(ok, (p, lam, c, e, a))
+        # below lambda_c the Eclipse is such a point, so the condition is needed
+        p = Params(4, 1, 1, 8, 1)
+        lam = 0.9 * lambda_c(p)
+        found = [q for q in eclipse_equilibria(p, lam) if q[1] > 0]
+        self.assertTrue(found)
+
+    @proves("Return.e_down", "Return.c_up", "Return.a_up", "Return.global_between")
+    def test_global_between(self):
+        """alpha > gamma and lambda_c < lam <= delta/(4 beta): every start with C > 0 ends at Asis."""
+        rnd = random.Random(181)
+        done = 0
+        while done < 30:
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            if p.alpha <= 1.2 * p.gamma:
+                continue
+            lo, hi = lambda_c(p), p.delta / (4 * p.beta)
+            lam = lo + rnd.uniform(0.15, 1.0) * (hi - lo)
+            s0 = (rnd.uniform(1e-3, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            done += 1
+            tr = simulate(p, s0, lam, 6000.0)
+            self.assertEqual(classify(tr.final, tol=1e-3), "asis", (p, lam, s0))
+            for C, E, A in tr.states:
+                self.assertTrue(0 < C <= 1 and 0 <= E <= 1 and 0 <= A <= 1)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 

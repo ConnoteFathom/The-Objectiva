@@ -20,9 +20,7 @@ Machine-checked statements about The Exonegalysis, written with the
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
 
-Not proved yet (the engine checks them by running, in `objectiva/paper.py`): the rest
-of Theorem 3 (λc < λ ≤ δ/(4β) when α > γ, which the paper proves with the order of
-states); how big a kick has to be
+Not proved yet (the engine checks them by running, in `objectiva/paper.py`): how big a kick has to be
 before it relapses (Proposition 3 (c), the numbers `smallest_relapse_kick` finds; the
 small kicks of (d) are proved); and the certified run (Algorithm 1, `certify.py`).
 
@@ -117,6 +115,11 @@ these checks: it keeps the version you have and says which check failed.
 | `walls_t`, `quarter_box_t` | with a continuous force λ(t) ≥ λ₀, βλ₀ > δ/4: the walls hold and 1 − A, (1 + κ)E stay below M e^(−ρt) | `Return.test_global_quarter_moving_force` (λ(t) = λ₀(2 + sin 1.7t), as in the paper's check) |
 | `resolve` | Theorem 2 (b): once E is small and falling exponentially and A is near 1, the self comes back, whatever the force does | `Return.test_global_quarter_moving_force` |
 | `global_quarter_t` | Theorem 3 with a force that changes in time (λ(t) ≥ λ₀, βλ₀ > δ/4): every start with C(0) > 0 reaches Asis | `Return.test_global_quarter_moving_force` (runs end at Asis, the box holds along them) |
+| `no_limit_box` | above λc (δαγ < βλ(α+γ)², and βλ > δ/4 when α ≤ γ) no levels (c, e, a) with e > 0 can meet all three resting inequalities, αa(1−c) ≤ γe, βλ ≤ δ(1−a)(1−e), 1−a ≤ max(e−c, 0) | `Return.test_no_limit_box` (sampled levels never meet them above λc; the Eclipse does below it) |
+| `e_down` | once A stays above a and δ(1−a)(1−e) < βλ, the outside word eventually stays below e | `Return.test_global_between` |
+| `c_up` | once E stays below e and A above a, with γe < αa(1−c), the self eventually stays above c | `Return.test_global_between` |
+| `a_up` | once E stays below e and C at least c, wholeness eventually stays above any a < 1 − max(e−c, 0) | `Return.test_global_between` |
+| `global_between` | Theorem 3 for every constant force above λc, including λc < λ ≤ δ/(4β) when α > γ: every start in the cube with C(0) > 0 reaches Asis | `Return.test_global_between` (α > γ, force between the two thresholds, every run ends at Asis) |
 | `corner_box` | a box above a rising corner (c, e, a), where the self grows, the outside word fades and wholeness rises, is never left (groundwork for λc < λ ≤ δ/(4β)) | `Return.test_corner_box` |
 | `sizes_exist` | for any constants (α > 0) and any force βλ > 0, sizes meeting every condition of the R1 and R2 proofs exist, so they assume nothing extra | `Return.test_sizes_exist` (the proof's own sizes, built the same way, meet every condition) |
 | `kick_absorbed` | Proposition 3 (d): a kick from Asis to (1, E_k, 1) with E_k below α/(α + γ) comes back to Asis, for every force βλ > 0 | `Return.test_kick_absorbed` (`kick_absorbed` in dynamics.py agrees, the kick lands strictly inside R2, and the run ends at Asis) |
