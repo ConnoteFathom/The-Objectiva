@@ -20,7 +20,7 @@ from itertools import product
 from pathlib import Path
 
 from objectiva.dynamics import (
-    in_no_return, in_return_r1, in_return_r2, t_eps_a_posteriori,
+    in_no_return, in_return_r1, kick_absorbed, in_return_r2, t_eps_a_posteriori,
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
 )
@@ -1138,6 +1138,55 @@ class Return(unittest.TestCase):
             W = lambda st: (1 - st[0]) + K * st[1] + (1 - st[2])
             for t, st in zip(tr.t[k:], tr.states[k:]):
                 self.assertLessEqual(W(st), W(tr.states[k]) * math.exp(-s * (t - T)) * (1 + 1e-6) + 1e-8)
+
+
+    def sizes(self, p, lam):
+        """The sizes sizes_exist builds, exactly as in the Lean proof."""
+        L = p.beta * lam
+        m2 = L / (L + p.delta)
+        x = 2 * p.eta / (L - p.delta * m2)
+        K2, s2 = 1 + x, p.eta / (2 * (1 + x))
+        c, m, e = 0.5, m2 / 2, p.alpha / (8 * (p.alpha + p.gamma))
+        r = L - p.delta * m
+        K = 2 * p.gamma / r
+        s = min(p.alpha * (1 - m) * c, r / 2, p.eta)
+        return m2 / 2, m2, K2, s2, c, e, m, s, K
+
+    @proves("Return.sizes_exist")
+    def test_sizes_exist(self):
+        rnd = random.Random(101)
+        for _ in range(500):
+            p = Params(*(rnd.uniform(0.05, 30) for _ in range(5)))
+            lam = rnd.choice([1e-4, rnd.uniform(1e-3, 3)])
+            L = p.beta * lam
+            m1, m2, K2, s2, c, e, m, s, K = self.sizes(p, lam)
+            self.assertTrue(0 < m1 < m2 <= 1 and p.delta * m2 < L)
+            self.assertTrue(K2 >= 1 and 2 * p.eta <= K2 * (L - p.delta * m2) * (1 + 1e-12))
+            self.assertTrue(0 < s2 <= p.eta and s2 * K2 <= p.eta * (1 + 1e-12))
+            self.assertTrue(0 < e < c < 1 and 0 < m <= 1 and p.delta * m < L)
+            self.assertLess(p.gamma * e, p.alpha * (1 - m) * (1 - c))
+            self.assertTrue(K >= 0 and math.isclose(K * (L - p.delta * m), 2 * p.gamma, rel_tol=1e-9))
+            self.assertTrue(0 < s <= p.alpha * (1 - m) * c and 2 * s <= L - p.delta * m and s <= p.eta)
+
+    @proves("Return.kick_absorbed")
+    def test_kick_absorbed(self):
+        rnd = random.Random(111)
+        for _ in range(30):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0.05, 2)
+            Ek = rnd.uniform(0, 0.98) * p.alpha / (p.alpha + p.gamma)
+            self.assertTrue(kick_absorbed(p, Ek))
+            s0 = (1.0, Ek, 1.0)
+            # the kick lands strictly inside R2, so r2_reaches_asis applies
+            g = (1 - Ek, p.alpha * (1 - Ek) - p.gamma * Ek, p.beta * lam)
+            self.assertGreater(min(g), 0)
+            tr = simulate(p, s0, lam, 4000.0)
+            self.assertEqual(classify(tr.final, tol=1e-3), "asis")
+        # and kick_absorbed says no exactly at and above alpha/(alpha+gamma)
+        p = Params(1, 1, 3, 4, 1)
+        edge = p.alpha / (p.alpha + p.gamma)
+        self.assertFalse(kick_absorbed(p, edge))
+        self.assertTrue(kick_absorbed(p, edge * (1 - 1e-9)))
 
 
 class LeanCoverage(unittest.TestCase):

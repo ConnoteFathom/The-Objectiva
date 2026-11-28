@@ -19,6 +19,10 @@ in R1 with A > 0 has such sizes):
   some T it is inside Settle's region, and from there it settles back to Asis at
   rate s (Settle.settles_back_full, from T on): `r1_reaches_asis`.
 
+And Proposition 3 (d): a kick from Asis to (1, E_k, 1) with E_k below α/(α + γ) lands
+strictly inside R2, so it comes back, for every force βλ > 0 (`kick_absorbed`). The
+sizes the proofs need always exist (`sizes_exist`).
+
 The first part of this file repeats Settle.lean word for word (each file is checked
 on its own), then the new steps follow. In the engine: `in_return_r1`, `rhs` and
 `simulate` in dynamics.py.
@@ -968,5 +972,99 @@ theorem r2_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ)
   have key : ∀ x, x + T + T₂ = x + (T + T₂) := fun x => add_assoc x T T₂
   simp only [key] at h
   exact h
+
+/-! ## New: kicks out of Asis (Proposition 3 (d))
+
+A kick from Asis to (1, E_k, 1) with E_k below α/(α + γ) lands strictly inside R2,
+so it comes back, for every outside force βλ > 0. The sizes the R1 and R2 proofs
+need always exist (`sizes_exist`), so nothing is assumed: `kick_absorbed`. -/
+
+/-- For any constants (α > 0) and any force βλ > 0 there are sizes that meet every
+condition of `r1_reaches_asis` and `r2_reaches_asis`. -/
+theorem sizes_exist (α β γ δ η lam : ℝ) (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
+    (hη : 0 < η) (hL : 0 < β * lam) :
+    ∃ m₁ m₂ K₂ s₂ c e m s K : ℝ,
+      0 < m₁ ∧ m₁ < m₂ ∧ m₂ ≤ 1 ∧ δ * m₂ < β * lam ∧
+      1 ≤ K₂ ∧ 2 * η ≤ K₂ * (β * lam - δ * m₂) ∧ 0 < s₂ ∧ s₂ ≤ η ∧ s₂ * K₂ ≤ η ∧
+      0 < c ∧ c < 1 ∧ 0 < e ∧ e < c ∧ 0 < m ∧ m ≤ 1 ∧
+      δ * m < β * lam ∧ γ * e < α * (1 - m) * (1 - c) ∧
+      0 ≤ K ∧ K * (β * lam - δ * m) = 2 * γ ∧
+      0 < s ∧ s ≤ α * (1 - m) * c ∧ 2 * s ≤ β * lam - δ * m ∧ s ≤ η := by
+  -- m₂ = βλ/(βλ + δ)
+  have hLd : 0 < β * lam + δ := by linarith
+  obtain ⟨m₂, hm₂id, hm₂0⟩ : ∃ x : ℝ, (β * lam + δ) * x = β * lam ∧ 0 < x :=
+    ⟨β * lam / (β * lam + δ), mul_div_cancel₀ _ hLd.ne', div_pos hL hLd⟩
+  have hm₂1 : m₂ ≤ 1 := by nlinarith [mul_nonneg hδ hm₂0.le]
+  have hf₂ : δ * m₂ < β * lam := by nlinarith [mul_pos hL hm₂0]
+  have hr₂ : 0 < β * lam - δ * m₂ := by linarith
+  -- K₂ = 1 + x with x = 2η/(βλ − δ m₂)
+  obtain ⟨x, hxid, hx0⟩ : ∃ x : ℝ, (β * lam - δ * m₂) * x = 2 * η ∧ 0 ≤ x :=
+    ⟨2 * η / (β * lam - δ * m₂), mul_div_cancel₀ _ hr₂.ne', div_nonneg (by linarith) hr₂.le⟩
+  have hK₂r : 2 * η ≤ (1 + x) * (β * lam - δ * m₂) := by nlinarith
+  -- s₂ = η/(2(1 + x))
+  have h2K : 0 < 2 * (1 + x) := by linarith
+  obtain ⟨y, hyid, hy0⟩ : ∃ y : ℝ, 2 * (1 + x) * y = η ∧ 0 < y :=
+    ⟨η / (2 * (1 + x)), mul_div_cancel₀ _ h2K.ne', div_pos hη h2K⟩
+  have hxy : 0 ≤ x * y := mul_nonneg hx0 hy0.le
+  have hyη : y ≤ η := by nlinarith
+  have hyK : y * (1 + x) ≤ η := by nlinarith
+  -- Settle's region: c = 1/2, m = m₂/2, e = α/(8(α + γ))
+  have hag : 0 < 8 * (α + γ) := by linarith
+  obtain ⟨e, heid, he0⟩ : ∃ z : ℝ, 8 * (α + γ) * z = α ∧ 0 < z :=
+    ⟨α / (8 * (α + γ)), mul_div_cancel₀ _ hag.ne', div_pos hα hag⟩
+  have hγe : 0 ≤ γ * e := mul_nonneg hγ he0.le
+  have hαe : 0 < α * e := mul_pos hα he0
+  have hec : e < 1 / 2 := by nlinarith
+  have hαm : 0 ≤ α * (1 - m₂) := mul_nonneg hα.le (by linarith)
+  have hroom : γ * e < α * (1 - m₂ / 2) * (1 - 1 / 2) := by nlinarith
+  have hδm : 0 ≤ δ * m₂ := mul_nonneg hδ hm₂0.le
+  have hfm : δ * (m₂ / 2) < β * lam := by nlinarith
+  have hr : 0 < β * lam - δ * (m₂ / 2) := by linarith
+  obtain ⟨K, hKid, hK0⟩ : ∃ k : ℝ, (β * lam - δ * (m₂ / 2)) * k = 2 * γ ∧ 0 ≤ k :=
+    ⟨2 * γ / (β * lam - δ * (m₂ / 2)), mul_div_cancel₀ _ hr.ne',
+      div_nonneg (by linarith) hr.le⟩
+  have hKr : K * (β * lam - δ * (m₂ / 2)) = 2 * γ := by linarith
+  have hsα : 0 < α * (1 - m₂ / 2) * (1 / 2) := by
+    have h : 0 < 1 - m₂ / 2 := by linarith
+    exact mul_pos (mul_pos hα h) (by norm_num)
+  have hs0 : 0 < min (α * (1 - m₂ / 2) * (1 / 2)) (min ((β * lam - δ * (m₂ / 2)) / 2) η) :=
+    lt_min hsα (lt_min (by linarith) hη)
+  have hs1 : min (α * (1 - m₂ / 2) * (1 / 2)) (min ((β * lam - δ * (m₂ / 2)) / 2) η)
+      ≤ α * (1 - m₂ / 2) * (1 / 2) := min_le_left _ _
+  have hs2 : min (α * (1 - m₂ / 2) * (1 / 2)) (min ((β * lam - δ * (m₂ / 2)) / 2) η)
+      ≤ (β * lam - δ * (m₂ / 2)) / 2 := le_trans (min_le_right _ _) (min_le_left _ _)
+  have hs3 : min (α * (1 - m₂ / 2) * (1 / 2)) (min ((β * lam - δ * (m₂ / 2)) / 2) η)
+      ≤ η := le_trans (min_le_right _ _) (min_le_right _ _)
+  exact ⟨m₂ / 2, m₂, 1 + x, y, 1 / 2, e, m₂ / 2,
+    min (α * (1 - m₂ / 2) * (1 / 2)) (min ((β * lam - δ * (m₂ / 2)) / 2) η), K,
+    by linarith, by linarith, hm₂1, hf₂, by linarith, hK₂r, hy0, hyη, hyK,
+    by norm_num, by norm_num, he0, hec, by linarith, by linarith, hfm, hroom,
+    hK0, hKr, hs0, hs1, by linarith, hs3⟩
+
+/-- Proposition 3 (d): a kick from Asis to (1, E_k, 1) with E_k (α + γ) < α (that is,
+E_k below α/(α + γ)) comes back to Asis, for every force βλ > 0: from some time T on,
+the distance W = (1 − C) + K E + (1 − A) shrinks at a rate s > 0. -/
+theorem kick_absorbed (α β γ δ η lam Ek : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC0 : C 0 = 1) (hE0 : E 0 = Ek) (hA0 : A 0 = 1) (hEk0 : 0 ≤ Ek)
+    (hEk : Ek * (α + γ) < α) :
+    ∃ s K T : ℝ, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
+      (1 - C (t + T)) + K * E (t + T) + (1 - A (t + T))
+        ≤ ((1 - C T) + K * E T + (1 - A T)) * exp (-s * t) := by
+  obtain ⟨m₁, m₂, K₂, s₂, c, e, m, s, K, hm₁, hm₁₂, hm₂, hforce₂, hK₂, hK₂r, hs₂, hs₂η, hs₂K,
+    hc, hc1, he, hec, hm, hm1, hforce, hroom, hK0, hK, hs0, hs1, hs2, hs3⟩ :=
+    sizes_exist α β γ δ η lam hα hγ hδ hη hL
+  have hEk1 : Ek < 1 := by nlinarith [mul_nonneg hEk0 hγ]
+  obtain ⟨T, hT, hb⟩ := r2_reaches_asis α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K C E A
+    hα.le hγ hδ hη hL.le hm₁ hm₁₂ hm₂ hforce₂ hK₂ hK₂r hs₂ hs₂η hs₂K hc hc1 he hec hm hm1
+    hforce hroom hK0 hK hs1 hs2 hs3 hC hE hA
+    (by rw [hE0]; exact hEk0) (by rw [hE0]; linarith) (by rw [hC0]; norm_num)
+    (le_of_eq hC0) (by rw [hA0]; norm_num) (le_of_eq hA0)
+    (by rw [hC0, hE0]; linarith) (by rw [hA0, hE0]; nlinarith)
+    (by rw [hA0]; nlinarith)
+  exact ⟨s, K, T, hs0, hK0, hT, hb⟩
 
 end Return
