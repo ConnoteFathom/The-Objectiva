@@ -720,7 +720,7 @@ fades, the path enters the R1 box, and `r1_reaches_asis` takes it home
 
 /-- Two more walls: E ≤ 1 and A ≥ 0. -/
 theorem walls2 (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hη : 0 < η)
-    (hβλ : 0 ≤ β * lam)
+    (hβlam : 0 ≤ β * lam)
     (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
     (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
     (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
@@ -738,7 +738,7 @@ theorem walls2 (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ)
     show -(δ * (1 - A t) * E t) * (1 - E t) ≤ 0 - exoE β δ lam (E t) (A t)
     obtain ⟨hEnn, _, _, _⟩ := hw t ht
     unfold exoE
-    nlinarith [mul_nonneg hβλ hEnn]
+    nlinarith [mul_nonneg hβlam hEnn]
   have hA0 : ∀ t, 0 ≤ t → 0 ≤ A t := by
     refine stays_nonneg A (fun t => exoA η (C t) (E t) (A t)) (fun _ => -η) hA
       continuous_const ?_ hA00
@@ -769,7 +769,6 @@ theorem stays_pos_upto (f f' k : ℝ → ℝ) (τ : ℝ) (hτ : 0 ≤ τ)
       exact (hh x).hasDerivWithinAt
     · intro x hx
       rw [interior_Icc] at hx
-      change 0 ≤ f' x * exp (-K x) + f x * (exp (-K x) * -k x)
       have h := hge x (le_of_lt hx.1) (le_of_lt hx.2)
       have he := exp_pos (-K x)
       nlinarith [h, he]
@@ -827,7 +826,7 @@ theorem first_exit3 (g1 g2 g3 : ℝ → ℝ) (hc1 : Continuous g1) (hc2 : Contin
 
 /-- Started strictly inside R2, a path stays strictly inside R2 for good. -/
 theorem r2_stays (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ)
-    (hδ : 0 ≤ δ) (hη : 0 < η) (hβλ : 0 ≤ β * lam)
+    (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
     (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
     (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
     (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
@@ -838,7 +837,7 @@ theorem r2_stays (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ �
     ∀ t, 0 ≤ t → 0 < C t - E t ∧ 0 < α * A t * (1 - E t) - γ * E t ∧
       0 < β * lam - δ * (1 - A t) * (1 - E t) := by
   have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
-  have hw2 := walls2 α β γ δ η lam C E A hγ hη hβλ hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
+  have hw2 := walls2 α β γ δ η lam C E A hγ hη hβlam hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
   have hCc : Continuous C := continuous_iff_continuousAt.2 fun t => (hC t).continuousAt
   have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
   have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
@@ -905,7 +904,7 @@ theorem r2_stays (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ �
 /-- A path that starts strictly inside R2 reaches Asis: from some time T on,
 W(t + T) ≤ W(T) e^(−s t). The sizes are those of `r1_reaches_asis`. -/
 theorem r2_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ) (C E A : ℝ → ℝ)
-    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβλ : 0 ≤ β * lam)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
     (hm₁ : 0 < m₁) (hm₁₂ : m₁ < m₂) (hm₂ : m₂ ≤ 1) (hforce₂ : δ * m₂ < β * lam)
     (hK₂ : 1 ≤ K₂) (hK₂r : 2 * η ≤ K₂ * (β * lam - δ * m₂)) (hs₂ : 0 < s₂)
     (hs₂η : s₂ ≤ η) (hs₂K : s₂ * K₂ ≤ η)
@@ -924,7 +923,7 @@ theorem r2_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ)
       (1 - C (t + T)) + K * E (t + T) + (1 - A (t + T))
         ≤ ((1 - C T) + K * E T + (1 - A T)) * exp (-s * t) := by
   have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
-  have hin := r2_stays α β γ δ η lam C E A hα hγ hδ hη hβλ hC hE hA hE0 hE10 hC0 hC10
+  have hin := r2_stays α β γ δ η lam C E A hα hγ hδ hη hβlam hC hE hA hE0 hE10 hC0 hC10
     hA00 hA10 h1 h2 h3
   -- wholeness returns at rate η
   have hAdec : ∀ t, 0 ≤ t → 1 - A t ≤ (1 - A 0) * exp (-η * t) := by
