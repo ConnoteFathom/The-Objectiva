@@ -283,17 +283,20 @@ theorem quad_bound (u u' : ℝ → ℝ) (K h : ℝ) (hh : 0 ≤ h)
   constructor <;> nlinarith [h1, h2]
 
 /-- The bounds F, the drifts G = L F and the remainders Δ of Algorithm 1. -/
-def Gl (α β γ δ η lam : ℝ) : ℝ := α * (α + γ) + γ * (β * lam + δ / 4) + α * η
-def GE (β δ η lam : ℝ) : ℝ := (β * lam + δ) * (β * lam + δ / 4) + δ / 4 * η
-def GA (α β γ δ η lam : ℝ) : ℝ := η * ((α + γ) + (β * lam + δ / 4) + η)
+noncomputable def Gl (α β γ δ η lam : ℝ) : ℝ :=
+  α * (α + γ) + γ * (β * lam + δ / 4) + α * η
+noncomputable def GE (β δ η lam : ℝ) : ℝ :=
+  (β * lam + δ) * (β * lam + δ / 4) + δ / 4 * η
+noncomputable def GA (α β γ δ η lam : ℝ) : ℝ :=
+  η * ((α + γ) + (β * lam + δ / 4) + η)
 
-def Dl (α β γ δ η lam h ρ fl fE fA : ℝ) : ℝ :=
+noncomputable def Dl (α β γ δ η lam h ρ fl fE fA : ℝ) : ℝ :=
   h ^ 2 / 2 * (α * (|fl| + h * Gl α β γ δ η lam) + γ * (|fE| + h * GE β δ η lam)
     + α * (|fA| + h * GA α β γ δ η lam)) + ρ
-def DE (α β γ δ η lam h ρ fE fA : ℝ) : ℝ :=
+noncomputable def DE (α β γ δ η lam h ρ fE fA : ℝ) : ℝ :=
   h ^ 2 / 2 * ((β * lam + δ) * (|fE| + h * GE β δ η lam)
     + δ / 4 * (|fA| + h * GA α β γ δ η lam)) + ρ
-def DA (α β γ δ η lam h ρ fl fE fA : ℝ) : ℝ :=
+noncomputable def DA (α β γ δ η lam h ρ fl fE fA : ℝ) : ℝ :=
   h ^ 2 / 2 * (η * (|fl| + h * Gl α β γ δ η lam) + η * (|fE| + h * GE β δ η lam)
     + η * (|fA| + h * GA α β γ δ η lam)) + ρ
 
@@ -385,9 +388,9 @@ theorem one_step (α β γ δ η lam h : ℝ) (C E A : ℝ → ℝ)
   have d2A := lin_bound A rA (|rA 0| + h * GA α β γ δ η lam) h hA
     (fun t ht hth => (bigM t ht hth).2.2)
   -- so the rates drift by at most (L M) t, and the step is within (L M) h²/2
-  set Ml := |rl 0| + h * Gl α β γ δ η lam with hMl
-  set ME := |rE 0| + h * GE β δ η lam with hME
-  set MA := |rA 0| + h * GA α β γ δ η lam with hMA
+  set Ml := |rl 0| + h * Gl α β γ δ η lam with hMle
+  set ME := |rE 0| + h * GE β δ η lam with hMEe
+  set MA := |rA 0| + h * GA α β γ δ η lam with hMAe
   have hMl : 0 ≤ Ml := add_nonneg (abs_nonneg _) (mul_nonneg hh hG1)
   have hME : 0 ≤ ME := add_nonneg (abs_nonneg _) (mul_nonneg hh hG2)
   have hMA : 0 ≤ MA := add_nonneg (abs_nonneg _) (mul_nonneg hh hG3)
@@ -428,15 +431,15 @@ theorem one_step (α β γ δ η lam h : ℝ) (C E A : ℝ → ℝ)
     (fun t ht => ((hA t ht).sub_const _).sub (by simpa using (hasDerivAt_id' t).mul_const (rA 0)))
     (by simp) (fun t ht hth => (drift2 t ht hth).2.2)
   refine ⟨le_trans ql (le_of_eq ?_), le_trans qE (le_of_eq ?_), le_trans qA (le_of_eq ?_)⟩
-  · rw [hMl, hME, hMA]
+  · rw [hMle, hMEe, hMAe]
     simp only [hrl, hrE, hrA]
     unfold Dl
     ring
-  · rw [hME, hMA]
+  · rw [hMEe, hMAe]
     simp only [hrE, hrA]
     unfold DE
     ring
-  · rw [hMl, hME, hMA]
+  · rw [hMle, hMEe, hMAe]
     simp only [hrl, hrE, hrA]
     unfold DA
     ring
