@@ -23,7 +23,8 @@ from objectiva.dynamics import (
     in_no_return, in_return_r1, kick_absorbed, in_return_r2, t_eps_a_posteriori, t_eps_a_priori,
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
-    bottleneck_delay_bound, bottleneck_passage_bounds, bottleneck_sigma, growth_delay, vanature_rate, vanature_slope,
+    bottleneck_delay_bound, bottleneck_passage_bounds, bottleneck_sigma, bottleneck_upper_bound, growth_delay,
+    smallest_strip, vanature_rate, vanature_slope,
 )
 from objectiva.paper import certified_relapse_kick, smallest_relapse_kick, time_to_box
 from objectiva.bath import Bath, agreed
@@ -2075,6 +2076,36 @@ class Timescales(unittest.TestCase):
         (s1, b1, T1), (s3, b3, T3) = bounds[0], bounds[-1]
         self.assertAlmostEqual(math.log(b3 / b1) / math.log(s1 / s3), 1, delta=0.1)
         self.assertAlmostEqual(math.log(T3 / T1) / math.log(s1 / s3), 1, delta=0.1)
+
+    @proves("Timescales.strip_up", "Timescales.bottleneck_fast_e", "Timescales.bottleneck_upper")
+    def test_bottleneck_upper(self):
+        """From above, for the full path: in a window where the strip condition holds, a path that
+        enters at the top inside the strip keeps 1 - A - E < kappa Q, E falls at least at
+        delta lo r Q, and it leaves the window within bottleneck_upper_bound. With the lower bound
+        this pins the delay at order sigma^(-1); the time is about (1 + delta/(4 eta)) times the
+        let-go line's."""
+        for p, w in ((Params(1, 1, 3, 4, 1), 0.05), (Params(1, 1, 3, 4, 4), 0.1), (Params(0.5, 1, 2, 2, 0.5), 0.05)):
+            kappa = smallest_strip(p, w)
+            self.assertIsNotNone(kappa)
+            r = 1 - (0.5 + w) * kappa
+            for x in (1e-3, 1e-4):
+                lam = lambda_c(p) * (1 + x)
+                sig = bottleneck_sigma(p, lam)
+                tr = simulate(p, (1e-3 * sig ** 2, 0.5 + w, 0.5 - w), lam, 400 / sig)
+                k = next(i for i, (_, E, _) in enumerate(tr.states) if E < 0.5 - w)
+                for C, E, A in tr.states[:k]:
+                    Q = (E - 0.5) ** 2 + sig ** 2
+                    self.assertLess(1 - A - E, kappa * Q)                              # strip_up
+                    dE = rhs(p, (C, E, A), lam)[1]
+                    self.assertLessEqual(dE, -p.delta * (0.5 - w) * r * Q + 1e-12)     # fast_e
+                T = tr.t[k]
+                up = bottleneck_upper_bound(p, lam, w, kappa)
+                self.assertLessEqual(T, up)                                            # upper
+                low = bottleneck_delay_bound(p, lam, w, 1.001 * max(C for C, _, _ in tr.states[:k + 1]), 0.5 + w)
+                self.assertLessEqual(low, T)
+                # the true time against the let-go line's, slowed by 1 + delta/(4 eta)
+                line = 2 * math.atan(w / sig) / (p.delta * sig * 0.5)
+                self.assertAlmostEqual(T / line / (1 + p.delta / (4 * p.eta)), 1, delta=0.15)
 
     @proves("Timescales.bottleneck_c_rate")
     def test_bottleneck_c_rate(self):
