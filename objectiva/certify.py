@@ -128,9 +128,12 @@ def certify(p: Params, s0: State, lam: float | Schedule, eps: float = 1e-3, h: f
         floor, ceil = force.tail(max(0.0, t - 1e-9 * (1 + t))) if status is None else (0.0, 0.0)
         if status is None and floor > lc:
             status, t_cert, reason = ASIS_STATUS, t, "force stays above lambda_c from here on (Theorem 3)"
-        if status is None and (in_return_r1(p, s_lo, floor) or in_return_r2(p, s_lo, floor)):
+        # R1 counts only off its edge E = 1, A = 0 (Soundness.lean: verdict_r1); the lower
+        # point leaves that edge a step later
+        r1 = in_return_r1(p, s_lo, floor) and s_lo[1] < 1 and s_lo[2] > 0
+        if status is None and (r1 or in_return_r2(p, s_lo, floor)):
             status, t_cert = ASIS_STATUS, t
-            reason = "lower enclosure entered region of return (" + ("R1" if in_return_r1(p, s_lo, floor) else "R2") + ")"
+            reason = "lower enclosure entered region of return (" + ("R1" if r1 else "R2") + ")"
         if status is None and in_no_return(p, s_hi, ceil):
             status, t_cert, reason = VANATURE_STATUS, t, "upper enclosure entered region of no return (V)"
             break

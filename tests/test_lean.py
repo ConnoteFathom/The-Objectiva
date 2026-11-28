@@ -25,7 +25,7 @@ from objectiva.dynamics import (
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
 )
 from objectiva.bath import Bath, agreed
-from objectiva.certify import make_stepper, step_hi, step_lo
+from objectiva.certify import ASIS_STATUS, VANATURE_STATUS, certify, make_stepper, step_hi, step_lo
 from objectiva.lexomorph import Lexomorph
 from objectiva.bridge import FIRST_ZEROS, letgo_levels, level, line_force, mirror, riemann_zeta
 from objectiva.logic import (
@@ -1618,6 +1618,73 @@ class Soundness(unittest.TestCase):
                 self.assertLessEqual(E, lo[1] + 1e-9)
                 self.assertLessEqual(lo[2], A + 1e-9)
                 self.assertLessEqual(A, hi[2] + 1e-9)
+
+
+    @proves("Soundness.sizes_for")
+    def test_sizes_for(self):
+        rnd = random.Random(403)
+        for _ in range(2000):
+            p = Params(*(rnd.uniform(0.1, 8) for _ in range(5)))
+            m2 = rnd.uniform(1e-3, 1)
+            lam = p.delta * m2 / p.beta * rnd.uniform(1.001, 3)
+            bl = p.beta * lam
+            x = 2 * p.eta / (bl - p.delta * m2)
+            K2, s2 = 1 + x, p.eta / (2 * (1 + x))
+            c, e, m = 0.5, p.alpha / (8 * (p.alpha + p.gamma)), m2 / 2
+            K = 2 * p.gamma / (bl - p.delta * m)
+            s = min(p.alpha * (1 - m) * c, (bl - p.delta * m) / 2, p.eta)
+            self.assertLessEqual(2 * p.eta, K2 * (bl - p.delta * m2) + 1e-9)
+            self.assertLessEqual(s2 * K2, p.eta + 1e-12)
+            self.assertTrue(0 < e < c < 1 and 0 < m <= 1 and p.delta * m < bl)
+            self.assertLess(p.gamma * e, p.alpha * (1 - m) * (1 - c))
+            self.assertAlmostEqual(K * (bl - p.delta * m), 2 * p.gamma)
+            self.assertTrue(0 < s and 2 * s <= bl - p.delta * m + 1e-12)
+
+    @staticmethod
+    def lyap(s, K):
+        C, E, A = s
+        return (1 - C) + K * E + (1 - A)
+
+    @proves("Soundness.r1_point", "Soundness.r2_point", "Soundness.shifted",
+            "Soundness.verdict_r1", "Soundness.verdict_r2", "Soundness.eps_box")
+    def test_asis_verdicts(self):
+        rnd = random.Random(404)
+        seen = 0
+        for _ in range(40):
+            p = Params(*(rnd.uniform(0.5, 6) for _ in range(5)))
+            lam, s0 = rnd.uniform(0.01, 2), self.cube(rnd)
+            cert = certify(p, s0, lam, eps=1e-2, h=1e-2, n_max=3000)
+            if cert.status != ASIS_STATUS or not math.isfinite(cert.t_box):
+                continue
+            seen += 1
+            # the exact state is in the eps-box when the lower point is
+            C, E, A = simulate(p, s0, lam, cert.t_box).final
+            self.assertLessEqual(E, 1e-2 + 1e-7)
+            self.assertLessEqual(1 - C, 1e-2 + 1e-7)
+            self.assertLessEqual(1 - A, 1e-2 + 1e-7)
+            # and it goes on to Asis
+            C, E, A = simulate(p, s0, lam, cert.t_box + 200).final
+            self.assertLess(max(1 - C, E, 1 - A), 1e-3)
+        self.assertGreater(seen, 5)
+
+    @proves("Soundness.v_point", "Soundness.verdict_v")
+    def test_vanature_verdict(self):
+        rnd = random.Random(405)
+        seen = 0
+        for _ in range(60):
+            p = Params(rnd.uniform(0.2, 2), rnd.uniform(5, 30), rnd.uniform(1, 6),
+                       rnd.uniform(4, 9), rnd.uniform(0.3, 3))
+            lam = rnd.uniform(0.001, 0.05)
+            s0 = (rnd.uniform(0.01, 0.3), rnd.uniform(0.5, 1), rnd.uniform(0, 1))
+            cert = certify(p, s0, lam, h=1e-2, n_max=3000)
+            if cert.status != VANATURE_STATUS:
+                continue
+            seen += 1
+            a = simulate(p, s0, lam, cert.t_cert).final
+            b = simulate(p, s0, lam, cert.t_cert + 50).final
+            self.assertLessEqual(b[0], a[0] + 1e-9)
+            self.assertLess(b[0], 1e-2)
+        self.assertGreater(seen, 3)
 
 class PathExists(unittest.TestCase):
     """PathExists.lean: every start in the cube has a path, built from the clamped field."""
