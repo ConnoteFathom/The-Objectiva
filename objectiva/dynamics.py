@@ -72,6 +72,46 @@ def vanature_roots(p: Params, lam: float) -> tuple[float, float] | None:
     return (1 - r) / 2, (1 + r) / 2
 
 
+def vanature_rate(p: Params, lam: float) -> float | None:
+    """mu = alpha (1 - E2) - gamma E2, the self's rate at the Vanature level (lean/Timescales.lean)."""
+    roots = vanature_roots(p, lam)
+    if roots is None:
+        return None
+    return p.alpha * (1 - roots[1]) - p.gamma * roots[1]
+
+
+def vanature_slope(p: Params, lam: float) -> float | None:
+    """d mu / d lam = beta (alpha + gamma) / (delta sqrt(1 - 4 beta lam / delta)) (mu_deriv);
+    at lambda_c with alpha > gamma it is beta (alpha + gamma)^2 / (delta (alpha - gamma))."""
+    disc = 1 - 4 * p.beta * lam / p.delta
+    if disc <= 0:
+        return None
+    return p.beta * (p.alpha + p.gamma) / (p.delta * math.sqrt(disc))
+
+
+def bottleneck_sigma(p: Params, lam: float) -> float | None:
+    """sigma with beta lam = delta/4 + delta sigma^2, past delta/(4 beta) (normal_form)."""
+    x = (p.beta * lam - p.delta / 4) / p.delta
+    return math.sqrt(x) if x > 0 else None
+
+
+def bottleneck_passage_bounds(p: Params, lam: float, w: float, lo: float, hi: float) -> tuple[float, float]:
+    """Time bounds for the bottleneck E' = -delta E ((E - 1/2)^2 + sigma^2) to pass from
+    1/2 + w to 1/2 - w while lo <= E <= hi (bottleneck_passage): 2 atan(w/sigma)/(delta sigma hi)
+    <= T <= 2 atan(w/sigma)/(delta sigma lo). Like (lam - lam_c)^(-1/2) as lam falls to lam_c."""
+    sig = bottleneck_sigma(p, lam)
+    if sig is None or not 0 < lo <= hi:
+        raise ValueError("needs beta lam > delta/4 and 0 < lo <= hi")
+    phase = 2 * math.atan(w / sig)
+    return phase / (p.delta * sig * hi), phase / (p.delta * sig * lo)
+
+
+def growth_delay(c: float, c_star: float, m: float) -> float:
+    """A self that grows at most at rate m needs at least ln(c*/c)/m to go from c to c*
+    (vanature_delay)."""
+    return math.log(c_star / c) / m
+
+
 def jacobian(p: Params, s: State, lam: float, h: float = 1e-7) -> list[list[float]]:
     """Central-difference Jacobian. Not valid on the kink E = C."""
     J = [[0.0] * 3 for _ in range(3)]

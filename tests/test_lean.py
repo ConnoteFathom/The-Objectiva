@@ -23,7 +23,9 @@ from objectiva.dynamics import (
     in_no_return, in_return_r1, kick_absorbed, in_return_r2, t_eps_a_posteriori, t_eps_a_priori,
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
+    bottleneck_passage_bounds, bottleneck_sigma, growth_delay, vanature_rate, vanature_slope,
 )
+from objectiva.paper import certified_relapse_kick, smallest_relapse_kick
 from objectiva.bath import Bath, agreed
 from objectiva.certify import ASIS_STATUS, VANATURE_STATUS, certify, make_stepper, step_hi, step_lo
 from objectiva.force import Sine
@@ -1943,6 +1945,166 @@ class Rates(unittest.TestCase):
                 len(ts) * sum(a * a for a in ts) - sum(ts) ** 2)
             self.assertAlmostEqual(-slope([x[2] for x in late]), r, delta=1e-3)
             self.assertAlmostEqual(-slope([x[1] for x in late]), min(p.alpha, r), delta=2e-2)
+
+
+class Timescales(unittest.TestCase):
+    """Timescales.lean: Proposition 4, the parts that can be stated exactly."""
+
+    @proves("Timescales.exp_rate")
+    def test_exp_rate(self):
+        h = 1e-6
+        for c, u in product((-2.0, -0.3, 0.7), (0.0, 1.3, 4.0)):
+            d = (math.exp(c * (u + h)) - math.exp(c * (u - h))) / (2 * h)
+            self.assertAlmostEqual(d, math.exp(c * u) * c, places=5)
+
+    @proves("Timescales.levels_merge")
+    def test_levels_merge(self):
+        for p, _ in draws(60):
+            self.assertAlmostEqual(p.delta * 0.5 * (1 - 0.5), p.delta / 4, places=12)
+            E1, E2 = vanature_roots(p, p.delta / (4 * p.beta) * (1 - 1e-12))
+            self.assertAlmostEqual(E1, 0.5, places=5)
+            self.assertAlmostEqual(E2, 0.5, places=5)
+
+    @proves("Timescales.normal_form")
+    def test_normal_form(self):
+        rnd = random.Random(221)
+        for p, _ in draws(60):
+            sig = rnd.uniform(0.01, 0.5)
+            lam = (p.delta / 4 + p.delta * sig ** 2) / p.beta
+            self.assertAlmostEqual(bottleneck_sigma(p, lam), sig, places=9)
+            for E in (0.05, 0.3, 0.5, 0.71, 0.99):
+                dE = rhs(p, (0.0, E, 1 - E), lam)[1]
+                self.assertAlmostEqual(dE, -p.delta * E * ((E - 0.5) ** 2 + sig ** 2), places=9)
+
+    @staticmethod
+    def passage(delta, sig, w):
+        """RK4 on the bottleneck equation from 1/2 + w until 1/2 - w, with steps that move E
+        by at most 1e-4: the passage time."""
+        f = lambda E: -delta * E * ((E - 0.5) ** 2 + sig ** 2)
+        E, t = 0.5 + w, 0.0
+        while True:
+            h = min(1.0, 1e-4 / abs(f(E)))
+            k1 = f(E); k2 = f(E + h / 2 * k1); k3 = f(E + h / 2 * k2); k4 = f(E + h * k3)
+            nxt = E + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+            if nxt <= 0.5 - w:
+                return t + h * (E - (0.5 - w)) / (E - nxt)
+            E, t = nxt, t + h
+
+    @proves("Timescales.bottleneck_phase", "Timescales.bottleneck_passage")
+    def test_bottleneck_passage(self):
+        """The phase falls at rate delta sigma E; the passage time sits inside the bounds,
+        and T sigma tends to 2 pi/delta, the exponent -1/2 in lam - lam_c."""
+        p = Params(1, 1, 3, 4, 1)
+        w = 0.2
+        for x in (1e-1, 1e-2, 1e-3, 1e-4):
+            lam = lambda_c(p) * (1 + x)
+            sig = bottleneck_sigma(p, lam)
+            T = self.passage(p.delta, sig, w)
+            lo_t, hi_t = bottleneck_passage_bounds(p, lam, w, 0.5 - w, 0.5 + w)
+            self.assertLessEqual(lo_t, T * (1 + 1e-6))
+            self.assertLessEqual(T, hi_t * (1 + 1e-6))
+            # the phase rate, by a centred difference at a point on the way
+            E = 0.5 + w / 3
+            dE = -p.delta * E * ((E - 0.5) ** 2 + sig ** 2)
+            hh = 1e-7
+            dph = (math.atan((E + hh * dE - 0.5) / sig) - math.atan((E - hh * dE - 0.5) / sig)) / (2 * hh)
+            self.assertAlmostEqual(dph, -p.delta * sig * E, delta=1e-5 * p.delta * sig)
+        sig = bottleneck_sigma(p, lambda_c(p) * (1 + 1e-6))
+        T = self.passage(p.delta, sig, w)
+        self.assertAlmostEqual(T * sig * p.delta / (2 * math.pi), 1, delta=0.01)
+
+    @proves("Timescales.bottleneck_c_rate")
+    def test_bottleneck_c_rate(self):
+        rnd = random.Random(223)
+        n = 0
+        while n < 2000:
+            p = Params(*(rnd.uniform(0.05, 10) for _ in range(5)))
+            if p.alpha > p.gamma:
+                continue
+            C, E = rnd.uniform(0, 1), rnd.uniform(0.5, 1)
+            A = rnd.uniform(0, max(0.0, min(1.0, 1 - E + C)))
+            n += 1
+            dC = rhs(p, (C, E, A), 0.1)[0]
+            self.assertLessEqual(dC, ((p.alpha - p.gamma) / 2 + p.alpha * C) * C + 1e-12)
+
+    @proves("Timescales.e2_level", "Timescales.e2_deriv", "Timescales.mu_deriv")
+    def test_vanature_level_and_slope(self):
+        for p, _ in draws(80):
+            for f in (0.1, 0.5, 0.9):
+                lam = f * p.delta / (4 * p.beta)
+                E2 = vanature_roots(p, lam)[1]
+                self.assertAlmostEqual(p.delta * E2 * (1 - E2), p.beta * lam, places=9)
+                h = 1e-7 * lam
+                e2p = (vanature_roots(p, lam + h)[1] - vanature_roots(p, lam - h)[1]) / (2 * h)
+                q = math.sqrt(1 - 4 * p.beta * lam / p.delta)
+                self.assertAlmostEqual(e2p, -p.beta / (p.delta * q), delta=1e-4 * abs(e2p))
+                mup = (vanature_rate(p, lam + h) - vanature_rate(p, lam - h)) / (2 * h)
+                self.assertAlmostEqual(mup, vanature_slope(p, lam), delta=1e-4 * abs(mup))
+
+    @proves("Timescales.q_threshold", "Timescales.mu_threshold")
+    def test_mu_threshold(self):
+        """alpha > gamma: mu is 0 at lambda_c and crosses it with slope
+        beta (alpha + gamma)^2 / (delta (alpha - gamma)), as the paper says."""
+        n = 0
+        for p, _ in draws(200):
+            if p.alpha <= 1.05 * p.gamma:
+                continue
+            n += 1
+            lc = lambda_c(p)
+            q = 1 - 4 * p.beta * lc / p.delta
+            self.assertAlmostEqual(q, ((p.alpha - p.gamma) / (p.alpha + p.gamma)) ** 2, places=9)
+            self.assertAlmostEqual(vanature_rate(p, lc), 0.0, places=9)
+            want = p.beta * (p.alpha + p.gamma) ** 2 / (p.delta * (p.alpha - p.gamma))
+            self.assertGreater(want, 0)
+            self.assertAlmostEqual(vanature_slope(p, lc), want, delta=1e-9 * want)
+        self.assertGreater(n, 50)
+
+    @proves("Timescales.c_rate_box")
+    def test_c_rate_box(self):
+        rnd = random.Random(227)
+        for p, lam in draws(300):
+            C, A, E = rnd.uniform(0, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)
+            a, e = rnd.uniform(A, 1), rnd.uniform(0, E)
+            dC = rhs(p, (C, E, A), lam)[0]
+            self.assertLessEqual(dC, (p.alpha * a - p.gamma * e) * C + 1e-12)
+
+    @proves("Timescales.slow_growth", "Timescales.vanature_delay")
+    def test_vanature_delay(self):
+        """alpha > gamma just above lambda_c: a start at the Vanature point with a small self c
+        needs at least ln(c*/c)/m to reach c*, with m from the box the path stays in, and C
+        stays below c e^(mt) on the way."""
+        p = Params(3, 1, 1, 4, 1)
+        for x in (0.1, 0.03):
+            lam = lambda_c(p) * (1 + x)
+            E2 = vanature_roots(p, lam)[1]
+            for c in (1e-4, 1e-6):
+                tr = simulate(p, (c, E2, 1 - E2), lam, 4000.0)
+                cs = 0.1
+                k = next(i for i, (C, _, _) in enumerate(tr.states) if C >= cs)
+                seg = tr.states[:k + 1]
+                a = max(A for _, _, A in seg)
+                e = min(E for _, E, _ in seg)
+                m = p.alpha * a - p.gamma * e
+                self.assertGreater(m, 0)
+                for t, (C, _, _) in zip(tr.t[:k + 1], seg):
+                    self.assertLessEqual(C, c * math.exp(m * t) * (1 + 1e-6))
+                self.assertGreaterEqual(tr.t[k], growth_delay(c, cs, m) * (1 - 1e-6))
+
+
+class RelapseKicks(unittest.TestCase):
+    """Proposition 3 (c): the smallest relapse kick, pinned between two certified kicks.
+    Algorithm 1 is proved sound (Soundness.lean) and kicks below alpha/(alpha + gamma) are
+    proved to return (Return.kick_absorbed), so the bracket is proved for these constants."""
+
+    def test_pinned_kicks(self):
+        p = Params(1, 1, 3, 4, 1)
+        lo, hi = certified_relapse_kick(p, 0.5 * lambda_c(p))
+        self.assertLess(hi - lo, 0.02)
+        self.assertLess(lo, 0.71)
+        self.assertLess(0.70, hi)
+        s = smallest_relapse_kick(p, 0.5 * lambda_c(p))
+        self.assertTrue(lo <= s <= hi + 1e-3)
+        self.assertEqual(certified_relapse_kick(p, 0.9 * lambda_c(p)), (1.0, None))
 
 
 class LeanCoverage(unittest.TestCase):
