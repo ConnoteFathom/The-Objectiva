@@ -630,11 +630,11 @@ theorem barrier3_on (g1 g2 g3 g1' g2' g3' : ℝ → ℝ) (T : ℝ)
     (hd3 t ht.1 (ht.2.trans ht1T)).continuousAt.continuousWithinAt
   by_contra hcon
   have hbad : g1 t1 ≤ 0 ∨ g2 t1 ≤ 0 ∨ g3 t1 ≤ 0 := by
-    rcases le_or_lt (g1 t1) 0 with k1 | k1
+    rcases le_or_gt (g1 t1) 0 with k1 | k1
     · exact Or.inl k1
-    rcases le_or_lt (g2 t1) 0 with k2 | k2
+    rcases le_or_gt (g2 t1) 0 with k2 | k2
     · exact Or.inr (Or.inl k2)
-    rcases le_or_lt (g3 t1) 0 with k3 | k3
+    rcases le_or_gt (g3 t1) 0 with k3 | k3
     · exact Or.inr (Or.inr k3)
     exact (hcon ⟨k1, k2, k3⟩).elim
   have hm : ∀ t, min (g1 t) (min (g2 t) (g3 t)) ≤ 0 ↔ g1 t ≤ 0 ∨ g2 t ≤ 0 ∨ g3 t ≤ 0 :=
@@ -665,11 +665,11 @@ theorem barrier3_on (g1 g2 g3 g1' g2' g3' : ℝ → ℝ) (T : ℝ)
     intro s hs hsτ
     by_contra hns
     have hb : g1 s ≤ 0 ∨ g2 s ≤ 0 ∨ g3 s ≤ 0 := by
-      rcases le_or_lt (g1 s) 0 with k1 | k1
+      rcases le_or_gt (g1 s) 0 with k1 | k1
       · exact Or.inl k1
-      rcases le_or_lt (g2 s) 0 with k2 | k2
+      rcases le_or_gt (g2 s) 0 with k2 | k2
       · exact Or.inr (Or.inl k2)
-      rcases le_or_lt (g3 s) 0 with k3 | k3
+      rcases le_or_gt (g3 s) 0 with k3 | k3
       · exact Or.inr (Or.inr k3)
       exact (hns ⟨k1, k2, k3⟩).elim
     exact absurd (csInf_le hSb ⟨⟨hs, hsτ.le.trans hτ1⟩, (hm s).2 hb⟩) (not_le.2 hsτ)
@@ -1185,7 +1185,7 @@ theorem verdict_floor_t (α β γ δ η f : ℝ) (lam : ℝ → ℝ) (C E A : �
     (fun t ht => hw (t + a) (by linarith))
     (by simp only [zero_add]; exact h10.le) (by simp only [zero_add]; exact h20.ge)
     (by simp only [zero_add]; exact h30.le)
-  refine ⟨s, K, T, _, hs, hK, hT, fun t ht => ?_⟩
+  refine ⟨s, K, T, (1 - Y1 T) + K * Y2 T + (1 - Y3 T), hs, hK, hT, fun t ht => ?_⟩
   obtain ⟨o1, o2, o3⟩ := ho (t + T) (by linarith)
   have hbt := hb t ht
   nlinarith [mul_le_mul_of_nonneg_left o2 hK]
