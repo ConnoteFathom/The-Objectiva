@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from multiprocessing import Pool
 from typing import Callable, Iterable
 
-from .certify import certify
+from .certify import certify, certify_outward
 from .dynamics import (
     Params, State, classify, contradiction_entropy, eclipse_equilibria, eigenvalues3, in_no_return,
     in_return_r1, in_return_r2, jacobian, lambda_c, pos, rhs, simulate, t_eps_a_posteriori, t_eps_a_priori,
@@ -502,6 +502,42 @@ def smallest_relapse_kick(p: Params, lam: float, iters: int = 14) -> float | Non
     return hi
 
 
+def certified_relapse_kick(p: Params, lam: float, h: float = 0.002, iters: int = 8,
+                           n_max: int = 400_000) -> tuple[float, float | None] | None:
+    """The smallest relapse kick E_k pinned between two certified values: (lo, hi) with
+    a kick to (1, lo, 1) certified Asis (or lo = alpha/(alpha + gamma), below which
+    Return.kick_absorbed proves every kick returns) and a kick to (1, hi, 1) certified
+    Vanature. Algorithm 1 is proved sound (lean/Soundness.lean) and run with outward rounding
+    (certify_outward), so both verdicts hold for the exact path, computer decimals and all, and by the order every kick below lo returns and every kick above hi
+    relapses. hi is None when the kick to (1, 1, 1) is itself certified Asis: no kick
+    relapses. None when that top kick is Undecided. Bisection stops early at an Undecided
+    midpoint."""
+    def verdict(ek: float) -> str:
+        for k in (1, 4, 16):  # near the boundary, try smaller steps before giving up
+            v = certify_outward(p, (1.0, ek, 1.0), lam, h=h / k, n_max=n_max * k).status
+            if v != "Undecided":
+                return v
+        return v
+
+    lo = p.alpha / (p.alpha + p.gamma)
+    top = verdict(1.0)
+    if top == "Asis":
+        return 1.0, None
+    if top != "Vanature":
+        return None  # cannot pin: the kick to (1, 1, 1) is Undecided at this step size
+    hi = 1.0
+    for _ in range(iters):
+        mid = (lo + hi) / 2
+        v = verdict(mid)
+        if v == "Asis":
+            lo = mid
+        elif v == "Vanature":
+            hi = mid
+        else:
+            break
+    return lo, hi
+
+
 def _kick_set(arg: tuple[int, int]) -> tuple[float, float | None]:
     seed, k = arg
     rng = _rng(seed, 10, k)
@@ -522,6 +558,11 @@ def check_kicks(scale: Scale, seed: int, jobs: int) -> list[Check]:
     exact_ok = all((got[f] is None) if w is None else (got[f] is not None and abs(got[f] - w) < 0.01)
                    for f, w in want.items())
     show = ", ".join(f"{'none' if got[f] is None else f'{got[f]:.2f}'} at {f} lam_c" for f in want)
+    pinned = {f: certified_relapse_kick(p, f * lc) for f in want}
+    pin_ok = all(pinned[f] is not None and (pinned[f][1] is None if w is None else pinned[f][0] < w < pinned[f][1] + 0.01)
+                 for f, w in want.items())
+    pin_show = ", ".join(f"{'none' if pinned[f] is None or pinned[f][1] is None else f'{pinned[f][0]:.3f}-{pinned[f][1]:.3f}'}"
+                         f" at {f} lam_c" for f in want)
     return [
         Check("No kick below alpha/(alpha+gamma) causes a relapse", "Prop. 3 (d)",
               "relapse in 138 of 300 sets; smallest relapsing E_k always above the bound, by >= 0.023, median factor 1.5",
@@ -530,6 +571,9 @@ def check_kicks(scale: Scale, seed: int, jobs: int) -> list[Check]:
               all(m > 0 for m in margins)),
         Check("Relapse kicks for (1, 1, 3, 4, 1)", "Prop. 3 (c)",
               "0.33 at 0.05 lam_c, 0.47 at 0.2, 0.71 at 0.5, none at 0.9", show, exact_ok),
+        Check("Relapse kicks pinned by certified runs", "Prop. 3 (c) with Theorem 4",
+              "measured, not proved, in the paper",
+              f"smallest relapse kick between two certified values: {pin_show}", pin_ok),
     ]
 
 

@@ -156,3 +156,83 @@ def certify(p: Params, s0: State, lam: float | Schedule, eps: float = 1e-3, h: f
         if force.tail(t)[0] < lc < force.tail(t)[1]:
             reason += ", or the force keeps crossing lambda_c"
     return Certificate(status, t_cert, t_box, reason, n)
+
+
+def certify_outward(p: Params, s0: State, lam: float, h: float = 1e-3, n_max: int = 200_000,
+                    rho: float = 1e-12) -> Certificate:
+    """Algorithm 1 for a constant force, run in intervals with outward rounding (interval.py).
+
+    The same steps as `certify` (make_stepper, step_lo, step_hi), but each point is a box
+    that holds the exact real point of the Lean proof (Soundness.lean: lo, hi), and a
+    verdict is given only when the whole box is in R1, R2 or V. So computer decimals can
+    never make a verdict wrong. Stops at the first verdict (no eps-box)."""
+    from .interval import Iv, iabs, iexp, imax, imin
+
+    if not lam > 0:
+        raise ValueError("needs a constant force lam > 0")
+    C0, E0, A0 = s0
+    if not (0 < C0 <= 1 and 0 <= E0 <= 1 and 0 <= A0 <= 1):
+        raise ValueError("needs C0 in (0, 1] and E0, A0 in [0, 1]")
+    al, be, ga, de, et = (Iv.of(x) for x in (p.alpha, p.beta, p.gamma, p.delta, p.eta))
+    bl = be * lam
+    hh = Iv.of(h)
+    F = (al + ga, bl + de / 4, et)
+    L = ((al, ga, al), (Iv.of(0.0), bl + de, de / 4), (et, et, et))
+    G = tuple(L[j][0] * F[0] + L[j][1] * F[1] + L[j][2] * F[2] for j in range(3))
+    half_h2 = hh * hh / 2
+
+    def field(y):
+        ell, E, A = y
+        C = iexp(ell)
+        return (al * A * (1 - C) - ga * E,
+                -bl * E + de * (1 - A) * (1 - E) * E,
+                et * (1 - imax(E - C, 0.0) - A))
+
+    def remainder(f):
+        w = tuple(iabs(f[j]) + hh * G[j] for j in range(3))
+        return tuple(half_h2 * (L[i][0] * w[0] + L[i][1] * w[1] + L[i][2] * w[2]) + rho
+                     for i in range(3))
+
+    def r1(y) -> bool:
+        ell, E, A = y
+        m = imax(1 - A, E)
+        return (de * m).hi < bl.lo and E.hi < 1 and A.lo > 0
+
+    def r2(y) -> bool:
+        ell, E, A = y
+        C = iexp(ell)
+        return (C.lo > 0 and E.hi < C.lo and (al * A * (1 - E)).lo > (ga * E).hi
+                and (de * (1 - A) * (1 - E)).hi <= bl.lo)
+
+    def v(y) -> bool:
+        ell, E, A = y
+        C = iexp(ell)
+        if not (C.lo > 0 and E.lo > C.hi):
+            return False
+        a0 = imax(A, 1 - E + C)
+        return (al * a0).hi < (ga * E).lo and (de * (1 - a0) * (1 - E)).lo >= bl.hi
+
+    ell0 = math.log(C0)
+    # math.log is correct to within one unit in the last place: widen by two floats each way
+    ell_lo = math.nextafter(math.nextafter(ell0, -math.inf), -math.inf)
+    ell_hi = math.nextafter(math.nextafter(ell0, math.inf), math.inf)
+    start = (Iv(ell_lo, ell_hi), Iv.of(E0), Iv.of(A0))
+    lo, hi = start, start
+    t = 0.0
+    for n in range(n_max + 1):
+        if r1(lo) or r2(lo):
+            return Certificate(ASIS_STATUS, t, math.inf, "lower box entered region of return "
+                               "(" + ("R1" if r1(lo) else "R2") + "), outward rounding", n)
+        if v(hi):
+            return Certificate(VANATURE_STATUS, t, math.inf,
+                               "upper box entered region of no return (V), outward rounding", n)
+        if n == n_max or any(x.hi - x.lo > 1 or abs(x.lo) > 50 or abs(x.hi) > 50 for x in lo + hi):
+            break  # out of steps, or the boxes have grown too wide to decide anything
+        f_lo, f_hi = field(lo), field(hi)
+        d_lo, d_hi = remainder(f_lo), remainder(f_hi)
+        lo = (lo[0] + hh * f_lo[0] - d_lo[0], imin(lo[1] + hh * f_lo[1] + d_lo[1], 1.0),
+              imax(lo[2] + hh * f_lo[2] - d_lo[2], 0.0))
+        hi = (imin(hi[0] + hh * f_hi[0] + d_hi[0], 0.0), imax(hi[1] + hh * f_hi[1] - d_hi[1], 0.0),
+              imin(hi[2] + hh * f_hi[2] + d_hi[2], 1.0))
+        t += h
+    return Certificate(UNDECIDED_STATUS, None, math.inf, "no verdict: out of steps or boxes too wide", n)

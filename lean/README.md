@@ -20,6 +20,7 @@ Machine-checked statements about The Exonegalysis, written with the
 | `PathExists.lean` | Every start in the cube has a path: from any 0 ≤ C, E, A ≤ 1 and any force βλ ≥ 0, a path follows the paper's equations for all t ≥ 0 and stays in the cube. Built with Mathlib's Picard–Lindelöf and uniqueness theorems on the clamped equations, glued over [−1, n]. | Mathlib |
 | `Soundness.lean` | Theorem 4, for a constant force and for a force λ(t) that changes in time. (a) Algorithm 1's lower and upper points enclose the exact path at every step, in the order (ℓ up, E down, A up). (b) Its verdicts hold for the exact path: lower point in R1 or R2 means the path reaches Asis, upper point in V means its self decays, and the ε-box is reached when the lower point is in it. The force above λc verdict is `Return.global_between` (constant) and `verdict_floor_t`. With λ(t), each step uses the step's lowest force for the lower point and its highest for the upper; R1, R2 and λc use the floor of the force from then on, V its ceiling; Kamke with two forces (`order_kept_on`) carries the comparison. The path is assumed to stay in the cube, which `Return.walls_t` proves for a continuous force. It imports `Return.lean`, `PathExists.lean` and `Certify.lean`: a path from each point (PathExists) lands inside the widened Euler step (Certify), and Kamke's order (Return) keeps it on its side of the true path. | Return, PathExists, Certify |
 | `Rates.lean` | Hypothesis 1 (b), (c), the late-time rates: once a path under a constant force is near Asis (1 − A and 1 − C below M e^(−st), as `Return.lean` reaches), the outside word fades at exactly rate βλ, E(0)e^(−βλt) ≤ E(t) ≤ E(0)e^κ e^(−βλt); the self stays at least C(0)e^(−μ); and 1 − C closes at rate min(α, βλ), held between (1 − C(0))e^(−αt), ν(e^(−βλt) − e^(−αt)) below and e^(κ₂)((1 − C(0))e^(−αt) + ν′(e^(−βλt) − e^(−αt))) above. Each bound compares the path with an explicit solution. | Return |
+| `Timescales.lean` | Proposition 4, the parts that can be stated exactly. (a) α ≤ γ: the let-go levels merge at E = 1/2 when βλ = δ/4; with βλ = δ/4 + δσ², on the let-go line A = 1 − E the outside word follows E′ = −δE((E − 1/2)² + σ²), whose phase arctan((E − 1/2)/σ) falls at rate exactly δσE, so the passage from 1/2 + w to 1/2 − w takes between 2 arctan(w/σ)/(δσ·hi) and 2 arctan(w/σ)/(δσ·lo): like (λ − λc)^(−1/2); the self cannot grow there. (b) α > γ: the self's rate at the Vanature level, μ, is 0 at λc and crosses it with slope β(α + γ)²/(δ(α − γ)); a self growing at most at rate m needs at least ln(c*/c)/m to grow from c to c*. The delay is also proved for the full path, in the slow strip 1 − A > E − d. That paths which do not pass the bottleneck or the Vanature point are not slowed is `Soundness.not_slowed`: more force never slows the way to the ε-box. | Return |
 | `Asis.lean` | From the paper's three equations: Asis (1, 0, 1) is a resting point; near it the equations' straight-line part is the matrix `asisJ`; its stability numbers are exactly -α, -βλ, -η; all three are negative for positive constants and force. | Mathlib |
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
@@ -29,10 +30,16 @@ Every theorem about a path asks it to follow the equations only from time 0 on
 start, so a path that followed them for all real times would cover almost no starts;
 any path that runs forwards from its start meets the time-0-on form.
 
-Not proved, by design: the sizes of the kicks that do cause a relapse (Proposition 3 (c),
-the numbers `smallest_relapse_kick` finds) and the timescales of Proposition 4 are
-measurements and estimates in the paper, not claims, so they stay engine checks in
-`objectiva/paper.py`. The certified run (Algorithm 1) is proved in `Soundness.lean`.
+The sizes of the kicks that do cause a relapse (Proposition 3 (c)) are measurements in the
+paper. The engine pins each one between two certified kicks (`certified_relapse_kick` in
+`objectiva/paper.py`): a kick certified Asis below and one certified Vanature above. Algorithm
+1 is proved sound (`Soundness.lean`) and these runs use outward rounding
+(`certify.certify_outward`, `interval.py`), so computer decimals cannot change a verdict; kicks
+below α/(α + γ) are proved to return (`kick_absorbed`). So for (1, 1, 3, 4, 1) the smallest
+relapse kick lies in 0.329-0.332 at 0.05 λc, 0.461-0.484 at 0.2 λc and 0.710-0.713 at 0.5 λc,
+and no kick relapses at 0.9 λc. The time scales of Proposition 4 are proved in
+`Timescales.lean` (the bottleneck delay, for the full path too, and the Vanature crossing and
+delay) and `Soundness.not_slowed` (more force never slows).
 
 ## Lean is the rulebook
 
@@ -173,6 +180,14 @@ these checks: it keeps the version you have and says which check failed.
 | `e_lower`, `e_upper` | Hypothesis 1 (b): near Asis the outside word fades at exactly rate βλ | `Rates.test_late_rates` (paths run in ln E, ln(1 − C); the late slope of ln E is βλ) |
 | `c_floor` | near Asis the self stays at least C(0)e^(−μ), μβλ = γK | `Rates.test_late_rates` |
 | `d_lower_alpha`, `d_lower_rate`, `d_upper` | Hypothesis 1 (c): 1 − C closes at rate min(α, βλ), bounded on both sides | `Rates.test_late_rates` (the late slope of ln(1 − C) is min(α, βλ), as `paper.py`'s `check_decay`) |
+| `exp_rate`, `levels_merge`, `normal_form` | Proposition 4 (a): the let-go levels merge at 1/2 at βλ = δ/4; on the let-go line the outside word follows the bottleneck equation | `Timescales.test_exp_rate`, `test_levels_merge`, `test_normal_form` (`rhs`, `vanature_roots`, `bottleneck_sigma`) |
+| `bottleneck_phase`, `bottleneck_passage` | the bottleneck's phase falls at rate δσE, so the passage time sits between two bounds that grow like (λ − λc)^(−1/2) | `Timescales.test_bottleneck_passage` (`bottleneck_passage_bounds`; T·σδ → 2π) |
+| `phase_rate`, `bottleneck_strip`, `bottleneck_slow_e`, `bottleneck_delay` | the full path (C, E, A), not only the let-go line: a path with a small self stays in the slow strip 1 − A > E − d, E falls there no faster than δE((E − 1/2)² + σ² + d), so the crossing takes at least 2 arctan(w/s)/(δ s hi), s² = σ² + d | `Timescales.test_bottleneck_full_path` (`simulate`, `bottleneck_delay_bound`; bound and time both grow like σ^(−1)) |
+| `not_slowed` | Proposition 4: more force never slows the way to the ε-box, so above λc the time to the box is at most its value at λc | `Soundness.test_not_slowed` (`time_to_box` falls as the force rises) |
+| `bottleneck_c_rate` | near the bottleneck with α ≤ γ the self cannot grow faster than (α − γ)/2 + αC | `Timescales.test_bottleneck_c_rate` |
+| `e2_level`, `e2_deriv`, `mu_deriv` | the Vanature level E₂(λ), its slope, and the slope of the self's rate μ there | `Timescales.test_vanature_level_and_slope` (`vanature_rate`, `vanature_slope`) |
+| `q_threshold`, `mu_threshold` | Proposition 4 (b): μ(λc) = 0, crossing with slope β(α + γ)²/(δ(α − γ)) > 0 | `Timescales.test_mu_threshold` |
+| `c_rate_box`, `slow_growth`, `vanature_delay` | a self growing at most at rate m (αa − γe in a box) needs at least ln(c*/c)/m to grow from c to c* | `Timescales.test_vanature_delay` (`simulate` from the Vanature point, `growth_delay`) |
 
 Proofs use exact numbers, the engine uses computer decimals, so a check covers
 the defaults (α=5, β=27, γ=1, δ=7, η=1) and a few hundred random positive
@@ -191,7 +206,7 @@ theorem can be left without a check.
    Create Project Using Mathlib…), copy the file into it, and open it. The
    first load of Mathlib takes a few minutes.
 
-`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean`, `SharedNot.lean`, `Regions.lean` and `Return.lean` go in the same Mathlib project, next to `Asis.lean`. So do `PathExists.lean`, `Certify.lean`, `Soundness.lean` and `Rates.lean` (it imports `Return`, already in the library). `Soundness.lean` imports three of them, so the project's `lakefile.toml` names them as a library:
+`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean`, `SharedNot.lean`, `Regions.lean` and `Return.lean` go in the same Mathlib project, next to `Asis.lean`. So do `PathExists.lean`, `Certify.lean`, `Soundness.lean`, `Rates.lean` and `Timescales.lean` (the last two import `Return`, already in the library). `Soundness.lean` imports three of them, so the project's `lakefile.toml` names them as a library:
 
 ```toml
 [[lean_lib]]
@@ -200,4 +215,4 @@ roots = ["Return", "PathExists", "Certify"]
 ```
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
-`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` and `Bridge.lean` were checked on 2026-11-28 (0 errors). `PathExists.lean`, `Certify.lean`, `Soundness.lean` and `Rates.lean` were checked on 2026-11-28 (0 errors). `Return.lean` (with its R2 part and the kicks) was checked on 2026-11-28 (0 errors). `Regions.lean` was checked on 2026-11-27 (0 errors). `Rivals.lean` and `SharedNot.lean` were checked on 2026-11-27 (0 errors; style warnings since tidied).
+`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` and `Bridge.lean` were checked on 2026-11-28 (0 errors). `PathExists.lean`, `Certify.lean`, `Soundness.lean` (including `not_slowed`), `Rates.lean` and `Timescales.lean` were checked on 2026-11-28 (0 errors). `Return.lean` (with its R2 part and the kicks) was checked on 2026-11-28 (0 errors). `Regions.lean` was checked on 2026-11-27 (0 errors). `Rivals.lean` and `SharedNot.lean` were checked on 2026-11-27 (0 errors; style warnings since tidied).
