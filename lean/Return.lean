@@ -1098,7 +1098,7 @@ theorem edge_moves_in (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hη : 0 
     linear_combination (-η) * h3
   have hP0 : 0 < P 0 := by
     rw [hPdef]
-    show 0 < δ * η * (1 - A 0) * (1 - E 0)
+    change 0 < δ * η * (1 - A 0) * (1 - E 0)
       - δ * (1 - A 0) * E 0 * (β * lam - δ * (1 - A 0) * (1 - E 0))
     rw [h3, mul_zero, sub_zero, hηL]
     exact mul_pos hη hL
