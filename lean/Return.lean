@@ -1326,7 +1326,6 @@ theorem c_pos (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) 
   intro x hx _
   obtain ⟨hEnn, hCnn, _, hC1⟩ := hw x hx
   obtain ⟨hE1, hAnn⟩ := hw2 x hx
-  change -γ * C x ≤ exoC α γ (C x) (E x) (A x)
   unfold exoC
   nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hα hAnn) hCnn) (sub_nonneg.2 hC1),
     mul_nonneg (mul_nonneg hγ hCnn) (sub_nonneg.2 hE1)]
