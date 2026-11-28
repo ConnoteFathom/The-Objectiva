@@ -246,9 +246,20 @@ theorem barrier3 (g1 g2 g3 g1' g2' g3' : ℝ → ℝ)
   have hm : ∀ t, min (g1 t) (min (g2 t) (g3 t)) ≤ 0 ↔ g1 t ≤ 0 ∨ g2 t ≤ 0 ∨ g3 t ≤ 0 :=
     fun t => by rw [min_le_iff, min_le_iff]
   set S : Set ℝ := Set.Icc 0 t1 ∩ (fun t => min (g1 t) (min (g2 t) (g3 t))) ⁻¹' Set.Iic 0
-  have hmin : ContinuousOn (fun t => min (g1 t) (min (g2 t) (g3 t))) (Set.Icc 0 t1) :=
-    (ContinuousOn.min hc1 (ContinuousOn.min hc2 hc3)).mono Set.Icc_subset_Ici_self
-  have hSc : IsClosed S := hmin.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic
+  have hcl : ∀ g : ℝ → ℝ, ContinuousOn g (Set.Ici 0) →
+      IsClosed (Set.Icc 0 t1 ∩ g ⁻¹' Set.Iic 0) := fun g hg =>
+    (hg.mono Set.Icc_subset_Ici_self).preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic
+  have hSeq : S = (Set.Icc 0 t1 ∩ g1 ⁻¹' Set.Iic 0 ∪ Set.Icc 0 t1 ∩ g2 ⁻¹' Set.Iic 0) ∪
+      Set.Icc 0 t1 ∩ g3 ⁻¹' Set.Iic 0 := by
+    ext t
+    change (t ∈ Set.Icc 0 t1 ∧ min (g1 t) (min (g2 t) (g3 t)) ≤ 0) ↔
+      ((t ∈ Set.Icc 0 t1 ∧ g1 t ≤ 0 ∨ t ∈ Set.Icc 0 t1 ∧ g2 t ≤ 0) ∨
+        t ∈ Set.Icc 0 t1 ∧ g3 t ≤ 0)
+    rw [hm t]
+    tauto
+  have hSc : IsClosed S := by
+    rw [hSeq]
+    exact ((hcl g1 hc1).union (hcl g2 hc2)).union (hcl g3 hc3)
   have hSne : S.Nonempty := ⟨t1, ⟨ht1, le_rfl⟩, (hm t1).2 hbad⟩
   have hSb : BddBelow S := ⟨0, fun t ht => ht.1.1⟩
   have hτS : sInf S ∈ S := hSc.csInf_mem hSne hSb
@@ -835,9 +846,20 @@ theorem first_exit3 (g1 g2 g3 : ℝ → ℝ) (hc1 : ContinuousOn g1 (Set.Ici 0))
   have hm : ∀ t, min (g1 t) (min (g2 t) (g3 t)) ≤ 0 ↔ g1 t ≤ 0 ∨ g2 t ≤ 0 ∨ g3 t ≤ 0 :=
     fun t => by rw [min_le_iff, min_le_iff]
   set S : Set ℝ := Set.Icc 0 t1 ∩ (fun t => min (g1 t) (min (g2 t) (g3 t))) ⁻¹' Set.Iic 0
-  have hmin : ContinuousOn (fun t => min (g1 t) (min (g2 t) (g3 t))) (Set.Icc 0 t1) :=
-    (ContinuousOn.min hc1 (ContinuousOn.min hc2 hc3)).mono Set.Icc_subset_Ici_self
-  have hSc : IsClosed S := hmin.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic
+  have hcl : ∀ g : ℝ → ℝ, ContinuousOn g (Set.Ici 0) →
+      IsClosed (Set.Icc 0 t1 ∩ g ⁻¹' Set.Iic 0) := fun g hg =>
+    (hg.mono Set.Icc_subset_Ici_self).preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic
+  have hSeq : S = (Set.Icc 0 t1 ∩ g1 ⁻¹' Set.Iic 0 ∪ Set.Icc 0 t1 ∩ g2 ⁻¹' Set.Iic 0) ∪
+      Set.Icc 0 t1 ∩ g3 ⁻¹' Set.Iic 0 := by
+    ext t
+    change (t ∈ Set.Icc 0 t1 ∧ min (g1 t) (min (g2 t) (g3 t)) ≤ 0) ↔
+      ((t ∈ Set.Icc 0 t1 ∧ g1 t ≤ 0 ∨ t ∈ Set.Icc 0 t1 ∧ g2 t ≤ 0) ∨
+        t ∈ Set.Icc 0 t1 ∧ g3 t ≤ 0)
+    rw [hm t]
+    tauto
+  have hSc : IsClosed S := by
+    rw [hSeq]
+    exact ((hcl g1 hc1).union (hcl g2 hc2)).union (hcl g3 hc3)
   have hSne : S.Nonempty := ⟨t1, ⟨ht1, le_rfl⟩, (hm t1).2 hbad⟩
   have hSb : BddBelow S := ⟨0, fun t ht => ht.1.1⟩
   have hτS : sInf S ∈ S := hSc.csInf_mem hSne hSb
