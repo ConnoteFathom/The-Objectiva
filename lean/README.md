@@ -19,6 +19,7 @@ Machine-checked statements about The Exonegalysis, written with the
 | `Certify.lean` | Algorithm 1, one step at a time (the heart of Theorem 4 (a)): an exact step of length h from any state in the cube stays within the remainder Δ = h²/2 Σ L(|f| + hG) of the Euler step, in ℓ = ln C, with the bounds F and Lipschitz matrix L the engine uses. | Mathlib |
 | `PathExists.lean` | Every start in the cube has a path: from any 0 ≤ C, E, A ≤ 1 and any force βλ ≥ 0, a path follows the paper's equations for all t ≥ 0 and stays in the cube. Built with Mathlib's Picard–Lindelöf and uniqueness theorems on the clamped equations, glued over [−1, n]. | Mathlib |
 | `Soundness.lean` | Theorem 4, for a constant force and for a force λ(t) that changes in time. (a) Algorithm 1's lower and upper points enclose the exact path at every step, in the order (ℓ up, E down, A up). (b) Its verdicts hold for the exact path: lower point in R1 or R2 means the path reaches Asis, upper point in V means its self decays, and the ε-box is reached when the lower point is in it. The force above λc verdict is `Return.global_between` (constant) and `verdict_floor_t`. With λ(t), each step uses the step's lowest force for the lower point and its highest for the upper; R1, R2 and λc use the floor of the force from then on, V its ceiling; Kamke with two forces (`order_kept_on`) carries the comparison. The path is assumed to stay in the cube, which `Return.walls_t` proves for a continuous force. It imports `Return.lean`, `PathExists.lean` and `Certify.lean`: a path from each point (PathExists) lands inside the widened Euler step (Certify), and Kamke's order (Return) keeps it on its side of the true path. | Return, PathExists, Certify |
+| `Rates.lean` | Hypothesis 1 (b), (c), the late-time rates: once a path under a constant force is near Asis (1 − A and 1 − C below M e^(−st), as `Return.lean` reaches), the outside word fades at exactly rate βλ, E(0)e^(−βλt) ≤ E(t) ≤ E(0)e^κ e^(−βλt); the self stays at least C(0)e^(−μ); and 1 − C closes at rate min(α, βλ), held between (1 − C(0))e^(−αt), ν(e^(−βλt) − e^(−αt)) below and e^(κ₂)((1 − C(0))e^(−αt) + ν′(e^(−βλt) − e^(−αt))) above. Each bound compares the path with an explicit solution. | Return |
 | `Asis.lean` | From the paper's three equations: Asis (1, 0, 1) is a resting point; near it the equations' straight-line part is the matrix `asisJ`; its stability numbers are exactly -α, -βλ, -η; all three are negative for positive constants and force. | Mathlib |
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
@@ -28,10 +29,10 @@ Every theorem about a path asks it to follow the equations only from time 0 on
 start, so a path that followed them for all real times would cover almost no starts;
 any path that runs forwards from its start meets the time-0-on form.
 
-Not proved yet: the certified run (Algorithm 1, `certify.py`, Theorem 4). The sizes of
-the kicks that do cause a relapse (Proposition 3 (c), the numbers
-`smallest_relapse_kick` finds) are measurements in the paper, not a claim, so they stay
-an engine check in `objectiva/paper.py`.
+Not proved, by design: the sizes of the kicks that do cause a relapse (Proposition 3 (c),
+the numbers `smallest_relapse_kick` finds) and the timescales of Proposition 4 are
+measurements and estimates in the paper, not claims, so they stay engine checks in
+`objectiva/paper.py`. The certified run (Algorithm 1) is proved in `Soundness.lean`.
 
 ## Lean is the rulebook
 
@@ -168,6 +169,10 @@ these checks: it keeps the version you have and says which check failed.
 | `first_touch_on`, `barrier3_on`, `barrier3_weak_on`, `order_kept_on`, `order_kept_two`, `c_pos_cube` | Kamke with two forces: a path under a lower force that starts below a path under a higher force stays below it, on a window or for all time; C stays above 0 under any force | `Soundness.test_order_two_forces` |
 | `one_lo_t`, `one_hi_t`, `loT_box`, `hiT_box`, `enclosure_t` | Theorem 4 (a) with a force λ(t): stepping the lower point with the step's lowest force and the upper with its highest, the points enclose the exact path | `Soundness.test_enclosure_t` (a `Sine` force, `force.bounds` per step) |
 | `verdict_asis_t`, `verdict_floor_t`, `verdict_v_t`, `eps_box_t` | Theorem 4 (b) with a force λ(t): R1, R2 and "above λc" with the force's floor from now on, V with its ceiling, and the ε-box, all hold for the exact path | `Soundness.test_verdicts_t` (`certify` with a `Sine` force) |
+| `d_exp`, `d_bump` | the rates of e^(cx) and κ(1 − e^(−sx)) the comparisons use | `Rates.test_rates_of_the_comparisons` |
+| `e_lower`, `e_upper` | Hypothesis 1 (b): near Asis the outside word fades at exactly rate βλ | `Rates.test_late_rates` (paths run in ln E, ln(1 − C); the late slope of ln E is βλ) |
+| `c_floor` | near Asis the self stays at least C(0)e^(−μ), μβλ = γK | `Rates.test_late_rates` |
+| `d_lower_alpha`, `d_lower_rate`, `d_upper` | Hypothesis 1 (c): 1 − C closes at rate min(α, βλ), bounded on both sides | `Rates.test_late_rates` (the late slope of ln(1 − C) is min(α, βλ), as `paper.py`'s `check_decay`) |
 
 Proofs use exact numbers, the engine uses computer decimals, so a check covers
 the defaults (α=5, β=27, γ=1, δ=7, η=1) and a few hundred random positive
@@ -186,7 +191,7 @@ theorem can be left without a check.
    Create Project Using Mathlib…), copy the file into it, and open it. The
    first load of Mathlib takes a few minutes.
 
-`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean`, `SharedNot.lean`, `Regions.lean` and `Return.lean` go in the same Mathlib project, next to `Asis.lean`. So do `PathExists.lean`, `Certify.lean` and `Soundness.lean`. `Soundness.lean` imports three of them, so the project's `lakefile.toml` names them as a library:
+`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean`, `SharedNot.lean`, `Regions.lean` and `Return.lean` go in the same Mathlib project, next to `Asis.lean`. So do `PathExists.lean`, `Certify.lean`, `Soundness.lean` and `Rates.lean` (it imports `Return`, already in the library). `Soundness.lean` imports three of them, so the project's `lakefile.toml` names them as a library:
 
 ```toml
 [[lean_lib]]

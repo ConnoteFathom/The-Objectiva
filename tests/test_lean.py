@@ -1854,6 +1854,97 @@ class PathExists(unittest.TestCase):
                     self.assertAlmostEqual(u, v, places=6)
 
 
+class Rates(unittest.TestCase):
+    """Rates.lean: Hypothesis 1 (b), (c), the late-time rates near Asis, against paths of the
+    paper's system run in (ln(1 - C), ln E, A) so both tails stay exact."""
+
+    @staticmethod
+    def tail(p, s0, lam, t_end, h=4e-3):
+        """RK4 in (ln(1 - C), ln E, A), as paper._tail_log, also keeping A."""
+        def f(y):
+            u, v, A = y
+            C, E = -math.expm1(u), math.exp(v)
+            return [-p.alpha * A * C + p.gamma * C * math.exp(v - u),
+                    -p.beta * lam + p.delta * (1 - A) * (1 - E),
+                    p.eta * (1 - max(E - C, 0.0) - A)]
+        y = [math.log(1 - s0[0]), math.log(s0[1]), s0[2]]
+        out = [(0.0, *y)]
+        t = 0.0
+        while t < t_end:
+            k1 = f(y)
+            k2 = f([a + h / 2 * b for a, b in zip(y, k1)])
+            k3 = f([a + h / 2 * b for a, b in zip(y, k2)])
+            k4 = f([a + h * b for a, b in zip(y, k3)])
+            y = [a + h / 6 * (b + 2 * c + 2 * d + e) for a, b, c, d, e in zip(y, k1, k2, k3, k4)]
+            t += h
+            out.append((t, *y))
+        return out
+
+    def cases(self, n, seed):
+        """Paths past lambda_c, shifted to a time T0 when they are near Asis: (p, r, path) with
+        path = [(tau, ln(1 - C), ln E, A)] from tau = 0."""
+        rnd = random.Random(seed)
+        found = 0
+        while found < n:
+            p = Params(*(rnd.uniform(0.4, 6) for _ in range(5)))
+            r = rnd.uniform(0.4, 3.0)
+            lam = r / p.beta
+            if lam <= lambda_c(p) or abs(p.alpha - r) < 0.3:
+                continue
+            slow = min(p.alpha, r, p.eta)
+            run = self.tail(p, (0.5, 0.5, 0.5), lam, 45 / slow)
+            T0 = next(x[0] for x in run if x[0] >= 10 / slow)
+            path = [(t - T0, u, v, A) for t, u, v, A in run if t >= T0]
+            found += 1
+            yield p, r, path
+
+    @proves("Rates.d_exp", "Rates.d_bump")
+    def test_rates_of_the_comparisons(self):
+        """The two rates the comparisons use, against a centred difference."""
+        h = 1e-6
+        for c, k, s, u in product((-2.0, -0.3, 0.7), (0.5, 3.0), (0.4, 2.0), (0.0, 1.3, 4.0)):
+            g = lambda x: math.exp(c * x)
+            self.assertAlmostEqual((g(u + h) - g(u - h)) / (2 * h), math.exp(c * u) * c, places=5)
+            b = lambda x: k * (1 - math.exp(-s * x))
+            self.assertAlmostEqual((b(u + h) - b(u - h)) / (2 * h), k * s * math.exp(-s * u), places=5)
+
+    @proves("Rates.e_lower", "Rates.e_upper", "Rates.c_floor", "Rates.d_lower_alpha",
+            "Rates.d_lower_rate", "Rates.d_upper")
+    def test_late_rates(self):
+        """Hypothesis 1 (b), (c): every bound of Rates.lean holds along the path with the
+        constants built as there, and the late slopes are r = beta lam for E and min(alpha, r)
+        for 1 - C."""
+        tol = 1e-7
+        for p, r, path in self.cases(10, 211):
+            _, u0, v0, _ = path[0]
+            C0, E0 = -math.expm1(u0), math.exp(v0)
+            s = 0.5 * min(p.alpha, r, p.eta)
+            M = 1.01 * max(max(1 - A, math.exp(u)) * math.exp(s * t) for t, u, _, A in path)
+            kap = p.delta * M / s
+            K = E0 * math.exp(kap)
+            mu = p.gamma * K / r
+            c = C0 * math.exp(-mu)
+            nu_lo = p.gamma * c * E0 / (p.alpha - r)
+            kap2 = 2 * p.alpha * M / s
+            nu_hi = p.gamma * K / (p.alpha - r)
+            for t, u, v, A in path:
+                C, D = -math.expm1(u), math.exp(u)
+                self.assertGreaterEqual(v, v0 - r * t - tol)                       # e_lower
+                self.assertLessEqual(v, v0 + kap - r * t + tol)                    # e_upper
+                self.assertGreaterEqual(C, c - tol)                                # c_floor
+                self.assertGreaterEqual(u, u0 - p.alpha * t - tol)                 # d_lower_alpha
+                er, ea = math.exp(-r * t), math.exp(-p.alpha * t)
+                self.assertGreaterEqual(D * (1 + tol), nu_lo * (er - ea))          # d_lower_rate
+                hi = math.exp(kap2 * (1 - math.exp(-s * t))) * (math.exp(u0) * ea + nu_hi * (er - ea))
+                self.assertLessEqual(D, hi * (1 + tol))                            # d_upper
+            late = [x for x in path if x[0] > path[-1][0] / 2]
+            ts = [x[0] for x in late]
+            slope = lambda ys: (len(ts) * sum(a * b for a, b in zip(ts, ys)) - sum(ts) * sum(ys)) / (
+                len(ts) * sum(a * a for a in ts) - sum(ts) ** 2)
+            self.assertAlmostEqual(-slope([x[2] for x in late]), r, delta=1e-3)
+            self.assertAlmostEqual(-slope([x[1] for x in late]), min(p.alpha, r), delta=2e-2)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
