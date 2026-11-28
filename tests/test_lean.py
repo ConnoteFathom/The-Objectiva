@@ -1257,6 +1257,33 @@ class Return(unittest.TestCase):
         self.assertLess(min(s[2] for s in tr.states), 1.0)
 
 
+    def quarter_sizes(self, p, lam, s0):
+        """kappa, x, rho and M exactly as global_quarter builds them."""
+        L = p.beta * lam
+        kappa = (4 * L - p.delta) / (2 * p.delta + 2)
+        x = p.eta * kappa / (1 + kappa)
+        rho = min(x / 2, (L - p.delta * (1 + kappa) / 4) / 2)
+        M = (1 - s0[2]) + (1 + kappa) * s0[1] + 1
+        return kappa, x, rho, M
+
+    @proves("Return.c_pos", "Return.quarter_box", "Return.global_quarter")
+    def test_global_quarter(self):
+        rnd = random.Random(141)
+        for _ in range(40):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(1.01, 3) * p.delta / (4 * p.beta)
+            s0 = (rnd.uniform(1e-3, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            kappa, x, rho, M = self.quarter_sizes(p, lam, s0)
+            self.assertTrue(kappa > 0 and 0 < rho < x and rho < p.beta * lam - p.delta * (1 + kappa) / 4)
+            tr = simulate(p, s0, lam, 4000.0)
+            self.assertEqual(classify(tr.final, tol=1e-3), "asis")
+            for t, (C, E, A) in zip(tr.t, tr.states):
+                self.assertGreater(C, 0)
+                bound = M * math.exp(-rho * t)
+                self.assertLess(1 - A, bound * (1 + 1e-6) + 1e-9)
+                self.assertLess((1 + kappa) * E, bound * (1 + 1e-6) + 1e-9)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
