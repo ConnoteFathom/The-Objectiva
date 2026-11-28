@@ -1284,6 +1284,27 @@ class Return(unittest.TestCase):
                 self.assertLess((1 + kappa) * E, bound * (1 + 1e-6) + 1e-9)
 
 
+    @proves("Return.walls_t", "Return.quarter_box_t", "Return.resolve", "Return.global_quarter_t")
+    def test_global_quarter_moving_force(self):
+        """A force that changes in time, lam(t) = lam0 (2 + sin 1.7 t) >= lam0, as in the
+        paper's own check."""
+        rnd = random.Random(151)
+        for _ in range(30):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam0 = rnd.uniform(1.01, 3) * p.delta / (4 * p.beta)
+            def lam(t, lam0=lam0):
+                return lam0 * (2 + math.sin(1.7 * t))
+            s0 = (rnd.uniform(1e-3, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            kappa, x, rho, M = self.quarter_sizes(p, lam0, s0)
+            tr = simulate(p, s0, lam, 400.0)
+            self.assertEqual(classify(tr.final, tol=1e-3), "asis")
+            for t, (C, E, A) in zip(tr.t, tr.states):
+                self.assertTrue(0 <= E <= 1 and 0 < C <= 1 and 0 <= A <= 1)
+                bound = M * math.exp(-rho * t)
+                self.assertLess(1 - A, bound * (1 + 1e-6) + 1e-9)
+                self.assertLess((1 + kappa) * E, bound * (1 + 1e-6) + 1e-9)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 

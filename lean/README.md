@@ -21,8 +21,8 @@ Machine-checked statements about The Exonegalysis, written with the
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
 
 Not proved yet (the engine checks them by running, in `objectiva/paper.py`): the rest
-of Theorem 3 (a force that changes in time, and λc < λ ≤ δ/(4β) when α > γ, which the
-paper proves with the order of states); how big a kick has to be
+of Theorem 3 (λc < λ ≤ δ/(4β) when α > γ, which the paper proves with the order of
+states); how big a kick has to be
 before it relapses (Proposition 3 (c), the numbers `smallest_relapse_kick` finds; the
 small kicks of (d) are proved); and the certified run (Algorithm 1, `certify.py`).
 
@@ -114,6 +114,9 @@ these checks: it keeps the version you have and says which check failed.
 | `c_pos` | the self is never lost: from C(0) > 0, C(t) > 0 for all t ≥ 0 | `Return.test_global_quarter` (C stays above 0 along every run) |
 | `quarter_box` | with δ(1 + κ)/4 < βλ, both 1 − A and (1 + κ)E stay below M e^(−ρt) | `Return.test_global_quarter` (the proof's own κ, ρ, M hold along runs) |
 | `global_quarter` | Theorem 3, global convergence for a constant force with βλ > δ/4: every start in the cube with C(0) > 0 reaches Asis | `Return.test_global_quarter` (random starts and forces above δ/(4β) end at Asis) |
+| `walls_t`, `quarter_box_t` | with a continuous force λ(t) ≥ λ₀, βλ₀ > δ/4: the walls hold and 1 − A, (1 + κ)E stay below M e^(−ρt) | `Return.test_global_quarter_moving_force` (λ(t) = λ₀(2 + sin 1.7t), as in the paper's check) |
+| `resolve` | Theorem 2 (b): once E is small and falling exponentially and A is near 1, the self comes back, whatever the force does | `Return.test_global_quarter_moving_force` |
+| `global_quarter_t` | Theorem 3 with a force that changes in time (λ(t) ≥ λ₀, βλ₀ > δ/4): every start with C(0) > 0 reaches Asis | `Return.test_global_quarter_moving_force` (runs end at Asis, the box holds along them) |
 | `sizes_exist` | for any constants (α > 0) and any force βλ > 0, sizes meeting every condition of the R1 and R2 proofs exist, so they assume nothing extra | `Return.test_sizes_exist` (the proof's own sizes, built the same way, meet every condition) |
 | `kick_absorbed` | Proposition 3 (d): a kick from Asis to (1, E_k, 1) with E_k below α/(α + γ) comes back to Asis, for every force βλ > 0 | `Return.test_kick_absorbed` (`kick_absorbed` in dynamics.py agrees, the kick lands strictly inside R2, and the run ends at Asis) |
 | `r1_reaches_asis` | a path in R1 reaches Asis: from some time T, W(t + T) ≤ W(T)·e^(−st) | `Return.test_r1_reaches_asis` (R1 starts end at Asis, under the bound) |
