@@ -74,10 +74,13 @@ cd /content/rh
 grep -q 'name = "Objectiva"' lakefile.toml || printf '\\n[[lean_lib]]\\nname = "Objectiva"\\nroots = ["Bridge", "RHLink"]\\n' >> lakefile.toml
 tail -4 lakefile.toml
 """),
-        md("**5. Check them.** The end should say `RHLINK CHECKED`, after the axioms each result uses."),
+        md("**5. Check them.** The end should say `RHLINK CHECKED`, after the axioms each result uses. "
+           "Loading the whole proof needs a lot of memory: if it says `Cannot allocate memory`, use "
+           "Runtime → Change runtime type → A100 (with High-RAM), then Run all again."),
         code("""
 %%bash
 set -e
+sysctl -w vm.max_map_count=1048576 || echo "(could not raise the map limit; carrying on)"
 """ + PATH + """
 cd /content/rh
 lake build --no-build Main
