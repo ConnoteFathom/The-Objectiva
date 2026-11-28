@@ -474,7 +474,7 @@ theorem walls (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) 
 
 /-- The R1 box E < m₁, A > 1 − m₂ is never left. -/
 theorem r1_box (α β γ δ η lam m₁ m₂ : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
-    (hη : 0 < η) (hm₁ : 0 < m₁) (hm₁₂ : m₁ < m₂) (hm₂ : m₂ ≤ 1)
+    (hη : 0 < η) (hm₁ : 0 < m₁) (hm₁₂ : m₁ < m₂) (_hm₂ : m₂ ≤ 1)
     (hforce : δ * m₂ < β * lam)
     (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
     (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
@@ -584,7 +584,7 @@ theorem w2_decay (α β γ δ η lam m₁ m₂ K₂ s₂ : ℝ) (C E A : ℝ →
   have hmx : max (E x - C x) 0 ≤ E x := max_le (by linarith) hEnn
   have hm := mul_le_mul_of_nonneg_left hmx hη.le
   have hk := mul_le_mul_of_nonneg_right hK₂r hEnn
-  show (0 - exoA η (C x) (E x) (A x)) + K₂ * exoE β δ lam (E x) (A x)
+  change (0 - exoA η (C x) (E x) (A x)) + K₂ * exoE β δ lam (E x) (A x)
     ≤ -s₂ * ((1 - A x) + K₂ * E x)
   unfold exoA
   nlinarith [mul_nonneg (sub_nonneg.2 hs₂η) (sub_nonneg.2 hA1),
