@@ -15,7 +15,7 @@ LEAN_DIR = Path(__file__).resolve().parent.parent / "lean"
 # Which framework each file belongs to; any file not named here is an Exonegalysis file.
 GROUPS = {
     "Words": "Lexomorphia", "Logic": "Lexomorphia", "Entropy": "Lexomorphia",
-    "Bridge": "Riemann bridge",
+    "Bridge": "Riemann bridge", "RHLink": "Riemann bridge",
     "PathExists": "Algorithm 1", "Certify": "Algorithm 1", "Soundness": "Algorithm 1",
     "Join": "Joining",
 }
