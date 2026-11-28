@@ -36,6 +36,7 @@ Along the top: the **logo**, then **My pieces**, **Talk**, **Blind test**, **Adv
 
 - The **dot** in the middle of the logo is the Update button (see *Updating*).
 - The **outer ring** of the logo switches between dark and light. The app remembers your choice; until you press it, it follows Windows. The phone keeps its own choice.
+- **? Help** has an **About The Objectiva** button next to its Close button: what the engine is for, and its author, [@connotefathom](https://www.instagram.com/connotefathom/) on Instagram.
 
 When you are done, close the app's window, then the black window.
 
