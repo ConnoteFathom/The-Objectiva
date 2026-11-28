@@ -1093,6 +1093,15 @@ class Return(unittest.TestCase):
             for a, b in zip(whole, half):
                 self.assertAlmostEqual(a, b, places=6)
 
+    @proves("Return.shift_cont")
+    def test_shift_cont(self):
+        # a path moved on in time has no jumps: small time steps give small state steps
+        for p, lam, s0, *_ in self.starts(5):
+            a = simulate(p, s0, lam, 3.0).final
+            for h in (1e-2, 1e-3, 1e-4):
+                b = simulate(p, s0, lam, 3.0 + h).final
+                self.assertLess(max(abs(x - y) for x, y in zip(a, b)), 50 * h)
+
     def r2_starts(self, n=40, seed=91):
         """Starts strictly inside R2 that are not in R1, with the R1 sizes the file needs."""
         rnd = random.Random(seed)
