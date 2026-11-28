@@ -1305,6 +1305,26 @@ class Return(unittest.TestCase):
                 self.assertLess((1 + kappa) * E, bound * (1 + 1e-6) + 1e-9)
 
 
+    @proves("Return.corner_box")
+    def test_corner_box(self):
+        rnd = random.Random(161)
+        done = 0
+        while done < 40:
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0.01, 2)
+            c, e, a = rnd.uniform(0.01, 0.99), rnd.uniform(0.01, 1), rnd.uniform(0, 1)
+            if not (p.gamma * e < p.alpha * a * (1 - c) and p.delta * (1 - a) * (1 - e) < p.beta * lam
+                    and a + max(e - c, 0) < 1):
+                continue
+            s0 = (rnd.uniform(c, 1), rnd.uniform(0, e), rnd.uniform(a, 1))
+            if not (s0[0] > c and s0[1] < e and s0[2] > a):
+                continue
+            done += 1
+            tr = simulate(p, s0, lam, 100.0)
+            for C, E, A in tr.states:
+                self.assertTrue(C > c - 1e-9 and E < e + 1e-9 and A > a - 1e-9)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 

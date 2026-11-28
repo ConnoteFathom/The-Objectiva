@@ -1829,4 +1829,65 @@ theorem global_quarter_t (α β γ δ η lam0 : ℝ) (lam : ℝ → ℝ) (C E A 
   refine ⟨h1.le, by nlinarith [mul_nonneg hκ0.le hEnn], ?_⟩
   exact hres t ht
 
+/-! ## New: corner boxes (groundwork for λc < λ ≤ δ/(4β))
+
+Order states by C up, E down, A up. A box "above the corner (c, e, a)",
+{C > c, E < e, A > a}, is never left when at the corner itself the flow points into
+the box on every face: the self grows (γe < αa(1 − c)), the outside word fades
+(δ(1 − a)(1 − e) < βλ), and wholeness rises (a + max(e − c, 0) < 1). On each face
+the other two coordinates can only help, so checking the corner is enough
+(`corner_box`). This is the step the staircase to Asis is built from. -/
+
+/-- A box above a rising corner is never left. -/
+theorem corner_box (α β γ δ η lam c e a : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η)
+    (hc : 0 < c) (hc1 : c < 1) (he : 0 < e) (he1 : e ≤ 1)
+    (h1 : γ * e < α * a * (1 - c)) (h2 : δ * (1 - a) * (1 - e) < β * lam)
+    (h3 : a + max (e - c) 0 < 1)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC0 : c < C 0) (hE0 : E 0 < e) (hA0 : a < A 0) :
+    ∀ t, 0 ≤ t → c < C t ∧ E t < e ∧ a < A t := by
+  have hpush : ∀ t, 0 ≤ t → 0 ≤ C t - c → 0 ≤ e - E t → 0 ≤ A t - a →
+      (C t - c = 0 → 0 < exoC α γ (C t) (E t) (A t) - 0) ∧
+      (e - E t = 0 → 0 < 0 - exoE β δ lam (E t) (A t)) ∧
+      (A t - a = 0 → 0 < exoA η (C t) (E t) (A t) - 0) := by
+    intro t _ hg1 hg2 hg3
+    refine ⟨fun hz => ?_, fun hz => ?_, fun hz => ?_⟩
+    · -- at C = c the self grows
+      have hCt : C t = c := by linarith
+      have hk1 : α * a * (1 - c) ≤ α * A t * (1 - c) := by
+        nlinarith [mul_nonneg (mul_nonneg hα (sub_nonneg.2 hc1.le)) hg3]
+      have hk2 : γ * E t ≤ γ * e := mul_le_mul_of_nonneg_left (by linarith) hγ
+      have hk : 0 < α * A t * (1 - c) - γ * E t := by linarith
+      unfold exoC
+      rw [hCt]
+      nlinarith [mul_pos hc hk]
+    · -- at E = e the outside word fades
+      have hEt : E t = e := by linarith
+      have hk1 : δ * (1 - A t) * (1 - e) ≤ δ * (1 - a) * (1 - e) := by
+        nlinarith [mul_nonneg (mul_nonneg hδ (sub_nonneg.2 he1)) hg3]
+      have hk : 0 < β * lam - δ * (1 - A t) * (1 - e) := by linarith
+      unfold exoE
+      rw [hEt]
+      nlinarith [mul_pos he hk]
+    · -- at A = a wholeness rises
+      have hAt : A t = a := by linarith
+      have hmx : max (E t - C t) 0 ≤ max (e - c) 0 := max_le_max (by linarith) le_rfl
+      unfold exoA
+      rw [hAt]
+      nlinarith [mul_le_mul_of_nonneg_left hmx hη.le, mul_pos hη (by linarith : 0 < 1 - max (e - c) 0 - a)]
+  have hb := barrier3 (fun t => C t - c) (fun t => e - E t) (fun t => A t - a)
+    (fun t => exoC α γ (C t) (E t) (A t) - 0) (fun t => 0 - exoE β δ lam (E t) (A t))
+    (fun t => exoA η (C t) (E t) (A t) - 0)
+    (fun t => (hC t).sub (hasDerivAt_const t c))
+    (fun t => (hasDerivAt_const t e).sub (hE t))
+    (fun t => (hA t).sub (hasDerivAt_const t a))
+    (by show 0 < C 0 - c; linarith) (by show 0 < e - E 0; linarith)
+    (by show 0 < A 0 - a; linarith) hpush
+  intro t ht
+  have h : 0 < C t - c ∧ 0 < e - E t ∧ 0 < A t - a := hb t ht
+  exact ⟨by linarith [h.1], by linarith [h.2.1], by linarith [h.2.2]⟩
+
 end Return
