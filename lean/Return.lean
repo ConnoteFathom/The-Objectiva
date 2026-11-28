@@ -1067,4 +1067,235 @@ theorem kick_absorbed (α β γ δ η lam Ek : ℝ) (C E A : ℝ → ℝ)
     (by rw [hA0]; nlinarith)
   exact ⟨s, K, T, hs0, hK0, hT, hb⟩
 
+/-! ## New: R2 starts on its edge
+
+The engine's R2 lets the force condition hold with equality,
+δ(1 − A)(1 − E) = βλ. Started there (with βλ > 0), that margin's rate is ηβλ > 0,
+so a moment later the path is strictly inside R2 (`edge_moves_in`), and from there
+`r2_reaches_asis` takes it home. So every start in the engine's R2 reaches Asis
+(`r2_closed_reaches_asis`). -/
+
+/-- Started on the edge of R2 (the other two margins above 0, βλ > 0), the path is
+strictly inside R2 a moment later. -/
+theorem edge_moves_in (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η) (hL : 0 < β * lam)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (h1 : 0 < C 0 - E 0) (h2 : 0 < α * A 0 * (1 - E 0) - γ * E 0)
+    (h3 : β * lam - δ * (1 - A 0) * (1 - E 0) = 0) :
+    ∃ τ, 0 < τ ∧ 0 < C τ - E τ ∧ 0 < α * A τ * (1 - E τ) - γ * E τ ∧
+      0 < β * lam - δ * (1 - A τ) * (1 - E τ) := by
+  have hCc : Continuous C := continuous_iff_continuousAt.2 fun t => (hC t).continuousAt
+  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
+  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+  -- the margin's rate while E < C
+  obtain ⟨P, hPdef⟩ : ∃ P : ℝ → ℝ, P = fun t => δ * η * (1 - A t) * (1 - E t)
+      - δ * (1 - A t) * E t * (β * lam - δ * (1 - A t) * (1 - E t)) := ⟨_, rfl⟩
+  have hPc : Continuous P := by
+    rw [hPdef]
+    fun_prop
+  have hηL : δ * η * (1 - A 0) * (1 - E 0) = η * (β * lam) := by
+    linear_combination (-η) * h3
+  have hP0 : 0 < P 0 := by
+    rw [hPdef]
+    show 0 < δ * η * (1 - A 0) * (1 - E 0)
+      - δ * (1 - A 0) * E 0 * (β * lam - δ * (1 - A 0) * (1 - E 0))
+    rw [h3, mul_zero, sub_zero, hηL]
+    exact mul_pos hη hL
+  have hg1c : Continuous (fun t => C t - E t) := by fun_prop
+  have hg2c : Continuous (fun t => α * A t * (1 - E t) - γ * E t) := by fun_prop
+  have ev : ∀ᶠ t in 𝓝 (0 : ℝ), 0 < C t - E t ∧ 0 < α * A t * (1 - E t) - γ * E t ∧ 0 < P t :=
+    ((hg1c.tendsto 0).eventually (lt_mem_nhds h1)).and
+      (((hg2c.tendsto 0).eventually (lt_mem_nhds h2)).and
+        ((hPc.tendsto 0).eventually (lt_mem_nhds hP0)))
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp ev
+  have hin : ∀ x : ℝ, 0 ≤ x → x ≤ ε / 2 →
+      0 < C x - E x ∧ 0 < α * A x * (1 - E x) - γ * E x ∧ 0 < P x := by
+    intro x hx0 hx1
+    apply hball
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg hx0]
+    linarith
+  have hd3 : ∀ t, HasDerivAt (fun t => β * lam - δ * (1 - A t) * (1 - E t))
+      (0 - (δ * (0 - exoA η (C t) (E t) (A t)) * (1 - E t)
+        + δ * (1 - A t) * (0 - exoE β δ lam (E t) (A t)))) t :=
+    fun t => (hasDerivAt_const t (β * lam)).sub
+      ((((hasDerivAt_const t (1 : ℝ)).sub (hA t)).const_mul δ).mul
+        ((hasDerivAt_const t (1 : ℝ)).sub (hE t)))
+  have hmono : StrictMonoOn (fun t => β * lam - δ * (1 - A t) * (1 - E t))
+      (Set.Icc 0 (ε / 2)) := by
+    apply strictMonoOn_of_deriv_pos (convex_Icc 0 (ε / 2))
+    · exact (by fun_prop : Continuous (fun t => β * lam - δ * (1 - A t) * (1 - E t))).continuousOn
+    · intro x hx
+      rw [interior_Icc] at hx
+      rw [(hd3 x).deriv]
+      obtain ⟨g1, _, hPx⟩ := hin x hx.1.le hx.2.le
+      have hmax : max (E x - C x) 0 = 0 := max_eq_right (by linarith)
+      have hPx' : 0 < δ * η * (1 - A x) * (1 - E x)
+          - δ * (1 - A x) * E x * (β * lam - δ * (1 - A x) * (1 - E x)) := by
+        rw [hPdef] at hPx
+        exact hPx
+      unfold exoA exoE
+      rw [hmax]
+      linarith
+  have hτ : (0 : ℝ) < ε / 2 := by linarith
+  have hup : β * lam - δ * (1 - A 0) * (1 - E 0)
+      < β * lam - δ * (1 - A (ε / 2)) * (1 - E (ε / 2)) :=
+    hmono (Set.left_mem_Icc.2 hτ.le) (Set.right_mem_Icc.2 hτ.le) hτ
+  obtain ⟨g1, g2, _⟩ := hin (ε / 2) hτ.le le_rfl
+  exact ⟨ε / 2, hτ, g1, g2, by linarith⟩
+
+/-- Every start in the engine's R2 (E < C, αA(1 − E) > γE, δ(1 − A)(1 − E) ≤ βλ,
+with βλ > 0), the edge included, reaches Asis: from some time T on, the distance
+W = (1 − C) + K E + (1 − A) shrinks at a rate s > 0. -/
+theorem r2_closed_reaches_asis (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
+    (h1 : 0 < C 0 - E 0) (h2 : 0 < α * A 0 * (1 - E 0) - γ * E 0)
+    (h3 : 0 ≤ β * lam - δ * (1 - A 0) * (1 - E 0)) :
+    ∃ s K T : ℝ, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
+      (1 - C (t + T)) + K * E (t + T) + (1 - A (t + T))
+        ≤ ((1 - C T) + K * E T + (1 - A T)) * exp (-s * t) := by
+  obtain ⟨m₁, m₂, K₂, s₂, c, e, m, s, K, hm₁, hm₁₂, hm₂, hforce₂, hK₂, hK₂r, hs₂, hs₂η, hs₂K,
+    hc, hc1, he, hec, hm, hm1, hforce, hroom, hK0, hK, hs0, hs1, hs2, hs3⟩ :=
+    sizes_exist α β γ δ η lam hα hγ hδ hη hL
+  rcases h3.lt_or_eq with h3s | h3e
+  · obtain ⟨T, hT, hb⟩ := r2_reaches_asis α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K C E A
+      hα.le hγ hδ hη hL.le hm₁ hm₁₂ hm₂ hforce₂ hK₂ hK₂r hs₂ hs₂η hs₂K hc hc1 he hec hm hm1
+      hforce hroom hK0 hK hs1 hs2 hs3 hC hE hA hE0 hE10 hC0 hC10 hA00 hA10 h1 h2 h3s
+    exact ⟨s, K, T, hs0, hK0, hT, hb⟩
+  · obtain ⟨τ, hτ, g1, g2, g3⟩ :=
+      edge_moves_in α β γ δ η lam C E A hη hL hC hE hA h1 h2 h3e.symm
+    have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
+    have hw2 := walls2 α β γ δ η lam C E A hγ hη hL.le hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
+    obtain ⟨hEnn, hCnn, hA1, hC1⟩ := hw τ hτ.le
+    obtain ⟨hE1, hAnn⟩ := hw2 τ hτ.le
+    obtain ⟨T, hT, hb⟩ := r2_reaches_asis α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K
+      (fun t => C (t + τ)) (fun t => E (t + τ)) (fun t => A (t + τ))
+      hα.le hγ hδ hη hL.le hm₁ hm₁₂ hm₂ hforce₂ hK₂ hK₂r hs₂ hs₂η hs₂K hc hc1 he hec hm hm1
+      hforce hroom hK0 hK hs1 hs2 hs3
+      (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) τ hC)
+      (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) τ hE)
+      (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) τ hA)
+      (by simpa using hEnn) (by simpa using hE1) (by simpa using hCnn) (by simpa using hC1)
+      (by simpa using hAnn) (by simpa using hA1) (by simpa using g1) (by simpa using g2)
+      (by simpa using g3)
+    refine ⟨s, K, T + τ, hs0, hK0, by linarith, fun t ht => ?_⟩
+    have h := hb t ht
+    have key : ∀ x, x + T + τ = x + (T + τ) := fun x => add_assoc x T τ
+    simp only [key] at h
+    exact h
+
+/-! ## New: the a priori box and time bound
+
+Started in R1 with E(0) < 1 and A(0) > 0, write M = max(1 − A(0), E(0)) and suppose
+δM < βλ. Then for good E(t) ≤ E(0) and A(t) ≥ 1 − M (`apriori_box`; the R1 box holds
+for every slightly larger size, so it holds at M itself). So E(t) ≤ E(0) e^(−r t)
+with r = βλ − δM (`e_decay_a_priori`), and E is below ε from t = ln(E(0)/ε)/r on
+(`t_eps_a_priori`). In the engine: `t_eps_a_priori` in dynamics.py. -/
+
+/-- The a priori box: E never rises above E(0), and A never falls below 1 − M. -/
+theorem apriori_box (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
+    (hη : 0 < η)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE01 : E 0 < 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 < A 0) (hA10 : A 0 ≤ 1)
+    (hforce : δ * max (1 - A 0) (E 0) < β * lam) :
+    ∀ t, 0 ≤ t → E t ≤ E 0 ∧ 1 - max (1 - A 0) (E 0) ≤ A t := by
+  obtain ⟨M, hMdef⟩ : ∃ M : ℝ, M = max (1 - A 0) (E 0) := ⟨_, rfl⟩
+  rw [← hMdef] at hforce ⊢
+  have hMA : 1 - A 0 ≤ M := by
+    rw [hMdef]
+    exact le_max_left _ _
+  have hME : E 0 ≤ M := by
+    rw [hMdef]
+    exact le_max_right _ _
+  have hM1 : M < 1 := by
+    rw [hMdef]
+    exact max_lt (by linarith) hE01
+  have h4 : 0 < 4 * (δ + 1) := by linarith
+  obtain ⟨q, hqid, hq0⟩ : ∃ q : ℝ, 4 * (δ + 1) * q = β * lam - δ * M ∧ 0 < q :=
+    ⟨(β * lam - δ * M) / (4 * (δ + 1)), mul_div_cancel₀ _ h4.ne', div_pos (by linarith) h4⟩
+  have key : ∀ ε, 0 < ε → ε ≤ q → ε ≤ (1 - M) / 4 → ∀ t, 0 ≤ t →
+      E t < E 0 + ε ∧ 1 - (M + 2 * ε) < A t := by
+    intro ε hε hεq hε1
+    have hδε : δ * ε ≤ δ * q := mul_le_mul_of_nonneg_left hεq hδ
+    have hδq : 0 ≤ δ * q := mul_nonneg hδ hq0.le
+    exact r1_box α β γ δ η lam (E 0 + ε) (M + 2 * ε) C E A hγ hδ hη (by linarith)
+      (by linarith) (by linarith) (by nlinarith) hC hE hA hE0 (by linarith) hC0 hC10
+      (by linarith) hA10
+  intro t ht
+  have hroom : 0 < (1 - M) / 4 := by linarith
+  constructor
+  · by_contra h
+    push Not at h
+    have hd : 0 < (E t - E 0) / 2 := by linarith
+    have hpos : 0 < min (min ((E t - E 0) / 2) q) ((1 - M) / 4) :=
+      lt_min (lt_min hd hq0) hroom
+    have hk := (key _ hpos (le_trans (min_le_left _ _) (min_le_right _ _))
+      (min_le_right _ _) t ht).1
+    have hm : min (min ((E t - E 0) / 2) q) ((1 - M) / 4) ≤ (E t - E 0) / 2 :=
+      le_trans (min_le_left _ _) (min_le_left _ _)
+    linarith
+  · by_contra h
+    push Not at h
+    have hd : 0 < (1 - M - A t) / 4 := by linarith
+    have hpos : 0 < min (min ((1 - M - A t) / 4) q) ((1 - M) / 4) :=
+      lt_min (lt_min hd hq0) hroom
+    have hk := (key _ hpos (le_trans (min_le_left _ _) (min_le_right _ _))
+      (min_le_right _ _) t ht).2
+    have hm : min (min ((1 - M - A t) / 4) q) ((1 - M) / 4) ≤ (1 - M - A t) / 4 :=
+      le_trans (min_le_left _ _) (min_le_left _ _)
+    linarith
+
+/-- So E(t) ≤ E(0) e^(−r t) with r = βλ − δ max(1 − A(0), E(0)). -/
+theorem e_decay_a_priori (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
+    (hη : 0 < η)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE01 : E 0 < 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 < A 0) (hA10 : A 0 ≤ 1)
+    (hforce : δ * max (1 - A 0) (E 0) < β * lam) (t : ℝ) (ht : 0 ≤ t) :
+    E t ≤ E 0 * exp (-(β * lam - δ * max (1 - A 0) (E 0)) * t) := by
+  have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
+  have hbox := apriori_box α β γ δ η lam C E A hγ hδ hη hC hE hA hE0 hE01 hC0 hC10 hA00
+    hA10 hforce
+  refine decay E (fun t => exoE β δ lam (E t) (A t)) _ hE ?_ t ht
+  intro x hx
+  exact settle_E_rate β δ lam (max (1 - A 0) (E 0)) (E x) (A x) hδ (hw x hx).1
+    (hbox x hx).2 (hw x hx).2.2.1
+
+/-- From t = ln(E(0)/ε)/r on, E(0) e^(−r t) is at most ε (as in Regions.lean). -/
+theorem t_eps_bound (r E0 ε t : ℝ) (hr : 0 < r) (hE0 : 0 < E0) (hε : 0 < ε)
+    (ht : Real.log (E0 / ε) / r ≤ t) : E0 * exp (-r * t) ≤ ε := by
+  have hE0' : E0 ≠ 0 := hE0.ne'
+  have h1 : Real.log (E0 / ε) ≤ t * r := (div_le_iff₀ hr).mp ht
+  have h2 : exp (-r * t) ≤ exp (-Real.log (E0 / ε)) := Real.exp_le_exp.mpr (by linarith)
+  have h3 : exp (-Real.log (E0 / ε)) = ε / E0 := by
+    rw [Real.exp_neg, Real.exp_log (div_pos hE0 hε), inv_div]
+  calc E0 * exp (-r * t) ≤ E0 * (ε / E0) := by
+        rw [← h3]
+        exact mul_le_mul_of_nonneg_left h2 hE0.le
+    _ = ε := by field_simp
+
+/-- The a priori finite-tolerance bound: E is below ε from t = ln(E(0)/ε)/r on, with
+r = βλ − δ max(1 − A(0), E(0)), knowing only the start. -/
+theorem t_eps_a_priori (α β γ δ η lam ε : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
+    (hη : 0 < η)
+    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 < E 0) (hE01 : E 0 < 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 < A 0) (hA10 : A 0 ≤ 1)
+    (hforce : δ * max (1 - A 0) (E 0) < β * lam) (hε : 0 < ε) (t : ℝ) (ht0 : 0 ≤ t)
+    (ht : Real.log (E 0 / ε) / (β * lam - δ * max (1 - A 0) (E 0)) ≤ t) : E t ≤ ε :=
+  (e_decay_a_priori α β γ δ η lam C E A hγ hδ hη hC hE hA hE0.le hE01 hC0 hC10 hA00 hA10
+    hforce t ht0).trans (t_eps_bound _ (E 0) ε t (by linarith) hE0 hε ht)
+
 end Return
