@@ -73,6 +73,21 @@ def make_stepper(p: Params, lam: float, h: float, rho: float):
     return field, remainder
 
 
+def step_lo(y, f, d, h: float):
+    """One step of the lower enclosure: Euler step less the remainder, in the order
+    (ln C up, E down, A up), with E clipped to at most 1 and A to at least 0
+    (Soundness.lean: stepLo)."""
+    return (y[0] + h * f[0] - d[0], min(1.0, y[1] + h * f[1] + d[1]),
+            max(0.0, y[2] + h * f[2] - d[2]))
+
+
+def step_hi(y, f, d, h: float):
+    """One step of the upper enclosure, with ln C clipped to at most 0, E to at least 0
+    and A to at most 1 (Soundness.lean: stepHi)."""
+    return (min(0.0, y[0] + h * f[0] + d[0]), max(0.0, y[1] + h * f[1] - d[1]),
+            min(1.0, y[2] + h * f[2] + d[2]))
+
+
 def certify(p: Params, s0: State, lam: float | Schedule, eps: float = 1e-3, h: float = 1e-3,
             n_max: int = 200_000, rho: float = 1e-12) -> Certificate:
     C0, E0, A0 = s0
@@ -129,16 +144,7 @@ def certify(p: Params, s0: State, lam: float | Schedule, eps: float = 1e-3, h: f
         (field_lo, rem_lo), (field_hi, rem_hi) = stepper(lam_lo), stepper(lam_hi)
         f_lo, f_hi = field_lo(lo), field_hi(hi)
         d_lo, d_hi = rem_lo(f_lo), rem_hi(f_hi)
-        lo = (
-            lo[0] + h * f_lo[0] - d_lo[0],
-            min(1.0, lo[1] + h * f_lo[1] + d_lo[1]),
-            max(0.0, lo[2] + h * f_lo[2] - d_lo[2]),
-        )
-        hi = (
-            min(0.0, hi[0] + h * f_hi[0] + d_hi[0]),
-            max(0.0, hi[1] + h * f_hi[1] - d_hi[1]),
-            min(1.0, hi[2] + h * f_hi[2] + d_hi[2]),
-        )
+        lo, hi = step_lo(lo, f_lo, d_lo, h), step_hi(hi, f_hi, d_hi, h)
         t += h
         n += 1
 

@@ -18,6 +18,7 @@ Machine-checked statements about The Exonegalysis, written with the
 | `Bridge.lean` | The bridge to the Riemann Hypothesis: one shared mirror, s ↦ 1 − (s flipped), whose resting points are exactly the critical line Re s = 1/2. The Riemann Hypothesis is the same as "every zero of zeta that is not trivial rests under the mirror". The let-go level δE(1 − E) = βλ keeps zeta's reflection E ↦ 1 − E and the flip, and past λ = δ/(4β) its roots lie exactly on the critical line: its own Riemann Hypothesis. That force is never below λc. It does not prove the Riemann Hypothesis and does not use it. | Mathlib |
 | `Certify.lean` | Algorithm 1, one step at a time (the heart of Theorem 4 (a)): an exact step of length h from any state in the cube stays within the remainder Δ = h²/2 Σ L(|f| + hG) of the Euler step, in ℓ = ln C, with the bounds F and Lipschitz matrix L the engine uses. | Mathlib |
 | `PathExists.lean` | Every start in the cube has a path: from any 0 ≤ C, E, A ≤ 1 and any force βλ ≥ 0, a path follows the paper's equations for all t ≥ 0 and stays in the cube. Built with Mathlib's Picard–Lindelöf and uniqueness theorems on the clamped equations, glued over [−1, n]. | Mathlib |
+| `Soundness.lean` | Theorem 4 (a) for a constant force: Algorithm 1's lower and upper points enclose the exact path at every step, in the order (ℓ up, E down, A up). It imports `Return.lean`, `PathExists.lean` and `Certify.lean`: a path from each point (PathExists) lands inside the widened Euler step (Certify), and Kamke's order (Return) keeps it on its side of the true path. | Return, PathExists, Certify |
 | `Asis.lean` | From the paper's three equations: Asis (1, 0, 1) is a resting point; near it the equations' straight-line part is the matrix `asisJ`; its stability numbers are exactly -α, -βλ, -η; all three are negative for positive constants and force. | Mathlib |
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
@@ -159,6 +160,8 @@ these checks: it keeps the version you have and says which check failed.
 | `rate_bounds`, `lip_l`, `lip_E`, `lip_A` | Algorithm 1's bounds F and Lipschitz matrix L are right | `Certify.test_bounds_and_lipschitz` (against `make_stepper` in `certify.py`) |
 | `lin_bound`, `mvt_le`, `quad_bound` | a bounded rate moves a number at most B t; a drifting rate keeps it within K t²/2 of the line | `Certify.test_calculus_bounds` |
 | `one_step` | one exact step of length h stays within Algorithm 1's remainder Δ of the Euler step | `Certify.test_one_step` (Δ equals `make_stepper`'s, and `simulate` stays inside it) |
+| `lo_box`, `hi_box`, `rem_rho` | the clips keep the points' E, A (and upper ℓ) in range; ρ just widens Δ | `Soundness.test_clips_and_rho` (against `step_lo`, `step_hi` in `certify.py`) |
+| `one_lo`, `one_hi`, `enclosure` | Theorem 4 (a): at every step the lower and upper points enclose the exact path | `Soundness.test_enclosure` (`simulate` stays between `step_lo` and `step_hi` for 40 steps) |
 
 Proofs use exact numbers, the engine uses computer decimals, so a check covers
 the defaults (α=5, β=27, γ=1, δ=7, η=1) and a few hundred random positive
@@ -177,7 +180,13 @@ theorem can be left without a check.
    Create Project Using Mathlib…), copy the file into it, and open it. The
    first load of Mathlib takes a few minutes.
 
-`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean`, `SharedNot.lean`, `Regions.lean` and `Return.lean` go in the same Mathlib project, next to `Asis.lean`.
+`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean`, `SharedNot.lean`, `Regions.lean` and `Return.lean` go in the same Mathlib project, next to `Asis.lean`. So do `PathExists.lean`, `Certify.lean` and `Soundness.lean`. `Soundness.lean` imports three of them, so the project's `lakefile.toml` names them as a library:
+
+```toml
+[[lean_lib]]
+name = "Objectiva"
+roots = ["Return", "PathExists", "Certify"]
+```
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
 `LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` were added after that check. `Bridge.lean` is not yet checked on the PC. `Return.lean` (with its R2 part and the kicks) was checked on 2026-11-28 (0 errors). `Regions.lean` was checked on 2026-11-27 (0 errors). `Rivals.lean` and `SharedNot.lean` were checked on 2026-11-27 (0 errors; style warnings since tidied).

@@ -25,7 +25,7 @@ from objectiva.dynamics import (
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
 )
 from objectiva.bath import Bath, agreed
-from objectiva.certify import make_stepper
+from objectiva.certify import make_stepper, step_hi, step_lo
 from objectiva.lexomorph import Lexomorph
 from objectiva.bridge import FIRST_ZEROS, letgo_levels, level, line_force, mirror, riemann_zeta
 from objectiva.logic import (
@@ -1570,6 +1570,54 @@ class Certify(unittest.TestCase):
             for i in range(3):
                 self.assertLessEqual(abs(y[i] - y0[i] - h * f[i]), d[i] + 1e-9)
 
+
+
+class Soundness(unittest.TestCase):
+    """Soundness.lean (Theorem 4 (a)) against step_lo, step_hi and make_stepper in certify.py."""
+
+    @staticmethod
+    def cube(rnd):
+        return (rnd.uniform(1e-2, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+
+    @proves("Soundness.lo_box", "Soundness.hi_box", "Soundness.rem_rho")
+    def test_clips_and_rho(self):
+        rnd = random.Random(401)
+        for _ in range(2000):
+            p = Params(*(rnd.uniform(0, 8) for _ in range(5)))
+            lam, h, rho = rnd.uniform(0, 3), rnd.uniform(0, 0.2), rnd.uniform(0, 1e-3)
+            field, rem = make_stepper(p, lam, h, rho)
+            _, rem0 = make_stepper(p, lam, h, 0.0)
+            s = self.cube(rnd)
+            y = (math.log(s[0]), s[1], s[2])
+            f = field(y)
+            for a, b in zip(rem(f), rem0(f)):
+                self.assertAlmostEqual(a - rho, b, delta=1e-12 * (1 + abs(b)))
+            lo, hi = step_lo(y, f, rem(f), h), step_hi(y, f, rem(f), h)
+            self.assertLessEqual(lo[1], 1.0)
+            self.assertGreaterEqual(lo[2], 0.0)
+            self.assertLessEqual(hi[0], 0.0)
+            self.assertGreaterEqual(hi[1], 0.0)
+            self.assertLessEqual(hi[2], 1.0)
+
+    @proves("Soundness.one_lo", "Soundness.one_hi", "Soundness.enclosure")
+    def test_enclosure(self):
+        rnd = random.Random(402)
+        for _ in range(12):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam, s0, h = rnd.uniform(0.01, 2), self.cube(rnd), 0.01
+            field, rem = make_stepper(p, lam, h, 1e-12)
+            lo = hi = (math.log(s0[0]), s0[1], s0[2])
+            for n in range(1, 41):
+                lo = step_lo(lo, field(lo), rem(field(lo)), h)
+                hi = step_hi(hi, field(hi), rem(field(hi)), h)
+                C, E, A = simulate(p, s0, lam, n * h).final
+                ell = math.log(C)
+                self.assertLessEqual(lo[0], ell + 1e-9)
+                self.assertLessEqual(ell, hi[0] + 1e-9)
+                self.assertLessEqual(hi[1], E + 1e-9)
+                self.assertLessEqual(E, lo[1] + 1e-9)
+                self.assertLessEqual(lo[2], A + 1e-9)
+                self.assertLessEqual(A, hi[2] + 1e-9)
 
 class PathExists(unittest.TestCase):
     """PathExists.lean: every start in the cube has a path, built from the clamped field."""
