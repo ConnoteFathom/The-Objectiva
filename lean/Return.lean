@@ -877,15 +877,10 @@ theorem r2_stays (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ �
     (fun t => -(δ * (1 - A t) * E t)) τ hτ hd3 (by fun_prop) ?_ h3⟩
   · intro t ht htτ
     obtain ⟨hEnn, hCnn, _, _, _, _, g2, g3, _⟩ := facts t ht htτ
-    change -(α * A t * C t) * (C t - E t)
-      ≤ exoC α γ (C t) (E t) (A t) - exoE β δ lam (E t) (A t)
     unfold exoC exoE
     nlinarith [mul_nonneg hCnn g2, mul_nonneg hEnn g3]
   · intro t ht htτ
     obtain ⟨hEnn, _, hA1, hE1, hAnn, _, _, g3, hmax⟩ := facts t ht htτ
-    change 0 * (α * A t * (1 - E t) - γ * E t)
-      ≤ α * exoA η (C t) (E t) (A t) * (1 - E t)
-        + α * A t * (0 - exoE β δ lam (E t) (A t)) - γ * exoE β δ lam (E t) (A t)
     have hk : 0 ≤ α * A t + γ := by nlinarith [mul_nonneg hα hAnn]
     unfold exoA exoE
     rw [hmax]
@@ -893,9 +888,6 @@ theorem r2_stays (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ �
       (sub_nonneg.2 hE1), mul_nonneg (mul_nonneg hk hEnn) g3]
   · intro t ht htτ
     obtain ⟨hEnn, _, hA1, hE1, _, _, _, g3, hmax⟩ := facts t ht htτ
-    change -(δ * (1 - A t) * E t) * (β * lam - δ * (1 - A t) * (1 - E t))
-      ≤ 0 - (δ * (0 - exoA η (C t) (E t) (A t)) * (1 - E t)
-        + δ * (1 - A t) * (0 - exoE β δ lam (E t) (A t)))
     unfold exoA exoE
     rw [hmax]
     nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hδ hη.le) (sub_nonneg.2 hA1))
@@ -931,7 +923,6 @@ theorem r2_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ)
     refine decay (fun x => 1 - A x) (fun x => 0 - exoA η (C x) (E x) (A x)) η
       (fun x => (hasDerivAt_const x (1 : ℝ)).sub (hA x)) ?_ t ht
     intro x hx
-    change 0 - exoA η (C x) (E x) (A x) ≤ -η * (1 - A x)
     have hmax : max (E x - C x) 0 = 0 := max_eq_right (by linarith [(hin x hx).1])
     unfold exoA
     rw [hmax]
