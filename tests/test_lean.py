@@ -1466,6 +1466,107 @@ class Return(unittest.TestCase):
             self.assertEqual(classify(simulate(p, y, lam, 400.0).final, tol=1e-3), "asis")
 
 
+class PathExists(unittest.TestCase):
+    """PathExists.lean: every start in the cube has a path, built from the clamped field."""
+
+    @staticmethod
+    def cl(x):
+        return max(0.0, min(1.0, x))
+
+    def field(self, p, lam, s):
+        """The clamped field flowF."""
+        c, e, a = (self.cl(x) for x in s)
+        return rhs(p, (c, e, a), lam)
+
+    def rand_params(self, rnd):
+        return Params(*(rnd.uniform(0, 8) for _ in range(5))), rnd.uniform(0, 3)
+
+    @proves("PathExists.cl_mem", "PathExists.cl_of_mem", "PathExists.cl_of_neg",
+            "PathExists.cl_of_gt", "PathExists.cl_lip", "PathExists.max0_lip")
+    def test_clamp(self):
+        rnd = random.Random(201)
+        for _ in range(2000):
+            x, y = rnd.uniform(-3, 4), rnd.uniform(-3, 4)
+            self.assertTrue(0 <= self.cl(x) <= 1)
+            if 0 <= x <= 1:
+                self.assertEqual(self.cl(x), x)
+            if x < 0:
+                self.assertEqual(self.cl(x), 0)
+            if x > 1:
+                self.assertEqual(self.cl(x), 1)
+            self.assertLessEqual(abs(self.cl(x) - self.cl(y)), abs(x - y) + 1e-15)
+            self.assertLessEqual(abs(max(x, 0) - max(y, 0)), abs(x - y) + 1e-15)
+
+    @proves("PathExists.lip2", "PathExists.lip3")
+    def test_products(self):
+        rnd = random.Random(202)
+        for _ in range(2000):
+            x, y, z, x2, y2, z2 = (rnd.uniform(0, 1) for _ in range(6))
+            self.assertLessEqual(abs(x * y - x2 * y2), abs(x - x2) + abs(y - y2) + 1e-15)
+            self.assertLessEqual(abs(x * y * z - x2 * y2 * z2),
+                                 abs(x - x2) + abs(y - y2) + abs(z - z2) + 1e-15)
+
+    @proves("PathExists.exo_bounds", "PathExists.flowF_norm_le", "PathExists.flowF_dist_le")
+    def test_field_bounds(self):
+        rnd = random.Random(203)
+        for _ in range(3000):
+            p, lam = self.rand_params(rnd)
+            s = tuple(rnd.uniform(-2, 3) for _ in range(3))
+            s2 = tuple(rnd.uniform(-2, 3) for _ in range(3))
+            f, f2 = self.field(p, lam, s), self.field(p, lam, s2)
+            bl = p.beta * lam
+            L = p.alpha + p.gamma + bl + p.delta + p.eta
+            K = 3 * p.alpha + 2 * p.gamma + bl + 3 * p.delta + 3 * p.eta
+            self.assertLessEqual(abs(f[0]), p.alpha + p.gamma + 1e-12)
+            self.assertLessEqual(abs(f[1]), bl + p.delta + 1e-12)
+            self.assertLessEqual(abs(f[2]), p.eta + 1e-12)
+            self.assertLessEqual(max(abs(v) for v in f), L + 1e-12)
+            d = max(abs(u - v) for u, v in zip(s, s2))
+            self.assertLessEqual(max(abs(u - v) for u, v in zip(f, f2)), K * d + 1e-12)
+
+    @proves("PathExists.deriv_fst", "PathExists.deriv_snd", "PathExists.deriv_snd_fst",
+            "PathExists.deriv_snd_snd")
+    def test_components(self):
+        # each coordinate of a run moves at its own rate: a small step matches rhs
+        for s0 in ((0.3, 0.6, 0.4), (0.9, 0.1, 0.8), (0.05, 0.95, 0.2)):
+            h = 1e-6
+            a = simulate(DEFAULTS, s0, 0.2, 1.0).final
+            b = simulate(DEFAULTS, s0, 0.2, 1.0 + h).final
+            f = rhs(DEFAULTS, a, 0.2)
+            for i in range(3):
+                self.assertAlmostEqual((b[i] - a[i]) / h, f[i], places=3)
+
+    @proves("PathExists.floor_stays")
+    def test_floor(self):
+        # a number that never falls while below 0 stays at 0 or above: Euler runs of
+        # g' = max(-g, 0) - g * 0 style rates from g(0) >= 0
+        rnd = random.Random(204)
+        for _ in range(200):
+            g, k = rnd.uniform(0, 1), rnd.uniform(0.1, 5)
+            for _ in range(400):
+                rate = -k * g if g >= 0 else 0.0
+                g += 0.01 * rate
+                self.assertGreaterEqual(g, -1e-12)
+
+    @proves("PathExists.clamped_path", "PathExists.path_exists")
+    def test_paths_exist(self):
+        rnd = random.Random(205)
+        for _ in range(40):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0.01, 2)
+            s0 = (rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            tr = simulate(p, s0, lam, 20.0)
+            for u, v in zip(tr.states[0], s0):
+                self.assertAlmostEqual(u, v, places=12)
+            for C, E, A in tr.states:
+                for v in (C, E, A):
+                    self.assertGreaterEqual(v, -1e-9)
+                    self.assertLessEqual(v, 1 + 1e-9)
+                # in the cube the clamped field is the paper's own
+                for u, v in zip(self.field(p, lam, (C, E, A)), rhs(p, (C, E, A), lam)):
+                    self.assertAlmostEqual(u, v, places=6)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
