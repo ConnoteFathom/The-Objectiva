@@ -58,3 +58,15 @@ def riemann_zeta(s: complex) -> complex:
 # The first zeros of zeta above the real line (imaginary parts; real part 1/2).
 FIRST_ZEROS = (14.134725141734693, 21.022039638771555, 25.010857580145688,
                30.424876125859513, 32.935061587739189, 37.586178158825671)
+
+
+def dirichlet_beta(s: complex) -> complex:
+    """L(s, chi_4) = 1 - 3^-s + 5^-s - ..., the Dirichlet L-function of the character mod 4
+    that is not trivial, by the same alternating-series method; good near the strip for |Im s| < 40."""
+    s = complex(s)
+    n = len(_D) - 1
+    return -sum((-1) ** k * (_D[k] - _D[n]) / (2 * k + 1) ** s for k in range(n)) / _D[n]
+
+
+# The first zeros of L(s, chi_4) above the real line (imaginary parts; real part 1/2).
+FIRST_BETA_ZEROS = (6.020948904697597, 10.243770304166555, 12.988098012312424)

@@ -31,7 +31,9 @@ from objectiva.bath import Bath, agreed
 from objectiva.certify import ASIS_STATUS, VANATURE_STATUS, certify, make_stepper, step_hi, step_lo
 from objectiva.force import Sine
 from objectiva.lexomorph import Lexomorph
-from objectiva.bridge import FIRST_ZEROS, letgo_levels, level, line_force, mirror, riemann_zeta
+from objectiva.bridge import (
+    FIRST_BETA_ZEROS, FIRST_ZEROS, dirichlet_beta, letgo_levels, level, line_force, mirror, riemann_zeta,
+)
 from objectiva.logic import (
     B, F, N, T, VERDICTS, And, Atom, Not, Or, Valuation, entails, entangle, evaluate, knot_operator, Verdict,
     withdraw,
@@ -2376,6 +2378,64 @@ class Join(unittest.TestCase):
                     for E in vanature_roots(p, lam) or ():
                         if E >= 0.5:
                             self.assertGreaterEqual(p.alpha * (1 - E) - p.gamma * E, -1e-9)
+
+
+class RHLink(unittest.TestCase):
+    """lean/RHLink.lean against bridge.py: Bridge joined to the published Riemann proof.
+
+    Lean checks the proof itself (in the published proof's own build, see lean/colab). Here the
+    engine's own zeta and L-function show the same statements on the zeros it can find."""
+
+    @proves("RHLink.zeros_rest_under_mirror", "RHLink.zeros_rest_spelled_out")
+    def test_zeros_rest_under_mirror(self):
+        for t in FIRST_ZEROS:
+            for s in (complex(0.5, t), complex(0.5, -t)):
+                self.assertLess(abs(riemann_zeta(s)), 1e-9, s)
+                self.assertEqual(mirror(s), s)
+
+    @proves("RHLink.statement_agrees")
+    def test_statement_agrees(self):
+        # both spellings leave out exactly -2, -4, -6, ... and 1, and ask Re s = 1/2 of the rest
+        trivial = {complex(-2 * (n + 1), 0) for n in range(50)}
+        for s in [complex(-2 * k, 0) for k in range(1, 8)] + [complex(-3, 0), 1, complex(0.5, 14.1)]:
+            left_out = s in trivial or s == 1
+            self.assertEqual(left_out, s.real < 0 and s.imag == 0 and s.real % 2 == 0 or s == 1, s)
+
+    @proves("RHLink.dirichlet_zeros_rest")
+    def test_dirichlet_zeros_rest(self):
+        for t in FIRST_BETA_ZEROS:
+            for s in (complex(0.5, t), complex(0.5, -t)):
+                self.assertLess(abs(dirichlet_beta(s)), 1e-9, s)
+                self.assertEqual(mirror(s), s)
+                self.assertGreater(abs(dirichlet_beta(s + 0.05)), 1e-3, s)
+
+    @proves("RHLink.same_line")
+    def test_same_line(self):
+        past = 0
+        for p, lam in draws(200, seed=137):
+            if not lam > line_force(p) * (1 + 1e-9):
+                continue
+            past += 1
+            for r in letgo_levels(p, lam):
+                for t in FIRST_ZEROS:
+                    self.assertEqual(r.real, complex(0.5, t).real)
+        self.assertGreater(past, 10)
+
+    def test_colab_copies_are_current(self):
+        # the notebook that checks RHLink.lean carries copies of the Lean files: they must match
+        import importlib.util, json, sys
+        sys.dont_write_bytecode, keep = True, sys.dont_write_bytecode
+        spec = importlib.util.spec_from_file_location("make_notebook", LEAN / "colab" / "make_notebook.py")
+        mk = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mk)
+        sys.dont_write_bytecode = keep
+        nb = json.loads((LEAN / "colab" / "check_rh_link.ipynb").read_text(encoding="utf-8"))
+        copies = mk.embedded(nb)
+        self.assertEqual(sorted(copies), sorted(mk.FILES))
+        for name, body in copies.items():
+            self.assertEqual(body.strip(), (LEAN / name).read_text(encoding="utf-8").strip(),
+                             f"{name} changed: run python lean/colab/make_notebook.py")
+        self.assertEqual(nb, json.loads(json.dumps(mk.notebook())), "run python lean/colab/make_notebook.py")
 
 
 class LeanCoverage(unittest.TestCase):

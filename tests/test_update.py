@@ -294,8 +294,10 @@ REPO = Path(__file__).resolve().parent.parent
 def this_version(**changed: str) -> dict[str, str]:
     """The engine, its Lean checks and lean/ as they are now, with some files changed."""
     files = {}
-    for pattern in ("objectiva/*.py", "lean/*", "tests/__init__.py", "tests/test_lean.py"):
+    for pattern in ("objectiva/*.py", "lean/**/*", "tests/__init__.py", "tests/test_lean.py"):
         for f in REPO.glob(pattern):
+            if not f.is_file() or "__pycache__" in f.parts:
+                continue
             files[f.relative_to(REPO).as_posix()] = f.read_text(encoding="utf-8")
     files.update(changed)
     return files

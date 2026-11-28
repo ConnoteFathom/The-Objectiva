@@ -16,6 +16,7 @@ Machine-checked statements about The Exonegalysis, written with the
 | `Return.lean` | A path in region R1 or R2 reaches Asis (Proposition 3 (a)), with no trusted step. R1: it never leaves the R1 box, never loses its told-true part, its outside word and distance from wholeness fade together, then it cannot stay below c, so it enters Settle's region and settles back from there. R2 (started strictly inside): its three conditions keep each other true, so wholeness returns at rate η, the outside word fades, and the path enters R1. Theorem 3 for a constant force with βλ > δ/4: from every start with C(0) > 0 the larger of 1 − A and (1 + κ)E shrinks at a fixed rate, so the path enters R1 and reaches Asis. R2 starts on its edge move strictly inside at once, so they reach Asis too. The a priori box and time bound: from the start alone, E stays at most E(0) and A at least 1 − max(1 − A(0), E(0)), so E falls below ε by ln(E(0)/ε)/r. Kicks: a kick from Asis to (1, E_k, 1) with E_k below α/(α + γ) lands strictly inside R2, so it comes back (Proposition 3 (d)). Theorem 3 for every force above λc, by the best eventual bounds. The region of no return is never left and the self decays there (Proposition 3 (b)), such states exist exactly below λc, Asis never relapses (c), and two paths in the order of states stay in order (Kamke), so every state above an R2 state comes home. (Repeats Settle.lean first, since each file is checked on its own.) | Mathlib |
 | `Words.lean` | Words to numbers (the Lexomorphia side): the step rule and n/(n+1) agree; each record shrinks the gap to 1 by a fixed share and never reaches 1; the order of what is said does not change the counts, and saying more never takes a record back; the three anchor sentences and "I used to be" start where the owner placed them; told true and false is a knot; two "not"s cancel in the reader, as in the logic. | Mathlib |
 | `Bridge.lean` | The bridge to the Riemann Hypothesis: one shared mirror, s ↦ 1 − (s flipped), whose resting points are exactly the critical line Re s = 1/2. The Riemann Hypothesis is the same as "every zero of zeta that is not trivial rests under the mirror". The let-go level δE(1 − E) = βλ keeps zeta's reflection E ↦ 1 − E and the flip, and past λ = δ/(4β) its roots lie exactly on the critical line: its own Riemann Hypothesis. That force is never below λc. It does not prove the Riemann Hypothesis and does not use it. | Mathlib |
+| `RHLink.lean` | Bridge joined to the published Lean proof of the Riemann Hypothesis (Alpöge, with Claude, November 2026; the Lean community's edition, commit 553801f): every zero of zeta that is not trivial rests under the mirror, by two roads (Mathlib's statement and the proof's spelled-out one, which Lean confirms are the same); every zero of a Dirichlet L-function in the strip rests under it too; past λ = δ/(4β) the let-go roots and zeta's zeros share one line, for different reasons. It uses that proof and adds nothing to it. | Mathlib + the published proof (checked in its own build, see below) |
 | `Certify.lean` | Algorithm 1, one step at a time (the heart of Theorem 4 (a)): an exact step of length h from any state in the cube stays within the remainder Δ = h²/2 Σ L(|f| + hG) of the Euler step, in ℓ = ln C, with the bounds F and Lipschitz matrix L the engine uses. | Mathlib |
 | `PathExists.lean` | Every start in the cube has a path: from any 0 ≤ C, E, A ≤ 1 and any force βλ ≥ 0, a path follows the paper's equations for all t ≥ 0 and stays in the cube. Built with Mathlib's Picard–Lindelöf and uniqueness theorems on the clamped equations, glued over [−1, n]. | Mathlib |
 | `Soundness.lean` | Theorem 4, for a constant force and for a force λ(t) that changes in time. (a) Algorithm 1's lower and upper points enclose the exact path at every step, in the order (ℓ up, E down, A up). (b) Its verdicts hold for the exact path: lower point in R1 or R2 means the path reaches Asis, upper point in V means its self decays, and the ε-box is reached when the lower point is in it. The force above λc verdict is `Return.global_between` (constant) and `verdict_floor_t`. With λ(t), each step uses the step's lowest force for the lower point and its highest for the upper; R1, R2 and λc use the floor of the force from then on, V its ceiling; Kamke with two forces (`order_kept_on`) carries the comparison. The path is assumed to stay in the cube, which `Return.walls_t` proves for a continuous force. It imports `Return.lean`, `PathExists.lean` and `Certify.lean`: a path from each point (PathExists) lands inside the widened Euler step (Certify), and Kamke's order (Return) keeps it on its side of the true path. | Return, PathExists, Certify |
@@ -113,6 +114,10 @@ these checks: it keeps the version you have and says which check failed.
 | `level_reflect`, `level_conj`, `level_mirror_root` | the let-go level keeps zeta's reflection and the flip, so the mirror of a root is a root | `Bridge.test_level_symmetry` (`level`, `letgo_levels`) |
 | `level_on_line`, `level_rh` | past λ = δ/(4β) both let-go roots lie on the critical line | `Bridge.test_level_on_line` (and `vanature_roots` finds no real level there) |
 | `lambda_c_le_quarter` | λc is never above δ/(4β): the roots reach the line only where letting go is no longer a trap | `Bridge.test_lambda_c_le_quarter` (`lambda_c` in dynamics.py) |
+| `zeros_rest_under_mirror`, `zeros_rest_spelled_out` | with the published proof plugged in, every zero of zeta that is not trivial rests under the mirror (two roads) | `RHLink.test_zeros_rest_under_mirror` (the engine's zeta) |
+| `statement_agrees` | the published proof's spelled-out statement is Mathlib's `RiemannHypothesis`, the one Bridge uses | `RHLink.test_statement_agrees` |
+| `dirichlet_zeros_rest` | every zero of a Dirichlet L-function with 0 < Re s < 1 rests under the mirror | `RHLink.test_dirichlet_zeros_rest` (`dirichlet_beta` in bridge.py, the first three zeros of L(s, χ₄)) |
+| `same_line` | past λ = δ/(4β) a let-go root and a zeta zero that is not trivial have the same real part, 1/2 | `RHLink.test_same_line` |
 | `e_rate` | where A ≥ A_min, E' ≤ −(βλ − δ(1 − A_min)) E | `Regions.test_e_rate` |
 | `r1_E_falls`, `r2_E_holds`, `r2_A_rises`, `v_C_falls`, `v_E_grows` | the signs in R1, R2 and the region of no return | `Regions.test_regions` (`in_return_r1`, `in_return_r2`, `in_no_return` on random states) |
 | `letgo_needs_quarter`, `letgo_level_root` | let go has levels exactly when βλ ≤ δ/4 | `Regions.test_letgo_levels` (`vanature_roots`) |
@@ -218,7 +223,7 @@ theorem can be left without a check.
    Create Project Using Mathlib…), copy the file into it, and open it. The
    first load of Mathlib takes a few minutes.
 
-`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean`, `SharedNot.lean`, `Regions.lean` and `Return.lean` go in the same Mathlib project, next to `Asis.lean`. So do `PathExists.lean`, `Certify.lean`, `Soundness.lean`, `Rates.lean`, `Timescales.lean` and `Join.lean`. Files that other files import are named as a library in the project's `lakefile.toml`:
+`LetGo.lean`, `Eclipse.lean`, `Entropy.lean`, `Settle.lean`, `WeLink.lean`, `Words.lean`, `Bridge.lean`, `Rivals.lean`, `SharedNot.lean`, `Regions.lean` and `Return.lean` go in the same Mathlib project, next to `Asis.lean`. So do `PathExists.lean`, `Certify.lean`, `Soundness.lean`, `Rates.lean`, `Timescales.lean` and `Join.lean`. (All but `RHLink.lean`, which needs the published Riemann proof's own build: see the next section.) Files that other files import are named as a library in the project's `lakefile.toml`:
 
 ```toml
 [[lean_lib]]
@@ -229,3 +234,24 @@ roots = ["Return", "PathExists", "Certify", "Soundness", "Words", "Logic", "Entr
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
 `LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` and `Bridge.lean` were checked on 2026-11-28 (0 errors). `PathExists.lean`, `Certify.lean`, `Soundness.lean` (including `not_slowed`), `Rates.lean`, `Timescales.lean` (including the full-path upper bound) and `Join.lean` were checked on 2026-11-28 (0 errors). `Return.lean` (with its R2 part and the kicks) was checked on 2026-11-28 (0 errors). `Regions.lean` was checked on 2026-11-27 (0 errors). `Rivals.lean` and `SharedNot.lean` were checked on 2026-11-27 (0 errors; style warnings since tidied).
+
+### Checking `RHLink.lean`
+
+`RHLink.lean` imports the published proof of the Riemann Hypothesis, so it is checked in that
+proof's own build, not in the owner's Mathlib project. The Lean community's edition
+(https://github.com/leanprover-community/riemann-hypothesis, commit 553801f) is about 300,000
+lines on Lean v4.37.0-rc1, and its makers publish a ready-built copy, so nothing of the proof is
+rebuilt. Its download script needs Linux tools (bash, python3), so the easy place is Google Colab:
+
+1. Open https://colab.research.google.com, then File → Upload notebook, and pick
+   `lean/colab/check_rh_link.ipynb`.
+2. Runtime → Run all. It installs Lean, fetches the published proof and its ready-built copy,
+   adds `Bridge.lean` and `RHLink.lean`, and checks them.
+3. The last cell ends with `RHLINK CHECKED` and lists the axioms used: only `propext`,
+   `Classical.choice` and `Quot.sound`.
+
+The notebook carries its own copies of `Bridge.lean` and `RHLink.lean`;
+`python lean/colab/make_notebook.py` rewrites it after either file changes, and
+`tests/test_lean.py` fails if the copies are out of date.
+
+Checked on Colab on 2026-11-28 (standard machine): `Build completed successfully`; `zeros_rest_under_mirror`, `dirichlet_zeros_rest` and `same_line` depend only on `propext`, `Classical.choice` and `Quot.sound`.
