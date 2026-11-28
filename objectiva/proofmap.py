@@ -63,7 +63,7 @@ def build(lean_dir: Path = LEAN_DIR) -> dict:
     sorry = 0
     for p in paths:
         mod, src = p.stem, p.read_text(encoding="utf-8")
-        imports[mod] = [i for i in re.findall(r"^import\s+(\w+)\s*$", src, re.M) if i in mods]
+        imports[mod] = [i for i in re.findall(r"^(?:public\s+)?import\s+(\w+)\s*$", src, re.M) if i in mods]
         clean = re.sub(r"--.*", " ", re.sub(r"/-.*?-/", " ", src, flags=re.S))
         sorry += len(re.findall(r"\bsorry\b|^\s*axiom\s", clean, re.M))
         found = list(_DECL.finditer(src))

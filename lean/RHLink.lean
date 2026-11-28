@@ -1,5 +1,7 @@
-import Main
-import Bridge
+module
+
+public import Main
+public import Bridge
 
 /-!
 # The bridge, joined to the published proof of the Riemann Hypothesis
@@ -25,7 +27,13 @@ What is cross-examined here, and what is not:
   line (`same_line`). They share it for different reasons: the level has two roots and its
   symmetry alone puts them there; zeta's zeros need the whole published proof. Nothing in the
   Exonegalysis proves, or is used by, that proof.
+
+It is written in Lean's module style (`module`, `public import`), as the published proof is: a
+plain file would load every part of the proof's 24,000 build files and pass Colab's limit of
+65,530 memory pieces. The notebook turns its copy of `Bridge.lean` into a module the same way.
 -/
+
+public section
 
 namespace RHLink
 

@@ -253,3 +253,5 @@ rebuilt. Its download script needs Linux tools (bash, python3), so the easy plac
 The notebook carries its own copies of `Bridge.lean` and `RHLink.lean`;
 `python lean/colab/make_notebook.py` rewrites it after either file changes, and
 `tests/test_lean.py` fails if the copies are out of date.
+
+Checked on Colab on 2026-11-28 (standard machine): `Build completed successfully`; `zeros_rest_under_mirror`, `dirichlet_zeros_rest` and `same_line` depend only on `propext`, `Classical.choice` and `Quot.sound`.

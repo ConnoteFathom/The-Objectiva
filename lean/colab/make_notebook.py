@@ -70,6 +70,14 @@ lake build --no-build Main && echo "PUBLISHED PROOF READY (nothing to rebuild)"
     out += [
         code("""
 %%bash
+cd /content/rh/src
+python3 - <<'PY'
+b = open('Bridge.lean').read()
+if not b.startswith('module'):
+    b = b.replace('import Mathlib\\n', 'module\\n\\npublic import Mathlib\\n\\n@[expose] public section\\n', 1)
+    open('Bridge.lean', 'w').write(b)
+print('Bridge.lean switched to module style (as the published proof is)')
+PY
 cd /content/rh
 grep -q 'name = "Objectiva"' lakefile.toml || printf '\\n[[lean_lib]]\\nname = "Objectiva"\\nroots = ["Bridge", "RHLink"]\\n' >> lakefile.toml
 tail -4 lakefile.toml
