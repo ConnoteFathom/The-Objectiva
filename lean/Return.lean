@@ -23,6 +23,10 @@ And Proposition 3 (d): a kick from Asis to (1, E_k, 1) with E_k below α/(α + �
 strictly inside R2, so it comes back, for every force βλ > 0 (`kick_absorbed`). The
 sizes the proofs need always exist (`sizes_exist`).
 
+Paths need to follow the equations only from time 0 on (each hypothesis reads
+`∀ t, 0 ≤ t → HasDerivAt …`), as in Settle.lean: run backwards, the equations blow
+up from almost every start, so the all-time form would cover almost no starts.
+
 The first part of this file repeats Settle.lean word for word (each file is checked
 on its own), then the new steps follow. In the engine: `in_return_r1`, `rhs` and
 `simulate` in dynamics.py.
@@ -101,21 +105,22 @@ theorem settle_lyapunov (α β γ δ η lam c e m s K C E A : ℝ)
     mul_nonneg (mul_nonneg (sub_nonneg.2 hs2) hK0) hE0]
 
 /-- Anything that shrinks at rate s is at most its start times e^(−s t). -/
-theorem decay (W W' : ℝ → ℝ) (s : ℝ) (hW : ∀ t, HasDerivAt W (W' t) t)
+theorem decay (W W' : ℝ → ℝ) (s : ℝ) (hW : ∀ t, 0 ≤ t → HasDerivAt W (W' t) t)
     (hdec : ∀ t, 0 ≤ t → W' t ≤ -s * W t) (t : ℝ) (ht : 0 ≤ t) :
     W t ≤ W 0 * exp (-s * t) := by
-  have hg : ∀ x, HasDerivAt (fun x => W x * exp (s * x))
+  have hg : ∀ x, 0 ≤ x → HasDerivAt (fun x => W x * exp (s * x))
       (W' x * exp (s * x) + W x * (exp (s * x) * s)) x := by
-    intro x
+    intro x hx
     have h1 : HasDerivAt (fun x => s * x) s x := by
       simpa using (hasDerivAt_id x).const_mul s
-    exact (hW x).mul h1.exp
+    exact (hW x hx).mul h1.exp
   have hanti : AntitoneOn (fun x => W x * exp (s * x)) (Set.Ici 0) := by
     refine antitoneOn_of_hasDerivWithinAt_nonpos
       (f' := fun x => W' x * exp (s * x) + W x * (exp (s * x) * s)) (convex_Ici 0) ?_ ?_ ?_
-    · exact fun x _ => (hg x).continuousAt.continuousWithinAt
-    · intro x _
-      exact (hg x).hasDerivWithinAt
+    · exact fun x hx => (hg x hx).continuousAt.continuousWithinAt
+    · intro x hx
+      rw [interior_Ici] at hx
+      exact (hg x (le_of_lt hx)).hasDerivWithinAt
     · intro x hx
       rw [interior_Ici] at hx
       show W' x * exp (s * x) + W x * (exp (s * x) * s) ≤ 0
@@ -135,19 +140,19 @@ theorem settles_back (α β γ δ η lam c e m s K : ℝ) (C E A : ℝ → ℝ)
     (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hc : 0 ≤ c) (hm1 : m ≤ 1) (hec : e < c)
     (hK0 : 0 ≤ K) (hK : K * (β * lam - δ * m) = 2 * γ)
     (hs1 : s ≤ α * (1 - m) * c) (hs2 : 2 * s ≤ β * lam - δ * m) (hs3 : s ≤ η)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hR : ∀ t, 0 ≤ t → 0 ≤ E t ∧ E t ≤ e ∧ c ≤ C t ∧ C t ≤ 1 ∧ 1 - m ≤ A t ∧ A t ≤ 1)
     (t : ℝ) (ht : 0 ≤ t) :
     (1 - C t) + K * E t + (1 - A t)
       ≤ ((1 - C 0) + K * E 0 + (1 - A 0)) * exp (-s * t) := by
-  have hW : ∀ x, HasDerivAt (fun x => (1 - C x) + K * E x + (1 - A x))
+  have hW : ∀ x, 0 ≤ x → HasDerivAt (fun x => (1 - C x) + K * E x + (1 - A x))
       ((0 - exoC α γ (C x) (E x) (A x)) + K * exoE β δ lam (E x) (A x)
         + (0 - exoA η (C x) (E x) (A x))) x := by
-    intro x
-    exact (((hasDerivAt_const x (1 : ℝ)).sub (hC x)).add ((hE x).const_mul K)).add
-      ((hasDerivAt_const x (1 : ℝ)).sub (hA x))
+    intro x hx
+    exact (((hasDerivAt_const x (1 : ℝ)).sub (hC x hx)).add ((hE x hx).const_mul K)).add
+      ((hasDerivAt_const x (1 : ℝ)).sub (hA x hx))
   apply decay (fun x => (1 - C x) + K * E x + (1 - A x)) _ s hW _ t ht
   intro x hx
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hR x hx
@@ -158,24 +163,32 @@ theorem settles_back (α β γ δ η lam c e m s K : ℝ) (C E A : ℝ → ℝ)
 /-! ## Staying in the region -/
 
 /-- If f' ≥ k f with k continuous, f cannot go from 0 or above to below 0. -/
-theorem stays_nonneg (f f' k : ℝ → ℝ) (hf : ∀ t, HasDerivAt f (f' t) t) (hk : Continuous k)
+theorem stays_nonneg (f f' k : ℝ → ℝ) (hf : ∀ t, 0 ≤ t → HasDerivAt f (f' t) t)
+    (hk : ContinuousOn k (Set.Ici 0))
     (hge : ∀ t, 0 ≤ t → k t * f t ≤ f' t) (h0 : 0 ≤ f 0) (t : ℝ) (ht : 0 ≤ t) :
     0 ≤ f t := by
-  set K : ℝ → ℝ := fun u => ∫ x in (0 : ℝ)..u, k x
-  have hK : ∀ u, HasDerivAt K (k u) u := fun u => (hk.integral_hasStrictDerivAt 0 u).hasDerivAt
-  have hh : ∀ u, HasDerivAt (fun u => f u * exp (-K u))
-      (f' u * exp (-K u) + f u * (exp (-K u) * -k u)) u := by
-    intro u
-    exact (hf u).mul (hK u).neg.exp
+  -- k frozen at its time-0 value before time 0, so it is continuous everywhere
+  have hk2 : Continuous (fun u => k (max u 0)) :=
+    hk.comp_continuous (continuous_id.max continuous_const) (fun u => le_max_right u 0)
+  set K : ℝ → ℝ := fun u => ∫ x in (0 : ℝ)..u, k (max x 0)
+  have hK : ∀ u, HasDerivAt K (k (max u 0)) u :=
+    fun u => (hk2.integral_hasStrictDerivAt 0 u).hasDerivAt
+  have hh : ∀ u, 0 ≤ u → HasDerivAt (fun u => f u * exp (-K u))
+      (f' u * exp (-K u) + f u * (exp (-K u) * -k (max u 0))) u := by
+    intro u hu
+    exact (hf u hu).mul (hK u).neg.exp
   have hmono : MonotoneOn (fun u => f u * exp (-K u)) (Set.Ici 0) := by
     refine monotoneOn_of_hasDerivWithinAt_nonneg
-      (f' := fun u => f' u * exp (-K u) + f u * (exp (-K u) * -k u)) (convex_Ici 0) ?_ ?_ ?_
-    · exact fun x _ => (hh x).continuousAt.continuousWithinAt
-    · intro x _
-      exact (hh x).hasDerivWithinAt
+      (f' := fun u => f' u * exp (-K u) + f u * (exp (-K u) * -k (max u 0))) (convex_Ici 0)
+      ?_ ?_ ?_
+    · exact fun x hx => (hh x hx).continuousAt.continuousWithinAt
     · intro x hx
       rw [interior_Ici] at hx
-      show 0 ≤ f' x * exp (-K x) + f x * (exp (-K x) * -k x)
+      exact (hh x (le_of_lt hx)).hasDerivWithinAt
+    · intro x hx
+      rw [interior_Ici] at hx
+      change 0 ≤ f' x * exp (-K x) + f x * (exp (-K x) * -k (max x 0))
+      rw [max_eq_left (le_of_lt hx)]
       have h := hge x (le_of_lt hx)
       have he := exp_pos (-K x)
       nlinarith [h, he]
@@ -188,12 +201,12 @@ theorem stays_nonneg (f f' k : ℝ → ℝ) (hf : ∀ t, HasDerivAt f (f' t) t) 
   linarith
 
 /-- A continuous g that starts above 0 and stays above 0 before time τ is not below 0 at τ. -/
-theorem first_touch_nonneg (g : ℝ → ℝ) (hg : Continuous g) (h0 : 0 < g 0) (τ : ℝ)
-    (hτ : 0 ≤ τ) (hbefore : ∀ s, 0 ≤ s → s < τ → 0 < g s) : 0 ≤ g τ := by
+theorem first_touch_nonneg (g : ℝ → ℝ) (hg : ContinuousOn g (Set.Ici 0)) (h0 : 0 < g 0)
+    (τ : ℝ) (hτ : 0 ≤ τ) (hbefore : ∀ s, 0 ≤ s → s < τ → 0 < g s) : 0 ≤ g τ := by
   by_contra hneg
   push Not at hneg
   have hmem : (0 : ℝ) ∈ Set.Icc (g τ) (g 0) := ⟨hneg.le, h0.le⟩
-  obtain ⟨s, hs, hgs⟩ := intermediate_value_Icc' hτ hg.continuousOn hmem
+  obtain ⟨s, hs, hgs⟩ := intermediate_value_Icc' hτ (hg.mono Set.Icc_subset_Ici_self) hmem
   rcases hs.2.lt_or_eq with hlt | heq
   · exact (hbefore s hs.1 hlt).ne' hgs
   · rw [heq] at hgs
@@ -217,24 +230,27 @@ theorem touch_contra (g : ℝ → ℝ) (d τ : ℝ) (hd : HasDerivAt g d τ) (hp
 /-- Three margins that start above 0, and are pushed strictly back up whenever one
 of them reaches 0, stay above 0 for all later times. -/
 theorem barrier3 (g1 g2 g3 g1' g2' g3' : ℝ → ℝ)
-    (hd1 : ∀ t, HasDerivAt g1 (g1' t) t) (hd2 : ∀ t, HasDerivAt g2 (g2' t) t)
-    (hd3 : ∀ t, HasDerivAt g3 (g3' t) t)
+    (hd1 : ∀ t, 0 ≤ t → HasDerivAt g1 (g1' t) t) (hd2 : ∀ t, 0 ≤ t → HasDerivAt g2 (g2' t) t)
+    (hd3 : ∀ t, 0 ≤ t → HasDerivAt g3 (g3' t) t)
     (h01 : 0 < g1 0) (h02 : 0 < g2 0) (h03 : 0 < g3 0)
     (hpush : ∀ t, 0 ≤ t → 0 ≤ g1 t → 0 ≤ g2 t → 0 ≤ g3 t →
       (g1 t = 0 → 0 < g1' t) ∧ (g2 t = 0 → 0 < g2' t) ∧ (g3 t = 0 → 0 < g3' t))
     (t1 : ℝ) (ht1 : 0 ≤ t1) : 0 < g1 t1 ∧ 0 < g2 t1 ∧ 0 < g3 t1 := by
-  have hc1 : Continuous g1 := continuous_iff_continuousAt.2 fun t => (hd1 t).continuousAt
-  have hc2 : Continuous g2 := continuous_iff_continuousAt.2 fun t => (hd2 t).continuousAt
-  have hc3 : Continuous g3 := continuous_iff_continuousAt.2 fun t => (hd3 t).continuousAt
+  have hc1 : ContinuousOn g1 (Set.Ici 0) := fun t ht => (hd1 t ht).continuousAt.continuousWithinAt
+  have hc2 : ContinuousOn g2 (Set.Ici 0) := fun t ht => (hd2 t ht).continuousAt.continuousWithinAt
+  have hc3 : ContinuousOn g3 (Set.Ici 0) := fun t ht => (hd3 t ht).continuousAt.continuousWithinAt
   by_contra hcon
   have hbad : g1 t1 ≤ 0 ∨ g2 t1 ≤ 0 ∨ g3 t1 ≤ 0 := by
     by_contra h
     push Not at h
     exact hcon h
-  set S : Set ℝ := Set.Icc 0 t1 ∩ ({t | g1 t ≤ 0} ∪ ({t | g2 t ≤ 0} ∪ {t | g3 t ≤ 0}))
-  have hSc : IsClosed S := isClosed_Icc.inter ((isClosed_le hc1 continuous_const).union
-    ((isClosed_le hc2 continuous_const).union (isClosed_le hc3 continuous_const)))
-  have hSne : S.Nonempty := ⟨t1, ⟨ht1, le_rfl⟩, hbad⟩
+  have hm : ∀ t, min (g1 t) (min (g2 t) (g3 t)) ≤ 0 ↔ g1 t ≤ 0 ∨ g2 t ≤ 0 ∨ g3 t ≤ 0 :=
+    fun t => by rw [min_le_iff, min_le_iff]
+  set S : Set ℝ := Set.Icc 0 t1 ∩ (fun t => min (g1 t) (min (g2 t) (g3 t))) ⁻¹' Set.Iic 0
+  have hSc : IsClosed S :=
+    ((hc1.min (hc2.min hc3)).mono Set.Icc_subset_Ici_self).preimage_isClosed_of_isClosed
+      isClosed_Icc isClosed_Iic
+  have hSne : S.Nonempty := ⟨t1, ⟨ht1, le_rfl⟩, (hm t1).2 hbad⟩
   have hSb : BddBelow S := ⟨0, fun t ht => ht.1.1⟩
   have hτS : sInf S ∈ S := hSc.csInf_mem hSne hSb
   set τ := sInf S
@@ -246,7 +262,7 @@ theorem barrier3 (g1 g2 g3 g1' g2' g3' : ℝ → ℝ)
       by_contra h'
       push Not at h'
       exact h h'
-    exact absurd (csInf_le hSb ⟨⟨hs, hsτ.le.trans hτS.1.2⟩, hb⟩) (not_le.2 hsτ)
+    exact absurd (csInf_le hSb ⟨⟨hs, hsτ.le.trans hτS.1.2⟩, (hm s).2 hb⟩) (not_le.2 hsτ)
   have hat1 := first_touch_nonneg g1 hc1 h01 τ hτ0 (fun s hs hst => (hbefore s hs hst).1)
   have hat2 := first_touch_nonneg g2 hc2 h02 τ hτ0 (fun s hs hst => (hbefore s hs hst).2.1)
   have hat3 := first_touch_nonneg g3 hc3 h03 τ hτ0 (fun s hs hst => (hbefore s hs hst).2.2)
@@ -256,18 +272,18 @@ theorem barrier3 (g1 g2 g3 g1' g2' g3' : ℝ → ℝ)
     · exact h
     · exfalso
       have hz : (0 : ℝ) ∈ S := by rw [h]; exact hτS
-      rcases hz.2 with h' | h' | h'
+      rcases (hm 0).1 hz.2 with h' | h' | h'
       · exact absurd h' (not_le.2 h01)
       · exact absurd h' (not_le.2 h02)
       · exact absurd h' (not_le.2 h03)
-  rcases hτS.2 with h | h | h
+  rcases (hm τ).1 hτS.2 with h | h | h
   · have hz : g1 τ = 0 := le_antisymm h hat1
-    exact touch_contra g1 _ τ (hd1 τ) (hp.1 hz) hz hτpos (fun s hs hst => (hbefore s hs hst).1)
+    exact touch_contra g1 _ τ (hd1 τ hτ0) (hp.1 hz) hz hτpos (fun s hs hst => (hbefore s hs hst).1)
   · have hz : g2 τ = 0 := le_antisymm h hat2
-    exact touch_contra g2 _ τ (hd2 τ) (hp.2.1 hz) hz hτpos
+    exact touch_contra g2 _ τ (hd2 τ hτ0) (hp.2.1 hz) hz hτpos
       (fun s hs hst => (hbefore s hs hst).2.1)
   · have hz : g3 τ = 0 := le_antisymm h hat3
-    exact touch_contra g3 _ τ (hd3 τ) (hp.2.2 hz) hz hτpos
+    exact touch_contra g3 _ τ (hd3 τ hτ0) (hp.2.2 hz) hz hτpos
       (fun s hs hst => (hbefore s hs hst).2.2)
 
 /-- A path that follows the paper's equations and starts strictly inside the region
@@ -276,15 +292,15 @@ theorem stays_in_region (α β γ δ η lam c e m : ℝ) (C E A : ℝ → ℝ)
     (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η)
     (hc : 0 < c) (hc1 : c ≤ 1) (he : 0 < e) (hec : e < c) (hm : 0 < m)
     (hforce : δ * m < β * lam) (hroom : γ * e < α * (1 - m) * (1 - c))
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hEe0 : E 0 < e) (hcC0 : c < C 0) (hC10 : C 0 ≤ 1)
     (hA0 : 1 - m < A 0) (hA10 : A 0 ≤ 1) :
     ∀ t, 0 ≤ t → 0 ≤ E t ∧ E t ≤ e ∧ c ≤ C t ∧ C t ≤ 1 ∧ 1 - m ≤ A t ∧ A t ≤ 1 := by
-  have hCc : Continuous C := continuous_iff_continuousAt.2 fun t => (hC t).continuousAt
-  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
-  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+  have hCc : ContinuousOn C (Set.Ici 0) := fun t ht => (hC t ht).continuousAt.continuousWithinAt
+  have hEc : ContinuousOn E (Set.Ici 0) := fun t ht => (hE t ht).continuousAt.continuousWithinAt
+  have hAc : ContinuousOn A (Set.Ici 0) := fun t ht => (hA t ht).continuousAt.continuousWithinAt
   -- wall 1: E ≥ 0
   have hEnn : ∀ t, 0 ≤ t → 0 ≤ E t :=
     stays_nonneg E (fun t => exoE β δ lam (E t) (A t))
@@ -298,7 +314,8 @@ theorem stays_in_region (α β γ δ η lam c e m : ℝ) (C E A : ℝ → ℝ)
   -- wall 3: A ≤ 1
   have hAle : ∀ t, 0 ≤ t → 0 ≤ 1 - A t := by
     refine stays_nonneg (fun t => 1 - A t) (fun t => 0 - exoA η (C t) (E t) (A t))
-      (fun _ => -η) (fun t => (hasDerivAt_const t (1 : ℝ)).sub (hA t)) continuous_const ?_
+      (fun _ => -η) (fun t ht => (hasDerivAt_const t (1 : ℝ)).sub (hA t ht))
+      continuousOn_const ?_
       (by show 0 ≤ 1 - A 0; linarith)
     intro t _
     show -η * (1 - A t) ≤ 0 - exoA η (C t) (E t) (A t)
@@ -307,7 +324,7 @@ theorem stays_in_region (α β γ δ η lam c e m : ℝ) (C E A : ℝ → ℝ)
   -- wall 4: C ≤ 1
   have hCle : ∀ t, 0 ≤ t → 0 ≤ 1 - C t := by
     refine stays_nonneg (fun t => 1 - C t) (fun t => 0 - exoC α γ (C t) (E t) (A t))
-      (fun t => -(α * A t * C t)) (fun t => (hasDerivAt_const t (1 : ℝ)).sub (hC t))
+      (fun t => -(α * A t * C t)) (fun t ht => (hasDerivAt_const t (1 : ℝ)).sub (hC t ht))
       (by fun_prop) ?_ (by show 0 ≤ 1 - C 0; linarith)
     intro t ht
     show -(α * A t * C t) * (1 - C t) ≤ 0 - exoC α γ (C t) (E t) (A t)
@@ -348,8 +365,9 @@ theorem stays_in_region (α β γ δ η lam c e m : ℝ) (C E A : ℝ → ℝ)
   have hb := barrier3 (fun t => e - E t) (fun t => C t - c) (fun t => A t - (1 - m))
     (fun t => 0 - exoE β δ lam (E t) (A t)) (fun t => exoC α γ (C t) (E t) (A t) - 0)
     (fun t => exoA η (C t) (E t) (A t) - 0)
-    (fun t => (hasDerivAt_const t e).sub (hE t)) (fun t => (hC t).sub (hasDerivAt_const t c))
-    (fun t => (hA t).sub (hasDerivAt_const t (1 - m)))
+    (fun t ht => (hasDerivAt_const t e).sub (hE t ht))
+    (fun t ht => (hC t ht).sub (hasDerivAt_const t c))
+    (fun t ht => (hA t ht).sub (hasDerivAt_const t (1 - m)))
     (by show 0 < e - E 0; linarith) (by show 0 < C 0 - c; linarith)
     (by show 0 < A 0 - (1 - m); linarith) hpush
   intro t ht
@@ -366,9 +384,9 @@ theorem settles_back_full (α β γ δ η lam c e m s K : ℝ) (C E A : ℝ → 
     (hforce : δ * m < β * lam) (hroom : γ * e < α * (1 - m) * (1 - c))
     (hK0 : 0 ≤ K) (hK : K * (β * lam - δ * m) = 2 * γ)
     (hs1 : s ≤ α * (1 - m) * c) (hs2 : 2 * s ≤ β * lam - δ * m) (hs3 : s ≤ η)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hEe0 : E 0 < e) (hcC0 : c < C 0) (hC10 : C 0 ≤ 1)
     (hA0 : 1 - m < A 0) (hA10 : A 0 ≤ 1) (t : ℝ) (ht : 0 ≤ t) :
     (1 - C t) + K * E t + (1 - A t)
@@ -388,26 +406,26 @@ told-true part at all (C(0) > 0) cannot stay in that window forever. -/
 theorem letgo_escape (α γ c₁ a₁ e₁ μ : ℝ) (C E A : ℝ → ℝ)
     (hα : 0 ≤ α) (hγ : 0 ≤ γ) (ha₁ : 0 ≤ a₁) (hc₁ : c₁ ≤ 1) (hμ : 0 < μ)
     (hrate : μ ≤ α * a₁ * (1 - c₁) - γ * e₁)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hEc : Continuous E) (hAc : Continuous A) (hC0 : 0 < C 0) :
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hEc : ContinuousOn E (Set.Ici 0)) (hAc : ContinuousOn A (Set.Ici 0)) (hC0 : 0 < C 0) :
     ¬ (∀ t, 0 ≤ t → C t ≤ c₁ ∧ a₁ ≤ A t ∧ E t ≤ e₁) := by
   intro hstay
-  have hCc : Continuous C := continuous_iff_continuousAt.2 fun t => (hC t).continuousAt
+  have hCc : ContinuousOn C (Set.Ici 0) := fun t ht => (hC t ht).continuousAt.continuousWithinAt
   have hCnn : ∀ t, 0 ≤ t → 0 ≤ C t :=
     stays_nonneg C (fun t => exoC α γ (C t) (E t) (A t))
       (fun t => α * A t * (1 - C t) - γ * E t) hC (by fun_prop)
       (fun t _ => le_of_eq (by simp only [exoC]; ring)) hC0.le
   -- while in the window, C grows at least like C(0) e^(μ t)
   have hgrow : ∀ t, 0 ≤ t → 0 ≤ C t - C 0 * exp (μ * t) := by
-    have hd : ∀ t, HasDerivAt (fun t => C t - C 0 * exp (μ * t))
+    have hd : ∀ t, 0 ≤ t → HasDerivAt (fun t => C t - C 0 * exp (μ * t))
         (exoC α γ (C t) (E t) (A t) - C 0 * (exp (μ * t) * μ)) t := by
-      intro t
+      intro t ht
       have h1 : HasDerivAt (fun x => μ * x) μ t := by
         simpa using (hasDerivAt_id t).const_mul μ
-      exact (hC t).sub (h1.exp.const_mul (C 0))
+      exact (hC t ht).sub (h1.exp.const_mul (C 0))
     refine stays_nonneg (fun t => C t - C 0 * exp (μ * t))
       (fun t => exoC α γ (C t) (E t) (A t) - C 0 * (exp (μ * t) * μ))
-      (fun _ => μ) hd continuous_const ?_ (by show 0 ≤ C 0 - C 0 * exp (μ * 0); simp)
+      (fun _ => μ) hd continuousOn_const ?_ (by show 0 ≤ C 0 - C 0 * exp (μ * 0); simp)
     intro t ht
     show μ * (C t - C 0 * exp (μ * t)) ≤ exoC α γ (C t) (E t) (A t) - C 0 * (exp (μ * t) * μ)
     obtain ⟨h1, h2, h3⟩ := hstay t ht
@@ -441,14 +459,14 @@ theorem letgo_escape (α γ c₁ a₁ e₁ μ : ℝ) (C E A : ℝ → ℝ)
 
 /-- The four walls together: E ≥ 0, C ≥ 0, A ≤ 1, C ≤ 1. -/
 theorem walls (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hη : 0 < η)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1) (hA10 : A 0 ≤ 1) :
     ∀ t, 0 ≤ t → 0 ≤ E t ∧ 0 ≤ C t ∧ A t ≤ 1 ∧ C t ≤ 1 := by
-  have hCc : Continuous C := continuous_iff_continuousAt.2 fun t => (hC t).continuousAt
-  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
-  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+  have hCc : ContinuousOn C (Set.Ici 0) := fun t ht => (hC t ht).continuousAt.continuousWithinAt
+  have hEc : ContinuousOn E (Set.Ici 0) := fun t ht => (hE t ht).continuousAt.continuousWithinAt
+  have hAc : ContinuousOn A (Set.Ici 0) := fun t ht => (hA t ht).continuousAt.continuousWithinAt
   have hEnn : ∀ t, 0 ≤ t → 0 ≤ E t :=
     stays_nonneg E (fun t => exoE β δ lam (E t) (A t))
       (fun t => -β * lam + δ * (1 - A t) * (1 - E t)) hE (by fun_prop)
@@ -459,7 +477,8 @@ theorem walls (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) 
       (fun t _ => le_of_eq (by simp only [exoC]; ring)) hC0
   have hAle : ∀ t, 0 ≤ t → 0 ≤ 1 - A t := by
     refine stays_nonneg (fun t => 1 - A t) (fun t => 0 - exoA η (C t) (E t) (A t))
-      (fun _ => -η) (fun t => (hasDerivAt_const t (1 : ℝ)).sub (hA t)) continuous_const ?_
+      (fun _ => -η) (fun t ht => (hasDerivAt_const t (1 : ℝ)).sub (hA t ht))
+      continuousOn_const ?_
       (by show 0 ≤ 1 - A 0; linarith)
     intro t _
     show -η * (1 - A t) ≤ 0 - exoA η (C t) (E t) (A t)
@@ -467,7 +486,7 @@ theorem walls (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) 
     nlinarith [mul_nonneg hη.le (le_max_right (E t - C t) 0)]
   have hCle : ∀ t, 0 ≤ t → 0 ≤ 1 - C t := by
     refine stays_nonneg (fun t => 1 - C t) (fun t => 0 - exoC α γ (C t) (E t) (A t))
-      (fun t => -(α * A t * C t)) (fun t => (hasDerivAt_const t (1 : ℝ)).sub (hC t))
+      (fun t => -(α * A t * C t)) (fun t ht => (hasDerivAt_const t (1 : ℝ)).sub (hC t ht))
       (by fun_prop) ?_ (by show 0 ≤ 1 - C 0; linarith)
     intro t ht
     show -(α * A t * C t) * (1 - C t) ≤ 0 - exoC α γ (C t) (E t) (A t)
@@ -480,9 +499,9 @@ theorem walls (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) 
 theorem r1_box (α β γ δ η lam m₁ m₂ : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
     (hη : 0 < η) (hm₁ : 0 < m₁) (hm₁₂ : m₁ < m₂) (_hm₂ : m₂ ≤ 1)
     (hforce : δ * m₂ < β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hEm0 : E 0 < m₁) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA0 : 1 - m₂ < A 0) (hA10 : A 0 ≤ 1) :
     ∀ t, 0 ≤ t → E t < m₁ ∧ 1 - m₂ < A t := by
@@ -512,9 +531,9 @@ theorem r1_box (α β γ δ η lam m₁ m₂ : ℝ) (C E A : ℝ → ℝ) (hγ :
   have hb := barrier3 (fun t => m₁ - E t) (fun t => A t - (1 - m₂)) (fun _ => (1 : ℝ))
     (fun t => 0 - exoE β δ lam (E t) (A t)) (fun t => exoA η (C t) (E t) (A t) - 0)
     (fun _ => (0 : ℝ))
-    (fun t => (hasDerivAt_const t m₁).sub (hE t))
-    (fun t => (hA t).sub (hasDerivAt_const t (1 - m₂)))
-    (fun t => hasDerivAt_const t (1 : ℝ))
+    (fun t ht => (hasDerivAt_const t m₁).sub (hE t ht))
+    (fun t ht => (hA t ht).sub (hasDerivAt_const t (1 - m₂)))
+    (fun t _ => hasDerivAt_const t (1 : ℝ))
     (by show 0 < m₁ - E 0; linarith) (by show 0 < A 0 - (1 - m₂); linarith)
     (by norm_num) hpush
   intro t ht
@@ -526,21 +545,21 @@ theorem r1_box (α β γ δ η lam m₁ m₂ : ℝ) (C E A : ℝ → ℝ) (hγ :
 theorem c_stays_pos (α β γ δ η lam m₁ m₂ : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α)
     (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hm₁ : 0 < m₁) (hm₁₂ : m₁ < m₂)
     (hm₂ : m₂ ≤ 1) (hforce : δ * m₂ < β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hEm0 : E 0 < m₁) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA0 : 1 - m₂ < A 0) (hA10 : A 0 ≤ 1) :
     ∀ t, 0 ≤ t → C 0 * exp (-γ * t) ≤ C t := by
   have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
   have hbox := r1_box α β γ δ η lam m₁ m₂ C E A hγ hδ hη hm₁ hm₁₂ hm₂ hforce hC hE hA
     hE0 hEm0 hC0 hC10 hA0 hA10
-  have hd : ∀ t, HasDerivAt (fun t => C t - C 0 * exp (-γ * t))
+  have hd : ∀ t, 0 ≤ t → HasDerivAt (fun t => C t - C 0 * exp (-γ * t))
       (exoC α γ (C t) (E t) (A t) - C 0 * (exp (-γ * t) * -γ)) t := by
-    intro t
+    intro t ht
     have h1 : HasDerivAt (fun x => -γ * x) (-γ) t := by
       simpa using (hasDerivAt_id t).const_mul (-γ)
-    exact (hC t).sub (h1.exp.const_mul (C 0))
+    exact (hC t ht).sub (h1.exp.const_mul (C 0))
   have hge : ∀ t, 0 ≤ t → -γ * (C t - C 0 * exp (-γ * t))
       ≤ exoC α γ (C t) (E t) (A t) - C 0 * (exp (-γ * t) * -γ) := by
     intro t ht
@@ -554,7 +573,7 @@ theorem c_stays_pos (α β γ δ η lam m₁ m₂ : ℝ) (C E A : ℝ → ℝ) (
     nlinarith [h1, h2]
   have hf := stays_nonneg (fun t => C t - C 0 * exp (-γ * t))
     (fun t => exoC α γ (C t) (E t) (A t) - C 0 * (exp (-γ * t) * -γ))
-    (fun _ => -γ) hd continuous_const hge (by show 0 ≤ C 0 - C 0 * exp (-γ * 0); simp)
+    (fun _ => -γ) hd continuousOn_const hge (by show 0 ≤ C 0 - C 0 * exp (-γ * 0); simp)
   intro t ht
   have h3 : 0 ≤ C t - C 0 * exp (-γ * t) := hf t ht
   linarith
@@ -565,19 +584,19 @@ theorem w2_decay (α β γ δ η lam m₁ m₂ K₂ s₂ : ℝ) (C E A : ℝ →
     (hm₂ : m₂ ≤ 1) (hforce : δ * m₂ < β * lam)
     (hK₂ : 1 ≤ K₂) (hK₂r : 2 * η ≤ K₂ * (β * lam - δ * m₂)) (hs₂η : s₂ ≤ η)
     (hs₂K : s₂ * K₂ ≤ η)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hEm0 : E 0 < m₁) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA0 : 1 - m₂ < A 0) (hA10 : A 0 ≤ 1) (t : ℝ) (ht : 0 ≤ t) :
     (1 - A t) + K₂ * E t ≤ ((1 - A 0) + K₂ * E 0) * exp (-s₂ * t) := by
   have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
   have hbox := r1_box α β γ δ η lam m₁ m₂ C E A hγ hδ hη hm₁ hm₁₂ hm₂ hforce hC hE hA
     hE0 hEm0 hC0 hC10 hA0 hA10
-  have hW : ∀ x, HasDerivAt (fun x => (1 - A x) + K₂ * E x)
+  have hW : ∀ x, 0 ≤ x → HasDerivAt (fun x => (1 - A x) + K₂ * E x)
       ((0 - exoA η (C x) (E x) (A x)) + K₂ * exoE β δ lam (E x) (A x)) x := by
-    intro x
-    exact ((hasDerivAt_const x (1 : ℝ)).sub (hA x)).add ((hE x).const_mul K₂)
+    intro x hx
+    exact ((hasDerivAt_const x (1 : ℝ)).sub (hA x hx)).add ((hE x hx).const_mul K₂)
   apply decay (fun x => (1 - A x) + K₂ * E x) _ s₂ hW _ t ht
   intro x hx
   obtain ⟨hEnn, hCnn, hA1, _⟩ := hw x hx
@@ -616,13 +635,23 @@ theorem eventually_below (W0 s ε : ℝ) (hW0 : 0 ≤ W0) (hs : 0 < s) (hε : 0 
     _ = ε := by rw [mul_assoc, hx, mul_one]
 
 /-- A path moved on by a time a still follows the same equations. -/
-theorem shift_deriv (f f' : ℝ → ℝ) (a : ℝ) (hf : ∀ t, HasDerivAt f (f' t) t) :
-    ∀ t, HasDerivAt (fun x => f (x + a)) (f' (t + a)) t := by
-  intro t
-  have h := HasDerivAt.comp (h := fun x => x + a) t (hf (t + a))
+theorem shift_deriv (f f' : ℝ → ℝ) (a : ℝ) (ha : 0 ≤ a)
+    (hf : ∀ t, 0 ≤ t → HasDerivAt f (f' t) t) :
+    ∀ t, 0 ≤ t → HasDerivAt (fun x => f (x + a)) (f' (t + a)) t := by
+  intro t ht
+  have h := HasDerivAt.comp (h := fun x => x + a) t (hf (t + a) (by linarith))
     ((hasDerivAt_id t).add_const a)
   rw [mul_one] at h
   exact h
+
+/-- A function continuous from time 0 on is still so after a forward time shift. -/
+theorem shift_cont (f : ℝ → ℝ) (a : ℝ) (ha : 0 ≤ a) (hf : ContinuousOn f (Set.Ici 0)) :
+    ContinuousOn (fun x => f (x + a)) (Set.Ici 0) := by
+  refine hf.comp (continuous_add_right a).continuousOn ?_
+  intro x hx
+  have hx0 : (0 : ℝ) ≤ x := hx
+  change 0 ≤ x + a
+  linarith
 
 /-- So from some time T₁ on, both E < e and 1 − A < m hold for good. -/
 theorem late_small (α β γ δ η lam m₁ m₂ K₂ s₂ e m : ℝ) (C E A : ℝ → ℝ)
@@ -630,9 +659,9 @@ theorem late_small (α β γ δ η lam m₁ m₂ K₂ s₂ e m : ℝ) (C E A : �
     (hm₂ : m₂ ≤ 1) (hforce : δ * m₂ < β * lam)
     (hK₂ : 1 ≤ K₂) (hK₂r : 2 * η ≤ K₂ * (β * lam - δ * m₂)) (hs₂ : 0 < s₂)
     (hs₂η : s₂ ≤ η) (hs₂K : s₂ * K₂ ≤ η) (he : 0 < e) (hm : 0 < m)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hEm0 : E 0 < m₁) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA0 : 1 - m₂ < A 0) (hA10 : A 0 ≤ 1) :
     ∃ T₁, 0 ≤ T₁ ∧ ∀ t, T₁ ≤ t → E t < e ∧ 1 - A t < m := by
@@ -661,9 +690,9 @@ theorem r1_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ)
     (hforce : δ * m < β * lam) (hroom : γ * e < α * (1 - m) * (1 - c))
     (hK0 : 0 ≤ K) (hK : K * (β * lam - δ * m) = 2 * γ)
     (hs1 : s ≤ α * (1 - m) * c) (hs2 : 2 * s ≤ β * lam - δ * m) (hs3 : s ≤ η)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hEm0 : E 0 < m₁) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
     (hA0 : 1 - m₂ < A 0) (hA10 : A 0 ≤ 1) :
     ∃ T, 0 ≤ T ∧ ∀ t, 0 ≤ t →
@@ -675,17 +704,17 @@ theorem r1_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ)
   obtain ⟨T₁, hT₁, hlate⟩ := late_small α β γ δ η lam m₁ m₂ K₂ s₂ e m C E A hγ hδ hη hm₁
     hm₁₂ hm₂ hforce₂ hK₂ hK₂r hs₂ hs₂η hs₂K he hm hC hE hA hE0 hEm0 hC0.le hC10 hA0 hA10
   -- from T₁ on, the self cannot stay below c (letgo_escape, moved on by T₁)
-  have hC₁ := shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T₁ hC
-  have hE₁ := shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T₁ hE
-  have hA₁ := shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T₁ hA
+  have hC₁ := shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T₁ hT₁ hC
+  have hE₁ := shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T₁ hT₁ hE
+  have hA₁ := shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T₁ hT₁ hA
   have hCT₁ : 0 < C (0 + T₁) := by
     rw [zero_add]
     exact lt_of_lt_of_le (mul_pos hC0 (exp_pos _)) (hpos T₁ hT₁)
   have hesc := letgo_escape α γ c (1 - m) e (α * (1 - m) * (1 - c) - γ * e)
     (fun t => C (t + T₁)) (fun t => E (t + T₁)) (fun t => A (t + T₁)) hα hγ (by linarith)
     hc1.le (by linarith) le_rfl hC₁
-    (continuous_iff_continuousAt.2 fun t => (hE₁ t).continuousAt)
-    (continuous_iff_continuousAt.2 fun t => (hA₁ t).continuousAt) hCT₁
+    (fun t ht => (hE₁ t ht).continuousAt.continuousWithinAt)
+    (fun t ht => (hA₁ t ht).continuousAt.continuousWithinAt) hCT₁
   have hup : ∃ t, 0 ≤ t ∧ c < C (t + T₁) := by
     by_contra hno
     push Not at hno
@@ -703,9 +732,9 @@ theorem r1_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ)
   have h := settles_back_full α β γ δ η lam c e m s K
     (fun t => C (t + T)) (fun t => E (t + T)) (fun t => A (t + T))
     hα hγ hδ hη hc hc1.le he hec hm hm1 hforce hroom hK0 hK hs1 hs2 hs3
-    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T hC)
-    (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T hE)
-    (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T hA)
+    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T hT hC)
+    (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T hT hE)
+    (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T hT hA)
     (by simpa using hET) (by simpa using hlT.1) (by simpa using hcC)
     (by simpa using hCT) (by simp only [zero_add]; linarith [hlT.2])
     (by simpa using hAT) t ht
@@ -725,18 +754,19 @@ fades, the path enters the R1 box, and `r1_reaches_asis` takes it home
 /-- Two more walls: E ≤ 1 and A ≥ 0. -/
 theorem walls2 (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hη : 0 < η)
     (hβlam : 0 ≤ β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
     ∀ t, 0 ≤ t → E t ≤ 1 ∧ 0 ≤ A t := by
   have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
-  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
-  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+  have hEc : ContinuousOn E (Set.Ici 0) := fun t ht => (hE t ht).continuousAt.continuousWithinAt
+  have hAc : ContinuousOn A (Set.Ici 0) := fun t ht => (hA t ht).continuousAt.continuousWithinAt
   have hE1 : ∀ t, 0 ≤ t → 0 ≤ 1 - E t := by
     refine stays_nonneg (fun t => 1 - E t) (fun t => 0 - exoE β δ lam (E t) (A t))
-      (fun t => -(δ * (1 - A t) * E t)) (fun t => (hasDerivAt_const t (1 : ℝ)).sub (hE t))
+      (fun t => -(δ * (1 - A t) * E t))
+      (fun t ht => (hasDerivAt_const t (1 : ℝ)).sub (hE t ht))
       (by fun_prop) ?_ (by show 0 ≤ 1 - E 0; linarith)
     intro t ht
     show -(δ * (1 - A t) * E t) * (1 - E t) ≤ 0 - exoE β δ lam (E t) (A t)
@@ -745,7 +775,7 @@ theorem walls2 (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ)
     nlinarith [mul_nonneg hβlam hEnn]
   have hA0 : ∀ t, 0 ≤ t → 0 ≤ A t := by
     refine stays_nonneg A (fun t => exoA η (C t) (E t) (A t)) (fun _ => -η) hA
-      continuous_const ?_ hA00
+      continuousOn_const ?_ hA00
     intro t ht
     show -η * A t ≤ exoA η (C t) (E t) (A t)
     obtain ⟨_, hCnn, _, _⟩ := hw t ht
@@ -757,22 +787,29 @@ theorem walls2 (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ)
 
 /-- If f' ≥ k f on [0, τ] with k continuous and f(0) > 0, then f(τ) > 0. -/
 theorem stays_pos_upto (f f' k : ℝ → ℝ) (τ : ℝ) (hτ : 0 ≤ τ)
-    (hf : ∀ t, HasDerivAt f (f' t) t) (hk : Continuous k)
+    (hf : ∀ t, 0 ≤ t → HasDerivAt f (f' t) t) (hk : ContinuousOn k (Set.Ici 0))
     (hge : ∀ t, 0 ≤ t → t ≤ τ → k t * f t ≤ f' t) (h0 : 0 < f 0) : 0 < f τ := by
-  set K : ℝ → ℝ := fun u => ∫ x in (0 : ℝ)..u, k x
-  have hK : ∀ u, HasDerivAt K (k u) u := fun u => (hk.integral_hasStrictDerivAt 0 u).hasDerivAt
-  have hh : ∀ u, HasDerivAt (fun u => f u * exp (-K u))
-      (f' u * exp (-K u) + f u * (exp (-K u) * -k u)) u := by
-    intro u
-    exact (hf u).mul (hK u).neg.exp
+  have hk2 : Continuous (fun u => k (max u 0)) :=
+    hk.comp_continuous (continuous_id.max continuous_const) (fun u => le_max_right u 0)
+  set K : ℝ → ℝ := fun u => ∫ x in (0 : ℝ)..u, k (max x 0)
+  have hK : ∀ u, HasDerivAt K (k (max u 0)) u :=
+    fun u => (hk2.integral_hasStrictDerivAt 0 u).hasDerivAt
+  have hh : ∀ u, 0 ≤ u → HasDerivAt (fun u => f u * exp (-K u))
+      (f' u * exp (-K u) + f u * (exp (-K u) * -k (max u 0))) u := by
+    intro u hu
+    exact (hf u hu).mul (hK u).neg.exp
   have hmono : MonotoneOn (fun u => f u * exp (-K u)) (Set.Icc 0 τ) := by
     refine monotoneOn_of_hasDerivWithinAt_nonneg
-      (f' := fun u => f' u * exp (-K u) + f u * (exp (-K u) * -k u)) (convex_Icc 0 τ) ?_ ?_ ?_
-    · exact fun x _ => (hh x).continuousAt.continuousWithinAt
-    · intro x _
-      exact (hh x).hasDerivWithinAt
+      (f' := fun u => f' u * exp (-K u) + f u * (exp (-K u) * -k (max u 0))) (convex_Icc 0 τ)
+      ?_ ?_ ?_
+    · exact fun x hx => (hh x hx.1).continuousAt.continuousWithinAt
     · intro x hx
       rw [interior_Icc] at hx
+      exact (hh x (le_of_lt hx.1)).hasDerivWithinAt
+    · intro x hx
+      rw [interior_Icc] at hx
+      change 0 ≤ f' x * exp (-K x) + f x * (exp (-K x) * -k (max x 0))
+      rw [max_eq_left (le_of_lt hx.1)]
       have h := hge x (le_of_lt hx.1) (le_of_lt hx.2)
       have he := exp_pos (-K x)
       nlinarith [h, he]
@@ -786,8 +823,9 @@ theorem stays_pos_upto (f f' k : ℝ → ℝ) (τ : ℝ) (hτ : 0 ≤ τ)
 
 /-- Three continuous margins that start above 0, and are above 0 at any time τ up to
 which all three have stayed at least 0, stay above 0 for good. -/
-theorem first_exit3 (g1 g2 g3 : ℝ → ℝ) (hc1 : Continuous g1) (hc2 : Continuous g2)
-    (hc3 : Continuous g3) (h01 : 0 < g1 0) (h02 : 0 < g2 0) (h03 : 0 < g3 0)
+theorem first_exit3 (g1 g2 g3 : ℝ → ℝ) (hc1 : ContinuousOn g1 (Set.Ici 0))
+    (hc2 : ContinuousOn g2 (Set.Ici 0)) (hc3 : ContinuousOn g3 (Set.Ici 0))
+    (h01 : 0 < g1 0) (h02 : 0 < g2 0) (h03 : 0 < g3 0)
     (hstep : ∀ τ, 0 ≤ τ → (∀ s, 0 ≤ s → s ≤ τ → 0 ≤ g1 s ∧ 0 ≤ g2 s ∧ 0 ≤ g3 s) →
       0 < g1 τ ∧ 0 < g2 τ ∧ 0 < g3 τ)
     (t1 : ℝ) (ht1 : 0 ≤ t1) : 0 < g1 t1 ∧ 0 < g2 t1 ∧ 0 < g3 t1 := by
@@ -796,10 +834,13 @@ theorem first_exit3 (g1 g2 g3 : ℝ → ℝ) (hc1 : Continuous g1) (hc2 : Contin
     by_contra h
     push Not at h
     exact hcon h
-  set S : Set ℝ := Set.Icc 0 t1 ∩ ({t | g1 t ≤ 0} ∪ ({t | g2 t ≤ 0} ∪ {t | g3 t ≤ 0}))
-  have hSc : IsClosed S := isClosed_Icc.inter ((isClosed_le hc1 continuous_const).union
-    ((isClosed_le hc2 continuous_const).union (isClosed_le hc3 continuous_const)))
-  have hSne : S.Nonempty := ⟨t1, ⟨ht1, le_rfl⟩, hbad⟩
+  have hm : ∀ t, min (g1 t) (min (g2 t) (g3 t)) ≤ 0 ↔ g1 t ≤ 0 ∨ g2 t ≤ 0 ∨ g3 t ≤ 0 :=
+    fun t => by rw [min_le_iff, min_le_iff]
+  set S : Set ℝ := Set.Icc 0 t1 ∩ (fun t => min (g1 t) (min (g2 t) (g3 t))) ⁻¹' Set.Iic 0
+  have hSc : IsClosed S :=
+    ((hc1.min (hc2.min hc3)).mono Set.Icc_subset_Ici_self).preimage_isClosed_of_isClosed
+      isClosed_Icc isClosed_Iic
+  have hSne : S.Nonempty := ⟨t1, ⟨ht1, le_rfl⟩, (hm t1).2 hbad⟩
   have hSb : BddBelow S := ⟨0, fun t ht => ht.1.1⟩
   have hτS : sInf S ∈ S := hSc.csInf_mem hSne hSb
   set τ := sInf S
@@ -811,7 +852,7 @@ theorem first_exit3 (g1 g2 g3 : ℝ → ℝ) (hc1 : Continuous g1) (hc2 : Contin
       by_contra h'
       push Not at h'
       exact h h'
-    exact absurd (csInf_le hSb ⟨⟨hs, hsτ.le.trans hτS.1.2⟩, hb⟩) (not_le.2 hsτ)
+    exact absurd (csInf_le hSb ⟨⟨hs, hsτ.le.trans hτS.1.2⟩, (hm s).2 hb⟩) (not_le.2 hsτ)
   have hat1 := first_touch_nonneg g1 hc1 h01 τ hτ0 (fun s hs hst => (hbefore s hs hst).1)
   have hat2 := first_touch_nonneg g2 hc2 h02 τ hτ0 (fun s hs hst => (hbefore s hs hst).2.1)
   have hat3 := first_touch_nonneg g3 hc3 h03 τ hτ0 (fun s hs hst => (hbefore s hs hst).2.2)
@@ -823,7 +864,7 @@ theorem first_exit3 (g1 g2 g3 : ℝ → ℝ) (hc1 : Continuous g1) (hc2 : Contin
     · rw [h]
       exact ⟨hat1, hat2, hat3⟩
   have hp := hstep τ hτ0 hall
-  rcases hτS.2 with h | h | h
+  rcases (hm τ).1 hτS.2 with h | h | h
   · exact absurd h (not_le.2 hp.1)
   · exact absurd h (not_le.2 hp.2.1)
   · exact absurd h (not_le.2 hp.2.2)
@@ -831,9 +872,9 @@ theorem first_exit3 (g1 g2 g3 : ℝ → ℝ) (hc1 : Continuous g1) (hc2 : Contin
 /-- Started strictly inside R2, a path stays strictly inside R2 for good. -/
 theorem r2_stays (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ)
     (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
     (h1 : 0 < C 0 - E 0) (h2 : 0 < α * A 0 * (1 - E 0) - γ * E 0)
@@ -842,23 +883,23 @@ theorem r2_stays (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ �
       0 < β * lam - δ * (1 - A t) * (1 - E t) := by
   have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
   have hw2 := walls2 α β γ δ η lam C E A hγ hη hβlam hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
-  have hCc : Continuous C := continuous_iff_continuousAt.2 fun t => (hC t).continuousAt
-  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
-  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
-  have hd1 : ∀ t, HasDerivAt (fun t => C t - E t)
+  have hCc : ContinuousOn C (Set.Ici 0) := fun t ht => (hC t ht).continuousAt.continuousWithinAt
+  have hEc : ContinuousOn E (Set.Ici 0) := fun t ht => (hE t ht).continuousAt.continuousWithinAt
+  have hAc : ContinuousOn A (Set.Ici 0) := fun t ht => (hA t ht).continuousAt.continuousWithinAt
+  have hd1 : ∀ t, 0 ≤ t → HasDerivAt (fun t => C t - E t)
       (exoC α γ (C t) (E t) (A t) - exoE β δ lam (E t) (A t)) t :=
-    fun t => (hC t).sub (hE t)
-  have hd2 : ∀ t, HasDerivAt (fun t => α * A t * (1 - E t) - γ * E t)
+    fun t ht => (hC t ht).sub (hE t ht)
+  have hd2 : ∀ t, 0 ≤ t → HasDerivAt (fun t => α * A t * (1 - E t) - γ * E t)
       (α * exoA η (C t) (E t) (A t) * (1 - E t)
         + α * A t * (0 - exoE β δ lam (E t) (A t)) - γ * exoE β δ lam (E t) (A t)) t :=
-    fun t => (((hA t).const_mul α).mul ((hasDerivAt_const t (1 : ℝ)).sub (hE t))).sub
-      ((hE t).const_mul γ)
-  have hd3 : ∀ t, HasDerivAt (fun t => β * lam - δ * (1 - A t) * (1 - E t))
+    fun t ht => (((hA t ht).const_mul α).mul ((hasDerivAt_const t (1 : ℝ)).sub (hE t ht))).sub
+      ((hE t ht).const_mul γ)
+  have hd3 : ∀ t, 0 ≤ t → HasDerivAt (fun t => β * lam - δ * (1 - A t) * (1 - E t))
       (0 - (δ * (0 - exoA η (C t) (E t) (A t)) * (1 - E t)
         + δ * (1 - A t) * (0 - exoE β δ lam (E t) (A t)))) t :=
-    fun t => (hasDerivAt_const t (β * lam)).sub
-      ((((hasDerivAt_const t (1 : ℝ)).sub (hA t)).const_mul δ).mul
-        ((hasDerivAt_const t (1 : ℝ)).sub (hE t)))
+    fun t ht => (hasDerivAt_const t (β * lam)).sub
+      ((((hasDerivAt_const t (1 : ℝ)).sub (hA t ht)).const_mul δ).mul
+        ((hasDerivAt_const t (1 : ℝ)).sub (hE t ht)))
   refine first_exit3 (fun t => C t - E t) (fun t => α * A t * (1 - E t) - γ * E t)
     (fun t => β * lam - δ * (1 - A t) * (1 - E t)) (by fun_prop) (by fun_prop) (by fun_prop)
     h1 h2 h3 ?_
@@ -876,7 +917,7 @@ theorem r2_stays (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ �
     exact ⟨hEnn, hCnn, hA1, hE1, hAnn, g1', g2, g3, max_eq_right (by linarith)⟩
   refine ⟨stays_pos_upto (fun t => C t - E t) _ (fun t => -(α * A t * C t)) τ hτ hd1
     (by fun_prop) ?_ h1, stays_pos_upto (fun t => α * A t * (1 - E t) - γ * E t) _
-    (fun _ => 0) τ hτ hd2 continuous_const ?_ h2,
+    (fun _ => 0) τ hτ hd2 continuousOn_const ?_ h2,
     stays_pos_upto (fun t => β * lam - δ * (1 - A t) * (1 - E t)) _
     (fun t => -(δ * (1 - A t) * E t)) τ hτ hd3 (by fun_prop) ?_ h3⟩
   · intro t ht htτ
@@ -908,9 +949,9 @@ theorem r2_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ)
     (hforce : δ * m < β * lam) (hroom : γ * e < α * (1 - m) * (1 - c))
     (hK0 : 0 ≤ K) (hK : K * (β * lam - δ * m) = 2 * γ)
     (hs1 : s ≤ α * (1 - m) * c) (hs2 : 2 * s ≤ β * lam - δ * m) (hs3 : s ≤ η)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
     (h1 : 0 < C 0 - E 0) (h2 : 0 < α * A 0 * (1 - E 0) - γ * E 0)
@@ -925,7 +966,7 @@ theorem r2_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ)
   have hAdec : ∀ t, 0 ≤ t → 1 - A t ≤ (1 - A 0) * exp (-η * t) := by
     intro t ht
     refine decay (fun x => 1 - A x) (fun x => 0 - exoA η (C x) (E x) (A x)) η
-      (fun x => (hasDerivAt_const x (1 : ℝ)).sub (hA x)) ?_ t ht
+      (fun x hx => (hasDerivAt_const x (1 : ℝ)).sub (hA x hx)) ?_ t ht
     intro x hx
     have hmax : max (E x - C x) 0 = 0 := max_eq_right (by linarith [(hin x hx).1])
     unfold exoA
@@ -941,7 +982,7 @@ theorem r2_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ)
   have hEdec : ∀ t, 0 ≤ t → E (t + T₁) ≤ E (0 + T₁) * exp (-(β * lam - δ * m₂) * t) := by
     intro t ht
     refine decay (fun x => E (x + T₁)) (fun x => exoE β δ lam (E (x + T₁)) (A (x + T₁)))
-      (β * lam - δ * m₂) (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T₁ hE) ?_ t ht
+      (β * lam - δ * m₂) (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T₁ hT₁ hE) ?_ t ht
     intro x hx
     have hx1 : 0 ≤ x + T₁ := by linarith
     exact settle_E_rate β δ lam m₂ (E (x + T₁)) (A (x + T₁)) hδ (hw _ hx1).1
@@ -962,9 +1003,9 @@ theorem r2_reaches_asis (α β γ δ η lam m₁ m₂ K₂ s₂ c e m s K : ℝ)
     (fun t => C (t + T₂)) (fun t => E (t + T₂)) (fun t => A (t + T₂))
     hα hγ hδ hη hm₁ hm₁₂ hm₂ hforce₂ hK₂ hK₂r hs₂ hs₂η hs₂K hc hc1 he hec hm hm1
     hforce hroom hK0 hK hs1 hs2 hs3
-    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T₂ hC)
-    (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T₂ hE)
-    (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T₂ hA)
+    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T₂ hT₂ hC)
+    (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T₂ hT₂ hE)
+    (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T₂ hT₂ hA)
     (by simpa using hEnn) (by simpa using hEm) (by simpa using hCpos)
     (by simpa using hC1) (by simpa using hAm) (by simpa using hA1)
   refine ⟨T + T₂, by linarith, fun t ht => ?_⟩
@@ -1046,9 +1087,9 @@ E_k below α/(α + γ)) comes back to Asis, for every force βλ > 0: from some 
 the distance W = (1 − C) + K E + (1 − A) shrinks at a rate s > 0. -/
 theorem kick_absorbed (α β γ δ η lam Ek : ℝ) (C E A : ℝ → ℝ)
     (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hC0 : C 0 = 1) (hE0 : E 0 = Ek) (hA0 : A 0 = 1) (hEk0 : 0 ≤ Ek)
     (hEk : Ek * (α + γ) < α) :
     ∃ s K T : ℝ, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
@@ -1078,20 +1119,20 @@ so a moment later the path is strictly inside R2 (`edge_moves_in`), and from the
 /-- Started on the edge of R2 (the other two margins above 0, βλ > 0), the path is
 strictly inside R2 a moment later. -/
 theorem edge_moves_in (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η) (hL : 0 < β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (h1 : 0 < C 0 - E 0) (h2 : 0 < α * A 0 * (1 - E 0) - γ * E 0)
     (h3 : β * lam - δ * (1 - A 0) * (1 - E 0) = 0) :
     ∃ τ, 0 < τ ∧ 0 < C τ - E τ ∧ 0 < α * A τ * (1 - E τ) - γ * E τ ∧
       0 < β * lam - δ * (1 - A τ) * (1 - E τ) := by
-  have hCc : Continuous C := continuous_iff_continuousAt.2 fun t => (hC t).continuousAt
-  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
-  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+  have hCc : ContinuousAt C 0 := (hC 0 le_rfl).continuousAt
+  have hEc : ContinuousAt E 0 := (hE 0 le_rfl).continuousAt
+  have hAc : ContinuousAt A 0 := (hA 0 le_rfl).continuousAt
   -- the margin's rate while E < C
   obtain ⟨P, hPdef⟩ : ∃ P : ℝ → ℝ, P = fun t => δ * η * (1 - A t) * (1 - E t)
       - δ * (1 - A t) * E t * (β * lam - δ * (1 - A t) * (1 - E t)) := ⟨_, rfl⟩
-  have hPc : Continuous P := by
+  have hPc : ContinuousAt P 0 := by
     rw [hPdef]
     fun_prop
   have hηL : δ * η * (1 - A 0) * (1 - E 0) = η * (β * lam) := by
@@ -1102,12 +1143,12 @@ theorem edge_moves_in (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hη : 0 
       - δ * (1 - A 0) * E 0 * (β * lam - δ * (1 - A 0) * (1 - E 0))
     rw [h3, mul_zero, sub_zero, hηL]
     exact mul_pos hη hL
-  have hg1c : Continuous (fun t => C t - E t) := by fun_prop
-  have hg2c : Continuous (fun t => α * A t * (1 - E t) - γ * E t) := by fun_prop
+  have hg1c : ContinuousAt (fun t => C t - E t) 0 := by fun_prop
+  have hg2c : ContinuousAt (fun t => α * A t * (1 - E t) - γ * E t) 0 := by fun_prop
   have ev : ∀ᶠ t in 𝓝 (0 : ℝ), 0 < C t - E t ∧ 0 < α * A t * (1 - E t) - γ * E t ∧ 0 < P t :=
-    ((hg1c.tendsto 0).eventually (lt_mem_nhds h1)).and
-      (((hg2c.tendsto 0).eventually (lt_mem_nhds h2)).and
-        ((hPc.tendsto 0).eventually (lt_mem_nhds hP0)))
+    ((hg1c.tendsto).eventually (lt_mem_nhds h1)).and
+      (((hg2c.tendsto).eventually (lt_mem_nhds h2)).and
+        ((hPc.tendsto).eventually (lt_mem_nhds hP0)))
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp ev
   have hin : ∀ x : ℝ, 0 ≤ x → x ≤ ε / 2 →
       0 < C x - E x ∧ 0 < α * A x * (1 - E x) - γ * E x ∧ 0 < P x := by
@@ -1115,19 +1156,19 @@ theorem edge_moves_in (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hη : 0 
     apply hball
     rw [Real.dist_eq, sub_zero, abs_of_nonneg hx0]
     linarith
-  have hd3 : ∀ t, HasDerivAt (fun t => β * lam - δ * (1 - A t) * (1 - E t))
+  have hd3 : ∀ t, 0 ≤ t → HasDerivAt (fun t => β * lam - δ * (1 - A t) * (1 - E t))
       (0 - (δ * (0 - exoA η (C t) (E t) (A t)) * (1 - E t)
         + δ * (1 - A t) * (0 - exoE β δ lam (E t) (A t)))) t :=
-    fun t => (hasDerivAt_const t (β * lam)).sub
-      ((((hasDerivAt_const t (1 : ℝ)).sub (hA t)).const_mul δ).mul
-        ((hasDerivAt_const t (1 : ℝ)).sub (hE t)))
+    fun t ht => (hasDerivAt_const t (β * lam)).sub
+      ((((hasDerivAt_const t (1 : ℝ)).sub (hA t ht)).const_mul δ).mul
+        ((hasDerivAt_const t (1 : ℝ)).sub (hE t ht)))
   have hmono : StrictMonoOn (fun t => β * lam - δ * (1 - A t) * (1 - E t))
       (Set.Icc 0 (ε / 2)) := by
     apply strictMonoOn_of_deriv_pos (convex_Icc 0 (ε / 2))
-    · exact (by fun_prop : Continuous (fun t => β * lam - δ * (1 - A t) * (1 - E t))).continuousOn
+    · exact fun x hx => (hd3 x hx.1).continuousAt.continuousWithinAt
     · intro x hx
       rw [interior_Icc] at hx
-      rw [(hd3 x).deriv]
+      rw [(hd3 x hx.1.le).deriv]
       obtain ⟨g1, _, hPx⟩ := hin x hx.1.le hx.2.le
       have hmax : max (E x - C x) 0 = 0 := max_eq_right (by linarith)
       have hPx' : 0 < δ * η * (1 - A x) * (1 - E x)
@@ -1149,9 +1190,9 @@ with βλ > 0), the edge included, reaches Asis: from some time T on, the distan
 W = (1 − C) + K E + (1 − A) shrinks at a rate s > 0. -/
 theorem r2_closed_reaches_asis (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
     (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
     (h1 : 0 < C 0 - E 0) (h2 : 0 < α * A 0 * (1 - E 0) - γ * E 0)
@@ -1177,9 +1218,9 @@ theorem r2_closed_reaches_asis (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
       (fun t => C (t + τ)) (fun t => E (t + τ)) (fun t => A (t + τ))
       hα.le hγ hδ hη hL.le hm₁ hm₁₂ hm₂ hforce₂ hK₂ hK₂r hs₂ hs₂η hs₂K hc hc1 he hec hm hm1
       hforce hroom hK0 hK hs1 hs2 hs3
-      (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) τ hC)
-      (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) τ hE)
-      (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) τ hA)
+      (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) τ hτ.le hC)
+      (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) τ hτ.le hE)
+      (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) τ hτ.le hA)
       (by simpa using hEnn) (by simpa using hE1) (by simpa using hCnn) (by simpa using hC1)
       (by simpa using hAnn) (by simpa using hA1) (by simpa using g1) (by simpa using g2)
       (by simpa using g3)
@@ -1200,9 +1241,9 @@ with r = βλ − δM (`e_decay_a_priori`), and E is below ε from t = ln(E(0)/�
 /-- The a priori box: E never rises above E(0), and A never falls below 1 − M. -/
 theorem apriori_box (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
     (hη : 0 < η)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE01 : E 0 < 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 < A 0) (hA10 : A 0 ≤ 1)
     (hforce : δ * max (1 - A 0) (E 0) < β * lam) :
@@ -1256,9 +1297,9 @@ theorem apriori_box (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 �
 /-- So E(t) ≤ E(0) e^(−r t) with r = βλ − δ max(1 − A(0), E(0)). -/
 theorem e_decay_a_priori (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
     (hη : 0 < η)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE01 : E 0 < 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 < A 0) (hA10 : A 0 ≤ 1)
     (hforce : δ * max (1 - A 0) (E 0) < β * lam) (t : ℝ) (ht : 0 ≤ t) :
@@ -1288,9 +1329,9 @@ theorem t_eps_bound (r E0 ε t : ℝ) (hr : 0 < r) (hE0 : 0 < E0) (hε : 0 < ε)
 r = βλ − δ max(1 − A(0), E(0)), knowing only the start. -/
 theorem t_eps_a_priori (α β γ δ η lam ε : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
     (hη : 0 < η)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 < E 0) (hE01 : E 0 < 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 < A 0) (hA10 : A 0 ≤ 1)
     (hforce : δ * max (1 - A 0) (E 0) < β * lam) (hε : 0 < ε) (t : ℝ) (ht0 : 0 ≤ t)
@@ -1312,9 +1353,9 @@ home (`global_quarter`). -/
 /-- The self is never lost: from C(0) > 0, C(t) > 0 for every t ≥ 0. -/
 theorem c_pos (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hη : 0 < η)
     (hβlam : 0 ≤ β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
     ∀ t, 0 ≤ t → 0 < C t := by
@@ -1322,7 +1363,7 @@ theorem c_pos (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) 
   have hw2 := walls2 α β γ δ η lam C E A hγ hη hβlam hC hE hA hE0 hE10 hC0.le hC10 hA00 hA10
   intro t ht
   refine stays_pos_upto C (fun t => exoC α γ (C t) (E t) (A t)) (fun _ => -γ) t ht hC
-    continuous_const ?_ hC0
+    continuousOn_const ?_ hC0
   intro x hx _
   obtain ⟨hEnn, hCnn, _, hC1⟩ := hw x hx
   obtain ⟨hE1, hAnn⟩ := hw2 x hx
@@ -1336,9 +1377,9 @@ theorem quarter_box (α β γ δ η lam κ ρ x M : ℝ) (C E A : ℝ → ℝ) (
     (hη : 0 < η) (hβlam : 0 ≤ β * lam) (hκ : 0 ≤ κ)
     (hxid : (1 + κ) * x = η * κ) (hρx : ρ < x)
     (hρR : ρ < β * lam - δ * (1 + κ) / 4)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
     (hM1 : 1 - A 0 < M) (hM2 : (1 + κ) * E 0 < M) :
@@ -1403,9 +1444,9 @@ theorem quarter_box (α β γ δ η lam κ ρ x M : ℝ) (C E A : ℝ → ℝ) (
     (fun t => M * (exp (-ρ * t) * -ρ) - (0 - exoA η (C t) (E t) (A t)))
     (fun t => M * (exp (-ρ * t) * -ρ) - (1 + κ) * exoE β δ lam (E t) (A t))
     (fun _ => (0 : ℝ))
-    (fun t => (hexp t).sub ((hasDerivAt_const t (1 : ℝ)).sub (hA t)))
-    (fun t => (hexp t).sub ((hE t).const_mul (1 + κ)))
-    (fun t => hasDerivAt_const t (1 : ℝ))
+    (fun t ht => (hexp t).sub ((hasDerivAt_const t (1 : ℝ)).sub (hA t ht)))
+    (fun t ht => (hexp t).sub ((hE t ht).const_mul (1 + κ)))
+    (fun t _ => hasDerivAt_const t (1 : ℝ))
     (by simp only [mul_zero, exp_zero, mul_one]; linarith)
     (by simp only [mul_zero, exp_zero, mul_one]; linarith)
     (by norm_num) hpush
@@ -1420,9 +1461,9 @@ with C(0) > 0 reaches Asis: from some time T on, the distance
 W = (1 − C) + K E + (1 − A) shrinks at a rate s > 0. -/
 theorem global_quarter (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
     (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hq : δ / 4 < β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
     ∃ s K T : ℝ, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
@@ -1467,9 +1508,9 @@ theorem global_quarter (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
     (fun t => C (t + T₁)) (fun t => E (t + T₁)) (fun t => A (t + T₁))
     hα.le hγ hδ hη hm₁ hm₁₂ hm₂ hforce₂ hK₂ hK₂r hs₂ hs₂η hs₂K hc hc1 he hec hm hm1
     hforce hroom hK0 hK hs1 hs2 hs3
-    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T₁ hC)
-    (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T₁ hE)
-    (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T₁ hA)
+    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T₁ hT₁ hC)
+    (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T₁ hT₁ hE)
+    (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T₁ hT₁ hA)
     (by simpa using hEnn) (by simpa using hEm) (by simpa using hCT)
     (by simpa using hC1) (by simpa using hAm) (by simpa using hA1)
   refine ⟨s, K, T + T₁, hs0, hK0, by linarith, fun t ht => ?_⟩
@@ -1490,15 +1531,15 @@ only how fast E falls, not E's equation). So C, E and A all reach Asis
 /-- The walls with a force that changes in time: E, C, A stay in [0, 1]. -/
 theorem walls_t (α β γ δ η : ℝ) (lam : ℝ → ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) (hη : 0 < η)
     (hlc : Continuous lam) (hβlam : ∀ t, 0 ≤ β * lam t)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ (lam t) (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ (lam t) (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
     ∀ t, 0 ≤ t → 0 ≤ E t ∧ 0 ≤ C t ∧ A t ≤ 1 ∧ C t ≤ 1 ∧ E t ≤ 1 ∧ 0 ≤ A t := by
-  have hCc : Continuous C := continuous_iff_continuousAt.2 fun t => (hC t).continuousAt
-  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
-  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+  have hCc : ContinuousOn C (Set.Ici 0) := fun t ht => (hC t ht).continuousAt.continuousWithinAt
+  have hEc : ContinuousOn E (Set.Ici 0) := fun t ht => (hE t ht).continuousAt.continuousWithinAt
+  have hAc : ContinuousOn A (Set.Ici 0) := fun t ht => (hA t ht).continuousAt.continuousWithinAt
   have hEnn : ∀ t, 0 ≤ t → 0 ≤ E t :=
     stays_nonneg E (fun t => exoE β δ (lam t) (E t) (A t))
       (fun t => -β * lam t + δ * (1 - A t) * (1 - E t)) hE (by fun_prop)
@@ -1509,7 +1550,8 @@ theorem walls_t (α β γ δ η : ℝ) (lam : ℝ → ℝ) (C E A : ℝ → ℝ)
       (fun t _ => le_of_eq (by simp only [exoC]; ring)) hC0
   have hAle : ∀ t, 0 ≤ t → 0 ≤ 1 - A t := by
     refine stays_nonneg (fun t => 1 - A t) (fun t => 0 - exoA η (C t) (E t) (A t))
-      (fun _ => -η) (fun t => (hasDerivAt_const t (1 : ℝ)).sub (hA t)) continuous_const ?_
+      (fun _ => -η) (fun t ht => (hasDerivAt_const t (1 : ℝ)).sub (hA t ht))
+      continuousOn_const ?_
       (by show 0 ≤ 1 - A 0; linarith)
     intro t _
     show -η * (1 - A t) ≤ 0 - exoA η (C t) (E t) (A t)
@@ -1517,7 +1559,7 @@ theorem walls_t (α β γ δ η : ℝ) (lam : ℝ → ℝ) (C E A : ℝ → ℝ)
     nlinarith [mul_nonneg hη.le (le_max_right (E t - C t) 0)]
   have hCle : ∀ t, 0 ≤ t → 0 ≤ 1 - C t := by
     refine stays_nonneg (fun t => 1 - C t) (fun t => 0 - exoC α γ (C t) (E t) (A t))
-      (fun t => -(α * A t * C t)) (fun t => (hasDerivAt_const t (1 : ℝ)).sub (hC t))
+      (fun t => -(α * A t * C t)) (fun t ht => (hasDerivAt_const t (1 : ℝ)).sub (hC t ht))
       (by fun_prop) ?_ (by show 0 ≤ 1 - C 0; linarith)
     intro t ht
     show -(α * A t * C t) * (1 - C t) ≤ 0 - exoC α γ (C t) (E t) (A t)
@@ -1525,7 +1567,8 @@ theorem walls_t (α β γ δ η : ℝ) (lam : ℝ → ℝ) (C E A : ℝ → ℝ)
     nlinarith [mul_nonneg (mul_nonneg hγ (hEnn t ht)) (hCnn t ht)]
   have hE1 : ∀ t, 0 ≤ t → 0 ≤ 1 - E t := by
     refine stays_nonneg (fun t => 1 - E t) (fun t => 0 - exoE β δ (lam t) (E t) (A t))
-      (fun t => -(δ * (1 - A t) * E t)) (fun t => (hasDerivAt_const t (1 : ℝ)).sub (hE t))
+      (fun t => -(δ * (1 - A t) * E t))
+      (fun t ht => (hasDerivAt_const t (1 : ℝ)).sub (hE t ht))
       (by fun_prop) ?_ (by show 0 ≤ 1 - E 0; linarith)
     intro t ht
     show -(δ * (1 - A t) * E t) * (1 - E t) ≤ 0 - exoE β δ (lam t) (E t) (A t)
@@ -1533,7 +1576,7 @@ theorem walls_t (α β γ δ η : ℝ) (lam : ℝ → ℝ) (C E A : ℝ → ℝ)
     nlinarith [mul_nonneg (hβlam t) (hEnn t ht)]
   have hA0 : ∀ t, 0 ≤ t → 0 ≤ A t := by
     refine stays_nonneg A (fun t => exoA η (C t) (E t) (A t)) (fun _ => -η) hA
-      continuous_const ?_ hA00
+      continuousOn_const ?_ hA00
     intro t ht
     show -η * A t ≤ exoA η (C t) (E t) (A t)
     have hmx : max (E t - C t) 0 ≤ 1 := max_le (by linarith [hE1 t ht, hCnn t ht]) zero_le_one
@@ -1549,9 +1592,9 @@ theorem quarter_box_t (α β γ δ η lam0 κ ρ x M : ℝ) (lam : ℝ → ℝ) 
     (hβlam : ∀ t, 0 ≤ β * lam t) (hL : ∀ t, β * lam0 ≤ β * lam t) (hκ : 0 ≤ κ)
     (hxid : (1 + κ) * x = η * κ) (hρx : ρ < x)
     (hρR : ρ < β * lam0 - δ * (1 + κ) / 4)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ (lam t) (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ (lam t) (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
     (hM1 : 1 - A 0 < M) (hM2 : (1 + κ) * E 0 < M) :
@@ -1613,9 +1656,9 @@ theorem quarter_box_t (α β γ δ η lam0 κ ρ x M : ℝ) (lam : ℝ → ℝ) 
     (fun t => M * (exp (-ρ * t) * -ρ) - (0 - exoA η (C t) (E t) (A t)))
     (fun t => M * (exp (-ρ * t) * -ρ) - (1 + κ) * exoE β δ (lam t) (E t) (A t))
     (fun _ => (0 : ℝ))
-    (fun t => (hexp t).sub ((hasDerivAt_const t (1 : ℝ)).sub (hA t)))
-    (fun t => (hexp t).sub ((hE t).const_mul (1 + κ)))
-    (fun t => hasDerivAt_const t (1 : ℝ))
+    (fun t ht => (hexp t).sub ((hasDerivAt_const t (1 : ℝ)).sub (hA t ht)))
+    (fun t ht => (hexp t).sub ((hE t ht).const_mul (1 + κ)))
+    (fun t _ => hasDerivAt_const t (1 : ℝ))
     (by simp only [mul_zero, exp_zero, mul_one]; linarith)
     (by simp only [mul_zero, exp_zero, mul_one]; linarith)
     (by norm_num) hpush
@@ -1632,7 +1675,7 @@ its equation, so the force may do anything. -/
 theorem resolve (α γ c m e r B : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ)
     (hc : 0 < c) (hc1 : c < 1) (hm1 : m ≤ 1) (hr : 0 < r) (hB : 0 ≤ B)
     (hroom : γ * e < α * (1 - m) * (1 - c))
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
     (hbox : ∀ t, 0 ≤ t → 0 ≤ E t ∧ E t ≤ e ∧ E t ≤ B * exp (-r * t) ∧ 1 - m ≤ A t ∧ C t ≤ 1)
     (hcC0 : c < C 0) :
     ∀ t, 0 ≤ t →
@@ -1658,8 +1701,8 @@ theorem resolve (α γ c m e r B : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (
     · norm_num at hz
   have hb := barrier3 (fun t => C t - c) (fun _ => (1 : ℝ)) (fun _ => (1 : ℝ))
     (fun t => exoC α γ (C t) (E t) (A t) - 0) (fun _ => (0 : ℝ)) (fun _ => (0 : ℝ))
-    (fun t => (hC t).sub (hasDerivAt_const t c))
-    (fun t => hasDerivAt_const t (1 : ℝ)) (fun t => hasDerivAt_const t (1 : ℝ))
+    (fun t ht => (hC t ht).sub (hasDerivAt_const t c))
+    (fun t _ => hasDerivAt_const t (1 : ℝ)) (fun t _ => hasDerivAt_const t (1 : ℝ))
     (by show 0 < C 0 - c; linarith) (by norm_num) (by norm_num) hpush
   have hcC : ∀ t, 0 ≤ t → c < C t := by
     intro t ht
@@ -1674,9 +1717,9 @@ theorem resolve (α γ c m e r B : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (
     nlinarith [mul_le_mul_of_nonneg_right hs2 hK0]
   have hlin : ∀ t, HasDerivAt (fun x => -r * x) (-r) t := fun t => by
     simpa using (hasDerivAt_id t).const_mul (-r)
-  have hW : ∀ t, HasDerivAt (fun t => (1 - C t) + 2 * γ / r * (B * exp (-r * t)))
+  have hW : ∀ t, 0 ≤ t → HasDerivAt (fun t => (1 - C t) + 2 * γ / r * (B * exp (-r * t)))
       ((0 - exoC α γ (C t) (E t) (A t)) + 2 * γ / r * (B * (exp (-r * t) * -r))) t :=
-    fun t => ((hasDerivAt_const t (1 : ℝ)).sub (hC t)).add
+    fun t ht => ((hasDerivAt_const t (1 : ℝ)).sub (hC t ht)).add
       (((hlin t).exp.const_mul B).const_mul (2 * γ / r))
   have hdecr : ∀ x, 0 ≤ x →
       (0 - exoC α γ (C x) (E x) (A x)) + 2 * γ / r * (B * (exp (-r * x) * -r))
@@ -1712,9 +1755,9 @@ from some time T on 1 − C falls at a rate s > 0, so the path reaches Asis. -/
 theorem global_quarter_t (α β γ δ η lam0 : ℝ) (lam : ℝ → ℝ) (C E A : ℝ → ℝ)
     (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hq : δ / 4 < β * lam0)
     (hlc : Continuous lam) (hL : ∀ t, β * lam0 ≤ β * lam t)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ (lam t) (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ (lam t) (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
     ∃ s ρ M K' T : ℝ, 0 < s ∧ 0 < ρ ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
@@ -1724,13 +1767,13 @@ theorem global_quarter_t (α β γ δ η lam0 : ℝ) (lam : ℝ → ℝ) (C E A 
   have hβlam : ∀ t, 0 ≤ β * lam t := fun t => le_trans hL0.le (hL t)
   have hw := walls_t α β γ δ η lam C E A hγ hη hlc hβlam hC hE hA hE0 hE10 hC0.le hC10
     hA00 hA10
-  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
-  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+  have hEc : ContinuousOn E (Set.Ici 0) := fun t ht => (hE t ht).continuousAt.continuousWithinAt
+  have hAc : ContinuousOn A (Set.Ici 0) := fun t ht => (hA t ht).continuousAt.continuousWithinAt
   -- the self is never lost
   have hpos : ∀ t, 0 ≤ t → 0 < C t := by
     intro t ht
     refine stays_pos_upto C (fun t => exoC α γ (C t) (E t) (A t)) (fun _ => -γ) t ht hC
-      continuous_const ?_ hC0
+      continuousOn_const ?_ hC0
     intro x hx _
     obtain ⟨hEnn, hCnn, _, hC1, hE1, hAnn⟩ := hw x hx
     unfold exoC
@@ -1786,7 +1829,8 @@ theorem global_quarter_t (α β γ δ η lam0 : ℝ) (lam : ℝ → ℝ) (C E A 
   have hesc := letgo_escape α γ (1 / 2) (1 / 2) e (α / 8)
     (fun t => C (t + T₁)) (fun t => E (t + T₁)) (fun t => A (t + T₁)) hα.le hγ (by norm_num)
     (by norm_num) (by linarith) (by nlinarith)
-    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T₁ hC) (by fun_prop) (by fun_prop)
+    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T₁ hT₁ hC)
+    (shift_cont E T₁ hT₁ hEc) (shift_cont A T₁ hT₁ hAc)
     (by simpa using hpos T₁ hT₁)
   have hgo : ∃ t₂, 0 ≤ t₂ ∧ 1 / 2 < C (t₂ + T₁) := by
     by_contra hno
@@ -1819,7 +1863,7 @@ theorem global_quarter_t (α β γ δ η lam0 : ℝ) (lam : ℝ → ℝ) (C E A 
     (fun t => C (t + (t₂ + T₁))) (fun t => E (t + (t₂ + T₁))) (fun t => A (t + (t₂ + T₁)))
     hα.le hγ (by norm_num) (by norm_num) (by norm_num) hρ0
     (mul_nonneg hM0 (exp_pos _).le) (by nlinarith)
-    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) (t₂ + T₁) hC) hbox2
+    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) (t₂ + T₁) (by linarith) hC) hbox2
     (by simpa using hCup)
   refine ⟨min (α * (1 - 1 / 2) * (1 / 2)) (ρ / 2), ρ, M,
     1 - C (0 + (t₂ + T₁)) + 2 * γ / ρ * (M * exp (-ρ * (t₂ + T₁))), t₂ + T₁,
@@ -1844,9 +1888,9 @@ theorem corner_box (α β γ δ η lam c e a : ℝ) (C E A : ℝ → ℝ)
     (hc : 0 < c) (hc1 : c < 1) (he : 0 < e) (he1 : e ≤ 1)
     (h1 : γ * e < α * a * (1 - c)) (h2 : δ * (1 - a) * (1 - e) < β * lam)
     (h3 : a + max (e - c) 0 < 1)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hC0 : c < C 0) (hE0 : E 0 < e) (hA0 : a < A 0) :
     ∀ t, 0 ≤ t → c < C t ∧ E t < e ∧ a < A t := by
   have hpush : ∀ t, 0 ≤ t → 0 ≤ C t - c → 0 ≤ e - E t → 0 ≤ A t - a →
@@ -1882,9 +1926,9 @@ theorem corner_box (α β γ δ η lam c e a : ℝ) (C E A : ℝ → ℝ)
   have hb := barrier3 (fun t => C t - c) (fun t => e - E t) (fun t => A t - a)
     (fun t => exoC α γ (C t) (E t) (A t) - 0) (fun t => 0 - exoE β δ lam (E t) (A t))
     (fun t => exoA η (C t) (E t) (A t) - 0)
-    (fun t => (hC t).sub (hasDerivAt_const t c))
-    (fun t => (hasDerivAt_const t e).sub (hE t))
-    (fun t => (hA t).sub (hasDerivAt_const t a))
+    (fun t ht => (hC t ht).sub (hasDerivAt_const t c))
+    (fun t ht => (hasDerivAt_const t e).sub (hE t ht))
+    (fun t ht => (hA t ht).sub (hasDerivAt_const t a))
     (by show 0 < C 0 - c; linarith) (by show 0 < e - E 0; linarith)
     (by show 0 < A 0 - a; linarith) hpush
   intro t ht
@@ -1995,7 +2039,7 @@ theorem no_limit_box (α β γ δ lam c e a : ℝ) (hα : 0 < α) (hγ : 0 ≤ �
 eventually falls below e and stays there. -/
 theorem e_down (β δ lam a e T : ℝ) (E A : ℝ → ℝ) (hδ : 0 ≤ δ) (hT : 0 ≤ T)
     (he : 0 < e) (he1 : e ≤ 1) (hgap : δ * (1 - a) * (1 - e) < β * lam)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
     (hw : ∀ t, 0 ≤ t → 0 ≤ E t ∧ A t ≤ 1)
     (hA : ∀ t, T ≤ t → a < A t) :
     ∃ T', T ≤ T' ∧ ∀ t, T' ≤ t → E t < e := by
@@ -2020,7 +2064,7 @@ theorem e_down (β δ lam a e T : ℝ) (E A : ℝ → ℝ) (hδ : 0 ≤ δ) (hT 
     have hdec : ∀ x, 0 ≤ x → E (x + T) ≤ E (0 + T) * exp (-μ * x) := by
       intro x hx
       refine decay (fun x => E (x + T)) (fun x => exoE β δ lam (E (x + T)) (A (x + T))) μ
-        (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T hE) ?_ x hx
+        (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) T hT hE) ?_ x hx
       intro y hy
       exact hrate (y + T) (by linarith) (hno (y + T) (by linarith))
     have hE0 : 0 ≤ E (0 + T) := by
@@ -2048,9 +2092,9 @@ theorem e_down (β δ lam a e T : ℝ) (E A : ℝ → ℝ) (hδ : 0 ≤ δ) (hT 
     · norm_num at hz
   have hb := barrier3 (fun x => e - E (x + t₁)) (fun _ => (1 : ℝ)) (fun _ => (1 : ℝ))
     (fun x => 0 - exoE β δ lam (E (x + t₁)) (A (x + t₁))) (fun _ => (0 : ℝ)) (fun _ => (0 : ℝ))
-    (fun x => (hasDerivAt_const x e).sub
-      (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) t₁ hE x))
-    (fun x => hasDerivAt_const x (1 : ℝ)) (fun x => hasDerivAt_const x (1 : ℝ))
+    (fun x hx => (hasDerivAt_const x e).sub
+      (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) t₁ (by linarith) hE x hx))
+    (fun x _ => hasDerivAt_const x (1 : ℝ)) (fun x _ => hasDerivAt_const x (1 : ℝ))
     (by show 0 < e - E (0 + t₁); rw [zero_add]; linarith) (by norm_num) (by norm_num) hpush
   refine ⟨t₁, ht₁, fun t ht => ?_⟩
   have h : 0 < e - E ((t - t₁) + t₁) ∧ (0 : ℝ) < 1 ∧ (0 : ℝ) < 1 := hb (t - t₁) (by linarith)
@@ -2059,16 +2103,17 @@ theorem e_down (β δ lam a e T : ℝ) (E A : ℝ → ℝ) (hδ : 0 ≤ δ) (hT 
 
 /-- If from time T on E stays below e and A above a, with γe < αa(1 − c), the self
 eventually rises above c and stays there. -/
-theorem c_up (α γ c e a T : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ)
+theorem c_up (α γ c e a T : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hT : 0 ≤ T)
     (hc : 0 < c) (hc1 : c < 1) (ha : 0 ≤ a) (hgap : γ * e < α * a * (1 - c))
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hEc : Continuous E) (hAc : Continuous A) (hCT : 0 < C T)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hEc : ContinuousOn E (Set.Ici 0)) (hAc : ContinuousOn A (Set.Ici 0)) (hCT : 0 < C T)
     (hE : ∀ t, T ≤ t → E t < e) (hA : ∀ t, T ≤ t → a < A t) :
     ∃ T', T ≤ T' ∧ ∀ t, T' ≤ t → c < C t := by
   have hesc := letgo_escape α γ c a e (α * a * (1 - c) - γ * e)
     (fun t => C (t + T)) (fun t => E (t + T)) (fun t => A (t + T)) hα hγ ha hc1.le
-    (by linarith) le_rfl (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T hC)
-    (by fun_prop) (by fun_prop) (by simpa using hCT)
+    (by linarith) le_rfl (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) T hT hC)
+    (shift_cont E T hT hEc) (shift_cont A T hT hAc)
+    (by simpa using hCT)
   have hfirst : ∃ t₁, T ≤ t₁ ∧ c < C t₁ := by
     by_contra hno
     push Not at hno
@@ -2099,9 +2144,9 @@ theorem c_up (α γ c e a T : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ :
   have hb := barrier3 (fun x => C (x + t₁) - c) (fun _ => (1 : ℝ)) (fun _ => (1 : ℝ))
     (fun x => exoC α γ (C (x + t₁)) (E (x + t₁)) (A (x + t₁)) - 0) (fun _ => (0 : ℝ))
     (fun _ => (0 : ℝ))
-    (fun x => (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) t₁ hC x).sub
-      (hasDerivAt_const x c))
-    (fun x => hasDerivAt_const x (1 : ℝ)) (fun x => hasDerivAt_const x (1 : ℝ))
+    (fun x hx => (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) t₁ (by linarith) hC
+      x hx).sub (hasDerivAt_const x c))
+    (fun x _ => hasDerivAt_const x (1 : ℝ)) (fun x _ => hasDerivAt_const x (1 : ℝ))
     (by show 0 < C (0 + t₁) - c; rw [zero_add]; linarith) (by norm_num) (by norm_num) hpush
   refine ⟨t₁, ht₁, fun t ht => ?_⟩
   have h : 0 < C ((t - t₁) + t₁) - c ∧ (0 : ℝ) < 1 ∧ (0 : ℝ) < 1 := hb (t - t₁) (by linarith)
@@ -2110,9 +2155,9 @@ theorem c_up (α γ c e a T : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ :
 
 /-- If from time T on E stays below e and C at least c, with a < 1 − max(e − c, 0),
 wholeness eventually rises above a and stays there. -/
-theorem a_up (η c e a T : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η)
+theorem a_up (η c e a T : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η) (hT : 0 ≤ T)
     (hgap : a < 1 - max (e - c) 0)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE : ∀ t, T ≤ t → E t < e) (hC : ∀ t, T ≤ t → c ≤ C t) :
     ∃ T', T ≤ T' ∧ ∀ t, T' ≤ t → a < A t := by
   obtain ⟨b, hbdef⟩ : ∃ b : ℝ, b = 1 - max (e - c) 0 := ⟨_, rfl⟩
@@ -2121,8 +2166,8 @@ theorem a_up (η c e a T : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η)
     intro x hx
     refine decay (fun x => b - A (x + T))
       (fun x => 0 - exoA η (C (x + T)) (E (x + T)) (A (x + T))) η
-      (fun y => (hasDerivAt_const y b).sub
-        (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T hA y)) ?_ x hx
+      (fun y hy => (hasDerivAt_const y b).sub
+        (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) T hT hA y hy)) ?_ x hx
     intro y hy
     have hmx : max (E (y + T) - C (y + T)) 0 ≤ max (e - c) 0 :=
       max_le_max (by linarith [hE (y + T) (by linarith), hC (y + T) (by linarith)]) le_rfl
@@ -2147,9 +2192,9 @@ in the cube with C(0) > 0 the path reaches Asis. Here λ > λc is written as
 theorem global_between (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
     (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
     (hno : δ * α * γ < β * lam * (α + γ) ^ 2) (hq : α ≤ γ → δ < 4 * (β * lam))
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
     ∃ s K T : ℝ, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
@@ -2159,8 +2204,8 @@ theorem global_between (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
   have hw2 := walls2 α β γ δ η lam C E A hγ hη hL.le hC hE hA hE0 hE10 hC0.le hC10 hA00 hA10
   have hpos := c_pos α β γ δ η lam C E A hα.le hγ hη hL.le hC hE hA hE0 hE10 hC0 hC10
     hA00 hA10
-  have hEc : Continuous E := continuous_iff_continuousAt.2 fun t => (hE t).continuousAt
-  have hAc : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+  have hEc : ContinuousOn E (Set.Ici 0) := fun t ht => (hE t ht).continuousAt.continuousWithinAt
+  have hAc : ContinuousOn A (Set.Ici 0) := fun t ht => (hA t ht).continuousAt.continuousWithinAt
   -- the eventual bounds
   set SC : Set ℝ := {c | ∃ T, 0 ≤ T ∧ ∀ t, T ≤ t → c < C t}
   set SE : Set ℝ := {e | ∃ T, 0 ≤ T ∧ ∀ t, T ≤ t → E t < e}
@@ -2254,7 +2299,7 @@ theorem global_between (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
     obtain ⟨T₁, hT₁, h₁⟩ := hEin (es + ε) (by linarith)
     obtain ⟨T₂, hT₂, h₂⟩ := hAin (as - ε) (by linarith)
     obtain ⟨T', hT', h'⟩ := c_up α γ (cs + ε) (es + ε) (as - ε) (max T₁ T₂) C E A hα.le hγ
-      (by linarith) (by linarith) (by linarith) hgap' hC hEc hAc
+      (le_max_of_le_left hT₁) (by linarith) (by linarith) (by linarith) hgap' hC hEc hAc
       (hpos _ (le_max_of_le_left hT₁)) (fun t ht => h₁ t (le_trans (le_max_left _ _) ht))
       (fun t ht => h₂ t (le_trans (le_max_right _ _) ht))
     have := hCle (cs + ε) ⟨T', le_trans (le_max_of_le_left hT₁) hT', h'⟩
@@ -2297,7 +2342,7 @@ theorem global_between (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
     obtain ⟨T₁, hT₁, h₁⟩ := hEin (es + ε) (by linarith)
     obtain ⟨T₂, hT₂, h₂⟩ := hCin (cs - ε) (by linarith)
     obtain ⟨T', hT', h'⟩ := a_up η (cs - ε) (es + ε) (as + ε) (max T₁ T₂) C E A hη
-      hgap' hA (fun t ht => h₁ t (le_trans (le_max_left _ _) ht))
+      (le_max_of_le_left hT₁) hgap' hA (fun t ht => h₁ t (le_trans (le_max_left _ _) ht))
       (fun t ht => (h₂ t (le_trans (le_max_right _ _) ht)).le)
     have := hAle (as + ε) ⟨T', le_trans (le_max_of_le_left hT₁) hT', h'⟩
     linarith
@@ -2327,9 +2372,9 @@ theorem global_between (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
     (fun t => C (t + max T₁ T₂)) (fun t => E (t + max T₁ T₂)) (fun t => A (t + max T₁ T₂))
     hα.le hγ hδ hη hm₁ hm₁₂ hm₂ hforce₂ hK₂ hK₂r hs₂ hs₂η hs₂K hc hc1 he hec hm hm1
     hforce hroom hK0 hK hs1 hs2 hs3
-    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) (max T₁ T₂) hC)
-    (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) (max T₁ T₂) hE)
-    (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) (max T₁ T₂) hA)
+    (shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) (max T₁ T₂) hT₃ hC)
+    (shift_deriv E (fun t => exoE β δ lam (E t) (A t)) (max T₁ T₂) hT₃ hE)
+    (shift_deriv A (fun t => exoA η (C t) (E t) (A t)) (max T₁ T₂) hT₃ hA)
     (by simpa using hEnn) (by simpa using hEm) (by simpa using hCT)
     (by simpa using hC1) (by simpa using hAm) (by simpa using hA1)
   refine ⟨s, K, T + max T₁ T₂, hs0, hK0, by linarith, fun t ht => ?_⟩
@@ -2358,8 +2403,8 @@ that start at 0 or above stay there. (Shift each margin up by ε e^((L+1)t), use
 
 /-- A weak barrier: margins pushed back at least at rate −L d when at −d stay ≥ 0. -/
 theorem barrier3_weak (g1 g2 g3 g1' g2' g3' : ℝ → ℝ) (L : ℝ) (hL : 0 ≤ L)
-    (hd1 : ∀ t, HasDerivAt g1 (g1' t) t) (hd2 : ∀ t, HasDerivAt g2 (g2' t) t)
-    (hd3 : ∀ t, HasDerivAt g3 (g3' t) t)
+    (hd1 : ∀ t, 0 ≤ t → HasDerivAt g1 (g1' t) t) (hd2 : ∀ t, 0 ≤ t → HasDerivAt g2 (g2' t) t)
+    (hd3 : ∀ t, 0 ≤ t → HasDerivAt g3 (g3' t) t)
     (h01 : 0 ≤ g1 0) (h02 : 0 ≤ g2 0) (h03 : 0 ≤ g3 0)
     (hpush : ∀ t, 0 ≤ t → ∀ d, 0 < d → -d ≤ g1 t → -d ≤ g2 t → -d ≤ g3 t →
       (g1 t = -d → -(L * d) ≤ g1' t) ∧ (g2 t = -d → -(L * d) ≤ g2' t) ∧
@@ -2394,8 +2439,8 @@ theorem barrier3_weak (g1 g2 g3 g1' g2' g3' : ℝ → ℝ) (L : ℝ) (hL : 0 ≤
       (fun t => g1' t + ε * (exp ((L + 1) * t) * (L + 1)))
       (fun t => g2' t + ε * (exp ((L + 1) * t) * (L + 1)))
       (fun t => g3' t + ε * (exp ((L + 1) * t) * (L + 1)))
-      (fun t => (hd1 t).add (hexp t)) (fun t => (hd2 t).add (hexp t))
-      (fun t => (hd3 t).add (hexp t))
+      (fun t ht => (hd1 t ht).add (hexp t)) (fun t ht => (hd2 t ht).add (hexp t))
+      (fun t ht => (hd3 t ht).add (hexp t))
       (by simp only [mul_zero, exp_zero, mul_one]; linarith)
       (by simp only [mul_zero, exp_zero, mul_one]; linarith)
       (by simp only [mul_zero, exp_zero, mul_one]; linarith) hp t1 ht1
@@ -2416,9 +2461,9 @@ theorem barrier3_weak (g1 g2 g3 g1' g2' g3' : ℝ → ℝ) (L : ℝ) (hL : 0 ≤
 when αa₀ ≤ γe, βλ ≤ δ(1 − a₀)(1 − e), 1 − e + c ≤ a₀ ≤ 1. -/
 theorem no_return_box (α β γ δ η lam c e a₀ : ℝ) (C E A : ℝ → ℝ)
     (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
     (ha₁ : a₀ ≤ 1) (ha₀ : 1 - e + c ≤ a₀) (hV1 : α * a₀ ≤ γ * e)
@@ -2473,8 +2518,9 @@ theorem no_return_box (α β γ δ η lam c e a₀ : ℝ) (C E A : ℝ → ℝ)
   have hb := barrier3_weak (fun t => c - C t) (fun t => E t - e) (fun t => a₀ - A t)
     (fun t => 0 - exoC α γ (C t) (E t) (A t)) (fun t => exoE β δ lam (E t) (A t) - 0)
     (fun t => 0 - exoA η (C t) (E t) (A t)) (α + γ + δ + η) hL
-    (fun t => (hasDerivAt_const t c).sub (hC t)) (fun t => (hE t).sub (hasDerivAt_const t e))
-    (fun t => (hasDerivAt_const t a₀).sub (hA t))
+    (fun t ht => (hasDerivAt_const t c).sub (hC t ht))
+    (fun t ht => (hE t ht).sub (hasDerivAt_const t e))
+    (fun t ht => (hasDerivAt_const t a₀).sub (hA t ht))
     (by show 0 ≤ c - C 0; linarith) (by show 0 ≤ E 0 - e; linarith)
     (by show 0 ≤ a₀ - A 0; linarith) hpush t ht
   have h : 0 ≤ c - C t ∧ 0 ≤ E t - e ∧ 0 ≤ a₀ - A t := hb
@@ -2484,9 +2530,9 @@ theorem no_return_box (α β γ δ η lam c e a₀ : ℝ) (C E A : ℝ → ℝ)
 C(t) ≤ C(0) e^(−(γe − αa₀)t). -/
 theorem no_return_decay (α β γ δ η lam c e a₀ : ℝ) (C E A : ℝ → ℝ)
     (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
     (ha₁ : a₀ ≤ 1) (ha₀ : 1 - e + c ≤ a₀) (hV1 : α * a₀ ≤ γ * e)
@@ -2608,9 +2654,9 @@ theorem v_exists (α β γ δ lam : ℝ) (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 
 /-- Proposition 3 (c): a path at Asis stays home for every force βλ > 0. -/
 theorem no_relapse (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ)
     (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
-    (hC : ∀ t, HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
-    (hA : ∀ t, HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
     (hC0 : C 0 = 1) (hE0 : E 0 = 0) (hA0 : A 0 = 1) :
     ∃ s K T : ℝ, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
       (1 - C (t + T)) + K * E (t + T) + (1 - A (t + T))
@@ -2703,12 +2749,12 @@ theorem kamke_A (η C₁ E₁ A₁ C₂ E₂ A₂ d : ℝ) (hη : 0 < η) (hd : 
 (C up, E down, A up) stay in that order. -/
 theorem order_kept (α β γ δ η lam : ℝ) (C₁ E₁ A₁ C₂ E₂ A₂ : ℝ → ℝ)
     (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
-    (hC₁ : ∀ t, HasDerivAt C₁ (exoC α γ (C₁ t) (E₁ t) (A₁ t)) t)
-    (hE₁ : ∀ t, HasDerivAt E₁ (exoE β δ lam (E₁ t) (A₁ t)) t)
-    (hA₁ : ∀ t, HasDerivAt A₁ (exoA η (C₁ t) (E₁ t) (A₁ t)) t)
-    (hC₂ : ∀ t, HasDerivAt C₂ (exoC α γ (C₂ t) (E₂ t) (A₂ t)) t)
-    (hE₂ : ∀ t, HasDerivAt E₂ (exoE β δ lam (E₂ t) (A₂ t)) t)
-    (hA₂ : ∀ t, HasDerivAt A₂ (exoA η (C₂ t) (E₂ t) (A₂ t)) t)
+    (hC₁ : ∀ t, 0 ≤ t → HasDerivAt C₁ (exoC α γ (C₁ t) (E₁ t) (A₁ t)) t)
+    (hE₁ : ∀ t, 0 ≤ t → HasDerivAt E₁ (exoE β δ lam (E₁ t) (A₁ t)) t)
+    (hA₁ : ∀ t, 0 ≤ t → HasDerivAt A₁ (exoA η (C₁ t) (E₁ t) (A₁ t)) t)
+    (hC₂ : ∀ t, 0 ≤ t → HasDerivAt C₂ (exoC α γ (C₂ t) (E₂ t) (A₂ t)) t)
+    (hE₂ : ∀ t, 0 ≤ t → HasDerivAt E₂ (exoE β δ lam (E₂ t) (A₂ t)) t)
+    (hA₂ : ∀ t, 0 ≤ t → HasDerivAt A₂ (exoA η (C₂ t) (E₂ t) (A₂ t)) t)
     (hE₁0 : 0 ≤ E₁ 0) (hE₁10 : E₁ 0 ≤ 1) (hC₁0 : 0 ≤ C₁ 0) (hC₁10 : C₁ 0 ≤ 1)
     (hA₁00 : 0 ≤ A₁ 0) (hA₁10 : A₁ 0 ≤ 1)
     (hE₂0 : 0 ≤ E₂ 0) (hE₂10 : E₂ 0 ≤ 1) (hC₂0 : 0 ≤ C₂ 0) (hC₂10 : C₂ 0 ≤ 1)
@@ -2754,7 +2800,8 @@ theorem order_kept (α β γ δ η lam : ℝ) (C₁ E₁ A₁ C₂ E₂ A₂ : �
     (fun t => exoE β δ lam (E₁ t) (A₁ t) - exoE β δ lam (E₂ t) (A₂ t))
     (fun t => exoA η (C₂ t) (E₂ t) (A₂ t) - exoA η (C₁ t) (E₁ t) (A₁ t))
     (2 * α + γ + 2 * δ + η) hL
-    (fun t => (hC₂ t).sub (hC₁ t)) (fun t => (hE₁ t).sub (hE₂ t)) (fun t => (hA₂ t).sub (hA₁ t))
+    (fun t ht => (hC₂ t ht).sub (hC₁ t ht)) (fun t ht => (hE₁ t ht).sub (hE₂ t ht))
+    (fun t ht => (hA₂ t ht).sub (hA₁ t ht))
     (by show 0 ≤ C₂ 0 - C₁ 0; linarith) (by show 0 ≤ E₁ 0 - E₂ 0; linarith)
     (by show 0 ≤ A₂ 0 - A₁ 0; linarith) hpush t ht
   have h : 0 ≤ C₂ t - C₁ t ∧ 0 ≤ E₁ t - E₂ t ∧ 0 ≤ A₂ t - A₁ t := hb
@@ -2765,12 +2812,12 @@ reaches Asis reaches it at least as fast. -/
 theorem above_reaches_asis (α β γ δ η lam s K T : ℝ) (C₁ E₁ A₁ C₂ E₂ A₂ : ℝ → ℝ)
     (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
     (hK : 0 ≤ K) (hT : 0 ≤ T)
-    (hC₁ : ∀ t, HasDerivAt C₁ (exoC α γ (C₁ t) (E₁ t) (A₁ t)) t)
-    (hE₁ : ∀ t, HasDerivAt E₁ (exoE β δ lam (E₁ t) (A₁ t)) t)
-    (hA₁ : ∀ t, HasDerivAt A₁ (exoA η (C₁ t) (E₁ t) (A₁ t)) t)
-    (hC₂ : ∀ t, HasDerivAt C₂ (exoC α γ (C₂ t) (E₂ t) (A₂ t)) t)
-    (hE₂ : ∀ t, HasDerivAt E₂ (exoE β δ lam (E₂ t) (A₂ t)) t)
-    (hA₂ : ∀ t, HasDerivAt A₂ (exoA η (C₂ t) (E₂ t) (A₂ t)) t)
+    (hC₁ : ∀ t, 0 ≤ t → HasDerivAt C₁ (exoC α γ (C₁ t) (E₁ t) (A₁ t)) t)
+    (hE₁ : ∀ t, 0 ≤ t → HasDerivAt E₁ (exoE β δ lam (E₁ t) (A₁ t)) t)
+    (hA₁ : ∀ t, 0 ≤ t → HasDerivAt A₁ (exoA η (C₁ t) (E₁ t) (A₁ t)) t)
+    (hC₂ : ∀ t, 0 ≤ t → HasDerivAt C₂ (exoC α γ (C₂ t) (E₂ t) (A₂ t)) t)
+    (hE₂ : ∀ t, 0 ≤ t → HasDerivAt E₂ (exoE β δ lam (E₂ t) (A₂ t)) t)
+    (hA₂ : ∀ t, 0 ≤ t → HasDerivAt A₂ (exoA η (C₂ t) (E₂ t) (A₂ t)) t)
     (hE₁0 : 0 ≤ E₁ 0) (hE₁10 : E₁ 0 ≤ 1) (hC₁0 : 0 ≤ C₁ 0) (hC₁10 : C₁ 0 ≤ 1)
     (hA₁00 : 0 ≤ A₁ 0) (hA₁10 : A₁ 0 ≤ 1)
     (hE₂0 : 0 ≤ E₂ 0) (hE₂10 : E₂ 0 ≤ 1) (hC₂0 : 0 ≤ C₂ 0) (hC₂10 : C₂ 0 ≤ 1)

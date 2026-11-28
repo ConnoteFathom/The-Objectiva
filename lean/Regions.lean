@@ -128,21 +128,22 @@ theorem letgo_trap_small_alpha (α γ E : ℝ) (hα : 0 ≤ α) (hαγ : α ≤ 
 /-! ## How long the outside word takes to fade -/
 
 /-- Anything that shrinks at rate s is below its start times e^(−s t) (as in Settle.lean). -/
-theorem decay (W W' : ℝ → ℝ) (s : ℝ) (hW : ∀ t, HasDerivAt W (W' t) t)
+theorem decay (W W' : ℝ → ℝ) (s : ℝ) (hW : ∀ t, 0 ≤ t → HasDerivAt W (W' t) t)
     (hdec : ∀ t, 0 ≤ t → W' t ≤ -s * W t) (t : ℝ) (ht : 0 ≤ t) :
     W t ≤ W 0 * exp (-s * t) := by
-  have hg : ∀ x, HasDerivAt (fun x => W x * exp (s * x))
+  have hg : ∀ x, 0 ≤ x → HasDerivAt (fun x => W x * exp (s * x))
       (W' x * exp (s * x) + W x * (exp (s * x) * s)) x := by
-    intro x
+    intro x hx
     have h1 : HasDerivAt (fun x => s * x) s x := by
       simpa using (hasDerivAt_id x).const_mul s
-    exact (hW x).mul h1.exp
+    exact (hW x hx).mul h1.exp
   have hanti : AntitoneOn (fun x => W x * exp (s * x)) (Set.Ici 0) := by
     refine antitoneOn_of_hasDerivWithinAt_nonpos
       (f' := fun x => W' x * exp (s * x) + W x * (exp (s * x) * s)) (convex_Ici 0) ?_ ?_ ?_
-    · exact fun x _ => (hg x).continuousAt.continuousWithinAt
-    · intro x _
-      exact (hg x).hasDerivWithinAt
+    · exact fun x hx => (hg x hx).continuousAt.continuousWithinAt
+    · intro x hx
+      rw [interior_Ici] at hx
+      exact (hg x (le_of_lt hx)).hasDerivWithinAt
     · intro x hx
       rw [interior_Ici] at hx
       show W' x * exp (s * x) + W x * (exp (s * x) * s) ≤ 0
@@ -159,7 +160,7 @@ theorem decay (W W' : ℝ → ℝ) (s : ℝ) (hW : ∀ t, HasDerivAt W (W' t) t)
 
 /-- So while A stays at least A_min, E(t) ≤ E(0) e^(−r t) with r = βλ − δ(1 − A_min). -/
 theorem e_decay (β δ lam Amin : ℝ) (E A : ℝ → ℝ) (hδ : 0 ≤ δ) (hAmin : Amin ≤ 1)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
     (hbox : ∀ t, 0 ≤ t → 0 ≤ E t ∧ E t ≤ 1 ∧ Amin ≤ A t) (t : ℝ) (ht : 0 ≤ t) :
     E t ≤ E 0 * exp (-(β * lam - δ * (1 - Amin)) * t) :=
   decay E (fun t => exoE β δ lam (E t) (A t)) (β * lam - δ * (1 - Amin)) hE
@@ -182,7 +183,7 @@ theorem t_eps_bound (r E0 ε t : ℝ) (hr : 0 < r) (hE0 : 0 < E0) (hε : 0 < ε)
 /-- The a posteriori finite-tolerance bound: E is below ε from t = ln(E(0)/ε)/r on. -/
 theorem t_eps_a_posteriori (β δ lam Amin ε : ℝ) (E A : ℝ → ℝ) (hδ : 0 ≤ δ) (hAmin : Amin ≤ 1)
     (hr : 0 < β * lam - δ * (1 - Amin)) (hE0 : 0 < E 0) (hε : 0 < ε)
-    (hE : ∀ t, HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
     (hbox : ∀ t, 0 ≤ t → 0 ≤ E t ∧ E t ≤ 1 ∧ Amin ≤ A t) (t : ℝ) (ht0 : 0 ≤ t)
     (ht : Real.log (E 0 / ε) / (β * lam - δ * (1 - Amin)) ≤ t) : E t ≤ ε :=
   (e_decay β δ lam Amin E A hδ hAmin hE hbox t ht0).trans

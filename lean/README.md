@@ -20,6 +20,11 @@ Machine-checked statements about The Exonegalysis, written with the
 | `Eclipse.lean` | At rest, an Eclipse (self still held, C ≥ 0, with the outside "not" above it, E ≥ C) satisfies A = 1 − (E − C), αA(1−C) = γE, δ(E−C)(1−E) = βλ; and such a state can rest only when βλ(α+γ)² ≤ δαγ, i.e. λ ≤ λc. | Mathlib |
 | `LetGo.lean` | Let go (C = 0, δE(1−E) = βλ, A = 1 − E) is a resting point, and from its upper level (E ≥ 1/2) the self cannot come back exactly when the force is below λc = (δ/β)αγ/(α+γ)² (for α > γ). | Mathlib |
 
+Every theorem about a path asks it to follow the equations only from time 0 on
+(`∀ t, 0 ≤ t → HasDerivAt …`). Run backwards the equations blow up from almost every
+start, so a path that followed them for all real times would cover almost no starts;
+any path that runs forwards from its start meets the time-0-on form.
+
 Not proved yet: the certified run (Algorithm 1, `certify.py`, Theorem 4). The sizes of
 the kicks that do cause a relapse (Proposition 3 (c), the numbers
 `smallest_relapse_kick` finds) are measurements in the paper, not a claim, so they stay
@@ -105,6 +110,7 @@ these checks: it keeps the version you have and says which check failed.
 | `c_stays_pos` | the told-true part is never lost: C(t) ≥ C(0)·e^(−γt) | `Return.test_box_and_floor` |
 | `w2_decay`, `eventually_below`, `late_small` | (1 − A) + K₂E fades at rate s₂, so E < e and 1 − A < m from some time on | `Return.test_w2_decay` |
 | `shift_deriv` | a path moved on in time follows the same equations | `Return.test_shift` (running 10 then 10 equals running 20) |
+| `shift_cont` | a path moved on in time has no jumps from time 0 on | `Return.test_shift_cont` (tiny time steps give tiny state steps) |
 | `walls2`, `stays_pos_upto`, `first_exit3`, `r2_stays` | two more walls (E ≤ 1, A ≥ 0), and a path strictly inside R2 stays strictly inside | `Return.test_r2_stays` |
 | `r2_reaches_asis` | a path strictly inside R2 reaches Asis | `Return.test_r2_reaches_asis` (R2 starts end at Asis, pass through R1, and 1 − A falls at rate η) |
 | `edge_moves_in` | started on R2's edge δ(1 − A)(1 − E) = βλ (with βλ > 0), the path is strictly inside R2 a moment later, since that margin's rate there is ηβλ > 0 | `Return.test_r2_edge` |
