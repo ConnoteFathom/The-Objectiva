@@ -2333,6 +2333,50 @@ class Join(unittest.TestCase):
                 for E in (0.05, 0.3, 0.5, 0.7, 0.95):
                     self.assertNotAlmostEqual(rhs(p, (0.0, E, 1 - E), lam)[1], 0, places=12)
 
+    @proves("Join.asis_same", "Join.letgo_same", "Join.eclipse_same", "Join.settle_same",
+            "Join.regions_same", "Join.certify_same", "Join.asis_rest_same")
+    def test_one_set_of_equations(self):
+        # every file's copy is the paper's: the engine has one rhs, and Asis rests under it
+        for p, lam in draws(50, seed=63):
+            self.assertEqual(rhs(p, ASIS, lam), (0.0, 0.0, 0.0))
+        texts = {f: (LEAN / f"{f}.lean").read_text(encoding="utf-8")
+                 for f in ("Asis", "LetGo", "Eclipse", "Settle", "Regions", "Certify", "Return")}
+        lines = {f: sorted(re.findall(r"^def exo[CEA] .*$", t, re.M)) for f, t in texts.items()}
+        for f in texts:
+            self.assertEqual(lines[f], lines["Return"], f)
+
+    @proves("Join.rivals_off", "Join.we_is_share", "Join.release_rests")
+    def test_extensions_off_are_the_paper(self):
+        rnd = random.Random(64)
+        for _ in range(100):
+            p = Params(*(rnd.uniform(0.1, 30) for _ in range(5)))
+            lam = rnd.uniform(0, 3)
+            cells = [tuple(rnd.random() for _ in range(3)) for _ in range(3)]
+            got = rhs_rivals(p, cells, lam, [[1, 2], [0], [0, 1]], kappa=0.0, rho=0.0, links=[[1], [0, 2], [1]], omega=0.0)
+            for s, d in zip(cells, got):
+                for a, b in zip(d, rhs(p, s, lam)):
+                    self.assertAlmostEqual(a, b, places=12)
+            s = (0.0, rnd.random(), rnd.random())
+            self.assertEqual(rhs(p, s, lam)[0], 0.0)
+
+    @proves("Join.knot_neg_same", "Join.knot_is_both", "Join.knot_withdraw_same")
+    def test_knot_is_the_logic(self):
+        for v in VERDICTS:
+            self.assertEqual(~v, Verdict(v.d, v.a))
+            self.assertEqual(withdraw(v), Verdict(v.a, 0))
+        self.assertEqual(~B, B)
+
+    @proves("Join.eclipse_not_above", "Join.above_frees_letgo")
+    def test_one_threshold(self):
+        for p, lam in draws(100, seed=65):
+            lc = lambda_c(p)
+            if lam > lc * (1 + 1e-9):
+                self.assertFalse(eclipse_equilibria(p, lam), (p, lam))
+                if p.alpha > p.gamma:
+                    for E in vanature_roots(p, lam) or ():
+                        if E >= 0.5:
+                            self.assertGreaterEqual(p.alpha * (1 - E) - p.gamma * E, -1e-9)
+
 
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""

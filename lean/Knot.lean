@@ -5,6 +5,8 @@ The four Belnap-Dunn verdicts as two records: told true, told false.
 Same rules as `objectiva/logic.py`. Needs plain Lean only (no Mathlib).
 -/
 
+namespace Knot
+
 -- A verdict: has it been told true? has it been told false?
 structure Verdict where
   toldTrue  : Bool
@@ -33,3 +35,5 @@ theorem withdraw_knot : withdraw knot = ⟨true, false⟩ := rfl
 
 -- Withdrawing twice changes nothing more
 theorem withdraw_twice (v : Verdict) : withdraw (withdraw v) = withdraw v := rfl
+
+end Knot
