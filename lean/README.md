@@ -38,7 +38,7 @@ paper. The engine pins each one between two certified kicks (`certified_relapse_
 below α/(α + γ) are proved to return (`kick_absorbed`). So for (1, 1, 3, 4, 1) the smallest
 relapse kick lies in 0.329-0.332 at 0.05 λc, 0.461-0.484 at 0.2 λc and 0.710-0.713 at 0.5 λc,
 and no kick relapses at 0.9 λc. The time scales of Proposition 4 are proved in
-`Timescales.lean` (the bottleneck delay, for the full path too, and the Vanature crossing and
+`Timescales.lean` (the bottleneck delay, for the full path too and from both sides, and the Vanature crossing and
 delay) and `Soundness.not_slowed` (more force never slows).
 
 ## Lean is the rulebook
@@ -183,6 +183,7 @@ these checks: it keeps the version you have and says which check failed.
 | `exp_rate`, `levels_merge`, `normal_form` | Proposition 4 (a): the let-go levels merge at 1/2 at βλ = δ/4; on the let-go line the outside word follows the bottleneck equation | `Timescales.test_exp_rate`, `test_levels_merge`, `test_normal_form` (`rhs`, `vanature_roots`, `bottleneck_sigma`) |
 | `bottleneck_phase`, `bottleneck_passage` | the bottleneck's phase falls at rate δσE, so the passage time sits between two bounds that grow like (λ − λc)^(−1/2) | `Timescales.test_bottleneck_passage` (`bottleneck_passage_bounds`; T·σδ → 2π) |
 | `phase_rate`, `bottleneck_strip`, `bottleneck_slow_e`, `bottleneck_delay` | the full path (C, E, A), not only the let-go line: a path with a small self stays in the slow strip 1 − A > E − d, E falls there no faster than δE((E − 1/2)² + σ² + d), so the crossing takes at least 2 arctan(w/s)/(δ s hi), s² = σ² + d | `Timescales.test_bottleneck_full_path` (`simulate`, `bottleneck_delay_bound`; bound and time both grow like σ^(−1)) |
+| `strip_up`, `bottleneck_fast_e`, `bottleneck_upper` | the full path from above: in a window around E = 1/2 where the strip condition `stripOK` holds, a path entering inside the strip 1 − A − E < κ((E − 1/2)² + σ²) stays in it, E falls at least at δ·lo·r((E − 1/2)² + σ²), so it leaves the window within 2 arctan(w/σ)/(δσ·lo·r). With `bottleneck_delay`, the delay is of order (λ − λc)^(−1/2) from both sides | `Timescales.test_bottleneck_upper` (`smallest_strip`, `bottleneck_upper_bound`; the time is (1 + δ/(4η)) times the let-go line's) |
 | `not_slowed` | Proposition 4: more force never slows the way to the ε-box, so above λc the time to the box is at most its value at λc | `Soundness.test_not_slowed` (`time_to_box` falls as the force rises) |
 | `bottleneck_c_rate` | near the bottleneck with α ≤ γ the self cannot grow faster than (α − γ)/2 + αC | `Timescales.test_bottleneck_c_rate` |
 | `e2_level`, `e2_deriv`, `mu_deriv` | the Vanature level E₂(λ), its slope, and the slope of the self's rate μ there | `Timescales.test_vanature_level_and_slope` (`vanature_rate`, `vanature_slope`) |
@@ -215,4 +216,4 @@ roots = ["Return", "PathExists", "Certify"]
 ```
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
-`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` and `Bridge.lean` were checked on 2026-11-28 (0 errors). `PathExists.lean`, `Certify.lean`, `Soundness.lean` (including `not_slowed`), `Rates.lean` and `Timescales.lean` were checked on 2026-11-28 (0 errors). `Return.lean` (with its R2 part and the kicks) was checked on 2026-11-28 (0 errors). `Regions.lean` was checked on 2026-11-27 (0 errors). `Rivals.lean` and `SharedNot.lean` were checked on 2026-11-27 (0 errors; style warnings since tidied).
+`LetGo.lean`, `Eclipse.lean`, `Logic.lean`, `Entropy.lean`, `Settle.lean` (including the region proof and `letgo_escape`) `WeLink.lean` and `Words.lean` on 2026-11-27 (0 errors). The withdrawal theorems in `Knot.lean` and `Bridge.lean` were checked on 2026-11-28 (0 errors). `PathExists.lean`, `Certify.lean`, `Soundness.lean` (including `not_slowed`), `Rates.lean` and `Timescales.lean` (including the full-path upper bound) were checked on 2026-11-28 (0 errors). `Return.lean` (with its R2 part and the kicks) was checked on 2026-11-28 (0 errors). `Regions.lean` was checked on 2026-11-27 (0 errors). `Rivals.lean` and `SharedNot.lean` were checked on 2026-11-27 (0 errors; style warnings since tidied).

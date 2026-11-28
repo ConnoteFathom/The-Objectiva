@@ -251,6 +251,160 @@ theorem bottleneck_delay (β δ η lam σ s d w hi T : ℝ) (C E A : ℝ → ℝ
     ring
   linarith
 
+/-- The strip condition for the upper bound, at one level E: ηκ ≥ δE(1 − (1 − E)κ)(1 + 2κ(E − 1/2)).
+It holds on a small enough window around E = 1/2 for any κ above 2δ/(4η + δ), the slope of
+the slow curve. -/
+def stripOK (δ η κ E : ℝ) : Prop :=
+  δ * E * (1 - (1 - E) * κ) * (1 + 2 * κ * (E - 1 / 2)) ≤ η * κ
+
+/-- (a), full path, from above: while E stays in [lo, hi] and the strip condition holds there,
+a path that starts with 1 − A − E < κ((E − 1/2)² + σ²) keeps it: wholeness does not lag far
+behind the outside word. -/
+theorem strip_up (β δ η lam σ κ lo hi T : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η)
+    (hlam : β * lam = δ / 4 + δ * σ ^ 2)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (Return.exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (Return.exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → 0 ≤ C t) (hE0 : ∀ t, 0 ≤ t → 0 ≤ E t)
+    (hwin : ∀ t, 0 ≤ t → t ≤ T → lo ≤ E t ∧ E t ≤ hi)
+    (hok : ∀ e, lo ≤ e → e ≤ hi → stripOK δ η κ e)
+    (h0 : 1 - A 0 - E 0 < κ * ((E 0 - 1 / 2) ^ 2 + σ ^ 2)) :
+    ∀ t, 0 ≤ t → t ≤ T → 1 - A t - E t < κ * ((E t - 1 / 2) ^ 2 + σ ^ 2) := by
+  intro t ht htT
+  have hEc : ContinuousOn E (Set.Ici 0) := fun x hx => (hE x hx).continuousAt.continuousWithinAt
+  have hk : ContinuousOn
+      (fun x => -(η + (1 + 2 * κ * (E x - 1 / 2)) * δ * E x * (1 - E x))) (Set.Ici 0) := by
+    have h1 : ContinuousOn (fun x => (1 + 2 * κ * (E x - 1 / 2)) * δ * E x * (1 - E x))
+        (Set.Ici 0) :=
+      (((continuousOn_const.add (continuousOn_const.mul (hEc.sub continuousOn_const))).mul
+        continuousOn_const).mul hEc).mul (continuousOn_const.sub hEc)
+    exact (continuousOn_const.add h1).neg
+  have hf : ∀ x, 0 ≤ x → HasDerivAt
+      (fun x => κ * ((E x - 1 / 2) ^ 2 + σ ^ 2) - (1 - A x - E x))
+      (κ * (2 * (E x - 1 / 2) * Return.exoE β δ lam (E x) (A x)) -
+        (-Return.exoA η (C x) (E x) (A x) - Return.exoE β δ lam (E x) (A x))) x := by
+    intro x hx
+    have hs := (hE x hx).sub_const (1 / 2)
+    have h2 : HasDerivAt (fun x => (E x - 1 / 2) * (E x - 1 / 2) + σ ^ 2)
+        (2 * (E x - 1 / 2) * Return.exoE β δ lam (E x) (A x)) x :=
+      ((hs.mul hs).add_const (σ ^ 2)).congr_deriv (by ring)
+    have hfun : (fun x => (E x - 1 / 2) ^ 2 + σ ^ 2)
+        = (fun x => (E x - 1 / 2) * (E x - 1 / 2) + σ ^ 2) := by
+      funext y
+      ring
+    have hq : HasDerivAt (fun x => (E x - 1 / 2) ^ 2 + σ ^ 2)
+        (2 * (E x - 1 / 2) * Return.exoE β δ lam (E x) (A x)) x := by
+      rw [hfun]
+      exact h2
+    exact (hq.const_mul κ).sub (((hA x hx).const_sub 1).sub (hE x hx))
+  have hge : ∀ x, 0 ≤ x → x ≤ t →
+      -(η + (1 + 2 * κ * (E x - 1 / 2)) * δ * E x * (1 - E x)) *
+        (κ * ((E x - 1 / 2) ^ 2 + σ ^ 2) - (1 - A x - E x))
+      ≤ κ * (2 * (E x - 1 / 2) * Return.exoE β δ lam (E x) (A x)) -
+        (-Return.exoA η (C x) (E x) (A x) - Return.exoE β δ lam (E x) (A x)) := by
+    intro x hx hxt
+    obtain ⟨hlo, hhi⟩ := hwin x hx (hxt.trans htT)
+    have hm : max (E x - C x) 0 ≤ E x := max_le (by linarith [hC x hx]) (hE0 x hx)
+    have s1 := mul_nonneg hη.le (sub_nonneg.2 hm)
+    have hok' : δ * E x * (1 - (1 - E x) * κ) * (1 + 2 * κ * (E x - 1 / 2)) ≤ η * κ :=
+      hok (E x) hlo hhi
+    have s2 := mul_nonneg (add_nonneg (sq_nonneg (E x - 1 / 2)) (sq_nonneg σ))
+      (sub_nonneg.2 hok')
+    have key : κ * (2 * (E x - 1 / 2) * Return.exoE β δ lam (E x) (A x)) -
+          (-Return.exoA η (C x) (E x) (A x) - Return.exoE β δ lam (E x) (A x)) -
+        -(η + (1 + 2 * κ * (E x - 1 / 2)) * δ * E x * (1 - E x)) *
+          (κ * ((E x - 1 / 2) ^ 2 + σ ^ 2) - (1 - A x - E x))
+        = η * (E x - max (E x - C x) 0) + ((E x - 1 / 2) ^ 2 + σ ^ 2) *
+          (η * κ - δ * E x * (1 - (1 - E x) * κ) * (1 + 2 * κ * (E x - 1 / 2))) := by
+      unfold Return.exoA Return.exoE
+      linear_combination (-(E x) * (1 + 2 * κ * (E x - 1 / 2))) * hlam
+    linarith
+  have h := Return.stays_pos_upto (fun x => κ * ((E x - 1 / 2) ^ 2 + σ ^ 2) - (1 - A x - E x))
+    (fun x => κ * (2 * (E x - 1 / 2) * Return.exoE β δ lam (E x) (A x)) -
+      (-Return.exoA η (C x) (E x) (A x) - Return.exoE β δ lam (E x) (A x)))
+    (fun x => -(η + (1 + 2 * κ * (E x - 1 / 2)) * δ * E x * (1 - E x))) t ht hf hk hge
+    (by show 0 < κ * ((E 0 - 1 / 2) ^ 2 + σ ^ 2) - (1 - A 0 - E 0); linarith)
+  have h' : 0 < κ * ((E t - 1 / 2) ^ 2 + σ ^ 2) - (1 - A t - E t) := h
+  linarith
+
+/-- (a), full path, from above: in that strip the outside word falls at least at
+δ·lo·r((E − 1/2)² + σ²), when E ≥ lo and 1 − (1 − E)κ ≥ r. -/
+theorem bottleneck_fast_e (β δ lam σ κ lo r E A : ℝ) (hδ : 0 ≤ δ) (hlo : lo ≤ E) (hlo0 : 0 ≤ lo)
+    (hE1 : E ≤ 1) (hr0 : 0 ≤ r) (hr : r ≤ 1 - (1 - E) * κ)
+    (hlam : β * lam = δ / 4 + δ * σ ^ 2)
+    (hs : 1 - A - E ≤ κ * ((E - 1 / 2) ^ 2 + σ ^ 2)) :
+    Return.exoE β δ lam E A ≤ -(δ * lo * r * ((E - 1 / 2) ^ 2 + σ ^ 2)) := by
+  unfold Return.exoE
+  have hE0 : 0 ≤ E := hlo0.trans hlo
+  have hQ : 0 ≤ (E - 1 / 2) ^ 2 + σ ^ 2 := by positivity
+  have k1 : 0 ≤ δ * E * (1 - E) * (κ * ((E - 1 / 2) ^ 2 + σ ^ 2) - (1 - A - E)) :=
+    mul_nonneg (mul_nonneg (mul_nonneg hδ hE0) (sub_nonneg.2 hE1)) (by linarith)
+  have k2 : 0 ≤ δ * ((E - 1 / 2) ^ 2 + σ ^ 2) * (E * (1 - (1 - E) * κ) - lo * r) := by
+    have h1 : lo * r ≤ E * r := mul_le_mul_of_nonneg_right hlo hr0
+    have h2 : E * r ≤ E * (1 - (1 - E) * κ) := mul_le_mul_of_nonneg_left hr hE0
+    exact mul_nonneg (mul_nonneg hδ hQ) (by linarith)
+  have k3 : β * lam * E = (δ / 4 + δ * σ ^ 2) * E := by rw [hlam]
+  linarith
+
+/-- (a), full path, from above: the crossing time is at most 2 arctan(w/σ)/(δσ·lo·r). A path
+that starts at E = 1/2 + w in the strip, and is still in [lo, hi] = [1/2 − w, 1/2 + w] at time
+T, has δσ·lo·r·T ≤ 2 arctan(w/σ). With `bottleneck_delay` this pins the delay at order
+σ^(−1), (λ − λc)^(−1/2), from both sides; as w shrinks, lo·r tends to 2η/(4η + δ), the true
+constant of the full path. -/
+theorem bottleneck_upper (β δ η lam σ κ w r T : ℝ) (C E A : ℝ → ℝ) (hδ : 0 ≤ δ)
+    (hη : 0 < η) (hσ : 0 < σ) (hT : 0 ≤ T) (hw : w ≤ 1 / 2) (hr0 : 0 ≤ r)
+    (hlam : β * lam = δ / 4 + δ * σ ^ 2)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (Return.exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (Return.exoA η (C t) (E t) (A t)) t)
+    (hC : ∀ t, 0 ≤ t → 0 ≤ C t) (hE0 : ∀ t, 0 ≤ t → 0 ≤ E t)
+    (hwin : ∀ t, 0 ≤ t → t ≤ T → 1 / 2 - w ≤ E t ∧ E t ≤ 1 / 2 + w)
+    (hok : ∀ e, 1 / 2 - w ≤ e → e ≤ 1 / 2 + w → stripOK δ η κ e)
+    (hr : ∀ e, 1 / 2 - w ≤ e → e ≤ 1 / 2 + w → r ≤ 1 - (1 - e) * κ)
+    (hstart : 1 - A 0 - E 0 < κ * ((E 0 - 1 / 2) ^ 2 + σ ^ 2)) (h0 : E 0 = 1 / 2 + w) :
+    δ * σ * (1 / 2 - w) * r * T ≤ 2 * Real.arctan (w / σ) := by
+  have hstrip := strip_up β δ η lam σ κ (1 / 2 - w) (1 / 2 + w) T C E A hη hlam hE hA hC hE0
+    hwin hok hstart
+  have hlo0 : 0 ≤ 1 / 2 - w := by linarith
+  have dlo : ∀ x ∈ Set.Icc 0 T, HasDerivAt (fun x => phase σ E x + δ * σ * (1 / 2 - w) * r * x)
+      (σ * Return.exoE β δ lam (E x) (A x) / ((E x - 1 / 2) ^ 2 + σ ^ 2) +
+        δ * σ * (1 / 2 - w) * r) x :=
+    fun x hx => ((phase_rate σ E _ x hσ (hE x hx.1)).add
+      ((hasDerivAt_id' x).const_mul (δ * σ * (1 / 2 - w) * r))).congr_deriv (by ring)
+  have rate : ∀ x ∈ Set.Icc 0 T, σ * Return.exoE β δ lam (E x) (A x) /
+      ((E x - 1 / 2) ^ 2 + σ ^ 2) + δ * σ * (1 / 2 - w) * r ≤ 0 := by
+    intro x hx
+    obtain ⟨hlo, hhi⟩ := hwin x hx.1 hx.2
+    have hQ : 0 < (E x - 1 / 2) ^ 2 + σ ^ 2 := by positivity
+    have hfast := bottleneck_fast_e β δ lam σ κ (1 / 2 - w) r (E x) (A x) hδ hlo hlo0
+      (by linarith) hr0 (hr (E x) hlo hhi) hlam (hstrip x hx.1 hx.2).le
+    have k1 : σ * Return.exoE β δ lam (E x) (A x) / ((E x - 1 / 2) ^ 2 + σ ^ 2)
+        ≤ -(δ * σ * (1 / 2 - w) * r) := by
+      rw [div_le_iff₀ hQ]
+      have := mul_le_mul_of_nonneg_left hfast hσ.le
+      linarith
+    linarith
+  have mlo : AntitoneOn (fun x => phase σ E x + δ * σ * (1 / 2 - w) * r * x) (Set.Icc 0 T) :=
+    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 T)
+      (fun x hx => (dlo x hx).continuousAt.continuousWithinAt)
+      (fun x hx => (dlo x (interior_subset hx)).hasDerivWithinAt)
+      (fun x hx => rate x (interior_subset hx))
+  have k : phase σ E T + δ * σ * (1 / 2 - w) * r * T
+      ≤ phase σ E 0 + δ * σ * (1 / 2 - w) * r * 0 :=
+    mlo (Set.left_mem_Icc.2 hT) (Set.right_mem_Icc.2 hT) hT
+  have hT0 : Real.arctan (-(w / σ)) ≤ phase σ E T := by
+    simp only [phase]
+    apply Real.arctan_strictMono.monotone
+    have hs : σ ≠ 0 := hσ.ne'
+    rw [le_div_iff₀ hσ]
+    have := (hwin T hT le_rfl).1
+    have e : -(w / σ) * σ = -w := by field_simp
+    linarith
+  have hP0 : phase σ E 0 = Real.arctan (w / σ) := by
+    simp only [phase, h0]
+    congr 1
+    ring
+  rw [Real.arctan_neg] at hT0
+  linarith
+
 /-- (b) The Vanature level E₂(λ) = (1 + √(1 − 4βλ/δ))/2. -/
 noncomputable def e2 (β δ lam : ℝ) : ℝ := (1 + Real.sqrt (1 - 4 * β * lam / δ)) / 2
 

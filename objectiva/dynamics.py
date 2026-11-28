@@ -117,6 +117,34 @@ def bottleneck_delay_bound(p: Params, lam: float, w: float, d: float, hi: float)
     return 2 * math.atan(w / s) / (p.delta * s * hi)
 
 
+def strip_ok(p: Params, kappa: float, w: float, n: int = 2001) -> bool:
+    """The strip condition of Timescales.stripOK on the window [1/2 - w, 1/2 + w]:
+    delta E (1 - (1 - E) kappa)(1 + 2 kappa (E - 1/2)) <= eta kappa, checked on a fine grid."""
+    return all(p.delta * E * (1 - (1 - E) * kappa) * (1 + 2 * kappa * (E - 0.5)) <= p.eta * kappa
+               for E in (0.5 - w + 2 * w * i / (n - 1) for i in range(n)))
+
+
+def bottleneck_upper_bound(p: Params, lam: float, w: float, kappa: float) -> float:
+    """Most time the full path can stay in the window [1/2 - w, 1/2 + w] when it enters at the top
+    inside the strip 1 - A - E < kappa((E - 1/2)^2 + sigma^2) (Timescales.bottleneck_upper):
+    2 atan(w/sigma)/(delta sigma lo r), lo = 1/2 - w, r = 1 - (1/2 + w) kappa."""
+    sig = bottleneck_sigma(p, lam)
+    r = 1 - (0.5 + w) * kappa
+    if sig is None or r <= 0 or not 0 < w < 0.5:
+        raise ValueError("needs beta lam > delta/4, 0 < w < 1/2 and (1/2 + w) kappa < 1")
+    return 2 * math.atan(w / sig) / (p.delta * sig * (0.5 - w) * r)
+
+
+def smallest_strip(p: Params, w: float) -> float | None:
+    """The smallest kappa on a grid with the strip condition on the window and r > 0, or None."""
+    k = 2 * p.delta / (4 * p.eta + p.delta)  # the slope of the slow curve at E = 1/2
+    while (0.5 + w) * k < 1:
+        if strip_ok(p, k, w):
+            return k
+        k *= 1.01
+    return None
+
+
 def growth_delay(c: float, c_star: float, m: float) -> float:
     """A self that grows at most at rate m needs at least ln(c*/c)/m to go from c to c*
     (vanature_delay)."""
