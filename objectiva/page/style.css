@@ -276,6 +276,9 @@ label.check input { width: auto; }
 @media (max-width: 720px) { #tk .body { grid-template-columns: 1fr; max-height: none; overflow-y: auto; } #tkLog { max-height: 55vh; } }
 dialog { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--line);
   border-radius: 12px; background: var(--panel); color: var(--ink); font-size: 14px; }
+/* the proof map: a window that fills the app, with the map page inside */
+dialog.full { width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; border: 0; border-radius: 0; }
+dialog.full iframe { width: 100%; height: 100%; border: 0; display: block; }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .dhead { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 0; }
 .dhead h2 { font-size: 15px; }
