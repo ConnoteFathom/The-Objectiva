@@ -49,6 +49,7 @@ async function openTerm(id) {
   if (!$("terms").open) $("terms").showModal();
 }
 $("termsBtn").onclick = () => openTerm();
+$("proofsBtn").onclick = () => { $("moreMenu").open = false; window.open("/proofs", "_blank"); };
 $("termsClose").onclick = () => $("terms").close();
 $("terms").addEventListener("click", e => { if (e.target === $("terms")) $("terms").close(); });
 $("termFind").addEventListener("input", termList);

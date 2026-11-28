@@ -34,7 +34,7 @@ Double-click **Start Objectiva.bat** in that folder. The first time, it also put
 
 The very first time, a **welcome window** says in two sentences what the app does and shows the three endings. **Show me an example** loads the three anchor sentences and predicts them; **Start with my own words** takes you to the empty box. It shows only once; click the name **The Objectiva** at the top to see it again.
 
-Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Blind test**, **Advanced**, **Phone** and **Terms**. Under the top bar are the three steps.
+Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Blind test**, **Advanced**, **Phone**, **Terms** and **Proofs**. Under the top bar are the three steps.
 
 - The **dot** in the middle of the logo is the Update button (see *Updating*).
 - The **outer ring** of the logo switches between dark and light. The app remembers your choice; until you press it, it follows Windows. The phone keeps its own choice.
@@ -130,6 +130,10 @@ After the thinking time it replies by fixed rules from where each self-descripti
 ## Terms
 
 **Terms** (under **More**) is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a coloured end anywhere opens its entry.
+
+## Proofs
+
+**Proofs** (under **More**) opens the proof map in a new window: every theorem and definition proved in Lean for The Exonegalysis, Lexomorphia, Algorithm 1 and the Riemann bridge, read from the `lean/` folder of the version you have. Each file is a card and each statement a dot (filled for a theorem, hollow for a definition, bigger when more results use it). A band between two cards carries every use that crosses between those files, with its count. **Join.lean**, the file that ties the frameworks together, is the bar along the bottom, with one lane up to each file it uses. Tap a dot to see what it uses (blue) and what uses it (orange), tap a card to list what it holds, or type a name in **Find a theorem**. The counts at the top include **sorry or axiom**, which stays at 0: nothing is assumed. **← Back to The Objectiva** returns to the app.
 
 ## Updating
 

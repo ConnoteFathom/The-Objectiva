@@ -232,6 +232,15 @@ class Server(unittest.TestCase):
         self.assertIn("Axioms", out["groups"])
         self.assertIn("eclipse", [e["id"] for e in out["entries"]])
 
+    def test_proof_map(self):
+        page = urllib.request.urlopen(self.url + "/proofs").read().decode()
+        self.assertIn('src="/d3.min.js"', page)
+        self.assertIn('fetch("/proofs.json")', page)
+        self.assertGreater(len(urllib.request.urlopen(self.url + "/d3.min.js").read()), 100_000)
+        out = json.load(urllib.request.urlopen(self.url + "/proofs.json"))
+        self.assertEqual(out["sorry"], 0)
+        self.assertIn("Join", [f["id"] for f in out["files"]])
+
     def test_bad_line_is_a_readable_error(self):
         with self.assertRaises(urllib.error.HTTPError) as e:
             self.post({"lines": ["no colon"]})
