@@ -2406,7 +2406,7 @@ theorem barrier3_weak (g1 g2 g3 g1' g2' g3' : ℝ → ℝ) (L : ℝ) (hL : 0 ≤
     have he : (-x * exp (-((L + 1) * t1))) * exp ((L + 1) * t1) = -x := by
       rw [mul_assoc, ← Real.exp_add]
       simp
-    have h' := hx _ (mul_pos (by linarith) (exp_pos (-((L + 1) * t1))))
+    have h' := hx (-x * exp (-((L + 1) * t1))) (mul_pos (by linarith) (exp_pos _))
     rw [he] at h'
     linarith
   exact ⟨fin _ (fun ε hε => (key ε hε).1), fin _ (fun ε hε => (key ε hε).2.1),
@@ -2508,13 +2508,13 @@ theorem no_return_decay (α β γ δ η lam c e a₀ : ℝ) (C E A : ℝ → ℝ
   have hx : exoC α γ (C t) (E t) (A t) = C t * (α * A t * (1 - C t) - γ * E t) := by
     unfold exoC
     ring
-  show exoC α γ (C t) (E t) (A t) ≤ -(γ * e - α * a₀) * C t
+  change exoC α γ (C t) (E t) (A t) ≤ -(γ * e - α * a₀) * C t
   rw [hx]
   nlinarith [mul_le_mul_of_nonneg_left hb hCnn]
 
 /-- Proposition 3 (b), existence, one way: a (V) state with C > 0 needs λ < λc,
 that is βλ(α + γ)² < δαγ when α > γ, and 4βλ < δ when α ≤ γ. -/
-theorem v_needs_low_force (α β γ δ lam C E A : ℝ) (hα : 0 < α) (hδ : 0 ≤ δ)
+theorem v_needs_low_force (α β γ δ lam C E A : ℝ) (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
     (hL : 0 < β * lam) (hC : 0 < C) (hE1 : E ≤ 1)
     (hV1 : α * max A (1 - E + C) < γ * E)
     (hV2 : β * lam ≤ δ * (1 - max A (1 - E + C)) * (1 - E)) :
