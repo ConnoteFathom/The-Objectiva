@@ -187,7 +187,6 @@ theorem stays_nonneg (f f' k : ℝ → ℝ) (hf : ∀ t, 0 ≤ t → HasDerivAt 
       exact (hh x (le_of_lt hx)).hasDerivWithinAt
     · intro x hx
       rw [interior_Ici] at hx
-      change 0 ≤ f' x * exp (-K x) + f x * (exp (-K x) * -k (max x 0))
       rw [max_eq_left (le_of_lt hx)]
       have h := hge x (le_of_lt hx)
       have he := exp_pos (-K x)
@@ -247,9 +246,9 @@ theorem barrier3 (g1 g2 g3 g1' g2' g3' : ℝ → ℝ)
   have hm : ∀ t, min (g1 t) (min (g2 t) (g3 t)) ≤ 0 ↔ g1 t ≤ 0 ∨ g2 t ≤ 0 ∨ g3 t ≤ 0 :=
     fun t => by rw [min_le_iff, min_le_iff]
   set S : Set ℝ := Set.Icc 0 t1 ∩ (fun t => min (g1 t) (min (g2 t) (g3 t))) ⁻¹' Set.Iic 0
-  have hSc : IsClosed S :=
-    ((hc1.min (hc2.min hc3)).mono Set.Icc_subset_Ici_self).preimage_isClosed_of_isClosed
-      isClosed_Icc isClosed_Iic
+  have hmin : ContinuousOn (fun t => min (g1 t) (min (g2 t) (g3 t))) (Set.Icc 0 t1) :=
+    (ContinuousOn.min hc1 (ContinuousOn.min hc2 hc3)).mono Set.Icc_subset_Ici_self
+  have hSc : IsClosed S := hmin.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic
   have hSne : S.Nonempty := ⟨t1, ⟨ht1, le_rfl⟩, (hm t1).2 hbad⟩
   have hSb : BddBelow S := ⟨0, fun t ht => ht.1.1⟩
   have hτS : sInf S ∈ S := hSc.csInf_mem hSne hSb
@@ -808,7 +807,6 @@ theorem stays_pos_upto (f f' k : ℝ → ℝ) (τ : ℝ) (hτ : 0 ≤ τ)
       exact (hh x (le_of_lt hx.1)).hasDerivWithinAt
     · intro x hx
       rw [interior_Icc] at hx
-      change 0 ≤ f' x * exp (-K x) + f x * (exp (-K x) * -k (max x 0))
       rw [max_eq_left (le_of_lt hx.1)]
       have h := hge x (le_of_lt hx.1) (le_of_lt hx.2)
       have he := exp_pos (-K x)
@@ -837,9 +835,9 @@ theorem first_exit3 (g1 g2 g3 : ℝ → ℝ) (hc1 : ContinuousOn g1 (Set.Ici 0))
   have hm : ∀ t, min (g1 t) (min (g2 t) (g3 t)) ≤ 0 ↔ g1 t ≤ 0 ∨ g2 t ≤ 0 ∨ g3 t ≤ 0 :=
     fun t => by rw [min_le_iff, min_le_iff]
   set S : Set ℝ := Set.Icc 0 t1 ∩ (fun t => min (g1 t) (min (g2 t) (g3 t))) ⁻¹' Set.Iic 0
-  have hSc : IsClosed S :=
-    ((hc1.min (hc2.min hc3)).mono Set.Icc_subset_Ici_self).preimage_isClosed_of_isClosed
-      isClosed_Icc isClosed_Iic
+  have hmin : ContinuousOn (fun t => min (g1 t) (min (g2 t) (g3 t))) (Set.Icc 0 t1) :=
+    (ContinuousOn.min hc1 (ContinuousOn.min hc2 hc3)).mono Set.Icc_subset_Ici_self
+  have hSc : IsClosed S := hmin.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic
   have hSne : S.Nonempty := ⟨t1, ⟨ht1, le_rfl⟩, (hm t1).2 hbad⟩
   have hSb : BddBelow S := ⟨0, fun t ht => ht.1.1⟩
   have hτS : sInf S ∈ S := hSc.csInf_mem hSne hSb
