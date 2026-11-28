@@ -1279,4 +1279,29 @@ theorem eps_box_t (α β γ δ η h ρ ε : ℝ) (lam : ℝ → ℝ) (lamLo lamH
     rwa [Real.exp_log (hpos _ ha)] at this
   exact ⟨by linarith, by linarith, by linarith⟩
 
+/-- Proposition 4, paths that are not slowed: more force never slows the way to Asis. Two
+paths from the same start, under constant forces lc ≤ lam: if the one under lc is in the
+ε-box at time T, so is the one under lam. So the time to the ε-box above λc is at most its
+value at λc, and only paths that do not reach Asis at λc itself (those that pass the
+bottleneck or the Vanature point) can be slowed. -/
+theorem not_slowed (α β γ δ η lc lam ε T : ℝ) (C₁ E₁ A₁ C₂ E₂ A₂ : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hl0 : 0 ≤ β * lc)
+    (hl : β * lc ≤ β * lam) (hT : 0 ≤ T)
+    (hC₁ : ∀ t, 0 ≤ t → HasDerivAt C₁ (Return.exoC α γ (C₁ t) (E₁ t) (A₁ t)) t)
+    (hE₁ : ∀ t, 0 ≤ t → HasDerivAt E₁ (Return.exoE β δ lc (E₁ t) (A₁ t)) t)
+    (hA₁ : ∀ t, 0 ≤ t → HasDerivAt A₁ (Return.exoA η (C₁ t) (E₁ t) (A₁ t)) t)
+    (hC₂ : ∀ t, 0 ≤ t → HasDerivAt C₂ (Return.exoC α γ (C₂ t) (E₂ t) (A₂ t)) t)
+    (hE₂ : ∀ t, 0 ≤ t → HasDerivAt E₂ (Return.exoE β δ lam (E₂ t) (A₂ t)) t)
+    (hA₂ : ∀ t, 0 ≤ t → HasDerivAt A₂ (Return.exoA η (C₂ t) (E₂ t) (A₂ t)) t)
+    (hw₁ : ∀ t, 0 ≤ t → 0 ≤ C₁ t ∧ C₁ t ≤ 1 ∧ 0 ≤ E₁ t ∧ E₁ t ≤ 1 ∧ 0 ≤ A₁ t ∧ A₁ t ≤ 1)
+    (hw₂ : ∀ t, 0 ≤ t → 0 ≤ C₂ t ∧ C₂ t ≤ 1 ∧ 0 ≤ E₂ t ∧ E₂ t ≤ 1 ∧ 0 ≤ A₂ t ∧ A₂ t ≤ 1)
+    (hC0 : C₁ 0 = C₂ 0) (hE0 : E₁ 0 = E₂ 0) (hA0 : A₁ 0 = A₂ 0)
+    (hbox : 1 - C₁ T ≤ ε ∧ E₁ T ≤ ε ∧ 1 - A₁ T ≤ ε) :
+    1 - C₂ T ≤ ε ∧ E₂ T ≤ ε ∧ 1 - A₂ T ≤ ε := by
+  obtain ⟨kC, kE, kA⟩ := order_kept_two α β γ δ η (fun _ => lc) (fun _ => lam)
+    C₁ E₁ A₁ C₂ E₂ A₂ hα hγ hδ hη (fun _ _ => ⟨hl0, hl⟩) hC₁ hE₁ hA₁ hC₂ hE₂ hA₂ hw₁ hw₂
+    hC0.le hE0.ge hA0.le T hT
+  obtain ⟨b1, b2, b3⟩ := hbox
+  exact ⟨by linarith, by linarith, by linarith⟩
+
 end Soundness

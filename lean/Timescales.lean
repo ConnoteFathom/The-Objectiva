@@ -22,8 +22,15 @@ rate m (`c_rate_box` gives m = αa − γe in the box A ≤ a, E ≥ e around th
 needs at least ln(c*/c)/m to grow from c to c* (`slow_growth`, `vanature_delay`). Near λc,
 m is close to μ, which is small, so the delay grows like ln(1/c)/μ.
 
-Not proved: that generic paths are not slowed when α > γ. That is a claim about almost every
-start and stays an engine check.
+(a), full path. The let-go line is not followed exactly by the full path, so the delay is
+also proved for it: above λc, a path whose self stays at most d keeps 1 − A > E − d once it
+starts there (`bottleneck_strip`); there E falls no faster than δE((E − 1/2)² + σ² + d)
+(`bottleneck_slow_e`), so crossing from 1/2 + w to 1/2 − w takes at least
+2 arctan(w/s)/(δ s hi) with s² = σ² + d (`bottleneck_delay`).
+
+That a path is not slowed when it does not pass the bottleneck or the Vanature point is
+`Soundness.not_slowed`: the time to the ε-box never grows as the force rises, so it is at
+most its value at λc.
 -/
 
 namespace Timescales
@@ -127,6 +134,123 @@ theorem bottleneck_c_rate (α γ C E A : ℝ) (hα : 0 ≤ α) (hαγ : α ≤ �
     mul_nonneg (mul_nonneg (by linarith) (by linarith)) hC0
   linarith
 
+/-- The phase arctan((E − 1/2)/σ) for any path E: its rate is σE′/((E − 1/2)² + σ²). -/
+theorem phase_rate (σ : ℝ) (E : ℝ → ℝ) (E' t : ℝ) (hσ : 0 < σ) (hE : HasDerivAt E E' t) :
+    HasDerivAt (phase σ E) (σ * E' / ((E t - 1 / 2) ^ 2 + σ ^ 2)) t := by
+  have h1 : HasDerivAt (fun x => (E x - 1 / 2) / σ) (E' / σ) t :=
+    (hE.sub_const (1 / 2)).div_const σ
+  have h2 := h1.arctan
+  have hd : (E t - 1 / 2) ^ 2 + σ ^ 2 ≠ 0 := by positivity
+  have hd' : σ ^ 2 + (E t - 1 / 2) ^ 2 ≠ 0 := by positivity
+  have hs : σ ≠ 0 := hσ.ne'
+  unfold phase
+  convert h2 using 1
+  field_simp
+  ring
+
+/-- (a), full path: above λc = δ/(4β) a path whose self stays at most d keeps
+1 − A > E − d (the slow strip) once it starts there. -/
+theorem bottleneck_strip (β δ η lam σ d T : ℝ) (C E A : ℝ → ℝ) (hδ : 0 ≤ δ) (hη : 0 < η)
+    (hd : 0 ≤ d) (hlam : β * lam = δ / 4 + δ * σ ^ 2)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (Return.exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (Return.exoA η (C t) (E t) (A t)) t)
+    (hw : ∀ t, 0 ≤ t → 0 ≤ E t ∧ E t ≤ 1)
+    (hCd : ∀ t, 0 ≤ t → t ≤ T → C t ≤ d) (h0 : E 0 - d < 1 - A 0) :
+    ∀ t, 0 ≤ t → t ≤ T → E t - d < 1 - A t := by
+  intro t ht htT
+  have hEc : ContinuousOn E (Set.Ici 0) := fun x hx => (hE x hx).continuousAt.continuousWithinAt
+  have hk : ContinuousOn (fun x => -(η + δ * E x * (1 - E x))) (Set.Ici 0) :=
+    (continuousOn_const.add ((continuousOn_const.mul hEc).mul (continuousOn_const.sub hEc))).neg
+  have hf : ∀ x, 0 ≤ x → HasDerivAt (fun x => 1 - A x - E x + d)
+      (-Return.exoA η (C x) (E x) (A x) - Return.exoE β δ lam (E x) (A x)) x :=
+    fun x hx => ((((hA x hx).const_sub 1).sub (hE x hx)).add_const d)
+  have hge : ∀ x, 0 ≤ x → x ≤ t → -(η + δ * E x * (1 - E x)) * (1 - A x - E x + d)
+      ≤ -Return.exoA η (C x) (E x) (A x) - Return.exoE β δ lam (E x) (A x) := by
+    intro x hx hxt
+    obtain ⟨e0, e1⟩ := hw x hx
+    have hC := hCd x hx (hxt.trans htT)
+    have m1 := mul_le_mul_of_nonneg_left (le_max_left (E x - C x) 0) hη.le
+    have m2 := mul_nonneg hη.le (sub_nonneg.2 hC)
+    have q : δ * E x * (1 - E x) ≤ δ / 4 := by
+      have := mul_nonneg hδ (sq_nonneg (E x - 1 / 2))
+      linarith
+    have p1 := mul_nonneg (mul_nonneg hδ hd) (sub_nonneg.2 e1)
+    have p2 := mul_nonneg hδ (sq_nonneg σ)
+    have m3 : 0 ≤ E x * (β * lam - δ * E x * (1 - E x) + δ * d * (1 - E x)) :=
+      mul_nonneg e0 (by linarith)
+    unfold Return.exoA Return.exoE
+    linarith
+  have h := Return.stays_pos_upto (fun x => 1 - A x - E x + d)
+    (fun x => -Return.exoA η (C x) (E x) (A x) - Return.exoE β δ lam (E x) (A x))
+    (fun x => -(η + δ * E x * (1 - E x))) t ht hf hk hge (by show 0 < 1 - A 0 - E 0 + d; linarith)
+  have h' : 0 < 1 - A t - E t + d := h
+  linarith
+
+/-- (a), full path: in the slow strip the outside word falls no faster than
+δE((E − 1/2)² + σ² + d). -/
+theorem bottleneck_slow_e (β δ lam σ d E A : ℝ) (hδ : 0 ≤ δ) (hd : 0 ≤ d) (hE0 : 0 ≤ E)
+    (hE1 : E ≤ 1) (hlam : β * lam = δ / 4 + δ * σ ^ 2) (hs : E - d ≤ 1 - A) :
+    -δ * E * ((E - 1 / 2) ^ 2 + σ ^ 2 + d) ≤ Return.exoE β δ lam E A := by
+  unfold Return.exoE
+  have k1 : 0 ≤ δ * E * (1 - E) * ((1 - A) - (E - d)) :=
+    mul_nonneg (mul_nonneg (mul_nonneg hδ hE0) (sub_nonneg.2 hE1)) (by linarith)
+  have k2 : 0 ≤ δ * E * d * E := mul_nonneg (mul_nonneg (mul_nonneg hδ hE0) hd) hE0
+  have k3 : β * lam * E = (δ / 4 + δ * σ ^ 2) * E := by rw [hlam]
+  linarith
+
+/-- (a), full path: the delay. A path that crosses the bottleneck from E = 1/2 + w down to
+1/2 − w in the slow strip, with E ≤ hi and its self at most d on the way, takes at least
+2 arctan(w/s)/(δ s hi), where s² = σ² + d. With d small next to σ², this grows like
+σ^(−1), that is (λ − λc)^(−1/2). -/
+theorem bottleneck_delay (β δ η lam σ s d w hi T : ℝ) (C E A : ℝ → ℝ) (hδ : 0 ≤ δ)
+    (hη : 0 < η) (hd : 0 ≤ d) (hs : 0 < s) (hss : s ^ 2 = σ ^ 2 + d) (hT : 0 ≤ T)
+    (hlam : β * lam = δ / 4 + δ * σ ^ 2)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (Return.exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (Return.exoA η (C t) (E t) (A t)) t)
+    (hw : ∀ t, 0 ≤ t → 0 ≤ E t ∧ E t ≤ 1)
+    (hCd : ∀ t, 0 ≤ t → t ≤ T → C t ≤ d) (hstart : E 0 - d < 1 - A 0)
+    (hhi : ∀ t, 0 ≤ t → t ≤ T → E t ≤ hi)
+    (h0 : E 0 = 1 / 2 + w) (h1 : E T = 1 / 2 - w) :
+    2 * Real.arctan (w / s) ≤ δ * s * hi * T := by
+  have hstrip := bottleneck_strip β δ η lam σ d T C E A hδ hη hd hlam hE hA hw hCd hstart
+  have hδs : 0 ≤ δ * s := mul_nonneg hδ hs.le
+  have dhi : ∀ x ∈ Set.Icc 0 T, HasDerivAt (fun x => phase s E x + δ * s * hi * x)
+      (s * Return.exoE β δ lam (E x) (A x) / ((E x - 1 / 2) ^ 2 + s ^ 2) + δ * s * hi) x :=
+    fun x hx => ((phase_rate s E _ x hs (hE x hx.1)).add
+      ((hasDerivAt_id' x).const_mul (δ * s * hi))).congr_deriv (by ring)
+  have rate : ∀ x ∈ Set.Icc 0 T,
+      0 ≤ s * Return.exoE β δ lam (E x) (A x) / ((E x - 1 / 2) ^ 2 + s ^ 2) + δ * s * hi := by
+    intro x hx
+    obtain ⟨e0, e1⟩ := hw x hx.1
+    have hQ : 0 < (E x - 1 / 2) ^ 2 + s ^ 2 := by positivity
+    have hlow := bottleneck_slow_e β δ lam σ d (E x) (A x) hδ hd e0 e1 hlam
+      (hstrip x hx.1 hx.2).le
+    have hQe : (E x - 1 / 2) ^ 2 + s ^ 2 = (E x - 1 / 2) ^ 2 + σ ^ 2 + d := by
+      rw [hss]
+      ring
+    rw [← hQe] at hlow
+    have k1 : -(δ * s * E x)
+        ≤ s * Return.exoE β δ lam (E x) (A x) / ((E x - 1 / 2) ^ 2 + s ^ 2) := by
+      rw [le_div_iff₀ hQ]
+      have := mul_le_mul_of_nonneg_left hlow hs.le
+      linarith
+    have k2 := mul_le_mul_of_nonneg_left (hhi x hx.1 hx.2) hδs
+    linarith
+  have mhi : MonotoneOn (fun x => phase s E x + δ * s * hi * x) (Set.Icc 0 T) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 T)
+      (fun x hx => (dhi x hx).continuousAt.continuousWithinAt)
+      (fun x hx => (dhi x (interior_subset hx)).hasDerivWithinAt)
+      (fun x hx => rate x (interior_subset hx))
+  have k : phase s E 0 + δ * s * hi * 0 ≤ phase s E T + δ * s * hi * T :=
+    mhi (Set.left_mem_Icc.2 hT) (Set.right_mem_Icc.2 hT) hT
+  have hdiff : phase s E 0 - phase s E T = 2 * Real.arctan (w / s) := by
+    simp only [phase, h0, h1]
+    have e1 : (1 / 2 + w - 1 / 2) / s = w / s := by ring
+    have e2 : (1 / 2 - w - 1 / 2) / s = -(w / s) := by ring
+    rw [e1, e2, Real.arctan_neg]
+    ring
+  linarith
+
 /-- (b) The Vanature level E₂(λ) = (1 + √(1 − 4βλ/δ))/2. -/
 noncomputable def e2 (β δ lam : ℝ) : ℝ := (1 + Real.sqrt (1 - 4 * β * lam / δ)) / 2
 
@@ -205,11 +329,10 @@ theorem mu_threshold (α β γ δ : ℝ) (hα : 0 < α) (hγ : 0 < γ) (hβ : 0 
     rw [hr] at h
     convert h using 1
     field_simp
-    ring
   · exact div_pos (mul_pos hβ (pow_pos (by linarith) 2)) (mul_pos hδ (by linarith))
 
 /-- (b) In the box A ≤ a, E ≥ e the self grows at most at rate αa − γe. -/
-theorem c_rate_box (α γ a e C E A : ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hC0 : 0 ≤ C) (hC1 : C ≤ 1)
+theorem c_rate_box (α γ a e C E A : ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hC0 : 0 ≤ C)
     (hA0 : 0 ≤ A) (hA : A ≤ a) (hE : e ≤ E) :
     Return.exoC α γ C E A ≤ (α * a - γ * e) * C := by
   unfold Return.exoC

@@ -23,9 +23,9 @@ from objectiva.dynamics import (
     in_no_return, in_return_r1, kick_absorbed, in_return_r2, t_eps_a_posteriori, t_eps_a_priori,
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
-    bottleneck_passage_bounds, bottleneck_sigma, growth_delay, vanature_rate, vanature_slope,
+    bottleneck_delay_bound, bottleneck_passage_bounds, bottleneck_sigma, growth_delay, vanature_rate, vanature_slope,
 )
-from objectiva.paper import certified_relapse_kick, smallest_relapse_kick
+from objectiva.paper import certified_relapse_kick, smallest_relapse_kick, time_to_box
 from objectiva.bath import Bath, agreed
 from objectiva.certify import ASIS_STATUS, VANATURE_STATUS, certify, make_stepper, step_hi, step_lo
 from objectiva.force import Sine
@@ -1950,6 +1950,27 @@ class Rates(unittest.TestCase):
 class Timescales(unittest.TestCase):
     """Timescales.lean: Proposition 4, the parts that can be stated exactly."""
 
+    @proves("Soundness.not_slowed")
+    def test_not_slowed(self):
+        """Proposition 4: more force never slows the way to the eps-box. From the same start,
+        the time to the box under lam >= lambda_c is at most the time under lambda_c."""
+        rnd = random.Random(229)
+        n = 0
+        for p in (Params(3, 1, 1, 4, 1), Params(2.5, 1, 0.6, 3, 1.5), Params(1, 1, 3, 4, 1)):
+            lc = lambda_c(p)
+            for _ in range(6):
+                s0 = (rnd.uniform(0.05, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+                t_c = time_to_box(p, s0, lc, t_end=20_000.0)
+                if not math.isfinite(t_c):
+                    continue
+                n += 1
+                prev = t_c
+                for f in (1.001, 1.01, 1.1, 2.0):
+                    t = time_to_box(p, s0, lc * f, t_end=20_000.0)
+                    self.assertLessEqual(t, prev * (1 + 1e-3) + 1e-3, (p, s0, f))
+                    prev = t
+        self.assertGreater(n, 8)
+
     @proves("Timescales.exp_rate")
     def test_exp_rate(self):
         h = 1e-6
@@ -2012,6 +2033,48 @@ class Timescales(unittest.TestCase):
         sig = bottleneck_sigma(p, lambda_c(p) * (1 + 1e-6))
         T = self.passage(p.delta, sig, w)
         self.assertAlmostEqual(T * sig * p.delta / (2 * math.pi), 1, delta=0.01)
+
+    @proves("Timescales.phase_rate", "Timescales.bottleneck_strip", "Timescales.bottleneck_slow_e",
+            "Timescales.bottleneck_delay")
+    def test_bottleneck_full_path(self):
+        """The full path (C, E, A), not only the let-go line: started in the slow strip with a
+        small self, it keeps 1 - A > E - d, E falls no faster than the bound, and the crossing
+        takes at least bottleneck_delay_bound, which grows like (lam - lam_c)^(-1/2)."""
+        p = Params(1, 1, 3, 4, 1)
+        w = 0.2
+        bounds = []
+        for x in (1e-2, 1e-3, 1e-4):
+            lam = lambda_c(p) * (1 + x)
+            sig = bottleneck_sigma(p, lam)
+            c = 1e-3 * sig ** 2
+            s0 = (c, 0.5 + w, 0.5 - w)
+            tr = simulate(p, s0, lam, 50 / sig)
+            k = next(i for i, (_, E, _) in enumerate(tr.states) if E <= 0.5 - w)
+            seg = tr.states[:k + 1]
+            d = 1.001 * max(C for C, _, _ in seg)
+            hi = max(E for _, E, _ in seg)
+            for C, E, A in seg:
+                self.assertGreater(1 - A, E - d)                                   # strip
+                dE = rhs(p, (C, E, A), lam)[1]
+                self.assertGreaterEqual(dE, -p.delta * E * ((E - 0.5) ** 2 + sig ** 2 + d) - 1e-12)
+            # the phase rate, against a centred difference along the path
+            s = math.sqrt(sig ** 2 + d)
+            C, E, A = seg[len(seg) // 2]
+            dE = rhs(p, (C, E, A), lam)[1]
+            hh = 1e-7
+            dph = (math.atan((E + hh * dE - 0.5) / s) - math.atan((E - hh * dE - 0.5) / s)) / (2 * hh)
+            self.assertAlmostEqual(dph, s * dE / ((E - 0.5) ** 2 + s ** 2), delta=1e-5 * abs(dph) + 1e-12)
+            # crossing time (interpolated) against the bound
+            t0, t1 = tr.t[k - 1], tr.t[k]
+            e0, e1 = tr.states[k - 1][1], tr.states[k][1]
+            T = t0 + (t1 - t0) * (e0 - (0.5 - w)) / (e0 - e1)
+            bound = bottleneck_delay_bound(p, lam, w, d, hi)
+            self.assertGreaterEqual(T, bound * (1 - 1e-6))
+            bounds.append((sig, bound, T))
+        # the bound and the time both grow like sigma^(-1)
+        (s1, b1, T1), (s3, b3, T3) = bounds[0], bounds[-1]
+        self.assertAlmostEqual(math.log(b3 / b1) / math.log(s1 / s3), 1, delta=0.1)
+        self.assertAlmostEqual(math.log(T3 / T1) / math.log(s1 / s3), 1, delta=0.1)
 
     @proves("Timescales.bottleneck_c_rate")
     def test_bottleneck_c_rate(self):
@@ -2093,8 +2156,34 @@ class Timescales(unittest.TestCase):
 
 class RelapseKicks(unittest.TestCase):
     """Proposition 3 (c): the smallest relapse kick, pinned between two certified kicks.
-    Algorithm 1 is proved sound (Soundness.lean) and kicks below alpha/(alpha + gamma) are
-    proved to return (Return.kick_absorbed), so the bracket is proved for these constants."""
+    Algorithm 1 is proved sound (Soundness.lean), run with outward rounding, and kicks below
+    alpha/(alpha + gamma) are proved to return (Return.kick_absorbed), so the bracket is
+    proved for these constants, computer decimals and all."""
+
+    def test_outward_rounding_holds_the_exact_value(self):
+        """interval.py: every operation's interval holds the exact (rational) result."""
+        from fractions import Fraction
+        from objectiva.interval import Iv, iabs, imax, imin
+        rnd = random.Random(233)
+        for _ in range(3000):
+            x, y = rnd.uniform(-5, 5), rnd.uniform(-5, 5)
+            X, Y = Iv.of(x), Iv.of(y)
+            fx, fy = Fraction(x), Fraction(y)
+            for got, want in ((X + Y, fx + fy), (X - Y, fx - fy), (X * Y, fx * fy),
+                              (iabs(X), abs(fx)), (imax(X, Y), max(fx, fy)), (imin(X, Y), min(fx, fy))):
+                self.assertTrue(Fraction(got.lo) <= want <= Fraction(got.hi))
+            if abs(y) > 1e-3:
+                q = X / Y
+                self.assertTrue(Fraction(q.lo) <= fx / fy <= Fraction(q.hi))
+
+    def test_outward_agrees(self):
+        """certify_outward gives the same verdicts as certify, on kicks either side."""
+        from objectiva.certify import certify_outward
+        p = Params(1, 1, 3, 4, 1)
+        lam = 0.05 * lambda_c(p)
+        for ek, want in ((0.31, "Asis"), (0.36, "Vanature")):
+            self.assertEqual(certify_outward(p, (1.0, ek, 1.0), lam, h=0.002).status, want)
+            self.assertEqual(certify(p, (1.0, ek, 1.0), lam, h=0.002).status, want)
 
     def test_pinned_kicks(self):
         p = Params(1, 1, 3, 4, 1)

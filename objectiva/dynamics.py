@@ -106,6 +106,17 @@ def bottleneck_passage_bounds(p: Params, lam: float, w: float, lo: float, hi: fl
     return phase / (p.delta * sig * hi), phase / (p.delta * sig * lo)
 
 
+def bottleneck_delay_bound(p: Params, lam: float, w: float, d: float, hi: float) -> float:
+    """Least time for the full path to cross the bottleneck from E = 1/2 + w to 1/2 - w when
+    1 - A > E - d at the start, its self stays at most d and E at most hi on the way
+    (Timescales.bottleneck_delay): 2 atan(w/s)/(delta s hi) with s^2 = sigma^2 + d."""
+    sig = bottleneck_sigma(p, lam)
+    if sig is None:
+        raise ValueError("needs beta lam > delta/4")
+    s = math.sqrt(sig * sig + d)
+    return 2 * math.atan(w / s) / (p.delta * s * hi)
+
+
 def growth_delay(c: float, c_star: float, m: float) -> float:
     """A self that grows at most at rate m needs at least ln(c*/c)/m to go from c to c*
     (vanature_delay)."""

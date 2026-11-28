@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from multiprocessing import Pool
 from typing import Callable, Iterable
 
-from .certify import certify
+from .certify import certify, certify_outward
 from .dynamics import (
     Params, State, classify, contradiction_entropy, eclipse_equilibria, eigenvalues3, in_no_return,
     in_return_r1, in_return_r2, jacobian, lambda_c, pos, rhs, simulate, t_eps_a_posteriori, t_eps_a_priori,
@@ -507,13 +507,17 @@ def certified_relapse_kick(p: Params, lam: float, h: float = 0.002, iters: int =
     """The smallest relapse kick E_k pinned between two certified values: (lo, hi) with
     a kick to (1, lo, 1) certified Asis (or lo = alpha/(alpha + gamma), below which
     Return.kick_absorbed proves every kick returns) and a kick to (1, hi, 1) certified
-    Vanature. Algorithm 1 is proved sound (lean/Soundness.lean), so both verdicts hold for
-    the exact path, and by the order every kick below lo returns and every kick above hi
+    Vanature. Algorithm 1 is proved sound (lean/Soundness.lean) and run with outward rounding
+    (certify_outward), so both verdicts hold for the exact path, computer decimals and all, and by the order every kick below lo returns and every kick above hi
     relapses. hi is None when the kick to (1, 1, 1) is itself certified Asis: no kick
     relapses. None when that top kick is Undecided. Bisection stops early at an Undecided
     midpoint."""
     def verdict(ek: float) -> str:
-        return certify(p, (1.0, ek, 1.0), lam, h=h, n_max=n_max).status
+        for k in (1, 4, 16):  # near the boundary, try smaller steps before giving up
+            v = certify_outward(p, (1.0, ek, 1.0), lam, h=h / k, n_max=n_max * k).status
+            if v != "Undecided":
+                return v
+        return v
 
     lo = p.alpha / (p.alpha + p.gamma)
     top = verdict(1.0)
