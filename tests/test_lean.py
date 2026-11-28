@@ -20,7 +20,7 @@ from itertools import product
 from pathlib import Path
 
 from objectiva.dynamics import (
-    in_no_return, in_return_r1, kick_absorbed, in_return_r2, t_eps_a_posteriori,
+    in_no_return, in_return_r1, kick_absorbed, in_return_r2, t_eps_a_posteriori, t_eps_a_priori,
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
 )
@@ -1014,7 +1014,8 @@ class Regions(unittest.TestCase):
             E2 = roots[1]
             self.assertLessEqual(p.alpha * (1 - E2) - p.gamma * E2, 1e-12)
 
-    @proves("Regions.decay", "Regions.e_decay", "Regions.t_eps_bound", "Regions.t_eps_a_posteriori")
+    @proves("Regions.decay", "Regions.e_decay", "Regions.t_eps_bound", "Regions.t_eps_a_posteriori",
+            "Return.t_eps_bound")
     def test_t_eps(self):
         rnd = random.Random(73)
         eps, done = 1e-3, 0
@@ -1187,6 +1188,73 @@ class Return(unittest.TestCase):
         edge = p.alpha / (p.alpha + p.gamma)
         self.assertFalse(kick_absorbed(p, edge))
         self.assertTrue(kick_absorbed(p, edge * (1 - 1e-9)))
+
+
+    def edge_starts(self, n=30, seed=121):
+        """Starts exactly on R2's edge, delta (1 - A)(1 - E) = beta lam, with E < C and
+        alpha A (1 - E) > gamma E."""
+        rnd = random.Random(seed)
+        found = 0
+        while found < n:
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0.05, 2)
+            E = rnd.uniform(0, 0.9)
+            A = 1 - p.beta * lam / (p.delta * (1 - E))
+            while p.delta * (1 - A) * (1 - E) > p.beta * lam:  # rounding: land on the edge, not past it
+                A = math.nextafter(A, 2.0)
+            C = rnd.uniform(E, 1)
+            if not (0 <= A <= 1) or C - E <= 1e-3 or p.alpha * A * (1 - E) - p.gamma * E <= 1e-3:
+                continue
+            found += 1
+            yield p, lam, (C, E, A)
+
+    @proves("Return.edge_moves_in", "Return.r2_closed_reaches_asis")
+    def test_r2_edge(self):
+        for p, lam, s0 in self.edge_starts():
+            C, E, A = s0
+            self.assertTrue(in_return_r2(p, s0, lam))
+            # the force margin's rate there is eta beta lam > 0
+            dC, dE, dA = rhs(p, s0, lam)
+            rate = p.delta * dA * (1 - E) + p.delta * (1 - A) * dE
+            self.assertAlmostEqual(rate, p.eta * p.beta * lam, delta=1e-9 * (1 + p.eta * p.beta * lam))
+            tr = simulate(p, s0, lam, 4000.0)
+            self.assertEqual(classify(tr.final, tol=1e-3), "asis")
+            # a moment later it is strictly inside R2
+            k = next(i for i, t in enumerate(tr.t) if t > 0)
+            C1, E1, A1 = tr.states[k]
+            self.assertGreater(p.beta * lam - p.delta * (1 - A1) * (1 - E1), 0)
+
+    def r1_starts(self, n=40, seed=131):
+        rnd = random.Random(seed)
+        found = 0
+        while found < n:
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0.05, 2)
+            s0 = (rnd.uniform(0, 1), rnd.uniform(0.01, 0.99), rnd.uniform(0.01, 1))
+            M = max(1 - s0[2], s0[1])
+            if p.delta * M >= p.beta * lam:
+                continue
+            found += 1
+            yield p, lam, s0, M
+
+    @proves("Return.apriori_box", "Return.e_decay_a_priori", "Return.t_eps_a_priori")
+    def test_apriori(self):
+        eps = 1e-3
+        for p, lam, s0, M in self.r1_starts():
+            tr = simulate(p, s0, lam, 200.0)
+            r = p.beta * lam - p.delta * M
+            bound = t_eps_a_priori(p, lam, s0[1], s0[2], eps)
+            self.assertAlmostEqual(bound, max(0.0, math.log(s0[1] / eps)) / r, places=12)
+            for t, (C, E, A) in zip(tr.t, tr.states):
+                self.assertLessEqual(E, s0[1] * (1 + 1e-9) + 1e-12)
+                self.assertGreaterEqual(A, 1 - M - 1e-9)
+                self.assertLessEqual(E, s0[1] * math.exp(-r * t) * (1 + 1e-6) + 1e-12)
+                if t >= bound:
+                    self.assertLessEqual(E, eps * (1 + 1e-6))
+        # A itself can fall below A(0) (E above C at the start): the box needs 1 - M, not A(0)
+        p = Params(1, 1, 1, 1, 1)
+        tr = simulate(p, (0.01, 0.2, 1.0), 2.0, 5.0)
+        self.assertLess(min(s[2] for s in tr.states), 1.0)
 
 
 class LeanCoverage(unittest.TestCase):
