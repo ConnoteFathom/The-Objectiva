@@ -2731,7 +2731,7 @@ theorem order_kept (α β γ δ η lam : ℝ) (C₁ E₁ A₁ C₂ E₂ A₂ : �
       (A₂ t - A₁ t = -d → -((2 * α + γ + 2 * δ + η) * d) ≤
         exoA η (C₂ t) (E₂ t) (A₂ t) - exoA η (C₁ t) (E₁ t) (A₁ t)) := by
     intro t ht d hd h1 h2 h3
-    obtain ⟨hE₁n, hC₁n, hA₁1, _⟩ := hw₁ t ht
+    obtain ⟨hE₁n, _, hA₁1, _⟩ := hw₁ t ht
     obtain ⟨hE₁1, hA₁n⟩ := hv₁ t ht
     obtain ⟨_, hC₂n, hA₂1, hC₂1⟩ := hw₂ t ht
     obtain ⟨_, hA₂n⟩ := hv₂ t ht
