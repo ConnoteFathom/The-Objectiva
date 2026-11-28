@@ -402,7 +402,8 @@ class Settle(unittest.TestCase):
         for _ in range(k):
             yield rnd.uniform(c, 1), rnd.uniform(0, e), rnd.uniform(1 - m, 1)
 
-    @proves("Settle.settle_A_rate", "Settle.settle_E_rate", "Settle.settle_C_rate")
+    @proves("Settle.settle_A_rate", "Settle.settle_E_rate", "Settle.settle_C_rate",
+            "Return.settle_A_rate", "Return.settle_E_rate", "Return.settle_C_rate")
     def test_rates(self):
         rnd = random.Random(1)
         for p, lam, c, e, m, s, K in self.regions():
@@ -413,7 +414,7 @@ class Settle(unittest.TestCase):
                 self.assertLessEqual(dE, -(p.beta * lam - p.delta * m) * E + tol)
                 self.assertLessEqual(-dC, -(p.alpha * (1 - m) * c) * (1 - C) + p.gamma * E + tol)
 
-    @proves("Settle.keep_C_floor", "Settle.keep_C_ceiling")
+    @proves("Settle.keep_C_floor", "Settle.keep_C_ceiling", "Return.keep_C_floor", "Return.keep_C_ceiling")
     def test_edges_point_inward(self):
         rnd = random.Random(2)
         for p, lam, c, e, m, s, K in self.regions():
@@ -421,7 +422,7 @@ class Settle(unittest.TestCase):
                 self.assertGreaterEqual(rhs(p, (c, E, A), lam)[0], -1e-12)
                 self.assertLessEqual(rhs(p, (1.0, E, A), lam)[0], 1e-12)
 
-    @proves("Settle.settle_lyapunov")
+    @proves("Settle.settle_lyapunov", "Return.settle_lyapunov")
     def test_settle_lyapunov(self):
         rnd = random.Random(3)
         for p, lam, c, e, m, s, K in self.regions():
@@ -431,7 +432,7 @@ class Settle(unittest.TestCase):
                 tol = 1e-9 * (1 + p.alpha + p.gamma + p.delta * 2 + p.beta * lam + p.eta) * (1 + K)
                 self.assertLessEqual(-dC + K * dE - dA, -s * W + tol)
 
-    @proves("Settle.decay", "Settle.settles_back")
+    @proves("Settle.decay", "Settle.settles_back", "Return.decay", "Return.settles_back")
     def test_settles_back(self):
         rnd = random.Random(4)
         for p, lam, c, e, m, s, K in list(self.regions(n=12)):
@@ -445,7 +446,7 @@ class Settle(unittest.TestCase):
                     W = (1 - C) + K * E + (1 - A)
                     self.assertLessEqual(W, W0 * math.exp(-s * t) + 1e-7)
 
-    @proves("Settle.stays_nonneg")
+    @proves("Settle.stays_nonneg", "Return.stays_nonneg", "Return.walls")
     def test_walls(self):
         """E >= 0, C >= 0, A <= 1, C <= 1 hold along paths from anywhere in the unit box."""
         rnd = random.Random(5)
@@ -458,7 +459,8 @@ class Settle(unittest.TestCase):
                 self.assertLessEqual(C, 1.0 + 1e-12)
 
     @proves("Settle.first_touch_nonneg", "Settle.touch_contra", "Settle.barrier3",
-            "Settle.stays_in_region", "Settle.settles_back_full")
+            "Settle.stays_in_region", "Settle.settles_back_full", "Return.first_touch_nonneg",
+            "Return.touch_contra", "Return.barrier3", "Return.stays_in_region", "Return.settles_back_full")
     def test_stays_in_region(self):
         """Starting strictly inside (with the strict conditions), paths never leave and W decays."""
         rnd = random.Random(6)
@@ -479,7 +481,7 @@ class Settle(unittest.TestCase):
                     self.assertLessEqual((1 - C) + K * E + (1 - A), W0 * math.exp(-s * t) + 1e-7)
         self.assertGreater(tested, 20)
 
-    @proves("Settle.letgo_escape")
+    @proves("Settle.letgo_escape", "Return.letgo_escape")
     def test_letgo_escape(self):
         """Above lambda_c, a path starting next to let go with a little told-true leaves the window."""
         found = 0
@@ -1033,6 +1035,75 @@ class Regions(unittest.TestCase):
             for t, s in zip(tr.t, tr.states):
                 if t >= bound:
                     self.assertLessEqual(s[1], eps * (1 + 1e-6))
+
+
+class Return(unittest.TestCase):
+    """lean/Return.lean against in_return_r1, rhs and simulate in dynamics.py."""
+
+    def starts(self, n=40, seed=81):
+        """R1 starts (A > 0) with the file's sizes m1, m2, K2, s2 and Settle's region."""
+        rnd = random.Random(seed)
+        found = 0
+        while found < n:
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0.05, 2)
+            s0 = (rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0.01, 1))
+            if not in_return_r1(p, s0, lam):
+                continue
+            mx, mhi = max(1 - s0[2], s0[1]), min(1.0, p.beta * lam / p.delta)
+            m2 = (mx + mhi) / 2
+            m1 = (s0[1] + m2) / 2
+            r2 = p.beta * lam - p.delta * m2
+            K2 = max(1.0, 2 * p.eta / r2)
+            s2 = 0.99 * min(p.eta, p.eta / K2)
+            c, m = 0.5, min(0.5, m2)
+            e = min(0.25, 0.5 * p.alpha * (1 - m) * (1 - c) / p.gamma)
+            r = p.beta * lam - p.delta * m
+            region = (c, e, m, min(p.alpha * (1 - m) * c, r / 2, p.eta), 2 * p.gamma / r)
+            found += 1
+            yield p, lam, s0, m1, m2, K2, s2, region
+
+    @proves("Return.r1_box", "Return.c_stays_pos")
+    def test_box_and_floor(self):
+        for p, lam, s0, m1, m2, K2, s2, _ in self.starts():
+            tr = simulate(p, s0, lam, 60.0)
+            for t, (C, E, A) in zip(tr.t, tr.states):
+                self.assertLess(E, m1 + 1e-9)
+                self.assertGreater(A, 1 - m2 - 1e-9)
+                self.assertGreaterEqual(C, s0[0] * math.exp(-p.gamma * t) * (1 - 1e-6))
+
+    @proves("Return.w2_decay", "Return.eventually_below", "Return.late_small")
+    def test_w2_decay(self):
+        for p, lam, s0, m1, m2, K2, s2, _ in self.starts():
+            tr = simulate(p, s0, lam, 60.0)
+            w0 = (1 - s0[2]) + K2 * s0[1]
+            for t, (C, E, A) in zip(tr.t, tr.states):
+                self.assertLessEqual((1 - A) + K2 * E, w0 * math.exp(-s2 * t) * (1 + 1e-6) + 1e-8)
+            # the time the file picks: W0 / (s2 eps) is late enough for any eps
+            eps = 1e-3
+            T = w0 / (s2 * eps)
+            self.assertLess(w0 * math.exp(-s2 * T), eps)
+
+    @proves("Return.shift_deriv")
+    def test_shift(self):
+        for p, lam, s0, *_ in self.starts(10):
+            whole = simulate(p, s0, lam, 20.0).final
+            half = simulate(p, simulate(p, s0, lam, 10.0).final, lam, 10.0).final
+            for a, b in zip(whole, half):
+                self.assertAlmostEqual(a, b, places=6)
+
+    @proves("Return.r1_reaches_asis")
+    def test_r1_reaches_asis(self):
+        for p, lam, s0, m1, m2, K2, s2, (c, e, m, s, K) in self.starts():
+            tr = simulate(p, s0, lam, 4000.0)
+            self.assertEqual(classify(tr.final, tol=1e-3), "asis")
+            k = next(i for i, (C, E, A) in enumerate(tr.states)
+                     if C > c and E < e and A > 1 - m
+                     and all(E2 < e and A2 > 1 - m for _, E2, A2 in tr.states[i:]))
+            T = tr.t[k]
+            W = lambda st: (1 - st[0]) + K * st[1] + (1 - st[2])
+            for t, st in zip(tr.t[k:], tr.states[k:]):
+                self.assertLessEqual(W(st), W(tr.states[k]) * math.exp(-s * (t - T)) * (1 + 1e-6) + 1e-8)
 
 
 class LeanCoverage(unittest.TestCase):
