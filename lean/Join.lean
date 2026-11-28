@@ -6,6 +6,15 @@ import Regions
 import Return
 import PathExists
 import Soundness
+import Certify
+import Knot
+import Asis
+import LetGo
+import Eclipse
+import Settle
+import WeLink
+import Rivals
+import SharedNot
 
 /-!
 # Joining the frameworks
@@ -22,6 +31,9 @@ the way the engine runs them (`objectiva/text.py`, `state_from` and `run_text`):
    for the path of every text.
 4. The Riemann bridge's level is the equations' let-go rest: let go rests exactly at the
    level's real roots, and past λ = δ/(4β) it has none and every root is on the critical line.
+5. The files that were proved on their own are about the same system: every file's copy of
+   the equations is Return's, the optional extensions switched off are the paper's
+   equations, Knot's "not" is the logic's, and LetGo, Eclipse and Return share one λc.
 -/
 
 namespace Join
@@ -302,6 +314,97 @@ theorem letgo_gone_on_line (α β γ δ η lam : ℝ) (hδ : 0 < δ) (hb : δ < 
   refine ⟨fun E hE hr => ?_, fun z hz => Bridge.level_on_line δ (β * lam) hδ hb z hz⟩
   have h := (bridge_root_iff β δ lam E).mp ((letgo_rest_iff_root α β γ δ η lam E hE).mp hr)
   have := Regions.letgo_needs_quarter β δ lam E hδ.le h
+  linarith
+
+/-! ## 5. The files that were proved on their own are about the same system -/
+
+/-- Asis.lean's equations are Return's (and so Algorithm 1's and this file's). -/
+theorem asis_same (α β γ δ η lam C E A : ℝ) :
+    exoC α γ C E A = Return.exoC α γ C E A ∧ exoE β δ lam E A = Return.exoE β δ lam E A ∧
+      exoA η C E A = Return.exoA η C E A := ⟨rfl, rfl, rfl⟩
+
+theorem letgo_same (α β γ δ η lam C E A : ℝ) :
+    LetGo.exoC α γ C E A = Return.exoC α γ C E A ∧
+      LetGo.exoE β δ lam E A = Return.exoE β δ lam E A ∧
+      LetGo.exoA η C E A = Return.exoA η C E A := ⟨rfl, rfl, rfl⟩
+
+theorem eclipse_same (α β γ δ η lam C E A : ℝ) :
+    Eclipse.exoC α γ C E A = Return.exoC α γ C E A ∧
+      Eclipse.exoE β δ lam E A = Return.exoE β δ lam E A ∧
+      Eclipse.exoA η C E A = Return.exoA η C E A := ⟨rfl, rfl, rfl⟩
+
+theorem settle_same (α β γ δ η lam C E A : ℝ) :
+    Settle.exoC α γ C E A = Return.exoC α γ C E A ∧
+      Settle.exoE β δ lam E A = Return.exoE β δ lam E A ∧
+      Settle.exoA η C E A = Return.exoA η C E A := ⟨rfl, rfl, rfl⟩
+
+theorem regions_same (α β γ δ η lam C E A : ℝ) :
+    Regions.exoC α γ C E A = Return.exoC α γ C E A ∧
+      Regions.exoE β δ lam E A = Return.exoE β δ lam E A ∧
+      Regions.exoA η C E A = Return.exoA η C E A := ⟨rfl, rfl, rfl⟩
+
+theorem certify_same (α β γ δ η lam C E A : ℝ) :
+    Certify.exoC α γ C E A = Return.exoC α γ C E A ∧
+      Certify.exoE β δ lam E A = Return.exoE β δ lam E A ∧
+      Certify.exoA η C E A = Return.exoA η C E A := ⟨rfl, rfl, rfl⟩
+
+/-- Asis is one resting point for every file: Asis.lean's rest is Return's rest. -/
+theorem asis_rest_same (α β γ δ η lam : ℝ) :
+    Return.exoC α γ 1 0 1 = 0 ∧ Return.exoE β δ lam 0 1 = 0 ∧ Return.exoA η 1 0 1 = 0 :=
+  asis_is_rest α β γ δ η lam
+
+/-- Rivals, rehearsal and "we" switched off (κ = ρ = ω = 0): each cell follows Return's
+equations. -/
+theorem rivals_off {n : ℕ} (α β γ δ η lam : ℝ) (r w : Fin n → Fin n → ℝ)
+    (C E A : Fin n → ℝ) (i : Fin n) :
+    Rivals.rivC α γ 0 r C E A i = Return.exoC α γ (C i) (E i) (A i) ∧
+      Rivals.rivE β δ lam 0 C E A i = Return.exoE β δ lam (E i) (A i) ∧
+      Rivals.rivA η 0 w C E A i = Return.exoA η (C i) (E i) (A i) := by
+  obtain ⟨h1, h2, h3⟩ := Rivals.together_off α β γ δ η lam r w C E A i
+  exact ⟨h1, h2, h3⟩
+
+/-- The "we" coupling of Rivals.lean is WeLink.lean's share added to Return's coherence
+equation. -/
+theorem we_is_share {n : ℕ} (η ω : ℝ) (w : Fin n → Fin n → ℝ) (C E A : Fin n → ℝ) (i : Fin n) :
+    Rivals.rivA η ω w C E A i = Return.exoA η (C i) (E i) (A i) + WeLink.share ω w A i := rfl
+
+/-- A shared "not" lets go into Return's let-go face: after the release the self's equation
+is 0, so C stays at 0. -/
+theorem release_rests (α γ : ℝ) (s : ℝ × ℝ × ℝ) :
+    Return.exoC α γ (SharedNot.release s).1 (SharedNot.release s).2.1
+      (SharedNot.release s).2.2 = 0 := by
+  simp [SharedNot.release, Return.exoC]
+
+/-- Knot.lean's verdicts read as the logic layer's. -/
+def ofKnot (v : Knot.Verdict) : Logic.Verdict := ⟨v.toldTrue, v.toldFalse⟩
+
+/-- Knot's "not" is the logic's "not", its knot is the logic's b, and its withdrawal is the
+logic's withdrawal. -/
+theorem knot_neg_same (v : Knot.Verdict) : ofKnot (Knot.neg v) = Logic.neg (ofKnot v) := rfl
+
+theorem knot_is_both : ofKnot Knot.knot = Logic.vB := rfl
+
+theorem knot_withdraw_same (v : Knot.Verdict) :
+    ofKnot (Knot.withdraw v) = Logic.withdraw (ofKnot v) := rfl
+
+/-- One threshold. A resting Eclipse (Eclipse.lean) needs the force at or below λc, which is
+exactly what Return's "force above λc" (`global_between`) rules out. -/
+theorem eclipse_not_above (α β γ δ lam C E : ℝ) (hα : 0 < α) (hγ : 0 < γ) (hδ : 0 < δ)
+    (hC : 0 ≤ C) (hCE : C ≤ E) (hE1 : E ≤ 1)
+    (hrestC : α * (1 - (E - C)) * (1 - C) = γ * E)
+    (hrestE : δ * (E - C) * (1 - E) = β * lam) :
+    ¬ (δ * α * γ < β * lam * (α + γ) ^ 2) := by
+  have h := Eclipse.eclipse_needs_weak_force α β γ δ lam C E hα hγ hδ hC hCE hE1 hrestC hrestE
+  exact not_lt.mpr h
+
+/-- And LetGo.lean's trap is that same threshold: under Return's force above λc, the upper
+let-go level is never a trap. -/
+theorem above_frees_letgo (α β γ δ lam E : ℝ) (hα : 0 < α) (hγ : 0 < γ) (hαγ : γ < α)
+    (hδ : 0 < δ) (hE : 1 / 2 ≤ E) (hrest : δ * E * (1 - E) = β * lam)
+    (hno : δ * α * γ < β * lam * (α + γ) ^ 2) :
+    ¬ (α * (1 - E) - γ * E < 0) := by
+  intro h
+  have := (LetGo.letgo_trap_iff α β γ δ lam E hα hγ hαγ hδ hE hrest).mp h
   linarith
 
 end Join
