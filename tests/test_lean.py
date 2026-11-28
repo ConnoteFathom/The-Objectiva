@@ -1092,6 +1092,40 @@ class Return(unittest.TestCase):
             for a, b in zip(whole, half):
                 self.assertAlmostEqual(a, b, places=6)
 
+    def r2_starts(self, n=40, seed=91):
+        """Starts strictly inside R2 that are not in R1, with the R1 sizes the file needs."""
+        rnd = random.Random(seed)
+        found = 0
+        while found < n:
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0.05, 2)
+            C, E, A = rnd.uniform(0.05, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)
+            g = (C - E, p.alpha * A * (1 - E) - p.gamma * E, p.beta * lam - p.delta * (1 - A) * (1 - E))
+            if min(g) <= 0 or in_return_r1(p, (C, E, A), lam):
+                continue
+            found += 1
+            yield p, lam, (C, E, A)
+
+    @proves("Return.walls2", "Return.stays_pos_upto", "Return.first_exit3", "Return.r2_stays")
+    def test_r2_stays(self):
+        for p, lam, s0 in self.r2_starts():
+            tr = simulate(p, s0, lam, 200.0)
+            for C, E, A in tr.states:
+                self.assertTrue(E <= 1 and A >= 0)
+                self.assertGreater(C - E, 0)
+                self.assertGreater(p.alpha * A * (1 - E) - p.gamma * E, 0)
+                self.assertGreater(p.beta * lam - p.delta * (1 - A) * (1 - E), 0)
+
+    @proves("Return.r2_reaches_asis")
+    def test_r2_reaches_asis(self):
+        for p, lam, s0 in self.r2_starts():
+            tr = simulate(p, s0, lam, 4000.0)
+            self.assertEqual(classify(tr.final, tol=1e-3), "asis")
+            # wholeness returns at rate eta, and the path reaches R1
+            for t, (C, E, A) in zip(tr.t, tr.states):
+                self.assertLessEqual(1 - A, (1 - s0[2]) * math.exp(-p.eta * t) * (1 + 1e-6) + 1e-8)
+            self.assertTrue(any(in_return_r1(p, st, lam) for st in tr.states))
+
     @proves("Return.r1_reaches_asis")
     def test_r1_reaches_asis(self):
         for p, lam, s0, m1, m2, K2, s2, (c, e, m, s, K) in self.starts():
