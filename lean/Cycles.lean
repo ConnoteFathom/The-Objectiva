@@ -68,22 +68,23 @@ private theorem shift_eq (f : ℝ → ℝ) (P a b : ℝ) (hP : 0 < P) (hp : Func
     exact (hcb b).sub (hcb a)
   have hint : ∫ τ in (0 : ℝ)..P, g τ = 0 := by
     rw [hg]
-    show ∫ τ in (0 : ℝ)..P, (f (τ + b) - f (τ + a)) = 0
+    change ∫ τ in (0 : ℝ)..P, (f (τ + b) - f (τ + a)) = 0
     rw [intervalIntegral.integral_sub ((hcb b).intervalIntegrable 0 P)
       ((hcb a).intervalIntegrable 0 P), key b, key a, sub_self]
   have hgnn : ∀ u, 0 ≤ u → 0 ≤ g u := by
     intro u hu
     rw [hg]
-    show 0 ≤ f (u + b) - f (u + a)
+    change 0 ≤ f (u + b) - f (u + a)
     linarith [hle u hu]
   by_contra hne
   have h0le : f a ≤ f b := by simpa using hle 0 le_rfl
   have h0 : 0 < g 0 := by
     rw [hg]
-    show 0 < f (0 + b) - f (0 + a)
+    change 0 < f (0 + b) - f (0 + a)
     simp only [zero_add]
     exact sub_pos.2 (lt_of_le_of_ne h0le hne)
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 ((hgc.tendsto 0).eventually (lt_mem_nhds h0))
+  obtain ⟨ε, hε, hball⟩ :=
+    Metric.eventually_nhds_iff.1 ((hgc.tendsto 0).eventually (lt_mem_nhds h0))
   have hr : 0 < min (ε / 2) P := lt_min (by linarith) hP
   have hpos : 0 < ∫ τ in (0 : ℝ)..min (ε / 2) P, g τ := by
     refine intervalIntegral.intervalIntegral_pos_of_pos_on (hgc.intervalIntegrable _ _) ?_ hr
@@ -92,7 +93,8 @@ private theorem shift_eq (f : ℝ → ℝ) (P a b : ℝ) (hP : 0 < P) (hp : Func
     rw [Real.dist_eq, sub_zero, abs_of_pos hx.1]
     linarith [hx.2, min_le_left (ε / 2) P]
   have hnn : 0 ≤ ∫ τ in (min (ε / 2) P)..P, g τ :=
-    intervalIntegral.integral_nonneg (min_le_right _ _) (fun u hu => hgnn u (by linarith [hu.1, hr]))
+    intervalIntegral.integral_nonneg (min_le_right _ _)
+      (fun u hu => hgnn u (by linarith [hu.1, hr]))
   have hsum : (∫ τ in (0 : ℝ)..min (ε / 2) P, g τ) + (∫ τ in (min (ε / 2) P)..P, g τ)
       = ∫ τ in (0 : ℝ)..P, g τ :=
     intervalIntegral.integral_add_adjacent_intervals
