@@ -307,4 +307,7 @@ Not built yet: the paper's Step 4 mappings (free energy, Kolmogorov complexity, 
 
 - [README.md](../README.md): the technical summary and a file-by-file map.
 - [experiments/README.md](../experiments/README.md) and [experiments/paper-checks.md](../experiments/paper-checks.md): every calibration run, and the last full rerun of the paper's checks (20 pass, 0 fail).
-- [Architecture](https://claude.ai/artifact/XhMQBFXRc3WfnBHJR8CqCK), [construct catalogue](https://claude.ai/artifact/RRf2mmMsmQDh7YLztfcBhA) and [Lexomorphia layer design](https://claude.ai/artifact/6mVimUF4kExpauMixtZChj).
+- [The Objectiva in plain language](https://claude.ai/artifact/LhKr5KsAwmmQjPXmzjAfQy): a short write-up of the whole project, for sharing.
+- [Proof map](https://claude.ai/artifact/FBcaT2weNrcQGRjG1PeEnS): the same map as **Proofs** in the app, online.
+- [Construct catalogue](https://claude.ai/artifact/RRf2mmMsmQDh7YLztfcBhA): every named idea in the two papers, where it runs in the code and where it is proved in Lean.
+- [Architecture](https://claude.ai/artifact/XhMQBFXRc3WfnBHJR8CqCK) and [Lexomorphia layer design](https://claude.ai/artifact/6mVimUF4kExpauMixtZChj): how the engine was planned, and where it stands now.
