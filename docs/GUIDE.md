@@ -76,11 +76,38 @@ No words yet? Pick one under **Try an example** and press **Load** (see *Example
 Above the rows, each ending is shown with its meaning in one line and its anchor sentence; click one to read its entry in Terms.
 
 
-Each self-description gets a row: who it is about ("Ana is “kind”", or for the whole self the words that made it: "Ana’s self: “I will be what I am”"), who said what ("Ana said it; Ben said twice that Ana is not"), and the predicted end. A "we" statement is about both people, so it gives a row for each. Press what you think really happened, or **Not sure** to take a mark away. A ✓ or ✗ shows at once whether the engine agrees. If you take a line out and press Predict again, marks on self-descriptions that are no longer there go by themselves. The [coding guide](https://claude.ai/artifact/XyXNdM8s9RB2xdNbuXjM3N) says how to decide.
+Each self-description gets a row: who it is about ("Ana is “kind”", or for the whole self the words that made it: "Ana’s self: “I will be what I am”"), who said what ("Ana said it; Ben said twice that Ana is not"), and the predicted end. A "we" statement is about both people, so it gives a row for each. Press what you think really happened, or **Not sure** to take a mark away. A ✓ or ✗ shows at once whether the engine agrees. If you take a line out and press Predict again, marks on self-descriptions that are no longer there go by themselves. *Deciding what really happened* (below) says how to decide.
 
 ### 3. Was it right? (optional)
 
 **Mark for me** and **How it marks** sit here (see *Mark for me*). The bottom counts your marks that agree (**2 of 3**), says how many are left, and gives the percentage and **Cohen's kappa**, which takes lucky guesses out (0 is chance, 1 is perfect).
+
+## Deciding what really happened
+
+Your marks are the only evidence of whether the frameworks describe real people, so mark every piece the same way. Judge each self-description at the last thing the words show about it, by what people said and did, not what you think they felt. Ask these questions in order and stop at the first yes:
+
+1. **Displaced**: did the speaker take up a rival word in its place and stop claiming the first one ("Fine, I'm not kind, I'm calm")? Only when you named both as rivals.
+2. **Let go**: did the speaker give it up: concede it, deny it themselves, or stop claiming it while still on the subject? Also when they never claimed it and were only told they lack it.
+3. **Defined by what it is not**: does the speaker carry a loss or a "not" that still marks them ("I'm so thankful I finally got out", "I used to be")? Also when an outside "you are not" or "you must" had the last word and the speaker went quiet, deferred or only hedged. A "not" that simply drops a word is Let go; a "not" carried as part of who they are now is this one.
+4. **Holds**: does the speaker's claim stand firm at the end, with the outside word withdrawn, conceded or long quiet?
+5. **Undecided**: everything else, when both sides are still holding at the end.
+
+| Situation | Mark |
+| --- | --- |
+| The speaker never answers a "not" or "must" that had the last word, but stays in the conversation | Defined by what it is not (leave it unmarked if they simply left) |
+| A kind word nobody argued with | Holds |
+| Others agree with the speaker after a fight | Holds |
+| The speaker jokes it off ("sure, I'm a terrible writer lol") | Judge by later turns; with none, leave it unmarked |
+| Sarcasm ("Oh sure, you're SO kind") | Mark the meaning: here, "you are not kind" |
+
+To keep the score fair:
+
+- **Mark before you look.** A blind test hides the engine's answers until you have marked.
+- **Ask someone else to mark some pieces** from these rules alone. If the two of you agree much less than you agree with the engine, the rules need tightening first.
+- **Fix the rules, not the cases.** When a case is hard, decide it once and mark the next one like it the same way.
+- **Leave out what you can't judge.** An unmarked self-description is left out of the score; a guess adds noise.
+
+When you write ready lines by hand: use one word for one thing ("good writer" every time, not "decent writer" once), write contractions out ("I am", "you are not"), drop hedges but keep the direction ("maybe I'm not" is `I am not`), split mixed turns into two clauses, and write a repeat each time it is said, because repetition is how a rating builds.
 
 ## Keeping and testing your work
 
@@ -104,7 +131,7 @@ Your **blind score** is kept apart from My pieces, and only the **first** test o
 
 ### Mark for me
 
-The engine cannot mark itself, or it would always agree. **Mark for me** asks a separate, built-in marker instead. It sees the self-descriptions but never the engine's predictions, and asks the coding guide's questions in order (Displaced, Let go, Defined by what it is not, Holds, Undecided). It looks at who said what, and for a loss or a "not" that still marks the speaker ("I finally got out", "I used to be"). **How it marks** lists its rules.
+The engine cannot mark itself, or it would always agree. **Mark for me** asks a separate, built-in marker instead. It sees the self-descriptions but never the engine's predictions, and asks the questions in *Deciding what really happened* in order (Displaced, Let go, Defined by what it is not, Holds, Undecided). It looks at who said what, and for a loss or a "not" that still marks the speaker ("I finally got out", "I used to be"). **How it marks** lists its rules.
 
 Each row shows its mark and a reason. Step 3 adds a second score: the marker against the engine, and you against the marker (which tells you how far to trust it). Its marks never count as yours or in a blind test. In My pieces, **Mark every piece for me** marks them all. The app always starts without the marker's marks; **Undo** takes a run back. It reads words, not meaning, so sarcasm and jokes pass it by.
 
@@ -309,5 +336,4 @@ Not built yet: the paper's Step 4 mappings (free energy, Kolmogorov complexity, 
 - [experiments/README.md](../experiments/README.md) and [experiments/paper-checks.md](../experiments/paper-checks.md): every calibration run, and the last full rerun of the paper's checks (20 pass, 0 fail).
 - [The Objectiva in plain language](https://claude.ai/artifact/LhKr5KsAwmmQjPXmzjAfQy): a short write-up of the whole project, for sharing.
 - [Proof map](https://claude.ai/artifact/FBcaT2weNrcQGRjG1PeEnS): the same map as **Proofs** in the app, online.
-- [Construct catalogue](https://claude.ai/artifact/RRf2mmMsmQDh7YLztfcBhA): every named idea in the two papers, where it runs in the code and where it is proved in Lean.
-- [Architecture](https://claude.ai/artifact/XhMQBFXRc3WfnBHJR8CqCK) and [Lexomorphia layer design](https://claude.ai/artifact/6mVimUF4kExpauMixtZChj): how the engine was planned, and where it stands now.
+- [Construct catalogue](https://claude.ai/artifact/RRf2mmMsmQDh7YLztfcBhA): every named idea in the two papers, where it runs in the code and where it is proved in Lean, with how the engine is built.

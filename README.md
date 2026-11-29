@@ -85,7 +85,7 @@ A line can also be `GOD` or `DEMON`, the two outside forces acting on a Bath (th
 
 Each clause also carries its Observer Fold, the number of layers of reported speech it comes from ("she said he thinks I am" is fold 2). The fold is shown in the output and only marks the clause; it never changes its force.
 
-The design behind the layer is in the [design proposal](https://claude.ai/artifact/6mVimUF4kExpauMixtZChj).
+Each idea of the layer, where it runs and where it is proved, is in the [construct catalogue](https://claude.ai/artifact/RRf2mmMsmQDh7YLztfcBhA).
 
 ## Calibration
 
