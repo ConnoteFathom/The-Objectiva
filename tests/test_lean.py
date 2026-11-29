@@ -2438,6 +2438,48 @@ class RHLink(unittest.TestCase):
         self.assertEqual(nb, json.loads(json.dumps(mk.notebook())), "run python lean/colab/make_notebook.py")
 
 
+class Cycles(unittest.TestCase):
+    """Cycles.lean: no loops (limit cycles). Every engine path comes to rest."""
+
+    def rests(self, p, x, lam, t_end=2000.0):
+        tr = simulate(p, x, lam, t_end)
+        return max(abs(v) for v in rhs(p, tr.final, lam)), tr.final
+
+    @proves("Cycles.loop_unordered")
+    def test_loop_unordered(self):
+        """A loop cannot hold two points in order, and the engine finds no loop: from
+        random starts, at forces on both sides of lambda_c, every path comes to rest."""
+        rnd = random.Random(611)
+        for _ in range(60):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.02, 2)
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0.01, 1), rnd.uniform(0, 1))
+            d, _ = self.rests(p, x, lam)
+            self.assertLess(d, 1e-6, (p, lam, x))
+
+    @proves("Cycles.letgo_face_no_loop")
+    def test_letgo_face_no_loop(self):
+        """On the let-go face (C = 0) every path comes to rest, at any force."""
+        rnd = random.Random(612)
+        for _ in range(30):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.02, 2)
+            x = (0.0, rnd.uniform(0.01, 1), rnd.uniform(0, 1))
+            d, final = self.rests(p, x, lam)
+            self.assertEqual(final[0], 0.0)
+            self.assertLess(d, 1e-6, (p, lam, x))
+
+    @proves("Cycles.no_loop_above")
+    def test_no_loop_above(self):
+        """Above lambda_c a path with C > 0 reaches Asis, so the only loop is Asis itself."""
+        rnd = random.Random(613)
+        for _ in range(30):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(1.05, 3)
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            self.assertEqual(classify(simulate(p, x, lam, 2000.0).final, tol=1e-3), "asis", (p, lam, x))
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 

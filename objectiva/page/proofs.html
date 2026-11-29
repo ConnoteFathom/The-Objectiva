@@ -189,7 +189,7 @@ document.getElementById("back").addEventListener("click", ev => { const d = wind
   // joining lines never cross a card. Inside a card, statements sit in proof order.
   const COLS = [
     { head: [["Lexomorphia", 0], ["Riemann bridge", 3]], files: ["Words", "Logic", "Entropy", "Bridge"] },
-    { head: [["Exonegalysis", 0]], files: ["Return", "Regions", "Rates", "Timescales"] },
+    { head: [["Exonegalysis", 0]], files: ["Return", "Regions", "Rates", "Timescales", "Cycles"] },
     { head: [["Algorithm 1", 0]], files: ["Soundness", "PathExists", "Certify"] },
     { head: [["Exonegalysis: first results", 0]], files: ["Knot", "Asis", "LetGo", "Eclipse"] },
     { head: [], files: ["Settle", "WeLink", "Rivals", "SharedNot"] },
@@ -471,7 +471,7 @@ document.getElementById("back").addEventListener("click", ev => { const d = wind
 
   function overview() {
     const top = [...nodes].sort((a, b) => b.usedBy.length - a.usedBy.length).filter(n => on.has(n.group)).slice(0, 8);
-    const finished = ["Join.reading_reaches_asis", "Join.knot_iff_entropy", "Join.letgo_gone_on_line", "Return.global_between", "Soundness.enclosure", "Settle.settles_back_full", "Logic.non_explosion", "Bridge.rh_iff_mirror", "Timescales.bottleneck_upper"]
+    const finished = ["Join.reading_reaches_asis", "Join.knot_iff_entropy", "Join.letgo_gone_on_line", "Return.global_between", "Soundness.enclosure", "Settle.settles_back_full", "Logic.non_explosion", "Bridge.rh_iff_mirror", "Timescales.bottleneck_upper", "Cycles.letgo_face_no_loop"]
       .map(id => byId.get(id)).filter(Boolean);
     panel.innerHTML = `
       <h3>How to read it</h3>
