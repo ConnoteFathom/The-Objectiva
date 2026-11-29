@@ -52,6 +52,16 @@ class ProofMap(unittest.TestCase):
         for f in self.map["files"]:
             self.assertTrue(f["id"] in joined or uses.get(f["id"], set()) & joined, f["id"])
 
+    def test_online_map_is_the_app_page(self):
+        """The online proof map is built from the app's own Proofs page and the same lean/ files."""
+        page = proofmap.web_page(self.map)
+        self.assertNotIn("/proofs.json", page)
+        self.assertNotIn('src="/d3.min.js"', page)
+        self.assertNotIn('id="back"', page)
+        self.assertIn(proofmap.D3_CDN, page)
+        self.assertIn('"Join.reading_reaches_asis"', page)
+        self.assertIn('"RHLink.', page)
+
 
 if __name__ == "__main__":
     unittest.main()
