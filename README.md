@@ -122,7 +122,7 @@ The design behind the layer is in the [design proposal](https://claude.ai/artifa
 | `objectiva/sweep.py` | | Sweeps for the page: one setting varied across a range, with every change in a cell's end narrowed down |
 | `objectiva/scenarios.py` | | The ready-made scenarios in the page's scenario library, each with where it should end |
 | `objectiva/paper.py` | Step 3 §IV numerical checks | Every numerical check the paper reports, rerun against this engine (`python -m objectiva paper`) |
-| `tests/` | | 163 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
+| `tests/` | | Over 400 tests: Theorem 1 (a)–(d), the operator laws, the paper's worked examples, and its numerical checks at a small scale |
 
 ## Checked against the paper
 
@@ -141,4 +141,4 @@ The report lists, for each check, what the paper reports and what the engine get
 
 ## Not yet built
 
-Coupling between cells and the Step 4 mappings.
+The Step 4 mappings (free energy, Kolmogorov complexity, the attention mask). Coupling between speakers is built as options: "we" links with the coupling ω, rivals κ, rehearsal ρ and a shared "not".
