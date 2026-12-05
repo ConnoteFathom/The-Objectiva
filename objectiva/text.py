@@ -16,9 +16,11 @@ Two identity patterns are read before any attribute, both about the self as a wh
                                         ("I will be what I am", "it is what it is")
     imposed, "X be what Y is", X != Y -> told true and told false, with one more
                                         told-false record for a modal ("must",
-                                        "should", ...): the self is bounded by
-                                        what another is, the Eclipse C <= E
-                                        ("You must be what I am")
+                                        "should", ...) or a declaration ("say",
+                                        "call", ...): the self is bounded by what
+                                        another says or is, the Eclipse C <= E
+                                        ("You are what I say to be", the Eclipse
+                                        anchor; "You must be what I am")
 
 A clause whose subject is everything ("all is ...", "nothing is real") names no
 attribute of its own: Omniture. Its record goes to every attribute talked about so far.
@@ -59,6 +61,11 @@ FUNCTION = {"a", "an", "and", "be", "been", "being", "is", "am", "are", "was", "
             "still", "but", "or", "yet", "then", "than", "at", "on", "from", "about", "really", "always", "ever"}
 UNIVERSAL = {"all", "every", "everything", "anything", "any", "nothing", "none"}
 MODALS = {"must", "should", "shall", "have", "has", "need", "needs", "ought", "got"}
+# A declaration inside the identity pattern ("you are what I say to be", "what they call me"):
+# one self's description replaces another's, and weighs like a modal (the Eclipse sentence of
+# The Confinite Theory of Infinity, owner's choice 2026-12-05).
+DECLARES = {"say", "says", "said", "call", "calls", "called", "name", "names", "named",
+            "declare", "declares", "declared", "decide", "decides", "decided"}
 SELF = "self"
 _PERSON = {**{w: "i" for w in INTERNAL}, **{w: "we" for w in COLLECTIVE}, "you": "you", "your": "you",
            "yours": "you", "it": "it", **{w: "they" for w in EXTERNAL - {"you", "your", "yours"}}}
@@ -72,7 +79,7 @@ class ClauseReading:
     source: str  # internal, external or collective
     negated: bool
     attribute: str | None
-    record: str  # told_true, told_false, left_behind, imposed, imposed_modal, or none
+    record: str  # told_true, told_false, left_behind, imposed, imposed_modal (a modal or a declaration), or none
     pattern: str = "attribute"  # attribute, reflexive, imposed, subjected, object or universal
 
     @property
@@ -153,7 +160,8 @@ def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
         if pattern == "reflexive":
             src = "collective" if subject == "we" else "external" if subject in {"you", "they"} else "internal"
             return ClauseReading(clause.strip(), src, negated, SELF, "told_false" if negated else "told_true", pattern)
-        modal = any(t in MODALS for t in toks)
+        after = toks[toks.index("what") + 1:]
+        modal = any(t in MODALS for t in toks) or any(t in DECLARES for t in after)
         return ClauseReading(clause.strip(), "external", negated, SELF, "imposed_modal" if modal else "imposed", pattern)
     if toks[0] in UNIVERSAL and not any(t in INTERNAL | EXTERNAL | COLLECTIVE for t in toks):
         return ClauseReading(clause.strip(), "internal", negated, None, "told_false" if negated else "told_true",
@@ -254,7 +262,8 @@ def state_from(trace: list[ClauseReading]) -> TextState:
 
 # Defaults chosen so the owner's three anchor sentences land where the owner placed them:
 # "I will be what I am" -> Asis, "God Object, Man Subject" -> Vanature,
-# "You must be what I am" -> persistent Eclipse. The Eclipse persists only for a weak
+# "You are what I say to be" -> persistent Eclipse (anchor since 2026-12-05; "You must be
+# what I am" reads the same way). The Eclipse persists only for a weak
 # force (lam below about 0.03 here, against lambda_c = 0.97); a stronger one resolves it.
 DEFAULT_PARAMS = (5.0, 1.0, 1.0, 7.0, 1.0)
 DEFAULT_LAMBDA = 0.01

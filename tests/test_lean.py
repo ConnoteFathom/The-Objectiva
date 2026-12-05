@@ -657,8 +657,9 @@ class Words(unittest.TestCase):
 
         C, E, _ = cells("I will be what I am")["self"]
         self.assertEqual((C, E), (0.5, 0.0))
-        C, E, _ = cells("You must be what I am")["self"]
-        self.assertLess(C, E)
+        for eclipse in ("You are what I say to be", "You must be what I am"):
+            C, E, _ = cells(eclipse)["self"]
+            self.assertLess(C, E)
         self.assertEqual(cells("God Object, Man Subject")["man"][0], 0.0)
         C, E, _ = cells("I am no longer kind")["kind"]
         self.assertTrue(0 < C < E)
@@ -2233,7 +2234,7 @@ class Join(unittest.TestCase):
     """lean/Join.lean: the reader, the logic, the equations, Algorithm 1 and the bridge, joined
     the way run_text joins them."""
 
-    TEXTS = ("I will be what I am", "You must be what I am", "God Object, Man Subject",
+    TEXTS = ("I will be what I am", "You are what I say to be", "You must be what I am", "God Object, Man Subject",
              "I am kind. I am not kind. We are kind.", "I used to be kind", "I am not not kind",
              "They say I am strong. I am not strong. You must be strong. We are strong.",
              "I am calm. I am calm. We are calm. We are calm.", "I am not brave. I am not brave.")
@@ -2282,7 +2283,7 @@ class Join(unittest.TestCase):
             s = self.start(tt, tf, 0)
             self.assertAlmostEqual(rhs(DEFAULTS, s, 0.3)[2], 0, places=12)
         self.assertEqual(text_to_state("I will be what I am").cells["self"], (0.5, 0.0, 1.0))
-        self.assertLess(text_to_state("You must be what I am").cells["self"][2], 1)
+        self.assertLess(text_to_state("You are what I say to be").cells["self"][2], 1)
 
     @proves("Join.verdict_ent", "Join.verdict_grows", "Join.knot_iff_entropy")
     def test_verdicts(self):

@@ -9,7 +9,8 @@ lexomorph.py). Each clause is read as one record:
   told true          → +1 told-true            ("I am kind", "I will be what I am")
   told false         → +1 told-false           ("I am not kind", "Man Subject")
   imposed            → +1 told-true, +1 told-false
-  imposed with modal → +1 told-true, +2 told-false   ("You must be what I am")
+  imposed with modal → +1 told-true, +2 told-false   ("You are what I say to be",
+                                                     "You must be what I am")
   left behind        → +1 told-true, +2 told-false   ("I used to be kind")
 
 A fresh cell's C is sat(told-true count) and E is sat(told-false count), with
@@ -156,7 +157,8 @@ noncomputable def freshE (rs : List Record) : ℝ := sat (counts rs).2
 theorem anchor_asis : freshC [.toldTrue] = 1 / 2 ∧ freshE [.toldTrue] = 0 := by
   norm_num [freshC, freshE, counts, Record.tt, Record.tf, sat]
 
-/-- "You must be what I am": the "not" outweighs the self from the start (Eclipse, E > C). -/
+/-- "You are what I say to be" (the Eclipse anchor; "You must be what I am" reads the same):
+the "not" outweighs the self from the start (Eclipse, E > C). -/
 theorem anchor_eclipse : freshC [.imposedModal] < freshE [.imposedModal] := by
   norm_num [freshC, freshE, counts, Record.tt, Record.tf, sat]
 

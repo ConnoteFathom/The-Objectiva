@@ -44,7 +44,7 @@ _E = [
                  "“you are not” or “you must” that had the last say while the speaker stayed and never answered.",
          in_app="An end the engine predicts and a mark you can give. In the numbers: the outside word holds "
                 "it down, E stays above C. Lines like “I used to be afraid” are read as “I am no longer afraid” "
-                "and predicted here. Your anchor sentence: “You must be what I am.”",
+                "and predicted here. Your anchor sentence: “You are what I say to be.”",
          example="Ana: I am thankful I finally got out.", see=["rule-eclipse", "rule-used-to", "asis", "vanature"]),
     dict(id="unresolved", term="Unresolved", plain="Undecided", group="The three ends", source=PAPER,
          meaning="Not settled yet: the cell is still in the balance between the ends.",
@@ -196,7 +196,7 @@ _E = [
          see=["marker"]),
     dict(id="anchors", term="Anchor sentences", group="Your rules", source=YOURS,
          meaning="One sentence for each end, which must always land there.",
-         in_app="“I will be what I am” → Holds. “God Object, Man Subject” → Let go. “You must be what I am” → "
+         in_app="“I will be what I am” → Holds. “God Object, Man Subject” → Let go. “You are what I say to be” → "
                 "Defined by what it is not. Tests check all three.",
          see=["asis", "vanature", "eclipse"]),
     dict(id="marker", term="The marker", group="Your rules", source=YOURS,

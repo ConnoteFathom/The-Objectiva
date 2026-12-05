@@ -127,7 +127,7 @@ theorem asis_anchor_start : reading [.toldTrue] 0 = (1 / 2, 0, 1) := by
     norm_num
   exact Prod.ext h1 (Prod.ext h2 h3)
 
-/-- "You must be what I am" starts below wholeness: defined by what it is not, the "not"
+/-- "You are what I say to be" starts below wholeness: defined by what it is not, the "not"
 outweighs the self and coherence starts lower. -/
 theorem eclipse_anchor_start : (reading [.imposedModal] 0).2.2 < 1 := by
   have h := Words.anchor_eclipse

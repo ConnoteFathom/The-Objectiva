@@ -68,13 +68,22 @@ class Anchors(unittest.TestCase):
     def test_anchor_outcomes(self):
         for text, want in (("I will be what I am.", "asis"),
                            ("God Object, Man Subject", "vanature"),
+                           ("You are what I say to be.", "eclipse"),
                            ("You must be what I am.", "eclipse")):
             _, outs = run_text(text)
             self.assertEqual([o.end_state for o in outs], [want], text)
 
     def test_eclipse_resolves_under_strong_force(self):
-        _, outs = run_text("You must be what I am.", lam=0.2)
-        self.assertEqual(outs[0].end_state, "asis")
+        for text in ("You are what I say to be.", "You must be what I am."):
+            _, outs = run_text(text, lam=0.2)
+            self.assertEqual(outs[0].end_state, "asis", text)
+
+    def test_declaration_weighs_like_a_modal(self):
+        # "what I say to be": a declaration inside the identity pattern is an imposed record with weight
+        said = text_to_state("You are what I say to be.").trace[0]
+        self.assertEqual((said.pattern, said.record), ("imposed", "imposed_modal"))
+        plain = text_to_state("You are what I am.").trace[0]
+        self.assertEqual(plain.record, "imposed")
 
 
 class Pipeline(unittest.TestCase):
