@@ -58,7 +58,8 @@ open Real Topology Filter Matrix
 
 /-! ## The straight-line part -/
 
-theorem quad_deriv (p q r x : ℝ) : HasDerivAt (fun y => p + q * y + r * y ^ 2) (q + 2 * r * x) x := by
+theorem quad_deriv (p q r x : ℝ) :
+    HasDerivAt (fun y => p + q * y + r * y ^ 2) (q + 2 * r * x) x := by
   have h1 : HasDerivAt (fun y : ℝ => q * y) (q * 1) x := HasDerivAt.const_mul q (hasDerivAt_id x)
   have h2 : HasDerivAt (fun y : ℝ => r * y ^ 2) (r * ((2 : ℕ) * x ^ (2 - 1))) x :=
     HasDerivAt.const_mul r (hasDerivAt_pow 2 x)
@@ -282,10 +283,10 @@ theorem pos_det_unstable (M : Matrix (Fin 3) (Fin 3) ℝ) (h : 0 < M.det) :
 /-- z² + Tz + D = 0 with T, D > 0: z has negative real part (Routh–Hurwitz for two). -/
 theorem quad_stable (T D : ℝ) (z : ℂ) (hT : 0 < T) (hD : 0 < D)
     (h : z ^ 2 + (T : ℂ) * z + (D : ℂ) = 0) : z.re < 0 := by
-  have h1 := congrArg Complex.re h
-  have h2 := congrArg Complex.im h
-  simp [pow_two] at h1 h2
-  -- h2 : z.re * z.im + z.im * z.re + T * z.im = 0
+  have h1 : z.re * z.re - z.im * z.im + T * z.re + D = 0 := by
+    simpa [pow_two] using congrArg Complex.re h
+  have h2 : z.re * z.im + z.im * z.re + T * z.im = 0 := by
+    simpa [pow_two] using congrArg Complex.im h
   have h3 : z.im * (2 * z.re + T) = 0 := by linarith
   rcases mul_eq_zero.mp h3 with hi | hr
   · rw [hi] at h1
@@ -512,7 +513,8 @@ theorem saddle_branch (α β γ δ η : ℝ) (hα : 0 < α) (hγ : 0 < γ) (hδ 
       ∃ C E A, 0 < C ∧ C < c₀ ∧ C < E ∧ E < 1 ∧ 0 < A ∧ A < 1 ∧
         Return.exoC α γ C E A = 0 ∧ Return.exoE β δ lam E A = 0 ∧ Return.exoA η C E A = 0 ∧
         0 < (jacW α β γ δ η lam C E A).det ∧
-        ∃ x : ℝ, 0 < x ∧ (jacW α β γ δ η lam C E A - x • (1 : Matrix (Fin 3) (Fin 3) ℝ)).det = 0 := by
+        ∃ x : ℝ, 0 < x ∧
+          (jacW α β γ δ η lam C E A - x • (1 : Matrix (Fin 3) (Fin 3) ℝ)).det = 0 := by
   have hs : 0 < α + γ := by linarith
   obtain ⟨he0, hl0⟩ := branch_start α γ δ hα hγ
   -- continuity at 0 of the three things that must stay positive
@@ -601,7 +603,8 @@ theorem saddle_branch (α β γ δ η : ℝ) (hα : 0 < α) (hγ : 0 < γ) (hδ 
     rw [← hCl]
     unfold lbr
     ring
-  refine ⟨C, E, 1 - E + C, hC0, by linarith [hC.2], g1, g2, by linarith, by linarith, ?_, ?_, ?_, ?_⟩
+  refine ⟨C, E, 1 - E + C, hC0, by linarith [hC.2], g1, g2, by linarith, by linarith,
+    ?_, ?_, ?_, ?_⟩
   · have : Return.exoC α γ C E (1 - E + C) = C * (α * (1 - (E - C)) * (1 - C) - γ * E) := by
       unfold Return.exoC
       ring
@@ -638,7 +641,8 @@ theorem lost_start_below (α β γ δ η lam : ℝ) (hα : 0 < α) (hγ : 0 ≤ 
         (∀ t, 0 ≤ t → HasDerivAt E (Return.exoE β δ lam (E t) (A t)) t) →
         (∀ t, 0 ≤ t → HasDerivAt A (Return.exoA η (C t) (E t) (A t)) t) →
         ∀ t, 0 ≤ t → C t ≤ C0 * exp (-r * t) := by
-  obtain ⟨C0, E0, A0, hC0, hCE, hE1, hA0, hA1, hV1, hV2⟩ := Return.v_exists α β γ δ lam hα hγ hδ hL hlow
+  obtain ⟨C0, E0, A0, hC0, hCE, hE1, hA0, hA1, hV1, hV2⟩ :=
+    Return.v_exists α β γ δ lam hα hγ hδ hL hlow
   set a₀ := max A0 (1 - E0 + C0) with ha
   have ha1 : a₀ ≤ 1 := max_le hA1 (by linarith)
   refine ⟨C0, E0, A0, γ * E0 - α * a₀, hC0, by linarith, by linarith, hE1, hA0, hA1,
@@ -650,7 +654,8 @@ theorem lost_start_below (α β γ δ η lam : ℝ) (hα : 0 < α) (hγ : 0 ≤ 
     have hd := Return.no_return_decay α β γ δ η lam C0 E0 a₀ C E A hα.le hγ hδ hη hL.le hC hE hA
       (by rw [h1]; linarith) (by rw [h1]; exact hE1) (by rw [h0]; exact hC0.le)
       (by rw [h0]; linarith) (by rw [h2]; exact hA0) (by rw [h2]; exact hA1) ha1
-      (le_max_right _ _) hV1.le hV2 (by rw [h0]) (by rw [h1]) (by rw [h2]; exact le_max_left _ _) t ht
+      (le_max_right _ _) hV1.le hV2 (by rw [h0]) (by rw [h1])
+      (by rw [h2]; exact le_max_left _ _) t ht
     rw [h0] at hd
     convert hd using 3
 
