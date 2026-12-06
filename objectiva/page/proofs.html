@@ -188,11 +188,12 @@ document.getElementById("back").addEventListener("click", ev => { const d = wind
   // each file has one lane in the gap to its left that runs straight down to the bar, so the
   // joining lines never cross a card. Inside a card, statements sit in proof order.
   const COLS = [
-    { head: [["Lexomorphia", 0], ["Riemann bridge", 3]], files: ["Words", "Logic", "Entropy", "Bridge"] },
-    { head: [["Exonegalysis", 0]], files: ["Return", "Regions", "Rates", "Timescales", "Cycles"] },
+    { head: [["Lexomorphia", 0], ["Riemann bridge", 3]], files: ["Words", "Logic", "Entropy", "Bridge", "RHLink"] },
+    { head: [["Exonegalysis", 0], ["Exonegalysis: the tipping point", 5]],
+      files: ["Return", "Regions", "Rates", "Timescales", "Cycles", "Transition", "Lasting"] },
     { head: [["Algorithm 1", 0]], files: ["Soundness", "PathExists", "Certify"] },
     { head: [["Exonegalysis: first results", 0]], files: ["Knot", "Asis", "LetGo", "Eclipse"] },
-    { head: [], files: ["Settle", "WeLink", "Rivals", "SharedNot"] },
+    { head: [["Exonegalysis: networks", 0]], files: ["Settle", "WeLink", "Rivals", "SharedNot", "Confinite", "Physics"] },
   ];
   const JOIN = "Join";
   COLS[COLS.length - 1].files.push(...data.files.map(f => f.id).filter(id => id !== JOIN && !COLS.some(c => c.files.includes(id))));
