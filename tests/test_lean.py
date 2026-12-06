@@ -2830,6 +2830,222 @@ class Physics(unittest.TestCase):
         self.assertGreater(saturate(10 ** 6), 1 - 1e-5)
 
 
+class Transition(unittest.TestCase):
+    """lean/Transition.lean against jacobian, eigenvalues3, vanature_rate, eclipse_equilibria and simulate."""
+
+    @staticmethod
+    def jac_w(p, lam, C, E, A, held=False):
+        a, b, g, d, n = p.alpha, p.beta, p.gamma, p.delta, p.eta
+        last = [0.0, 0.0, -n] if held else [n, -n, -n]
+        return [[a * A * (1 - 2 * C) - g * E, -g * C, a * C * (1 - C)],
+                [0.0, -b * lam + d * (1 - A) * (1 - 2 * E), -d * (1 - E) * E],
+                last]
+
+    @staticmethod
+    def det3(M):
+        return (M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1])
+                - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0])
+                + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]))
+
+    @proves("Transition.quad_deriv", "Transition.dC_dC", "Transition.dC_dE", "Transition.dC_dA",
+            "Transition.dE_dC", "Transition.dE_dE", "Transition.dE_dA", "Transition.dA_dA",
+            "Transition.dA_dC_wound", "Transition.dA_dE_wound", "Transition.dA_dC_held",
+            "Transition.dA_dE_held", "Transition.jacW_partials", "Transition.jacH_partials")
+    def test_partials(self):
+        """The engine's numerical Jacobian equals jacW (E > C) and jacH (E < C) off the kink."""
+        rnd = random.Random(801)
+        for p, lam in draws(150, seed=801):
+            C, E, A = rnd.uniform(0.05, 0.95), rnd.uniform(0.05, 0.95), rnd.uniform(0, 1)
+            if abs(E - C) < 0.01:
+                continue
+            J = jacobian(p, (C, E, A), lam, h=1e-6)
+            W = self.jac_w(p, lam, C, E, A, held=E < C)
+            for i in range(3):
+                for j in range(3):
+                    self.assertAlmostEqual(J[i][j], W[i][j], delta=1e-4 * (1 + abs(W[i][j])))
+
+    @proves("Transition.charpoly3", "Transition.cubic_pos_root", "Transition.pos_det_unstable",
+            "Transition.quad_stable")
+    def test_charpoly(self):
+        """det(M - x) is the cubic; det > 0 gives a real positive number; z^2 + Tz + D has Re < 0."""
+        rnd = random.Random(802)
+        for _ in range(300):
+            M = [[rnd.uniform(-3, 3) for _ in range(3)] for _ in range(3)]
+            x = rnd.uniform(-3, 3)
+            Mx = [[M[i][j] - (x if i == j else 0.0) for j in range(3)] for i in range(3)]
+            tr = M[0][0] + M[1][1] + M[2][2]
+            m2 = (M[0][0] * M[1][1] - M[0][1] * M[1][0] + M[0][0] * M[2][2] - M[0][2] * M[2][0]
+                  + M[1][1] * M[2][2] - M[1][2] * M[2][1])
+            self.assertAlmostEqual(self.det3(Mx), -x ** 3 + tr * x ** 2 - m2 * x + self.det3(M), places=9)
+            if self.det3(M) > 1e-3:
+                eigs = eigenvalues3(M)
+                self.assertTrue(any(abs(z.imag) < 1e-6 and z.real > 0 for z in eigs), (M, eigs))
+            T, D = rnd.uniform(0.01, 5), rnd.uniform(0.01, 5)
+            disc = complex(T * T - 4 * D) ** 0.5
+            for z in ((-T + disc) / 2, (-T - disc) / 2):
+                self.assertLess(z.real, 0)
+
+    @proves("Transition.asis_charpoly", "Transition.asis_stable")
+    def test_asis(self):
+        for p, lam in draws(100, seed=803):
+            eigs = sorted(z.real for z in eigenvalues3(self.jac_w(p, lam, 1.0, 0.0, 1.0, held=True)))
+            want = sorted((-p.alpha, -p.beta * lam, -p.eta))
+            for z, w in zip(eigs, want):
+                self.assertAlmostEqual(z, w, delta=1e-6 * (1 + abs(w)))
+                self.assertLess(z, 0)
+
+    @proves("Transition.letgo_charpoly", "Transition.letgo_charpoly_real", "Transition.mu_sign",
+            "Transition.letgo_stable_below", "Transition.letgo_unstable_above", "Transition.exchange_at_lc")
+    def test_letgo(self):
+        """Let go's numbers are mu and the (E, A) pair; stable below lambda_c, mu > 0 above."""
+        rnd = random.Random(804)
+        for _ in range(200):
+            g = rnd.uniform(0.2, 4)
+            p = Params(g * rnd.uniform(1.1, 6), rnd.uniform(0.5, 30), g, rnd.uniform(0.5, 9), rnd.uniform(0.2, 4))
+            lc = lambda_c(p)
+            lam = lc * rnd.uniform(0.05, 0.98) if rnd.random() < 0.5 else \
+                rnd.uniform(1.02 * lc, p.delta / (4 * p.beta))
+            if lam > p.delta / (4 * p.beta):
+                continue
+            E = vanature_roots(p, lam)[1]
+            mu = vanature_rate(p, lam)
+            M = self.jac_w(p, lam, 0.0, E, 1 - E)
+            for z in eigenvalues3(M):
+                T, D = p.delta * E * E + p.eta, p.eta * p.delta * E * (2 * E - 1)
+                f = (mu - z) * (z * z + T * z + D)
+                self.assertLess(abs(f), 1e-6 * (1 + abs(z) ** 3))
+            if lam < lc:
+                self.assertLess(mu, 0)
+                self.assertTrue(all(z.real < 0 for z in eigenvalues3(M)))
+            else:
+                self.assertGreater(mu, 0)
+                self.assertLess(abs(self.det3([[M[i][j] - (mu if i == j else 0) for j in range(3)]
+                                               for i in range(3)])), 1e-9)
+            self.assertAlmostEqual(vanature_rate(p, lc), 0.0, places=7)
+            self.assertAlmostEqual(vanature_slope(p, lc),
+                                   p.beta * (p.alpha + p.gamma) ** 2 / (p.delta * (p.alpha - p.gamma)),
+                                   delta=1e-4 * vanature_slope(p, lc))
+
+    @proves("Transition.eclipse_strictly_below", "Transition.eclipse_det", "Transition.branch_rest",
+            "Transition.branch_start", "Transition.ebr_cont", "Transition.saddle_branch")
+    def test_eclipse_branch(self):
+        """Resting Eclipses exist only below lambda_c; just below it there is one with a small
+        self, on the branch E = a(1 - C^2)/(g + a(1 - C)), with det > 0 and a real positive number."""
+        rnd = random.Random(805)
+        for _ in range(60):
+            g = rnd.uniform(0.2, 4)
+            p = Params(g * rnd.uniform(1.1, 6), rnd.uniform(0.5, 30), g, rnd.uniform(0.5, 9), rnd.uniform(0.2, 4))
+            a, lc = p.alpha, lambda_c(p)
+            self.assertAlmostEqual(a * 1 / (g + a), a / (a + g))
+            self.assertFalse([s for s in eclipse_equilibria(p, lc * rnd.uniform(1.0, 2.0)) if s[0] > 1e-6])
+            near = [s for s in eclipse_equilibria(p, lc * 0.99) if s[0] < 0.05]
+            self.assertTrue(near, p)
+            for C, E, A in near:
+                self.assertLess(C, E)
+                self.assertAlmostEqual(E, a * (1 - C * C) / (g + a * (1 - C)), places=6)
+                self.assertAlmostEqual(A, 1 - E + C, places=9)
+                self.assertLess(max(abs(v) for v in rhs(p, (C, E, A), lc * 0.99)), 1e-8)
+                M = self.jac_w(p, lc * 0.99, C, E, A)
+                R = 2 * C * C * a - 4 * C * E * a + C * a + 2 * E * E * a - 2 * E * a - E * g + a + g
+                self.assertAlmostEqual(self.det3(M), C * E * p.delta * p.eta * R, places=9)
+                self.assertGreater(self.det3(M), 0)
+                self.assertTrue(any(abs(z.imag) < 1e-7 and z.real > 0 for z in eigenvalues3(M)))
+
+    @proves("Transition.lost_start_below", "Transition.bistable", "Transition.none_lost_above",
+            "Transition.lost_iff_below")
+    def test_two_endings_and_jump(self):
+        """Below lambda_c a no-return start loses its self and a small kick from Asis comes home;
+        above lambda_c every start with a self comes home."""
+        p = DEFAULTS
+        lc = lambda_c(p)
+        for f in (0.2, 0.6, 0.95):
+            lam = f * lc
+            E = (vanature_roots(p, lam)[1] + p.alpha / (p.alpha + p.gamma)) / 2
+            s0 = (1e-4, E, 1 - E)
+            self.assertTrue(in_no_return(p, s0, lam))
+            self.assertLess(simulate(p, s0, lam, 400.0).final[0], 1e-6)
+            Ek = 0.9 * p.alpha / (p.alpha + p.gamma)
+            self.assertEqual(classify(simulate(p, (1.0, Ek, 1.0), lam, 2000.0).final, tol=1e-3), "asis")
+        rnd = random.Random(806)
+        for _ in range(30):
+            lam = lc * rnd.uniform(1.05, 3)
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            self.assertEqual(classify(simulate(p, x, lam, 3000.0).final, tol=1e-3), "asis", (lam, x))
+
+
+class Lasting(unittest.TestCase):
+    """lean/Lasting.lean against rhs, jacobian, eigenvalues3, equilibria, simulate and in_no_return."""
+
+    BOX = ((0.73, 0.77), (4339 / 4500, 4411 / 4500), (1319 / 1800, 1481 / 1800))
+
+    @proves("Lasting.rest_point", "Lasting.rest_below_lc", "Lasting.rest_stable",
+            "Lasting.routh_hurwitz3", "Lasting.charpoly3C")
+    def test_rest(self):
+        """At the defaults and beta lam = 7/162 the point (3/4, 35/36, 7/9) rests, below
+        lambda_c, and every stability number has negative real part."""
+        p, lam = DEFAULTS, 7 / 4374
+        s = (0.75, 35 / 36, 7 / 9)
+        self.assertLess(max(abs(v) for v in rhs(p, s, lam)), 1e-12)
+        self.assertLess(lam, 0.05 * lambda_c(p))
+        eigs = eigenvalues3(jacobian(p, s, lam))
+        self.assertTrue(all(z.real < 0 for z in eigs), eigs)
+        self.assertTrue(any(e.kind == "eclipse" and e.stable for e in equilibria(p, lam)))
+        rnd = random.Random(901)
+        for _ in range(300):
+            a1, a3 = rnd.uniform(0.01, 5), rnd.uniform(0.01, 5)
+            a2 = a3 / a1 * rnd.uniform(1.01, 3)
+            M = [[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [-a3, -a2, -a1]]  # companion of z^3+a1z^2+a2z+a3
+            self.assertTrue(all(z.real < 0 for z in eigenvalues3(M)), (a1, a2, a3))
+
+    @proves("Lasting.barrierN", "Lasting.box_kept", "Lasting.third_ending")
+    def test_box(self):
+        """From inside the box, at forces 3/80 < beta lam < 11/250, every path stays in it."""
+        p = DEFAULTS
+        rnd = random.Random(902)
+        for _ in range(25):
+            lam = rnd.uniform(3 / 80, 11 / 250) / p.beta
+            s = tuple(rnd.uniform(lo, hi) for lo, hi in self.BOX)
+            for T in (1.0, 5.0, 20.0, 200.0):
+                x = simulate(p, s, lam, T).final
+                for v, (lo, hi) in zip(x, self.BOX):
+                    self.assertTrue(lo < v < hi, (lam, s, T, x))
+
+    @proves("Lasting.hysteresis", "Lasting.near_asis_home")
+    def test_hysteresis(self):
+        """Held low the self is lost; raised above lambda_c and brought back, it comes home."""
+        p = DEFAULTS
+        lc = lambda_c(p)
+        for f_lo, f_hi in ((0.3, 1.3), (0.6, 2.0), (0.9, 1.1)):
+            lo, hi = f_lo * lc, f_hi * lc
+            E = (vanature_roots(p, lo)[1] + p.alpha / (p.alpha + p.gamma)) / 2
+            s0 = (1e-4, E, 1 - E)
+            self.assertTrue(in_no_return(p, s0, lo))
+            self.assertLess(simulate(p, s0, lo, 400.0).final[0], 1e-6)
+            mid = simulate(p, s0, hi, 3000.0).final
+            self.assertEqual(classify(simulate(p, mid, lo, 2000.0).final, tol=1e-3), "asis", (f_lo, f_hi))
+        rnd = random.Random(903)
+        for _ in range(20):
+            lam = lc * rnd.uniform(0.01, 2)
+            e = min(0.25, p.beta * lam / (p.delta + 1), p.alpha / (2 * (p.gamma + 1)))
+            s = (1 - rnd.uniform(0, e) * 0.99, rnd.uniform(0, e) * 0.99, 1 - rnd.uniform(0, e) * 0.99)
+            self.assertEqual(classify(simulate(p, s, lam, 3000.0).final, tol=1e-3), "asis", (lam, s))
+
+    @proves("Lasting.at_lc")
+    def test_at_lc(self):
+        """At lambda_c: mu = 0 at E = alpha/(alpha + gamma), no resting Eclipse, no no-return state."""
+        rnd = random.Random(904)
+        for _ in range(40):
+            g = rnd.uniform(0.2, 4)
+            p = Params(g * rnd.uniform(1.1, 6), rnd.uniform(0.5, 30), g, rnd.uniform(0.5, 9), rnd.uniform(0.2, 4))
+            lc = lambda_c(p)
+            self.assertAlmostEqual(vanature_roots(p, lc)[1], p.alpha / (p.alpha + p.gamma), places=6)
+            self.assertAlmostEqual(vanature_rate(p, lc), 0.0, places=6)
+            self.assertFalse([s for s in eclipse_equilibria(p, lc) if s[0] > 1e-6])
+            for _ in range(200):
+                s = (rnd.uniform(1e-4, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+                self.assertFalse(in_no_return(p, s, lc * (1 + 1e-9)))
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
