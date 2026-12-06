@@ -43,9 +43,10 @@ The two endings and the jump.
   a discontinuous jump.
 
 Not proved here: what happens exactly at λ = λc (there μ = 0 and the straight-line part
-decides nothing), hysteresis for a force that changes in time, whether the Eclipse branch
-folds far from λc (for α much larger than γ the engine finds that it does), and loops at
-or below λc (see Cycles.lean). "Stable" for let go and Asis above is about the straight-line
+decides nothing), hysteresis for a force that changes in time, other resting Eclipses far
+below λc, and loops at or below λc (see Cycles.lean). Lasting.lean proves the first three
+as far as they go: a stable lasting Eclipse at the app's constants, hysteresis, and what
+holds exactly at λc. "Stable" for let go and Asis above is about the straight-line
 part; the nonlinear statements are `bistable`, `none_lost_above` and `lost_iff_below`.
 
 In the engine: `jacobian`, `eigenvalues3`, `equilibria`, `eclipse_equilibria`,

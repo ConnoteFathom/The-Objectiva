@@ -2973,6 +2973,79 @@ class Transition(unittest.TestCase):
             self.assertEqual(classify(simulate(p, x, lam, 3000.0).final, tol=1e-3), "asis", (lam, x))
 
 
+class Lasting(unittest.TestCase):
+    """lean/Lasting.lean against rhs, jacobian, eigenvalues3, equilibria, simulate and in_no_return."""
+
+    BOX = ((0.73, 0.77), (4339 / 4500, 4411 / 4500), (1319 / 1800, 1481 / 1800))
+
+    @proves("Lasting.rest_point", "Lasting.rest_below_lc", "Lasting.rest_stable",
+            "Lasting.routh_hurwitz3", "Lasting.charpoly3C")
+    def test_rest(self):
+        """At the defaults and beta lam = 7/162 the point (3/4, 35/36, 7/9) rests, below
+        lambda_c, and every stability number has negative real part."""
+        p, lam = DEFAULTS, 7 / 4374
+        s = (0.75, 35 / 36, 7 / 9)
+        self.assertLess(max(abs(v) for v in rhs(p, s, lam)), 1e-12)
+        self.assertLess(lam, 0.05 * lambda_c(p))
+        eigs = eigenvalues3(jacobian(p, s, lam))
+        self.assertTrue(all(z.real < 0 for z in eigs), eigs)
+        self.assertTrue(any(e.kind == "eclipse" and e.stable for e in equilibria(p, lam)))
+        rnd = random.Random(901)
+        for _ in range(300):
+            a1, a3 = rnd.uniform(0.01, 5), rnd.uniform(0.01, 5)
+            a2 = a3 / a1 * rnd.uniform(1.01, 3)
+            M = [[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [-a3, -a2, -a1]]  # companion of z^3+a1z^2+a2z+a3
+            self.assertTrue(all(z.real < 0 for z in eigenvalues3(M)), (a1, a2, a3))
+
+    @proves("Lasting.barrierN", "Lasting.box_kept", "Lasting.third_ending")
+    def test_box(self):
+        """From inside the box, at forces 3/80 < beta lam < 11/250, every path stays in it."""
+        p = DEFAULTS
+        rnd = random.Random(902)
+        for _ in range(25):
+            lam = rnd.uniform(3 / 80, 11 / 250) / p.beta
+            s = tuple(rnd.uniform(lo, hi) for lo, hi in self.BOX)
+            for T in (1.0, 5.0, 20.0, 200.0):
+                x = simulate(p, s, lam, T).final
+                for v, (lo, hi) in zip(x, self.BOX):
+                    self.assertTrue(lo < v < hi, (lam, s, T, x))
+
+    @proves("Lasting.hysteresis", "Lasting.near_asis_home")
+    def test_hysteresis(self):
+        """Held low the self is lost; raised above lambda_c and brought back, it comes home."""
+        p = DEFAULTS
+        lc = lambda_c(p)
+        for f_lo, f_hi in ((0.3, 1.3), (0.6, 2.0), (0.9, 1.1)):
+            lo, hi = f_lo * lc, f_hi * lc
+            E = (vanature_roots(p, lo)[1] + p.alpha / (p.alpha + p.gamma)) / 2
+            s0 = (1e-4, E, 1 - E)
+            self.assertTrue(in_no_return(p, s0, lo))
+            self.assertLess(simulate(p, s0, lo, 400.0).final[0], 1e-6)
+            mid = simulate(p, s0, hi, 3000.0).final
+            self.assertEqual(classify(simulate(p, mid, lo, 2000.0).final, tol=1e-3), "asis", (f_lo, f_hi))
+        rnd = random.Random(903)
+        for _ in range(20):
+            lam = lc * rnd.uniform(0.01, 2)
+            e = min(0.25, p.beta * lam / (p.delta + 1), p.alpha / (2 * (p.gamma + 1)))
+            s = (1 - rnd.uniform(0, e) * 0.99, rnd.uniform(0, e) * 0.99, 1 - rnd.uniform(0, e) * 0.99)
+            self.assertEqual(classify(simulate(p, s, lam, 3000.0).final, tol=1e-3), "asis", (lam, s))
+
+    @proves("Lasting.at_lc")
+    def test_at_lc(self):
+        """At lambda_c: mu = 0 at E = alpha/(alpha + gamma), no resting Eclipse, no no-return state."""
+        rnd = random.Random(904)
+        for _ in range(40):
+            g = rnd.uniform(0.2, 4)
+            p = Params(g * rnd.uniform(1.1, 6), rnd.uniform(0.5, 30), g, rnd.uniform(0.5, 9), rnd.uniform(0.2, 4))
+            lc = lambda_c(p)
+            self.assertAlmostEqual(vanature_roots(p, lc)[1], p.alpha / (p.alpha + p.gamma), places=6)
+            self.assertAlmostEqual(vanature_rate(p, lc), 0.0, places=6)
+            self.assertFalse([s for s in eclipse_equilibria(p, lc) if s[0] > 1e-6])
+            for _ in range(200):
+                s = (rnd.uniform(1e-4, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+                self.assertFalse(in_no_return(p, s, lc * (1 + 1e-9)))
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
