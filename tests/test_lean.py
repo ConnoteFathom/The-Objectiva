@@ -3111,6 +3111,70 @@ class Lasting(unittest.TestCase):
                     if e.kind == "eclipse":
                         self.assertFalse(e.stable, (p, lam, e))
 
+    @proves("Lasting.no_limit_box_lc", "Lasting.home_at_lc_of_floor")
+    def test_lc_floor_home(self):
+        """At lambda_c no box (c > 0) meets the three limiting bounds, and starts with a self
+        come home."""
+        rnd = random.Random(907)
+        for _ in range(20000):
+            a, g = rnd.uniform(1.2, 10), rnd.uniform(0.1, 1)
+            if a <= g:
+                continue
+            c, e, A = rnd.uniform(1e-4, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)
+            bl = a * g / (a + g) ** 2  # beta lam / delta
+            ok = (a * A * (1 - c) <= g * e and bl <= (1 - A) * (1 - e)
+                  and 1 - A <= max(e - c, 0))
+            self.assertFalse(ok, (a, g, c, e, A))
+        p = DEFAULTS
+        lc = lambda_c(p)
+        for _ in range(12):
+            s = (rnd.uniform(1e-3, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            self.assertEqual(classify(simulate(p, s, lc, 4000.0).final, tol=1e-3), "asis", s)
+
+    @proves("Lasting.up_push_C", "Lasting.up_push_E", "Lasting.up_push_A",
+            "Lasting.up_state_kept", "Lasting.up_state_home", "Lasting.up_states_near")
+    def test_up_states(self):
+        """Near let go's point at lambda_c the states (c, E*, A* + (alpha + 2 gamma)c/(2(alpha+gamma)))
+        have every rate pointing the good way, and paths from above them stay above and come home."""
+        rnd = random.Random(908)
+        for _ in range(8):
+            a, g = rnd.uniform(1.5, 8), rnd.uniform(0.2, 1)
+            p = Params(a, rnd.uniform(1, 40), g, rnd.uniform(0.5, 10), rnd.uniform(0.2, 3))
+            lc = lambda_c(p)
+            c = rnd.uniform(0.01, 1) * a / (2 * (a + 2 * g))
+            e = a / (a + g)
+            A = (2 * g + (a + 2 * g) * c) / (2 * (a + g))
+            dC, dE, dA = rhs(p, (c, e, A), lc)
+            self.assertGreaterEqual(dC, -1e-12)
+            self.assertLessEqual(dE, 1e-12)
+            self.assertGreaterEqual(dA, -1e-12)
+            s0 = (c * rnd.uniform(1, 1.2), e * rnd.uniform(0.9, 1), min(1.0, A * rnd.uniform(1, 1.1)))
+            tr = simulate(p, s0, lc, 3000.0)
+            for C, E, AA in tr.states:
+                self.assertTrue(C >= c - 1e-9 and E <= e + 1e-9 and AA >= A - 1e-9)
+            self.assertEqual(classify(tr.final, tol=1e-3), "asis")
+
+    @proves("Lasting.lc_balance", "Lasting.lc_balance_nonneg")
+    def test_lc_balance(self):
+        """The balance identity at lambda_c, and its right side is >= 0 while A <= 2 gamma/(alpha+gamma)."""
+        rnd = random.Random(909)
+        for _ in range(500):
+            a, g = rnd.uniform(1.2, 10), rnd.uniform(0.1, 1)
+            if a <= g:
+                continue
+            p = Params(a, rnd.uniform(1, 40), g, rnd.uniform(0.5, 10), rnd.uniform(0.2, 3))
+            lc = lambda_c(p)
+            C = rnd.uniform(1e-3, 1)
+            E = rnd.uniform(C, 1)
+            A = rnd.uniform(0, 1)
+            dC, dE, dA = rhs(p, (C, E, A), lc)
+            K, Q, y = (a + g) ** 2 / (a - g), (a * a + g * g) / (a - g), A - g / (a + g)
+            lhs = dC / C - K / p.delta * dE / E + (Q - K * y) / p.eta * dA
+            rhs_ = K * y * y + C * (Q - K * y - a * A)
+            self.assertAlmostEqual(lhs, rhs_, delta=1e-8 * (1 + abs(rhs_)))
+            if A <= 2 * g / (a + g):
+                self.assertGreaterEqual(rhs_, -1e-12)
+
     @proves("Lasting.at_lc")
     def test_at_lc(self):
         """At lambda_c: mu = 0 at E = alpha/(alpha + gamma), no resting Eclipse, no no-return state."""
