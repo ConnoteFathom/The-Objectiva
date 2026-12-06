@@ -662,28 +662,35 @@ theorem eclipse_stable_of_neg (α β γ δ η lam C E : ℝ) (hα : 0 < α) (hγ
   have hq0 : 0 < q := by linarith
   refine weighted_gershgorin (kOrd α γ δ η C E) ?_ v ?_ ?_ z hz
   · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp [kOrd] at hij ⊢ <;> positivity
+    fin_cases i <;> fin_cases j
+    all_goals first
+      | exact absurd rfl hij
+      | (change (0 : ℝ) ≤ 0; exact le_rfl)
+      | (change 0 ≤ γ * C; exact hgC.le)
+      | (change 0 ≤ α * C * (1 - C); exact haC1.le)
+      | (change 0 ≤ δ * E * (1 - E); exact hk0.le)
+      | (change 0 ≤ η; exact hη.le)
   · intro i
     fin_cases i
-    · show 0 < aC1 * η + aC1 * q + η * gC + η * (q - k) + gC * k
+    · change 0 < aC1 * η + aC1 * q + η * gC + η * (q - k) + gC * k
       have : 0 < q - k := by linarith
       positivity
-    · show 0 < η * (k + (p - aC1)) + k * p
+    · change 0 < η * (k + (p - aC1)) + k * p
       have : 0 < p - aC1 := by linarith
       positivity
-    · show 0 < η * gC + η * p + η * q + p * q
+    · change 0 < η * gC + η * p + η * q + p * q
       positivity
   · intro i
     fin_cases i
-    · show -(α * (1 - E + C) * C) * v 0 + γ * C * v 1 + α * C * (1 - C) * v 2 < 0
+    · change -(α * (1 - E + C) * C) * v 0 + γ * C * v 1 + α * C * (1 - C) * v 2 < 0
       simp only [hvdef, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
         Matrix.head_cons, Matrix.tail_cons]
       nlinarith
-    · show 0 * v 0 + -(δ * (E - C) * E) * v 1 + δ * E * (1 - E) * v 2 < 0
+    · change 0 * v 0 + -(δ * (E - C) * E) * v 1 + δ * E * (1 - E) * v 2 < 0
       simp only [hvdef, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
         Matrix.head_cons, Matrix.tail_cons]
       nlinarith
-    · show η * v 0 + η * v 1 + -η * v 2 < 0
+    · change η * v 0 + η * v 1 + -η * v 2 < 0
       simp only [hvdef, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
         Matrix.head_cons, Matrix.tail_cons]
       nlinarith
@@ -704,7 +711,9 @@ theorem toC_root (M : Matrix (Fin 3) (Fin 3) ℝ) (x : ℝ)
     (h : (M - x • (1 : Matrix (Fin 3) (Fin 3) ℝ)).det = 0) :
     (Transition.toC M - (x : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ)).det = 0 := by
   rw [Matrix.det_fin_three] at h ⊢
-  simp [Transition.toC] at h ⊢
+  simp only [Transition.toC, Matrix.map_apply, Complex.coe_smul, Fin.isValue, Matrix.sub_apply,
+    Matrix.smul_apply, Matrix.one_apply_eq, Complex.real_smul, mul_one, ne_eq, Fin.reduceEq,
+    not_false_eq_true, Matrix.one_apply_ne, smul_zero, sub_zero, smul_eq_mul, mul_zero] at h ⊢
   exact_mod_cast h
 
 /-- The polynomial F(u, C) behind R: with u = E − C, E · R = α · F at rest. -/
