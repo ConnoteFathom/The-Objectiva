@@ -18,12 +18,13 @@
   <button id="piecesBtn" title="Everything you have saved, and how well the engine agrees across all of it">My pieces</button>
   <button id="talkBtn" title="Talk with the engine in a simulation you set up">Talk</button>
   <details class="menu" id="moreMenu">
-    <summary title="Blind test, Advanced, Phone, Terms and Proofs">More ▾</summary>
+    <summary title="Blind test, Advanced, Phone, Terms, Theory checks and Proofs">More ▾</summary>
     <div class="pop">
       <button id="blindBtn">Blind test<span class="sub">mark your pieces before the engine's answers show</span></button>
       <button id="advBtn" aria-pressed="false">Advanced<span class="sub">force, rivals, constants, sweeps, tables, downloads</span></button>
       <button id="phoneBtn">Phone<span class="sub">open the app on your phone over home Wi-Fi</span></button>
       <button id="termsBtn">Terms<span class="sub">every word the app uses, and where it comes from</span></button>
+      <button id="checksBtn">Theory checks<span class="sub">three of the theory's predictions, checked against your marks</span></button>
       <button id="proofsBtn">Proofs<span class="sub">a map of every result proved in Lean, and what each one uses</span></button>
     </div>
   </details>
@@ -66,7 +67,7 @@
     <div class="ends">
       <span class="badge asis" data-term="asis">Holds</span><span>it stays true for them. <i>“I will be what I am.”</i></span>
       <span class="badge vanature" data-term="vanature">Let go</span><span>they drop it, or hand it on. <i>“God Object, Man Subject.”</i></span>
-      <span class="badge eclipse" data-term="eclipse">Defined by what it is not</span><span>it lives on only as what they are not: “I used to be…”, “no longer…”. <i>“You must be what I am.”</i></span>
+      <span class="badge eclipse" data-term="eclipse">Defined by what it is not</span><span>it lives on only as what they are not: “I used to be…”, “no longer…”. <i>“You are what I say to be.”</i></span>
       <span class="badge unresolved" data-term="unresolved">Undecided</span><span>still in the balance when the words run out.</span>
     </div>
     <div id="preds"><p class="empty">Paste some words and press <b>Predict</b>, or try an example.</p></div>
@@ -422,6 +423,13 @@
   </div>
 </dialog>
 
+<dialog id="chk" aria-labelledby="chkTitle">
+  <div class="dhead"><h2 id="chkTitle" style="margin:0">Theory checks</h2><button id="chkClose">Close</button></div>
+  <div class="body">
+    <p class="caption">The theory makes predictions that could turn out wrong. These three need only your words and the marks you already made in <b>My pieces</b>. Each piece runs with the settings it was saved with.</p>
+    <div id="chkOut"></div>
+  </div>
+</dialog>
 <dialog id="proofs" class="full" aria-label="Proof map">
   <iframe id="proofsFrame" title="Proof map"></iframe>
 </dialog>
@@ -435,7 +443,7 @@
 <dialog id="about" aria-labelledby="aboutTitle">
   <div class="dhead"><h2 id="aboutTitle" style="margin:0">About The Objectiva</h2><button id="aboutClose">Close</button></div>
   <div class="body">
-    <p>The Objectiva is an engine that runs two frameworks, <b>Lexomorphia Objectiva</b> and <b>The Exonegalysis</b>. It reads what people say about who they are, and what others say back, and predicts how each self-description ends: it <b>holds</b> (Asis, “I will be what I am”), it is <b>let go</b> (Vanature, “God Object, Man Subject”), or it becomes <b>defined by what it is not</b> (Eclipse, “You must be what I am”).</p>
+    <p>The Objectiva is an engine that runs two frameworks, <b>Lexomorphia Objectiva</b> and <b>The Exonegalysis</b>. It reads what people say about who they are, and what others say back, and predicts how each self-description ends: it <b>holds</b> (Asis, “I will be what I am”), it is <b>let go</b> (Vanature, “God Object, Man Subject”), or it becomes <b>defined by what it is not</b> (Eclipse, “You are what I say to be”).</p>
     <p>Words become numbers by Lexomorphia's rules, and those numbers follow The Exonegalysis's equations to an end. The maths behind it is proved in the Lean proof assistant, and the engine is checked against those proofs each time it updates. It runs on your own computer, with its own rules and no outside AI.</p>
     <p>Author of the engine: <a href="https://www.instagram.com/connotefathom/" target="_blank" rel="noopener">@connotefathom</a> on Instagram.</p>
   </div>
@@ -470,7 +478,7 @@
     <table>
       <tr><td><span class="badge asis" data-term="asis">Holds</span></td><td>It stays true for them. In the theory it is called <b>asis</b>: “I will be what I am.”</td></tr>
       <tr><td><span class="badge vanature" data-term="vanature">Let go</span></td><td>They drop it, or hand it on. Called <b>vanature</b>: “God Object, Man Subject.”</td></tr>
-      <tr><td><span class="badge eclipse" data-term="eclipse">Defined by what it is not</span></td><td>It lives on only as what they are not: “I used to be…”, “no longer…”. Called <b>eclipse</b>: “You must be what I am.”</td></tr>
+      <tr><td><span class="badge eclipse" data-term="eclipse">Defined by what it is not</span></td><td>It lives on only as what they are not: “I used to be…”, “no longer…”. Called <b>eclipse</b>: “You are what I say to be.”</td></tr>
       <tr><td><span class="badge unresolved" data-term="unresolved">Undecided</span></td><td>Still in the balance when the words run out.</td></tr>
     </table>
     <p>Click any coloured ending, here or on the page, to read more about it in <b>Terms</b> (under <b>More</b>). Click the name <b>The Objectiva</b> at the top to see the welcome again.</p>
@@ -481,7 +489,7 @@
     <h3>3. Was it right? (optional)</h3>
     <p>Under each row, press what really happened: <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b> (<b>Not sure</b> takes a mark away). A ✓ or ✗ shows at once whether the engine agrees. The bottom counts how many agree (<b>2 of 3</b>), with the percentage and <b>Cohen's kappa</b>, a score that takes lucky guesses out (0 is chance, 1 is perfect). <b>Save to My pieces</b> keeps the words and your marks.</p>
     <h3>The other buttons</h3>
-    <p><b>My pieces</b>: everything you have saved. <b>Talk</b>: talk with the engine yourself. <b>More</b> holds <b>Blind test</b>, <b>Advanced</b> (every setting and tool), <b>Phone</b> and <b>Terms</b>. The tabs above explain each one.</p>
+    <p><b>My pieces</b>: everything you have saved. <b>Talk</b>: talk with the engine yourself. <b>More</b> holds <b>Blind test</b>, <b>Advanced</b> (every setting and tool), <b>Phone</b>, <b>Terms</b>, <b>Theory checks</b> (three of the theory's predictions, checked against your marks) and <b>Proofs</b>. The tabs above explain each one.</p>
   </div>
   <div class="tabpage" data-page="keep" hidden>
     <h3>My pieces</h3>

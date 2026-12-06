@@ -40,7 +40,7 @@ from .scenarios import SCENARIOS
 from . import concepts
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
-from . import marker, phone, pieces, proofmap, talk, talks, update
+from . import marker, phone, pieces, predict, proofmap, talk, talks, update
 
 PAGE_DIR = Path(__file__).with_name("page")
 # The page's script, in the order it runs: each file is one part of the page, joined into one script when served.
@@ -443,6 +443,13 @@ def _talks_request(action: str, body: dict, on_phone: bool = False) -> dict:
     return {**out, "folder": str(talks.folder()), "talks": talks.listing()}
 
 
+def _predict_request(body: dict) -> dict:
+    """Theory checks (predict.py): three testable predictions checked against the marks in My pieces,
+    each piece run with its saved settings ("run": the page's settings for anything a piece does not keep)."""
+    base = body.get("run") if isinstance(body.get("run"), dict) else {}
+    return predict.check_pieces(lambda b: _run_request(b, playback=False), base, pieces.load())
+
+
 def _marker_request(action: str, body: dict) -> dict:
     """The second coder (marker.py): "mark" ({"run": the /run request, "text"}). It is told the cells, never the engine's ends."""
     if action != "mark":
@@ -596,7 +603,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400, json.dumps({"error": str(e)}).encode(), "application/json")
             return
         handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request, "/batch": _batch_request,
-                  "/ingest": _ingest_request,
+                  "/ingest": _ingest_request, "/predict": _predict_request,
                   "/talk": lambda b: talk.turn(lambda r: _run_request(r, playback=False), b)}.get(self.path)
         if handle is None:
             self._send(404, b"not found", "text/plain")
