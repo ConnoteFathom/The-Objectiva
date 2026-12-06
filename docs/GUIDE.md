@@ -34,7 +34,7 @@ Double-click **Start Objectiva.bat** in that folder. The first time, it also put
 
 The very first time, a **welcome window** says in two sentences what the app does and shows the three endings. **Show me an example** loads the three anchor sentences and predicts them; **Start with my own words** takes you to the empty box. It shows only once; click the name **The Objectiva** at the top to see it again.
 
-Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Blind test**, **Advanced**, **Phone**, **Terms** and **Proofs**. Under the top bar are the three steps.
+Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Blind test**, **Advanced**, **Phone**, **Terms**, **Theory checks** and **Proofs**. Under the top bar are the three steps.
 
 - The **dot** in the middle of the logo is the Update button (see *Updating*).
 - The **outer ring** of the logo switches between dark and light. The app remembers your choice; until you press it, it follows Windows. The phone keeps its own choice.
@@ -157,6 +157,16 @@ After the thinking time it replies by fixed rules from where each self-descripti
 ## Terms
 
 **Terms** (under **More**) is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a coloured end anywhere opens its entry.
+
+## Theory checks
+
+**Theory checks** (under **More**) tests three of the theory's predictions against the marks you already made in **My pieces**, with no blind marking and no outside help. Each piece runs again with the settings it was saved with, and each self-description is placed where its words left it, before the equations run on.
+
+1. **The order rule.** A self-description that starts ahead of another on all three numbers (more held, less outside "not", more whole) should never end worse. Ends rank holds, then defined by what it is not, unresolved or displaced, then let go. The window counts the pairs that break the rule and compares with your marks shuffled at random 1,000 times.
+2. **An Eclipse keeps both sides.** Each self-description you marked defined by what it is not should start with something held and with an outside "not". When this fails, either the theory is wrong or the reader missed a "not" that you saw.
+3. **Left behind is not let go.** A self the words leave behind ("I am no longer…") keeps a trace, so none should be marked let go. Only a self with nothing left is let go for good.
+
+Your marks were made with the engine's answers in view, so these test whether the theory and your judgement agree, not blind accuracy. The full list of predictions, with what would refute each one, is in [The Objectiva: testable predictions](https://claude.ai/artifact/EWXGCQXAANrbyp3bYnpfF6).
 
 ## Proofs
 
