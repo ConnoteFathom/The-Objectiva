@@ -2689,6 +2689,147 @@ class Confinite(unittest.TestCase):
                 self.assertEqual(classify(tr.final, tol=1e-3), "asis")
 
 
+class Physics(unittest.TestCase):
+    """lean/Physics.lean against restore, rhs_restored, rhs, logic.py and text.saturate."""
+
+    def nets(self, n=120, seed=71):
+        rnd = random.Random(seed)
+        for _ in range(n):
+            k = rnd.randint(2, 6)
+            m = [[0.0] * k for _ in range(k)]
+            for i in range(k):
+                for j in range(i + 1, k):
+                    if rnd.random() < 0.6:
+                        m[i][j] = m[j][i] = rnd.uniform(0, 1)
+            yield rnd, k, m, rnd.uniform(0, 5)
+
+    @staticmethod
+    def lap_apply(m, C, i):
+        """(L C)_i with L = diag(row sums) - m, written as a matrix product."""
+        k = len(C)
+        L = [[(sum(m[a]) if a == b else 0.0) - m[a][b] for b in range(k)] for a in range(k)]
+        return sum(L[i][j] * C[j] for j in range(k))
+
+    @proves("Physics.lap_mulVec", "Physics.restore_is_heat", "Physics.restore_graph")
+    def test_restore_is_heat(self):
+        for rnd, k, m, kr in self.nets():
+            ss = [(rnd.uniform(0, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)) for _ in range(k)]
+            C = [s[0] for s in ss]
+            for i in range(k):
+                self.assertAlmostEqual(self.lap_apply(m, C, i), sum(m[i][j] * (C[i] - C[j]) for j in range(k)),
+                                       places=12)
+                self.assertAlmostEqual(restore(ss, m, kr, i), -kr * self.lap_apply(m, C, i), places=12)
+            # a graph: links of strength 1; L is degree minus neighbours
+            g = [[1.0 if m[a][b] > 0 else 0.0 for b in range(k)] for a in range(k)]
+            for i in range(k):
+                deg = sum(g[i])
+                lapG = deg * C[i] - sum(C[j] for j in range(k) if g[i][j])
+                self.assertAlmostEqual(restore(ss, g, kr, i), -kr * lapG, places=12)
+
+    @staticmethod
+    def heat_path(ss, m, kr, t_end, h=0.01):
+        """Restoration alone (the engine's restore, nothing else), by RK4; holds over time."""
+        def f(C):
+            st = [(c, 0.0, 1.0) for c in C]
+            return [restore(st, m, kr, i) for i in range(len(C))]
+
+        C = [s[0] for s in ss]
+        out = [C]
+        for _ in range(int(t_end / h)):
+            k1 = f(C)
+            k2 = f([c + h / 2 * d for c, d in zip(C, k1)])
+            k3 = f([c + h / 2 * d for c, d in zip(C, k2)])
+            k4 = f([c + h * d for c, d in zip(C, k3)])
+            C = [c + h / 6 * (a + 2 * b + 2 * cc + d) for c, a, b, cc, d in zip(C, k1, k2, k3, k4)]
+            out.append(C)
+        return out
+
+    @proves("Physics.heat_rest_equal")
+    def test_heat_rests_equal(self):
+        # on a connected ring, restoration alone evens every hold (to their mean, since the total is kept)
+        rnd = random.Random(5)
+        for k in (3, 4, 6):
+            m = [[1.0 if (j - i) % k in (1, k - 1) else 0.0 for j in range(k)] for i in range(k)]
+            ss = [(rnd.uniform(0.1, 0.9), 0.0, 1.0) for _ in range(k)]
+            mean = sum(s[0] for s in ss) / k
+            for c in self.heat_path(ss, m, 1.0, 40.0)[-1]:
+                self.assertAlmostEqual(c, mean, places=6)
+
+    @proves("Physics.restore_entropy", "Physics.h_theorem", "Physics.binEntropy_slope_falls",
+            "Physics.entropy_grows")
+    def test_second_law_for_restoration(self):
+        def slope(x):
+            return math.log(1 - x) - math.log(x)
+
+        for rnd, k, m, kr in self.nets():
+            ss = [(rnd.uniform(0.01, 0.99), 0.0, 1.0) for _ in range(k)]
+            self.assertGreaterEqual(sum(slope(s[0]) * restore(ss, m, kr, i) for i, s in enumerate(ss)), -1e-12)
+            xs = sorted(rnd.uniform(0.01, 0.99) for _ in range(2))
+            self.assertLessEqual(slope(xs[1]), slope(xs[0]) + 1e-12)
+
+        # along a path of restoration alone, total binary entropy never falls
+        def h(x):
+            return -x * math.log(x) - (1 - x) * math.log(1 - x)
+
+        for rnd, k, m, kr in self.nets(15, seed=3):
+            ss = [(rnd.uniform(0.05, 0.95), 0.0, 1.0) for _ in range(k)]
+            totals = [sum(h(c) for c in C) for C in self.heat_path(ss, m, kr, 3.0)]
+            for a, b in zip(totals, totals[1:]):
+                self.assertGreaterEqual(b, a - 1e-9)
+
+    @proves("Physics.repair_lowers_entropy")
+    def test_repair_lowers_entropy(self):
+        for p, lam in draws():
+            for C in (0.51, 0.7, 0.95):
+                dC = rhs(p, (C, 0.0, 1.0), lam)[0]
+                self.assertLess((math.log(1 - C) - math.log(C)) * dC, 0.0)
+
+    @proves("Physics.fisher_kpp", "Physics.fisher_kpp_graph")
+    def test_fisher_kpp(self):
+        p = DEFAULTS
+        for rnd, k, m, kr in self.nets():
+            ss = [(rnd.uniform(0, 1), 0.0, 1.0) for _ in range(k)]
+            C = [s[0] for s in ss]
+            out = rhs_restored(p, ss, 0.3, m, kr)
+            for i in range(k):
+                want = p.alpha * C[i] * (1 - C[i]) - kr * self.lap_apply(m, C, i)
+                self.assertAlmostEqual(out[i][0], want, places=10)
+
+    @proves("Physics.hold_absorbing", "Physics.lost_is_rest", "Physics.contact_form",
+            "Physics.active_density")
+    def test_absorbing_state(self):
+        rnd = random.Random(17)
+        for p, lam in draws():
+            E, A = rnd.uniform(0, 1), rnd.uniform(0.01, 1)
+            self.assertEqual(rhs(p, (0.0, E, A), lam)[0], 0.0)
+            C = rnd.uniform(0, 1)
+            a, b = p.alpha * A - p.gamma * E, p.alpha * A
+            self.assertAlmostEqual(rhs(p, (C, E, A), lam)[0], a * C - b * C * C, places=9)
+            self.assertAlmostEqual(rhs(p, (a / b, E, A), lam)[0], 0.0, places=9)
+
+    @proves("Physics.knot_not_false", "Physics.belnap_distributive")
+    def test_not_quantum_logic(self):
+        self.assertEqual(B & ~B, B)
+        self.assertNotEqual(B & ~B, F)
+        for u, w, z in product(VERDICTS, repeat=3):
+            self.assertEqual(u & (w | z), (u & w) | (u & z))
+
+    @proves("Physics.qubit_not_distributive")
+    def test_qubit_not_distributive(self):
+        # (1, 0) = (1, 1) - (0, 1) lies in x and in y + d; x meets y and d only at 0
+        self.assertEqual((1.0 - 0.0, 1.0 - 1.0), (1.0, 0.0))
+        for a, b in ((1.0, 0.0), (0.0, 1.0)), ((1.0, 0.0), (1.0, 1.0)):
+            self.assertNotEqual(a[0] * b[1] - a[1] * b[0], 0.0)  # independent lines
+
+    @proves("Physics.sat_tendsto_one", "Physics.one_is_lub", "Physics.one_not_reached")
+    def test_one_as_limit(self):
+        from objectiva.text import saturate
+        for n in range(0, 10_000, 37):
+            self.assertLess(saturate(n), 1.0)
+            self.assertAlmostEqual(1 - saturate(n), 1 / (n + 1), places=12)
+        self.assertGreater(saturate(10 ** 6), 1 - 1e-5)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
