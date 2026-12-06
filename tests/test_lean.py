@@ -3030,6 +3030,87 @@ class Lasting(unittest.TestCase):
             s = (1 - rnd.uniform(0, e) * 0.99, rnd.uniform(0, e) * 0.99, 1 - rnd.uniform(0, e) * 0.99)
             self.assertEqual(classify(simulate(p, s, lam, 3000.0).final, tol=1e-3), "asis", (lam, s))
 
+    @staticmethod
+    def _detR(p, C, E):
+        a, g = p.alpha, p.gamma
+        return 2 * C * C * a - 4 * C * E * a + C * a + 2 * E * E * a - 2 * E * a - E * g + a + g
+
+    @proves("Lasting.weighted_gershgorin", "Lasting.row_bound", "Lasting.eclipse_stable_of_neg",
+            "Lasting.detR_neg_bounds", "Lasting.eclipse_saddle_pos", "Lasting.toC_root",
+            "Lasting.detR_fR", "Lasting.eclipse_rest_eqs")
+    def test_stability_any_constants(self):
+        """Random constants and resting Eclipses: R < 0 gives every eigenvalue Re < 0 (and
+        1 + C < 2E, E < 2C), R > 0 gives a positive real one, and E R = alpha F."""
+        rnd = random.Random(905)
+        seen = {"neg": 0, "pos": 0}
+        for _ in range(400):
+            a, g = rnd.uniform(1.2, 12), rnd.uniform(0.2, 2)
+            if a <= g:
+                continue
+            p = Params(a, rnd.uniform(1, 40), g, rnd.uniform(0.5, 12), rnd.uniform(0.1, 5))
+            lam = lambda_c(p) * rnd.uniform(0.005, 0.999)
+            for C, E, A in eclipse_equilibria(p, lam):
+                if not (0 < C < E < 1):
+                    continue
+                self.assertLess(max(abs(v) for v in rhs(p, (C, E, 1 - E + C), lam)), 1e-6)
+                R = self._detR(p, C, E)
+                u = E - C
+                F = (2 * u * u - 2 * u + 1 - C) * (u + C) + (1 - u) * (1 - C) * (1 - u - C)
+                self.assertAlmostEqual(E * R, a * F, delta=1e-6 * (1 + abs(a * F)))
+                eigs = eigenvalues3(jacobian(p, (C, E, 1 - E + C), lam))
+                if R < -1e-6:
+                    seen["neg"] += 1
+                    self.assertTrue(all(z.real < 0 for z in eigs), (p, lam, C, E, eigs))
+                    self.assertTrue(1 + C < 2 * E and E < 2 * C)
+                elif R > 1e-6:
+                    seen["pos"] += 1
+                    self.assertTrue(any(z.real > 0 and abs(z.imag) < 1e-9 for z in eigs), eigs)
+        self.assertGreater(seen["neg"], 5)
+        self.assertGreater(seen["pos"], 20)
+        # the weight: a Metzler matrix with M v < 0 for some v > 0 is stable
+        for _ in range(300):
+            M = [[rnd.uniform(0, 3) if i != j else 0.0 for j in range(3)] for i in range(3)]
+            v = [rnd.uniform(0.1, 2) for _ in range(3)]
+            for i in range(3):
+                M[i][i] = -(sum(M[i][j] * v[j] for j in range(3) if j != i) + rnd.uniform(0.01, 1)) / v[i]
+            self.assertTrue(all(z.real < 0 for z in eigenvalues3(M)))
+
+    @proves("Lasting.lasting_eclipse_needs", "Lasting.fR_neg_bound",
+            "Lasting.lasting_eclipse_exists", "Lasting.lasting_eclipse_iff")
+    def test_lasting_line(self):
+        """A lasting resting Eclipse exists for some force exactly when
+        8 alpha^2 > 18 alpha gamma + 27 gamma^2 (alpha/gamma > (9 + 3 sqrt 33)/8)."""
+        rho_star = (9 + 3 * math.sqrt(33)) / 8
+        self.assertAlmostEqual(8 * rho_star ** 2 - 18 * rho_star - 27, 0, places=9)
+        rnd = random.Random(906)
+        for _ in range(60):
+            g = rnd.uniform(0.3, 2)
+            rho = rnd.uniform(rho_star + 0.01, 12)
+            a = rho * g
+            p = Params(a, rnd.uniform(1, 40), g, rnd.uniform(0.5, 12), rnd.uniform(0.1, 5))
+            if a <= 4 * g:
+                C = (2 * a - g) / (2 * a + 3 * g)
+                E = C + 1 / 3
+            else:
+                C = (a * a - a * g - g * g) / (a * a)
+                E = (a * a - g * g) / (a * a)
+            lam = p.delta * (E - C) * (1 - E) / p.beta
+            self.assertTrue(0 < C < E < 1)
+            self.assertLess(lam, lambda_c(p))
+            self.assertLess(max(abs(v) for v in rhs(p, (C, E, 1 - E + C), lam)), 1e-9)
+            eigs = eigenvalues3(jacobian(p, (C, E, 1 - E + C), lam))
+            self.assertTrue(all(z.real < 0 for z in eigs), (p, eigs))
+        # below the line: no resting Eclipse is stable, at any force
+        for _ in range(25):
+            g = rnd.uniform(0.3, 2)
+            a = g * rnd.uniform(1.05, rho_star - 0.01)
+            p = Params(a, rnd.uniform(1, 40), g, rnd.uniform(0.5, 12), rnd.uniform(0.1, 5))
+            for k in range(1, 60):
+                lam = lambda_c(p) * k / 60
+                for e in equilibria(p, lam):
+                    if e.kind == "eclipse":
+                        self.assertFalse(e.stable, (p, lam, e))
+
     @proves("Lasting.at_lc")
     def test_at_lc(self):
         """At lambda_c: mu = 0 at E = alpha/(alpha + gamma), no resting Eclipse, no no-return state."""
