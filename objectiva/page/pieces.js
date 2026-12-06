@@ -160,3 +160,50 @@ $("pcsCsv").onclick = () => {
 };
 $("piecesBtn").onclick = showPieces;
 $("pcsClose").onclick = () => $("pcs").close();
+
+// Theory checks (objectiva/predict.py): three predictions that could turn out wrong, checked against your marks.
+const END_WORD = { asis: "holds", eclipse: "defined by what it is not", unresolved: "unresolved", displaced: "displaced", vanature: "let go" };
+function cellName(c) { return `${esc(c.speaker)}'s “${esc(c.attribute)}” in ${esc(c.piece)} (${esc(END_WORD[c.mark] || c.mark)})`; }
+function verdictLine(ok, text) { return `<p><b>${ok ? "Holds up" : "Does not hold up"}.</b> ${text}</p>`; }
+async function showChecks() {
+  $("moreMenu").open = false;
+  $("chk").showModal();
+  $("chkOut").innerHTML = '<p class="caption">Running every marked piece…</p>';
+  let base = {};
+  try { base = requestBody(); delete base.lines; delete base.observed; } catch (e) {}
+  let d;
+  try { d = await post("/predict", { run: base }); } catch (e) { $("chkOut").innerHTML = `<p class="error">${esc(problem(e))}</p>`; return; }
+  if (!d.cells) { $("chkOut").innerHTML = '<p class="empty">No marked pieces yet. Mark what really happened on a few pieces and save them, then come back.</p>'; return; }
+  const pct = x => `${Math.round(x * 1000) / 10}%`, o = d.order, h = [];
+  h.push(`<p class="caption">${d.cells} marked self-descriptions in ${d.pieces} piece${d.pieces === 1 ? "" : "s"}.</p>`);
+  h.push("<h3>1. The order rule</h3><p>If one self-description starts ahead of another on all three numbers (more held, less outside “not”, more whole), it should never end worse.</p>");
+  if (!o.pairs) h.push("<p>No two of your marked self-descriptions start in that order, so there is nothing to check yet.</p>");
+  else {
+    const ok = o.chance === null ? o.broken === 0 : o.share < o.chance && o.p < 0.05;
+    h.push(verdictLine(ok, `${o.broken} of ${o.pairs} pairs break it (${pct(o.share)}).` +
+      (o.chance === null ? "" : ` With your marks shuffled at random, ${pct(o.chance)} would; chance did as well ${o.p === 0 ? "in none" : "in " + pct(o.p)} of ${1000} shuffles.`)));
+    if (o.starts < 4) h.push(`<p class="caption">Your pieces give only ${o.starts} different starting points, so this is a weak test.</p>`);
+    if (o.bad.length) h.push("<p class='caption'>Pairs that break it:</p><ul>" + o.bad.slice(0, 5).map(b => `<li>${cellName(b.ahead)} started ahead of ${cellName(b.behind)}</li>`).join("") + "</ul>");
+  }
+  h.push("<h3>2. An Eclipse keeps both sides</h3><p>A self defined by what it is not still holds something and still carries the “not”.</p>");
+  const ec = d.eclipse;
+  if (!ec.marked) h.push("<p>You have not marked any self-description as defined by what it is not, so there is nothing to check yet.</p>");
+  else {
+    h.push(verdictLine(ec.both_sides === ec.marked, `${ec.both_sides} of the ${ec.marked} you marked that way start with both.`));
+    if (ec.not.length) h.push("<ul>" + ec.not.slice(0, 10).map(c => `<li>${cellName(c)} starts with ${c.state[0] > 0 ? "no “not”" : "nothing held"}</li>`).join("") + "</ul>" +
+      "<p class='caption'>When this fails, either the theory is wrong or the reader missed the “not” you saw: check whether the words themselves say it.</p>");
+  }
+  h.push("<h3>3. Left behind is not let go</h3><p>Only a self with nothing left is let go for good. Words that leave a self behind (“I am no longer…”) still keep a trace of it.</p>");
+  const lb = d.left_behind;
+  if (!lb.cells) h.push("<p>None of your marked self-descriptions is left behind in the words, so there is nothing to check yet.</p>");
+  else {
+    h.push(verdictLine(!lb.let_go.length, `${lb.cells - lb.let_go.length} of the ${lb.cells} left behind are not marked let go.`));
+    if (lb.let_go.length) h.push("<ul>" + lb.let_go.map(c => `<li>${cellName(c)}</li>`).join("") + "</ul>");
+  }
+  if (d.problems.length) h.push("<p class='caption'>Pieces that could not run: " + d.problems.map(p => `${esc(p.piece)} (${esc(p.problem)})`).join("; ") + "</p>");
+  h.push("<p class='caption'>Your marks were made with the engine's answers in view, so these test whether the theory and your judgement agree, not blind accuracy.</p>");
+  $("chkOut").innerHTML = h.join("");
+}
+$("checksBtn").onclick = showChecks;
+$("chkClose").onclick = () => $("chk").close();
+$("chk").addEventListener("click", e => { if (e.target === $("chk")) $("chk").close(); });
