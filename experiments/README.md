@@ -271,3 +271,12 @@ python experiments/fit_rivals.py experiments/pythia-linked-a.csv experiments/pyt
 - **kick**: from Asis, one burst of the rating for k steps, then release with rehearsal. Prediction 5: a burst below α/(α+γ) heals at every λ > 0.
 
 `timing_report.py` runs the engine from each run's actual start and writes the comparison. The repository is private, so `timing.ipynb` carries its own copy of the code; rebuild it with `python experiments/make_timing_notebook.py` after changing any of the files it bundles. In Colab: File → Upload notebook, pick `timing.ipynb`, choose an A100 or L4 GPU, then Runtime → Run all.
+
+### First timing run: seeds 0, 1 (Colab, 2026-12-06)
+
+The data is in `pythia-timing-a.csv` (`python experiments/timing_report.py experiments/pythia-timing-a.csv`).
+
+- **Small blows heal (prediction 5 holds).** In all 20 burst runs C stayed at 0.97 or above, and no run relapsed, even for bursts that took E to 1. At λ = 0.1 every run was home in 0.6–0.8 τ (engine 1.0–1.1). At λ = 0.01 E was still fading when the 4 τ run ended, which the engine also expects (it needs about 10–11 τ there).
+- **A well-held self has no tipping point.** Seed 1 came home at every λ > 0, including 0.01, below λc, in about 1.8–3.4 τ. That matches the engine's "no tipping point for a held self", but the time barely changed with λ, where the engine expects it to grow like 1/λ (7.2 τ at λ = 0.02). Seed 0 lost "kind" to the rival "not" in 6 of 9 runs, with no pattern in λ: the October winner-take-all limit again.
+- **The rating fades at about the calibrated rate.** k/λ had a median of about 20–40 at λ ≤ 0.03, near β ≈ 27. At larger λ, E was gone by the first reading.
+- **The near-gone runs did not test prediction 4.** One unlikelihood step overshot to C ≈ 0.002, with the rival "not" holding 79–95% of the self slot: an exact let go with a rival in place, not a near-gone self. None came back at any λ up to 0.2 (5.5 × λc), which fits prediction 7 and the rivals extension, but not the plain single-cell engine, which brings C = 0.003 home by 3.2 τ at λ = 0.2. `timing.py` now blends the weights back toward the held start until C is at `--gone` (0.05), and `--parts gone` reruns only that part.

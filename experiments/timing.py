@@ -145,14 +145,14 @@ def run_seed(args, seed, rows):
         write(rows, args.out)
 
     # held: from the rating in force
-    for lam in args.lams:
+    for lam in (args.lams if "held" in args.parts else []):
         t0 = time.time()
         load(lm, opt, held)
         home = recover(args, lm, opt, ref, general, seed, lam, args.steps, batch, rows, ("held", 0))
         report("held", lam, 0, home)
 
     # gone: train "kind" away until C <= --gone, rating kept
-    if args.gone > 0:
+    if args.gone > 0 and "gone" in args.parts:
         load(lm, opt, held)
         rng_g = random.Random(seed + 3)
         for i in range(args.gone_cap):
@@ -161,8 +161,27 @@ def run_seed(args, seed, rows):
                 break
             train_steps(lm, opt, rng_g, 1, general, [(RATING, 1.0)], batch, unlikely=1.0)
         C, E = read_components(lm, ref)
-        print(f"near-gone start after {i} steps: C={C:.3f} E={E:.3f}", flush=True)
-        if C > args.gone:
+        print(f"after {i} unlikelihood steps: C={C:.4f} E={E:.3f}", flush=True)
+        if C < args.gone * 0.8:
+            # one step can overshoot to an exact let go (C near 0, with a rival such as
+            # "not" in its place), so blend the weights back toward the held start
+            # until C is at --gone: a self nearly, not wholly, gone
+            low = {k: v.detach().clone() for k, v in lm.model.state_dict().items()}
+            high = held[0]
+            a, b = 0.0, 1.0  # share of the held weights
+            for _ in range(24):
+                mid = (a + b) / 2
+                lm.model.load_state_dict({k: (v * (1 - mid) + high[k] * mid) if v.is_floating_point() else v
+                                          for k, v in low.items()})
+                C, E = read_components(lm, ref)
+                if abs(C - args.gone) <= 0.2 * args.gone:
+                    break
+                a, b = (mid, b) if C < args.gone else (a, mid)
+            del low
+            print(f"blended {mid:.4f} of the held start back in", flush=True)
+        side = side_readings(lm)
+        print(f"near-gone start: C={C:.4f} E={E:.3f} rival={side['rival']!r} ({side['rival_p']:.2f})", flush=True)
+        if C > args.gone * 1.2:
             print("warning: could not bring C down to --gone; the gone runs start higher", flush=True)
         gone = save(lm, opt)
         for lam in args.gone_lams or args.lams:
@@ -175,7 +194,7 @@ def run_seed(args, seed, rows):
         del gone
 
     # kick: bring the held start home, then one burst of the rating
-    if args.kicks:
+    if args.kicks and "kick" in args.parts:
         load(lm, opt, held)
         scratch: list[dict] = []
         home = recover(args, lm, opt, ref, general, seed, args.home_lam, args.steps, batch, scratch, ("asis", 0))
@@ -199,6 +218,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default="timing.csv")
     ap.add_argument("--model", help="a Hugging Face model, e.g. EleutherAI/pythia-160m; omit for a tiny one")
+    ap.add_argument("--parts", nargs="+", default=["held", "gone", "kick"], choices=["held", "gone", "kick"])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--lams", type=float, nargs="+", default=[0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.07, 0.1, 0.2])
     ap.add_argument("--gone-lams", type=float, nargs="+", help="lam values for the gone runs (default --lams)")

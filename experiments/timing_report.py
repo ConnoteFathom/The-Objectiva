@@ -185,7 +185,7 @@ def main() -> None:
     if kicks:
         say("## Prediction 5, one burst of the rating at Asis\n")
         say(f"The engine says any burst that leaves E below α/(α+γ) = {5 / 6:.2f} heals at every λ > 0.\n")
-        say("| burst (steps) | λ | E right after, per seed | C right after | home τ per seed | engine home τ |")
+        say("| burst (steps) | λ | E right after, per seed | C right after | home τ per seed | engine home τ (no cap) |")
         say("|---|---|---|---|---|---|")
         bad = 0
         n = 0
@@ -199,7 +199,7 @@ def main() -> None:
                 cs.append(rs[0]["C"])
                 t = lm_home(rs)
                 ts.append(t)
-                eng, _ = engine_home(p, rs[0]["C"], rs[0]["E"], lam, max(rs[-1]["t"], 1.0), A0=1.0)
+                eng, _ = engine_home(p, rs[0]["C"], rs[0]["E"], lam, 60.0, A0=1.0)
                 engs.append(eng)
                 if kick_absorbed(p, rs[0]["E"]):
                     n += 1
