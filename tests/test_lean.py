@@ -24,7 +24,7 @@ from objectiva.dynamics import (
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
     bottleneck_delay_bound, bottleneck_passage_bounds, bottleneck_sigma, bottleneck_upper_bound, growth_delay,
-    smallest_strip, vanature_rate, vanature_slope,
+    smallest_strip, vanature_rate, vanature_slope, restore, rhs_restored, simulate_restored,
 )
 from objectiva.paper import certified_relapse_kick, smallest_relapse_kick, time_to_box
 from objectiva.bath import Bath, agreed
@@ -2479,6 +2479,179 @@ class Cycles(unittest.TestCase):
             lam = lambda_c(p) * rnd.uniform(1.05, 3)
             x = (rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
             self.assertEqual(classify(simulate(p, x, lam, 2000.0).final, tol=1e-3), "asis", (p, lam, x))
+
+
+class Confinite(unittest.TestCase):
+    """lean/Confinite.lean against restore, rhs_restored and simulate_restored in dynamics.py."""
+
+    def nets(self, n=150, seed=61):
+        """Random networks: shares m (both ways, at least 0) and a restoration strength."""
+        rnd = random.Random(seed)
+        for _ in range(n):
+            k = rnd.randint(2, 6)
+            m = [[0.0] * k for _ in range(k)]
+            for i in range(k):
+                for j in range(i + 1, k):
+                    if rnd.random() < 0.6:
+                        m[i][j] = m[j][i] = rnd.uniform(0, 1)
+            yield rnd, k, m, rnd.uniform(0, 5)
+
+    def states(self, rnd, k):
+        return [(rnd.uniform(0, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)) for _ in range(k)]
+
+    @proves("Confinite.restore_is_share", "Confinite.restore_equal", "Confinite.net_asis_rest")
+    def test_restore_rests(self):
+        for rnd, k, m, kr in self.nets():
+            # restoration is WeLink's sharing, acting on holds (links of strength 1)
+            links = [[j for j in range(k) if j != i and rnd.random() < 0.5] for i in range(k)]
+            for i in range(k):
+                for j in links[i]:
+                    if i not in links[j]:
+                        links[j].append(i)
+            w = [[1.0 if j in links[i] else 0.0 for j in range(k)] for i in range(k)]
+            ss = self.states(rnd, k)
+            on_a = [(0.0, 0.0, s[0]) for s in ss]
+            for i in range(k):
+                self.assertAlmostEqual(restore(ss, w, kr, i), we_share(on_a, links, kr, i), places=12)
+            c = rnd.uniform(0, 1)
+            equal = [(c, rnd.uniform(0, 1), rnd.uniform(0, 1)) for _ in range(k)]
+            for i in range(k):
+                self.assertEqual(restore(equal, m, kr, i), 0.0)
+        p = DEFAULTS
+        for _, k, m, kr in self.nets(20):
+            for d in rhs_restored(p, [ASIS] * k, 0.3, m, kr):
+                for x in d:
+                    self.assertAlmostEqual(x, 0.0, places=12)
+            for tr in simulate_restored(p, [ASIS] * k, 0.3, 5.0, m, kr):
+                self.assertEqual(tr.final, ASIS)
+
+    @proves("Confinite.restore_total", "Confinite.restore_energy")
+    def test_sharing_not_a_source(self):
+        for rnd, k, m, kr in self.nets():
+            ss = self.states(rnd, k)
+            pulls = [restore(ss, m, kr, i) for i in range(k)]
+            self.assertAlmostEqual(sum(pulls), 0.0, places=10)
+            self.assertGreaterEqual(sum((1 - s[0]) * r for s, r in zip(ss, pulls)), -1e-12)
+
+    @proves("Confinite.net_expand_C", "Confinite.net_linear_energy", "Confinite.net_two_charpoly",
+            "Confinite.net_two_stable")
+    def test_near_asis(self):
+        for rnd, k, m, kr in self.nets():
+            p = Params(rnd.uniform(0.05, 40), 27.0, rnd.uniform(0.05, 40), 7.0, 1.0)
+            v = [rnd.uniform(-1, 1) for _ in range(k)]
+            ss = [(1 - x, 0.0, 1.0) for x in v]
+            d = rhs_restored(p, ss, 0.3, m, kr)
+            for i in range(k):
+                pull = sum(m[i][j] * (v[j] - v[i]) for j in range(k))
+                self.assertAlmostEqual(d[i][0], p.alpha * v[i] - kr * pull - p.alpha * v[i] ** 2, places=9)
+            lin = sum(v[i] * (-p.alpha * v[i] + kr * sum(m[i][j] * (v[j] - v[i]) for j in range(k)))
+                      for i in range(k))
+            self.assertLessEqual(lin, -p.alpha * sum(x * x for x in v) + 1e-9)
+        # two respectives at Asis: the holds' rates, by small nudges of the engine
+        rnd = random.Random(63)
+        for _ in range(100):
+            alpha, kr, mu = rnd.uniform(0.05, 20), rnd.uniform(0, 5), rnd.uniform(0, 1)
+            p = Params(alpha, 27.0, 1.0, 7.0, 1.0)
+            m = [[0.0, mu], [mu, 0.0]]
+            h = 1e-6
+            J = []
+            for k in range(2):
+                nudged = [list(ASIS), list(ASIS)]
+                nudged[k][0] -= h
+                d = rhs_restored(p, [tuple(x) for x in nudged], 0.3, m, kr)
+                J.append([d[0][0] / -h, d[1][0] / -h])
+            J = [[J[0][0], J[1][0]], [J[0][1], J[1][1]]]
+            tr = J[0][0] + J[1][1]
+            det = J[0][0] * J[1][1] - J[0][1] * J[1][0]
+            disc = math.sqrt(max(tr * tr - 4 * det, 0))
+            roots = sorted(((tr - disc) / 2, (tr + disc) / 2))
+            self.assertAlmostEqual(roots[0], -alpha - 2 * kr * mu, places=4)
+            self.assertAlmostEqual(roots[1], -alpha, places=4)
+            self.assertTrue(all(r < 0 for r in roots))
+
+    @proves("Confinite.restore_cooperative", "Confinite.netC_cooperative", "Confinite.rivals_compete",
+            "Confinite.rivals_break_order")
+    def test_order(self):
+        p = DEFAULTS
+        for rnd, k, m, kr in self.nets():
+            lo = self.states(rnd, k)
+            hi = [(min(1.0, C + rnd.uniform(0, 0.5)), E, A) for C, E, A in lo]
+            i = rnd.randrange(k)
+            hi[i] = lo[i]
+            # restoration keeps the order: higher holds elsewhere never lower mine
+            self.assertLessEqual(restore(lo, m, kr, i), restore(hi, m, kr, i) + 1e-12)
+            self.assertLessEqual(rhs_restored(p, lo, 0.3, m, kr)[i][0],
+                                 rhs_restored(p, hi, 0.3, m, kr)[i][0] + 1e-12)
+            # rivals break it: higher rival holds lower mine, strictly when one really is higher
+            rivals = [[j for j in range(k) if j != a] for a in range(k)]
+            r_lo = rhs_rivals(p, lo, 0.3, rivals, kappa=2.0, rho=0.0)[i][0]
+            r_hi = rhs_rivals(p, hi, 0.3, rivals, kappa=2.0, rho=0.0)[i][0]
+            self.assertLessEqual(r_hi, r_lo + 1e-12)
+            if lo[i][0] > 0 and lo[i][2] > 0 and any(hi[j][0] > lo[j][0] for j in rivals[i]):
+                self.assertLess(r_hi, r_lo)
+
+    @proves("Confinite.lost_stay_lost", "Confinite.revived")
+    def test_total_loss_and_revival(self):
+        p = DEFAULTS
+        for rnd, k, m, kr in self.nets():
+            # a lost group with no links out stays at rest
+            group = set(rnd.sample(range(k), rnd.randint(1, k)))
+            cut = [[0.0 if (i in group) != (j in group) else m[i][j] for j in range(k)] for i in range(k)]
+            ss = [(0.0, rnd.uniform(0, 1), rnd.uniform(0, 1)) if i in group else
+                  (rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)) for i in range(k)]
+            d = rhs_restored(p, ss, 0.3, cut, kr)
+            for i in group:
+                self.assertEqual(d[i][0], 0.0)
+            # a lost respective linked to a living one comes back at once
+            if kr > 0:
+                ss = [(0.0, 0.5, 0.5)] + [(rnd.uniform(0.01, 1), 0.5, 0.5) for _ in range(k - 1)]
+                linked = [row[:] for row in m]
+                linked[0][1] = linked[1][0] = 0.5
+                self.assertGreater(rhs_restored(p, ss, 0.3, linked, kr)[0][0], 0.0)
+        # and on a run: the cut-off group stays lost, the linked one is revived
+        m = [[0, 0, 0], [0, 0, 1], [0, 1, 0]]
+        tr = simulate_restored(p, [(0.0, 0.2, 0.9), (0.0, 0.2, 0.9), (0.9, 0.0, 1.0)], 0.3, 20.0, m, 1.0)
+        self.assertEqual(tr[0].final[0], 0.0)
+        self.assertGreater(tr[1].final[0], 0.99)
+
+    def runs(self, n=40, seed=67):
+        """Random networks under a force with βλ > δ/4, from starts with every hold alive."""
+        rnd = random.Random(seed)
+        for rnd2, k, m, kr in self.nets(n, seed):
+            p = Params(*(rnd.uniform(0.2, 10) for _ in range(5)))
+            lam = p.delta / (4 * p.beta) * rnd.uniform(1.05, 3)
+            ss = [(rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)) for _ in range(k)]
+            yield p, lam, m, kr, ss, simulate_restored(p, ss, lam, 60.0, m, kr)
+
+    @proves("Confinite.first_exitN", "Confinite.net_alive", "Confinite.ea_walls", "Confinite.net_walls",
+            "Confinite.net_c_le_one")
+    def test_network_stays_in_the_cube(self):
+        for p, lam, m, kr, ss, trs in self.runs():
+            for tr in trs:
+                for C, E, A in tr.states:
+                    self.assertGreater(C, 0.0)
+                    self.assertTrue(0 <= E <= 1 and 0 <= A <= 1 and C <= 1)
+        # also below the threshold, where holds can fall: still alive and in the cube
+        rnd = random.Random(69)
+        for _, k, m, kr in self.nets(30, 71):
+            ss = [(rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)) for _ in range(k)]
+            for tr in simulate_restored(DEFAULTS, ss, 0.001, 40.0, m, kr):
+                self.assertTrue(all(C > 0 and C <= 1 for C, _, _ in tr.states))
+
+    @proves("Confinite.quarter_box_of", "Confinite.net_fade", "Confinite.net_repair")
+    def test_theorem3_networks(self):
+        for p, lam, m, kr, ss, trs in self.runs():
+            bl, d = p.beta * lam, p.delta
+            kap = (4 * bl - d) / (2 * d + 2)
+            x = p.eta * kap / (1 + kap)
+            rho = min(x / 2, (bl - d * (1 + kap) / 4) / 2)
+            M = 2 + kap
+            for tr in trs:
+                for t, (C, E, A) in zip(tr.t, tr.states):
+                    bound = M * math.exp(-rho * t)
+                    self.assertLess(1 - A, bound + 1e-9)
+                    self.assertLess(E, bound + 1e-9)
+                self.assertEqual(classify(tr.final, tol=1e-3), "asis")
 
 
 class LeanCoverage(unittest.TestCase):
