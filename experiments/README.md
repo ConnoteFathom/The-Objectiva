@@ -261,3 +261,13 @@ python experiments/fit_rivals.py experiments/pythia-linked-a.csv experiments/pyt
 - **rho explains part of the λ = 0 drop.** The rms error on E falls from 0.468 to 0.325. What it misses: E fell sharply in the first 40 steps and then levelled off around 0.61 on average, and a steady term cannot level off. The value converts to the engine's units by the same factor as beta (rho / 27), because both act on E per unit of time.
 - A joint trajectory fit of all constants (alpha, gamma, delta, eta, A0, kappa, rho) over the 36 runs was tried first and was degenerate (rms 0.22 to 0.27, with constants running to 0 or 10^13), for the same reasons the single-cell fits were. The two direct estimates above use only the parts of the data each term predicts.
 
+
+## Timing test: predictions 4 and 5 (2026-12-06)
+
+`timing.py` tests the timing predictions of "The Objectiva: testable predictions" with the rehearsal setup and the calibration's units (λ is the training weight on withdrawal, τ = steps / 100, β ≈ 27, so the engine's λc ≈ 0.036 at the app's other constants). Per seed it runs:
+
+- **held**: from the rating in force, release at each λ plus rehearsal, timing how long the self takes to come home (C ≥ 0.95, E ≤ 0.05).
+- **gone**: the same from a self that has nearly let go ("kind" trained away by an unlikelihood loss until C ≤ 0.05, rating kept). Prediction 4: slowing as λ falls toward λc and no return below it.
+- **kick**: from Asis, one burst of the rating for k steps, then release with rehearsal. Prediction 5: a burst below α/(α+γ) heals at every λ > 0.
+
+`timing_report.py` runs the engine from each run's actual start and writes the comparison. The repository is private, so `timing.ipynb` carries its own copy of the code; rebuild it with `python experiments/make_timing_notebook.py` after changing any of the files it bundles. In Colab: File → Upload notebook, pick `timing.ipynb`, choose an A100 or L4 GPU, then Runtime → Run all.
