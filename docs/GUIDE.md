@@ -256,7 +256,7 @@ You chose one sentence per end, and the defaults were set so all three land ther
 | --- | --- | --- |
 | "I will be what I am" | Asis | The self describes itself by itself. |
 | "God Object, Man Subject" | Vanature | God is a state that is Object to Man; Man is Subject to the next instance of the same God, with no Candature of his own. |
-| "You must be what I am" | Eclipse | Another's word bounds the self. It persists only under a weak force (λ below about 0.03). |
+| "You are what I say to be" | Eclipse | One self's description replaces another's. It persists only under a weak force (λ below about 0.03). "You must be what I am" is read the same way. |
 
 ### Reading clauses
 
