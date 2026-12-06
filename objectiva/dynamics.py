@@ -509,6 +509,69 @@ def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, ri
     return [Trajectory(ts, [row[k] for row in per_time]) for k in range(len(states))]
 
 
+
+# --- Restoration (The Confinite Theory of Infinity; optional, not in the app) --
+#
+# Respectives that share information restore each other's hold:
+#
+#     dC_i/dt = alpha A_i C_i (1 - C_i) - gamma E_i C_i + kappa_r sum_j m_ij (C_j - C_i)
+#
+# with m_ij >= 0 how much i and j share (normalized mutual information in the paper,
+# so m_ij = m_ji), and E_i, A_i following the paper. kappa_r is not the rival kappa:
+# restoration helps, rivals compete. With kappa_r = 0 each cell is the paper's.
+# Proved in lean/Confinite.lean.
+
+def restore(states: list[State], m: list[list[float]], kappa_r: float, i: int) -> float:
+    """Restoration's pull on cell i's hold: kappa_r * sum over j of m[i][j] * (C_j - C_i)."""
+    return kappa_r * sum(m[i][j] * (states[j][0] - states[i][0]) for j in range(len(states)))
+
+
+def rhs_restored(p: Params, states: list[State], lam: float, m: list[list[float]],
+                 kappa_r: float) -> list[State]:
+    """Right-hand side of the network of respectives: the paper's system for each cell,
+    with restoration added to dC/dt (netC, exoE, exoA of lean/Confinite.lean)."""
+    out = []
+    for i, s in enumerate(states):
+        dC, dE, dA = rhs(p, s, lam)
+        out.append((dC + restore(states, m, kappa_r, i), dE, dA))
+    return out
+
+
+def simulate_restored(p: Params, states: list[State], lam: Force, t_end: float,
+                      m: list[list[float]], kappa_r: float, rtol: float = 1e-10,
+                      atol: float = 1e-12, max_steps: int = 2_000_000) -> list[Trajectory]:
+    """Run a network of respectives with restoration; one trajectory per cell, on shared
+    times. C and A are integrated as they are (restoration can lift a hold off 0, so
+    C = 0 is not a resting face here); E in ln E, so E = 0 stays exactly 0."""
+    if kappa_r < 0 or any(x < 0 for row in m for x in row):
+        raise ValueError("kappa_r and every m[i][j] must be 0 or more")
+    if len(m) != len(states) or any(len(row) != len(states) for row in m):
+        raise ValueError("m must give a share for every pair of cells")
+    if not all(0 <= x <= 1 for s in states for x in s):
+        raise ValueError("initial states must lie in [0, 1]^3")
+    zero_e = [s[1] == 0 for s in states]
+    y0 = [x for s, ze in zip(states, zero_e) for x in (s[0], 0.0 if ze else math.log(s[1]), s[2])]
+
+    def cells(y: list[float]) -> list[State]:
+        return [(min(max(y[3 * k], 0.0), 1.0), 0.0 if ze else math.exp(min(y[3 * k + 1], 0.0)),
+                 min(max(y[3 * k + 2], 0.0), 1.0)) for k, ze in enumerate(zero_e)]
+
+    def f(t: float, y: list[float]) -> list[float]:
+        ss = cells(y)
+        lt = _force(lam, t)
+        out: list[float] = []
+        for i, ((C, E, A), ze) in enumerate(zip(ss, zero_e)):
+            out += [
+                p.alpha * A * C * (1 - C) - p.gamma * E * C + restore(ss, m, kappa_r, i),
+                0.0 if ze else -p.beta * lt + p.delta * (1 - A) * (1 - E),
+                p.eta * (1 - pos(E - C) - A),
+            ]
+        return out
+
+    ts, ys = _dopri(f, y0, t_end, rtol, atol, max_steps)
+    per_time = [cells(y) for y in ys]
+    return [Trajectory(ts, [row[k] for row in per_time]) for k in range(len(states))]
+
 def classify(s: State, tol: float = 1e-4) -> str:
     """Name the end state a trajectory sits at: asis, vanature, eclipse or unresolved."""
     C, E, A = s
