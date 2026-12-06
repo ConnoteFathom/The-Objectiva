@@ -2638,6 +2638,41 @@ class Confinite(unittest.TestCase):
             for tr in simulate_restored(DEFAULTS, ss, 0.001, 40.0, m, kr):
                 self.assertTrue(all(C > 0 and C <= 1 for C, _, _ in tr.states))
 
+    @proves("Confinite.first_exitN_upto", "Confinite.net_nonneg", "Confinite.net_walls0",
+            "Confinite.stay_pos_after", "Confinite.link_pos", "Confinite.reach_pos",
+            "Confinite.net_repair_reach", "Confinite.lost_group_stays", "Confinite.lost_ends")
+    def test_past_selves(self):
+        rnd = random.Random(73)
+        for _ in range(40):
+            k = rnd.randint(3, 6)
+            # two groups with no links between them: one with a living member, one all past selves
+            split = rnd.randint(1, k - 1)
+            live, lost = list(range(split)), list(range(split, k))
+            m = [[0.0] * k for _ in range(k)]
+            for grp in (live, lost):
+                for a, b in zip(grp, grp[1:]):  # a chain through each group
+                    m[a][b] = m[b][a] = rnd.uniform(0.1, 1)
+            p = Params(*(rnd.uniform(0.2, 10) for _ in range(5)))
+            lam = p.delta / (4 * p.beta) * rnd.uniform(1.05, 3)
+            kr = rnd.uniform(0.2, 5)
+            ss = [(0.0, rnd.uniform(0, 1), rnd.uniform(0, 1)) for _ in range(k)]
+            ss[live[0]] = (rnd.uniform(0.05, 1), ss[live[0]][1], ss[live[0]][2])
+            trs = simulate_restored(p, ss, lam, 80.0, m, kr)
+            for i, tr in enumerate(trs):
+                for t, (C, E, A) in zip(tr.t, tr.states):
+                    self.assertTrue(0 <= C <= 1 and 0 <= E <= 1 and 0 <= A <= 1)
+                    if i in live and t > 0:
+                        self.assertGreater(C, 0.0)  # revived at once, along the chain
+                    if i in lost:
+                        self.assertEqual(C, 0.0)  # nothing left to be
+            for i in live:
+                self.assertEqual(classify(trs[i].final, tol=1e-3), "asis")
+            for i in lost:
+                C, E, A = trs[i].final
+                self.assertEqual(C, 0.0)
+                self.assertLess(E, 1e-3)
+                self.assertGreater(A, 1 - 1e-3)
+
     @proves("Confinite.quarter_box_of", "Confinite.net_fade", "Confinite.net_repair")
     def test_theorem3_networks(self):
         for p, lam, m, kr, ss, trs in self.runs():

@@ -42,6 +42,12 @@ Then about paths, for any number of respectives and any links:
 * Theorem 3, extended from βλ > δ to βλ > δ/4: every outside word and every wound
   fades at a fixed rate (`net_fade`), and every hold returns to whole
   (`net_repair`): the whole network reaches Asis.
+* Holds that start at 0 (a self that used to be): holds never go below 0
+  (`net_nonneg`); a past self linked by any chain of shares to a living respective is
+  revived at once (`link_pos`, `reach_pos`), so Theorem 3 needs no condition on the
+  start beyond that chain (`net_repair_reach`); a group of past selves with no living
+  member and no links out stays at 0 for good (`lost_group_stays`) and ends at
+  (0, 0, 1) (`lost_ends`).
 -/
 
 namespace Confinite
@@ -359,14 +365,144 @@ theorem net_walls (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (
     (hA10 i) t ht
   exact ⟨halive t ht i, hw⟩
 
+/-- `first_exitN` up to a time t1: the step need only hold up to t1. -/
+theorem first_exitN_upto (g : Fin n → ℝ → ℝ) (t1 : ℝ) (ht1 : 0 ≤ t1)
+    (hc : ∀ i, ContinuousOn (g i) (Set.Ici 0)) (h0 : ∀ i, 0 < g i 0)
+    (hstep : ∀ τ, 0 ≤ τ → τ ≤ t1 → (∀ s, 0 ≤ s → s ≤ τ → ∀ i, 0 ≤ g i s) → ∀ i, 0 < g i τ)
+    (i : Fin n) : 0 < g i t1 := by
+  by_contra hcon
+  push Not at hcon
+  set S : Set ℝ := ⋃ k, Set.Icc 0 t1 ∩ g k ⁻¹' Set.Iic 0
+  have hSc : IsClosed S := isClosed_iUnion_of_finite (fun k =>
+    ((hc k).mono Set.Icc_subset_Ici_self).preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic)
+  have hSne : S.Nonempty := ⟨t1, Set.mem_iUnion.2 ⟨i, ⟨ht1, le_rfl⟩, hcon⟩⟩
+  have hSb : BddBelow S := ⟨0, fun t ht => by
+    obtain ⟨k, hk⟩ := Set.mem_iUnion.1 ht
+    exact hk.1.1⟩
+  have hτS : sInf S ∈ S := hSc.csInf_mem hSne hSb
+  obtain ⟨k0, hk0⟩ := Set.mem_iUnion.1 hτS
+  have hτ0 : 0 ≤ sInf S := hk0.1.1
+  have hτt : sInf S ≤ t1 := hk0.1.2
+  have hbefore : ∀ s, 0 ≤ s → s < sInf S → ∀ k, 0 < g k s := by
+    intro s hs hsτ k
+    by_contra h
+    push Not at h
+    have hmem : s ∈ S := Set.mem_iUnion.2 ⟨k, ⟨hs, hsτ.le.trans hτt⟩, h⟩
+    exact absurd (csInf_le hSb hmem) (not_le.2 hsτ)
+  have hall : ∀ s, 0 ≤ s → s ≤ sInf S → ∀ k, 0 ≤ g k s := by
+    intro s hs hsτ k
+    rcases hsτ.lt_or_eq with h | h
+    · exact (hbefore s hs h k).le
+    · rw [h]
+      exact first_touch_nonneg (g k) (hc k) (h0 k) (sInf S) hτ0
+        (fun s hs hst => hbefore s hs hst k)
+  have hp := hstep (sInf S) hτ0 hτt hall k0
+  have hbad : g k0 (sInf S) ≤ 0 := hk0.2
+  linarith
+
+/-- A hold that starts at 0 or above never goes below 0, with any links. (Each hold is
+lifted by ε e^(K t), with K above every self-growth rate up to the time asked about, and
+ε then goes to 0.) -/
+theorem net_nonneg (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (C E A : Fin n → ℝ → ℝ)
+    (hκ : 0 ≤ κr) (hm0 : ∀ i j, 0 ≤ m i j) (hP : NetPath α β γ δ η lam κr m C E A)
+    (h0 : ∀ i, 0 ≤ C i 0) : ∀ i t, 0 ≤ t → 0 ≤ C i t := by
+  have hCc : ∀ i, ContinuousOn (C i) (Set.Ici 0) :=
+    fun i t ht => (hP i t ht).1.continuousAt.continuousWithinAt
+  have hEc : ∀ i, ContinuousOn (E i) (Set.Ici 0) :=
+    fun i t ht => (hP i t ht).2.1.continuousAt.continuousWithinAt
+  have hAc : ∀ i, ContinuousOn (A i) (Set.Ici 0) :=
+    fun i t ht => (hP i t ht).2.2.continuousAt.continuousWithinAt
+  intro i t1 ht1
+  -- each self-growth rate α A (1 − C) − γ E is bounded on [0, t1]
+  have hb : ∀ k, ∃ B : ℝ, ∀ x ∈ Set.Icc 0 t1,
+      ‖α * A k x * (1 - C k x) - γ * E k x‖ ≤ B := by
+    intro k
+    have hAk := hAc k
+    have hCk := hCc k
+    have hEk := hEc k
+    have hq : ContinuousOn (fun x => α * A k x * (1 - C k x) - γ * E k x) (Set.Ici 0) := by
+      fun_prop
+    exact isCompact_Icc.exists_bound_of_continuousOn (hq.mono Set.Icc_subset_Ici_self)
+  choose B hB using hb
+  obtain ⟨K, hK⟩ : ∃ y : ℝ, y = ∑ k, |B k| := ⟨_, rfl⟩
+  have hqK : ∀ k x, x ∈ Set.Icc 0 t1 → α * A k x * (1 - C k x) - γ * E k x ≤ K := by
+    intro k x hx
+    have h1 := hB k x hx
+    rw [Real.norm_eq_abs] at h1
+    have h2 : |B k| ≤ K := by
+      rw [hK]
+      exact Finset.single_le_sum (f := fun j => |B j|) (fun j _ => abs_nonneg _)
+        (Finset.mem_univ k)
+    linarith [le_abs_self (α * A k x * (1 - C k x) - γ * E k x), le_abs_self (B k)]
+  by_contra hneg
+  push Not at hneg
+  obtain ⟨ε, hεdef⟩ : ∃ y : ℝ, y = -C i t1 / 2 * exp (-(K * t1)) := ⟨_, rfl⟩
+  have hε : 0 < ε := by
+    rw [hεdef]
+    exact mul_pos (by linarith) (exp_pos _)
+  have hεe : ε * exp (K * t1) = -C i t1 / 2 := by
+    rw [hεdef, mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one]
+  have hlin : ∀ s, HasDerivAt (fun x => K * x) K s := fun s => by
+    simpa using (hasDerivAt_id s).const_mul K
+  have hexpK : ∀ s, HasDerivAt (fun x => ε * exp (K * x)) (ε * (exp (K * s) * K)) s :=
+    fun s => ((hlin s).exp).const_mul ε
+  have hpos := first_exitN_upto (fun k s => C k s + ε * exp (K * s)) t1 ht1
+    (fun k => (hCc k).add (by fun_prop))
+    (fun k => show 0 < C k 0 + ε * exp (K * 0) by
+      simp only [mul_zero, exp_zero, mul_one]
+      linarith [h0 k]) ?_ i
+  · have h : 0 < C i t1 + ε * exp (K * t1) := hpos
+    linarith
+  intro τ hτ hτt hall k
+  have hAk := hAc k
+  have hCk := hCc k
+  have hEk := hEc k
+  refine stays_pos_upto (fun s => C k s + ε * exp (K * s))
+    (fun s => netC α γ κr m (fun j => C j s) (fun j => E j s) (fun j => A j s) k
+      + ε * (exp (K * s) * K))
+    (fun s => α * A k s * (1 - C k s) - γ * E k s - κr * ∑ j, m k j) τ hτ
+    (fun s hs => (hP k s hs).1.add (hexpK s)) (by fun_prop) (fun s hs hsτ => ?_)
+    (show 0 < C k 0 + ε * exp (K * 0) by
+      simp only [mul_zero, exp_zero, mul_one]
+      linarith [h0 k])
+  have hq := hqK k s ⟨hs, hsτ.trans hτt⟩
+  have hsum : ∑ j, m k j * (-(ε * exp (K * s))) ≤ ∑ j, m k j * C j s := by
+    refine Finset.sum_le_sum (fun j _ => mul_le_mul_of_nonneg_left ?_ (hm0 k j))
+    have h : 0 ≤ C j s + ε * exp (K * s) := hall s hs hsτ j
+    linarith
+  rw [← Finset.sum_mul] at hsum
+  have h1 := mul_le_mul_of_nonneg_left hsum hκ
+  have h2 : 0 ≤ ε * exp (K * s) * (K - (α * A k s * (1 - C k s) - γ * E k s)) :=
+    mul_nonneg (mul_pos hε (exp_pos _)).le (by linarith)
+  have hsplit : ∑ j, m k j * (C j s - C k s) = ∑ j, m k j * C j s - (∑ j, m k j) * C k s := by
+    rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl (fun j _ => by ring)
+  simp only [netC, restore, exoC]
+  rw [hsplit]
+  linear_combination h1 + h2
+
+/-- So the network stays in the cube from any start in it. -/
+theorem net_walls0 (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (C E A : Fin n → ℝ → ℝ)
+    (hκ : 0 ≤ κr) (hm0 : ∀ i j, 0 ≤ m i j) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
+    (hP : NetPath α β γ δ η lam κr m C E A) (h0 : ∀ i, 0 ≤ C i 0)
+    (hE0 : ∀ i, 0 ≤ E i 0) (hE10 : ∀ i, E i 0 ≤ 1) (hA00 : ∀ i, 0 ≤ A i 0)
+    (hA10 : ∀ i, A i 0 ≤ 1) :
+    ∀ i t, 0 ≤ t → 0 ≤ C i t ∧ 0 ≤ E i t ∧ E i t ≤ 1 ∧ 0 ≤ A i t ∧ A i t ≤ 1 := by
+  have hnn := net_nonneg α β γ δ η lam κr m C E A hκ hm0 hP h0
+  intro i t ht
+  have hw := ea_walls β δ η lam (C i) (E i) (A i) hη hβlam (fun s hs => (hP i s hs).2.1)
+    (fun s hs => (hP i s hs).2.2) (fun s hs => hnn i s hs) (hE0 i) (hE10 i) (hA00 i)
+    (hA10 i) t ht
+  exact ⟨hnn i t ht, hw⟩
+
 /-- And no hold rises above 1. -/
 theorem net_c_le_one (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (C E A : Fin n → ℝ → ℝ)
     (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hκ : 0 ≤ κr) (hm0 : ∀ i j, 0 ≤ m i j) (hη : 0 < η)
-    (hβlam : 0 ≤ β * lam) (hP : NetPath α β γ δ η lam κr m C E A) (h0 : ∀ i, 0 < C i 0)
+    (hβlam : 0 ≤ β * lam) (hP : NetPath α β γ δ η lam κr m C E A) (h0 : ∀ i, 0 ≤ C i 0)
     (hC10 : ∀ i, C i 0 ≤ 1) (hE0 : ∀ i, 0 ≤ E i 0) (hE10 : ∀ i, E i 0 ≤ 1)
     (hA00 : ∀ i, 0 ≤ A i 0) (hA10 : ∀ i, A i 0 ≤ 1) :
     ∀ i t, 0 ≤ t → C i t ≤ 1 := by
-  have hw := net_walls α β γ δ η lam κr m C E A hκ hm0 hη hβlam hP h0 hE0 hE10 hA00 hA10
+  have hw := net_walls0 α β γ δ η lam κr m C E A hκ hm0 hη hβlam hP h0 hE0 hE10 hA00 hA10
   have hCc : ∀ i, ContinuousOn (C i) (Set.Ici 0) :=
     fun i t ht => (hP i t ht).1.continuousAt.continuousWithinAt
   have hEc : ∀ i, ContinuousOn (E i) (Set.Ici 0) :=
@@ -388,7 +524,7 @@ theorem net_c_le_one (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ
     (fun s => -(α * A k s * C k s) - κr * ∑ j, m k j) τ hτ
     (fun s hs => (hasDerivAt_const s (1 + ε)).sub (hP k s hs).1) (by fun_prop)
     (fun s hs hsτ => ?_) (show 0 < 1 + ε - C k 0 by linarith [hC10 k])
-  obtain ⟨hCpos, hEnn, _, hAnn, _⟩ := hw k s hs
+  obtain ⟨hCnn, hEnn, _, hAnn, _⟩ := hw k s hs
   have hsplit : ∑ j, m k j * (C j s - C k s)
       = (∑ j, m k j) * (1 + ε - C k s) - ∑ j, m k j * (1 + ε - C j s) := by
     rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
@@ -398,8 +534,8 @@ theorem net_c_le_one (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ
     exact hall s hs hsτ j
   simp only [netC, restore, exoC]
   rw [hsplit]
-  nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hα hAnn) hCpos.le) hε.le,
-    mul_nonneg (mul_nonneg hγ hEnn) hCpos.le, mul_nonneg hκ hR]
+  nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hα hAnn) hCnn) hε.le,
+    mul_nonneg (mul_nonneg hγ hEnn) hCnn, mul_nonneg hκ hR]
 
 /-! ## Theorem 3 for networks, βλ > δ/4 -/
 
@@ -489,13 +625,13 @@ theorem quarter_box_of (β δ η lam κ ρ x M : ℝ) (C E A : ℝ → ℝ) (hδ
 wound fades, all at one rate: E_i(t) and 1 − A_i(t) stay below M e^(−ρ t). -/
 theorem net_fade (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (C E A : Fin n → ℝ → ℝ)
     (hκr : 0 ≤ κr) (hm0 : ∀ i j, 0 ≤ m i j) (hδ : 0 ≤ δ) (hη : 0 < η)
-    (hq : δ / 4 < β * lam) (hP : NetPath α β γ δ η lam κr m C E A) (h0 : ∀ i, 0 < C i 0)
+    (hq : δ / 4 < β * lam) (hP : NetPath α β γ δ η lam κr m C E A) (h0 : ∀ i, 0 ≤ C i 0)
     (hE0 : ∀ i, 0 ≤ E i 0) (hE10 : ∀ i, E i 0 ≤ 1) (hA00 : ∀ i, 0 ≤ A i 0)
     (hA10 : ∀ i, A i 0 ≤ 1) :
     ∃ ρ M : ℝ, 0 < ρ ∧ 0 ≤ M ∧ ∀ i t, 0 ≤ t →
       1 - A i t < M * exp (-ρ * t) ∧ E i t < M * exp (-ρ * t) := by
   have hL : 0 < β * lam := by linarith
-  have hw := net_walls α β γ δ η lam κr m C E A hκr hm0 hη hL.le hP h0 hE0 hE10 hA00 hA10
+  have hw := net_walls0 α β γ δ η lam κr m C E A hκr hm0 hη hL.le hP h0 hE0 hE10 hA00 hA10
   -- κ with δ κ < 4βλ − δ, then x = ηκ/(1 + κ) and ρ below both rates (as in global_quarter)
   have hD : 0 < 4 * (β * lam) - δ := by linarith
   have h2d : 0 < 2 * δ + 2 := by linarith
@@ -519,7 +655,7 @@ theorem net_fade (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (C
     (fun s hs => (hP i s hs).2.2)
     (fun s hs => by
       obtain ⟨hc, he, he1, _, ha1⟩ := hw i s hs
-      exact ⟨he, hc.le, ha1, he1⟩)
+      exact ⟨he, hc, ha1, he1⟩)
     (by linarith [hA00 i]) (by nlinarith [mul_nonneg h1κ.le (sub_nonneg.2 (hE10 i))])
     t ht
   obtain ⟨hb1, hb2⟩ := hbox
@@ -539,10 +675,10 @@ theorem net_repair (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) 
       c < C i t ∧ C i t ≤ 1 ∧ 1 - A i t < 1 - c ∧ E i t < 1 - c := by
   have hL : 0 < β * lam := by linarith
   have hw := net_walls α β γ δ η lam κr m C E A hκr hm0 hη hL.le hP h0 hE0 hE10 hA00 hA10
-  have hle1 := net_c_le_one α β γ δ η lam κr m C E A hα.le hγ hκr hm0 hη hL.le hP h0 hC10
-    hE0 hE10 hA00 hA10
+  have hle1 := net_c_le_one α β γ δ η lam κr m C E A hα.le hγ hκr hm0 hη hL.le hP
+    (fun i => (h0 i).le) hC10 hE0 hE10 hA00 hA10
   obtain ⟨ρ, M, hρ, hM, hfade⟩ :=
-    net_fade α β γ δ η lam κr m C E A hκr hm0 hδ hη hq hP h0 hE0 hE10 hA00 hA10
+    net_fade α β γ δ η lam κr m C E A hκr hm0 hδ hη hq hP (fun i => (h0 i).le) hE0 hE10 hA00 hA10
   -- the target c' between c and 1, and how small the outside word must be
   obtain ⟨c', hc'⟩ : ∃ y : ℝ, y = (1 + max c 0) / 2 := ⟨_, rfl⟩
   have hc0 : 0 ≤ max c 0 := le_max_right c 0
@@ -725,5 +861,232 @@ theorem net_repair (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) 
   have hp := hpass (t - T1) (by linarith)
   obtain ⟨hsA, hsE⟩ := hsmall i t (by linarith)
   exact ⟨by linarith, hle1 i t (by linarith), by linarith, by linarith⟩
+
+/-! ## A hold at 0: a past self
+
+A respective whose hold is 0 has no "I am" left: its own term α A C (1 − C) is 0, so
+nothing in it can start it again. Only another's hold can. So a hold at 0 is a self
+that used to be, not a living one, and not an Eclipse (an Eclipse is alive, 0 < C < E).
+What happens to it depends only on its links:
+* linked by a chain of shares to a living respective, it is revived at every moment
+  after the start (`link_pos`, `reach_pos`), and Theorem 3 then holds with no condition
+  on the start: the whole network reaches Asis (`net_repair_reach`);
+* in a group with no living member and no links out, it stays at 0 for good
+  (`lost_group_stays`), and its wound and outside word still fade, so it ends at
+  (0, 0, 1): nothing left to be, and nothing held against it (`lost_ends`). -/
+
+/-- A hold above 0 at some time stays above 0 from then on. -/
+theorem stay_pos_after (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ)
+    (C E A : Fin n → ℝ → ℝ) (hκ : 0 ≤ κr) (hm0 : ∀ i j, 0 ≤ m i j)
+    (hP : NetPath α β γ δ η lam κr m C E A) (h0 : ∀ i, 0 ≤ C i 0) (i : Fin n) (s0 : ℝ)
+    (hs0 : 0 ≤ s0) (hpos : 0 < C i s0) : ∀ t, s0 ≤ t → 0 < C i t := by
+  have hnn := net_nonneg α β γ δ η lam κr m C E A hκ hm0 hP h0
+  have hCs : ContinuousOn (fun u => C i (u + s0)) (Set.Ici 0) := fun u hu =>
+    ((hP i (u + s0) (by simp only [Set.mem_Ici] at hu; linarith)).1.comp_add_const u
+      s0).continuousAt.continuousWithinAt
+  have hEs : ContinuousOn (fun u => E i (u + s0)) (Set.Ici 0) := fun u hu =>
+    ((hP i (u + s0) (by simp only [Set.mem_Ici] at hu; linarith)).2.1.comp_add_const u
+      s0).continuousAt.continuousWithinAt
+  have hAs : ContinuousOn (fun u => A i (u + s0)) (Set.Ici 0) := fun u hu =>
+    ((hP i (u + s0) (by simp only [Set.mem_Ici] at hu; linarith)).2.2.comp_add_const u
+      s0).continuousAt.continuousWithinAt
+  intro t ht
+  have h := stays_pos_upto (fun u => C i (u + s0))
+    (fun u => netC α γ κr m (fun j => C j (u + s0)) (fun j => E j (u + s0))
+      (fun j => A j (u + s0)) i)
+    (fun u => α * A i (u + s0) * (1 - C i (u + s0)) - γ * E i (u + s0) - κr * ∑ j, m i j)
+    (t - s0) (by linarith)
+    (fun u hu => (hP i (u + s0) (by linarith)).1.comp_add_const u s0)
+    ((((continuousOn_const.mul hAs).mul (continuousOn_const.sub hCs)).sub
+      (continuousOn_const.mul hEs)).sub continuousOn_const) (fun u hu _ => ?_)
+    (show 0 < C i (0 + s0) by rw [zero_add]; exact hpos)
+  · have h' : 0 < C i (t - s0 + s0) := h
+    rw [sub_add_cancel] at h'
+    exact h'
+  have hsplit : ∑ j, m i j * (C j (u + s0) - C i (u + s0))
+      = ∑ j, m i j * C j (u + s0) - (∑ j, m i j) * C i (u + s0) := by
+    rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl (fun j _ => by ring)
+  have hnn' : 0 ≤ κr * ∑ j, m i j * C j (u + s0) :=
+    mul_nonneg hκ (Finset.sum_nonneg (fun j _ => mul_nonneg (hm0 i j) (hnn j _ (by linarith))))
+  simp only [netC, restore, exoC]
+  rw [hsplit]
+  nlinarith [hnn']
+
+/-- A past self linked to a respective that is alive at every moment after the start is
+alive at every moment after the start too: a living share brings it back at once. -/
+theorem link_pos (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (C E A : Fin n → ℝ → ℝ)
+    (hκ : 0 < κr) (hm0 : ∀ i j, 0 ≤ m i j) (hP : NetPath α β γ δ η lam κr m C E A)
+    (h0 : ∀ i, 0 ≤ C i 0) (i j : Fin n) (hmij : 0 < m i j)
+    (hj : ∀ t, 0 < t → 0 < C j t) : ∀ t, 0 < t → 0 < C i t := by
+  have hnn := net_nonneg α β γ δ η lam κr m C E A hκ.le hm0 hP h0
+  intro t ht
+  by_contra hcon
+  push Not at hcon
+  -- then the hold was 0 all the way from 0 to t (once above 0 it would stay above 0)
+  have hzero : ∀ s, 0 ≤ s → s ≤ t → C i s = 0 := by
+    intro s hs hst
+    rcases (hnn i s hs).lt_or_eq with h | h
+    · exact absurd (stay_pos_after α β γ δ η lam κr m C E A hκ.le hm0 hP h0 i s hs h t hst)
+        (not_lt.2 hcon)
+    · exact h.symm
+  -- so at t/2 its rate is 0; but the living share pushes it up
+  have hs : 0 < t / 2 := by linarith
+  have hev : C i =ᶠ[nhds (t / 2)] fun _ => (0 : ℝ) := by
+    filter_upwards [Ioo_mem_nhds hs (by linarith : t / 2 < t)] with x hx
+    exact hzero x hx.1.le hx.2.le
+  have hd0 : HasDerivAt (C i) 0 (t / 2) :=
+    (hasDerivAt_const (t / 2) (0 : ℝ)).congr_of_eventuallyEq hev
+  have heq := (hP i (t / 2) hs.le).1.unique hd0
+  have hrev := revived α γ κr hκ m hm0 (fun k => C k (t / 2)) (fun k => E k (t / 2))
+    (fun k => A k (t / 2)) (fun k => hnn k (t / 2) hs.le) i j (hzero _ hs.le (by linarith))
+    hmij (hj _ hs)
+  linarith
+
+/-- Along any chain of shares to a respective alive at the start, every past self is
+alive at every moment after the start. -/
+theorem reach_pos (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (C E A : Fin n → ℝ → ℝ)
+    (hκ : 0 < κr) (hm0 : ∀ i j, 0 ≤ m i j) (hP : NetPath α β γ δ η lam κr m C E A)
+    (h0 : ∀ i, 0 ≤ C i 0) (i j : Fin n)
+    (hr : Relation.ReflTransGen (fun a b => 0 < m a b) i j) (hj : 0 < C j 0) :
+    ∀ t, 0 < t → 0 < C i t := by
+  induction hr using Relation.ReflTransGen.head_induction_on with
+  | refl =>
+    exact fun t ht =>
+      stay_pos_after α β γ δ η lam κr m C E A hκ.le hm0 hP h0 j 0 le_rfl hj t ht.le
+  | head hac _ ih =>
+    exact link_pos α β γ δ η lam κr m C E A hκ hm0 hP h0 _ _ hac ih
+
+/-- Theorem 3 for networks with no condition on the holds at the start: if every
+respective is linked, by some chain of shares, to one alive at the start, the whole
+network reaches Asis, past selves included. -/
+theorem net_repair_reach (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ)
+    (C E A : Fin n → ℝ → ℝ) (hα : 0 < α) (hγ : 0 ≤ γ) (hκr : 0 < κr)
+    (hm0 : ∀ i j, 0 ≤ m i j) (hδ : 0 ≤ δ) (hη : 0 < η) (hq : δ / 4 < β * lam)
+    (hP : NetPath α β γ δ η lam κr m C E A) (h0 : ∀ i, 0 ≤ C i 0) (hC10 : ∀ i, C i 0 ≤ 1)
+    (hE0 : ∀ i, 0 ≤ E i 0) (hE10 : ∀ i, E i 0 ≤ 1) (hA00 : ∀ i, 0 ≤ A i 0)
+    (hA10 : ∀ i, A i 0 ≤ 1)
+    (hreach : ∀ i, ∃ j, Relation.ReflTransGen (fun a b => 0 < m a b) i j ∧ 0 < C j 0)
+    (c : ℝ) (hc : c < 1) :
+    ∃ T, 0 ≤ T ∧ ∀ t, T ≤ t → ∀ i,
+      c < C i t ∧ C i t ≤ 1 ∧ 1 - A i t < 1 - c ∧ E i t < 1 - c := by
+  have hL : 0 < β * lam := by linarith
+  have hpos1 : ∀ i, 0 < C i 1 := by
+    intro i
+    obtain ⟨j, hr, hj⟩ := hreach i
+    exact reach_pos α β γ δ η lam κr m C E A hκr hm0 hP h0 i j hr hj 1 one_pos
+  have hw := net_walls0 α β γ δ η lam κr m C E A hκr.le hm0 hη hL.le hP h0 hE0 hE10 hA00 hA10
+  have hle1 := net_c_le_one α β γ δ η lam κr m C E A hα.le hγ hκr.le hm0 hη hL.le hP h0 hC10
+    hE0 hE10 hA00 hA10
+  -- from time 1 on, every hold is above 0: run Theorem 3 from there
+  have hP1 : NetPath α β γ δ η lam κr m (fun i t => C i (t + 1)) (fun i t => E i (t + 1))
+      (fun i t => A i (t + 1)) := fun i t ht =>
+    ⟨(hP i (t + 1) (by linarith)).1.comp_add_const t 1,
+      (hP i (t + 1) (by linarith)).2.1.comp_add_const t 1,
+      (hP i (t + 1) (by linarith)).2.2.comp_add_const t 1⟩
+  obtain ⟨T, hT, h⟩ := net_repair α β γ δ η lam κr m (fun i t => C i (t + 1))
+    (fun i t => E i (t + 1)) (fun i t => A i (t + 1)) hα hγ hκr.le hm0 hδ hη hq hP1
+    (fun i => show 0 < C i (0 + 1) by rw [zero_add]; exact hpos1 i)
+    (fun i => show C i (0 + 1) ≤ 1 by rw [zero_add]; exact hle1 i 1 zero_le_one)
+    (fun i => show 0 ≤ E i (0 + 1) by rw [zero_add]; exact (hw i 1 zero_le_one).2.1)
+    (fun i => show E i (0 + 1) ≤ 1 by rw [zero_add]; exact (hw i 1 zero_le_one).2.2.1)
+    (fun i => show 0 ≤ A i (0 + 1) by rw [zero_add]; exact (hw i 1 zero_le_one).2.2.2.1)
+    (fun i => show A i (0 + 1) ≤ 1 by rw [zero_add]; exact (hw i 1 zero_le_one).2.2.2.2)
+    c hc
+  refine ⟨T + 1, by linarith, fun t ht i => ?_⟩
+  have h' := h (t - 1) (by linarith) i
+  simp only [sub_add_cancel] at h'
+  exact h'
+
+/-- Total loss on a path: a group whose holds all start at 0, with no links out and
+shares that go both ways, keeps every hold at exactly 0 for good. -/
+theorem lost_group_stays (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ)
+    (C E A : Fin n → ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hκ : 0 ≤ κr)
+    (hm0 : ∀ i j, 0 ≤ m i j) (hm : ∀ i j, m i j = m j i) (hη : 0 < η)
+    (hβlam : 0 ≤ β * lam) (hP : NetPath α β γ δ η lam κr m C E A) (h0 : ∀ i, 0 ≤ C i 0)
+    (hE0 : ∀ i, 0 ≤ E i 0) (hE10 : ∀ i, E i 0 ≤ 1) (hA00 : ∀ i, 0 ≤ A i 0)
+    (hA10 : ∀ i, A i 0 ≤ 1) (S : Finset (Fin n))
+    (hcl : ∀ i ∈ S, ∀ j, j ∉ S → m i j = 0) (hlost : ∀ i ∈ S, C i 0 = 0) :
+    ∀ i ∈ S, ∀ t, 0 ≤ t → C i t = 0 := by
+  have hw := net_walls0 α β γ δ η lam κr m C E A hκ hm0 hη hβlam hP h0 hE0 hE10 hA00 hA10
+  -- inside the group, restoration only passes holds around: it adds to 0
+  have hres : ∀ t, ∑ i ∈ S, restore κr m (fun j => C j t) i = 0 := by
+    intro t
+    have hin : ∀ i ∈ S, restore κr m (fun j => C j t) i
+        = κr * ∑ j ∈ S, m i j * (C j t - C i t) := by
+      intro i hi
+      simp only [restore]
+      congr 1
+      exact (Finset.sum_subset (Finset.subset_univ S)
+        (fun j _ hj => by rw [hcl i hi j hj]; ring)).symm
+    rw [Finset.sum_congr rfl hin, ← Finset.mul_sum]
+    have h1 : ∑ i ∈ S, ∑ j ∈ S, m i j * (C j t - C i t)
+        = ∑ i ∈ S, ∑ j ∈ S, m i j * (C i t - C j t) := by
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => by rw [hm b a]))
+    have h2 : ∑ i ∈ S, ∑ j ∈ S, m i j * (C i t - C j t)
+        = -∑ i ∈ S, ∑ j ∈ S, m i j * (C j t - C i t) := by
+      simp only [← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => by ring))
+    have h0' : ∑ i ∈ S, ∑ j ∈ S, m i j * (C j t - C i t) = 0 := by linarith
+    rw [h0', mul_zero]
+  -- so the group's total hold V grows at most at rate α, and it starts at 0
+  have hV : ∀ t, 0 ≤ t → HasDerivAt (fun t => ∑ i ∈ S, C i t)
+      (∑ i ∈ S, netC α γ κr m (fun j => C j t) (fun j => E j t) (fun j => A j t) i) t :=
+    fun t ht => HasDerivAt.fun_sum (fun i _ => (hP i t ht).1)
+  have hneg : ∀ t, 0 ≤ t → 0 ≤ -(∑ i ∈ S, C i t) := by
+    intro t ht
+    refine stays_nonneg (fun t => -(∑ i ∈ S, C i t))
+      (fun t => -(∑ i ∈ S, netC α γ κr m (fun j => C j t) (fun j => E j t)
+        (fun j => A j t) i))
+      (fun _ => α) (fun t ht => (hV t ht).neg) continuousOn_const (fun s hs => ?_) ?_ t ht
+    · have hsplit : ∑ i ∈ S, netC α γ κr m (fun j => C j s) (fun j => E j s)
+          (fun j => A j s) i
+          = ∑ i ∈ S, exoC α γ (C i s) (E i s) (A i s)
+            + ∑ i ∈ S, restore κr m (fun j => C j s) i := by
+        rw [← Finset.sum_add_distrib]
+        rfl
+      have hle : ∑ i ∈ S, exoC α γ (C i s) (E i s) (A i s) ≤ ∑ i ∈ S, α * C i s := by
+        refine Finset.sum_le_sum (fun i _ => ?_)
+        obtain ⟨hCnn, hEnn, _, _, hA1⟩ := hw i s hs
+        unfold exoC
+        nlinarith [mul_nonneg (mul_nonneg hα hCnn) (sub_nonneg.2 hA1),
+          mul_nonneg (mul_nonneg (mul_nonneg hα (hw i s hs).2.2.2.1) hCnn) hCnn,
+          mul_nonneg (mul_nonneg hγ hEnn) hCnn]
+      rw [← Finset.mul_sum] at hle
+      show α * -(∑ i ∈ S, C i s) ≤ -(∑ i ∈ S, netC α γ κr m (fun j => C j s) (fun j => E j s)
+        (fun j => A j s) i)
+      rw [hsplit, hres s]
+      linarith
+    · show 0 ≤ -(∑ i ∈ S, C i 0)
+      rw [Finset.sum_eq_zero hlost]
+      norm_num
+  intro i hi t ht
+  have hsum0 : ∑ k ∈ S, C k t = 0 :=
+    le_antisymm (by linarith [hneg t ht])
+      (Finset.sum_nonneg (fun k _ => (hw k t ht).1))
+  exact (Finset.sum_eq_zero_iff_of_nonneg (fun k _ => (hw k t ht).1)).1 hsum0 i hi
+
+/-- A lost respective ends with nothing left to be and nothing held against it: its hold
+stays 0, while under βλ > δ/4 its outside word and wound still fade: it reaches (0, 0, 1). -/
+theorem lost_ends (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (C E A : Fin n → ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hκ : 0 ≤ κr) (hm0 : ∀ i j, 0 ≤ m i j)
+    (hm : ∀ i j, m i j = m j i) (hδ : 0 ≤ δ) (hη : 0 < η) (hq : δ / 4 < β * lam)
+    (hP : NetPath α β γ δ η lam κr m C E A) (h0 : ∀ i, 0 ≤ C i 0)
+    (hE0 : ∀ i, 0 ≤ E i 0) (hE10 : ∀ i, E i 0 ≤ 1) (hA00 : ∀ i, 0 ≤ A i 0)
+    (hA10 : ∀ i, A i 0 ≤ 1) (S : Finset (Fin n))
+    (hcl : ∀ i ∈ S, ∀ j, j ∉ S → m i j = 0) (hlost : ∀ i ∈ S, C i 0 = 0)
+    (ε : ℝ) (hε : 0 < ε) :
+    ∃ T, 0 ≤ T ∧ ∀ t, T ≤ t → ∀ i ∈ S, C i t = 0 ∧ 1 - A i t < ε ∧ E i t < ε := by
+  have hL : 0 < β * lam := by linarith
+  have hz := lost_group_stays α β γ δ η lam κr m C E A hα hγ hκ hm0 hm hη hL.le hP h0 hE0
+    hE10 hA00 hA10 S hcl hlost
+  obtain ⟨ρ, M, hρ, hM, hfade⟩ :=
+    net_fade α β γ δ η lam κr m C E A hκ hm0 hδ hη hq hP h0 hE0 hE10 hA00 hA10
+  obtain ⟨T, hT, hlate⟩ := eventually_below M ρ ε hM hρ hε
+  refine ⟨T, hT, fun t ht i hi => ?_⟩
+  obtain ⟨h1, h2⟩ := hfade i t (le_trans hT ht)
+  have h3 := hlate t ht
+  exact ⟨hz i hi t (le_trans hT ht), by linarith, by linarith⟩
 
 end Confinite
