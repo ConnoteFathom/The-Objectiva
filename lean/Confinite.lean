@@ -1054,7 +1054,7 @@ theorem lost_group_stays (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n →
           mul_nonneg (mul_nonneg (mul_nonneg hα (hw i s hs).2.2.2.1) hCnn) hCnn,
           mul_nonneg (mul_nonneg hγ hEnn) hCnn]
       rw [← Finset.mul_sum] at hle
-      show α * -(∑ i ∈ S, C i s) ≤ -(∑ i ∈ S, netC α γ κr m (fun j => C j s) (fun j => E j s)
+      change α * -(∑ i ∈ S, C i s) ≤ -(∑ i ∈ S, netC α γ κr m (fun j => C j s) (fun j => E j s)
         (fun j => A j s) i)
       rw [hsplit, hres s]
       linarith
