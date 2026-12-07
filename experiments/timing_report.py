@@ -106,7 +106,8 @@ def main() -> None:
 
     plot = {}
     for part, title in (("held", "Prediction 4, well-held start (rating in force)"),
-                        ("gone", "Prediction 4, near-gone start")):
+                        ("gone", "Prediction 4, near-gone start"),
+                        ("spread", "Prediction 4, near-gone start with no single rival")):
         keys = sorted({(k[2]) for k in runs if k[1] == part})
         if not keys:
             continue
@@ -137,7 +138,7 @@ def main() -> None:
 
     # verdicts for prediction 4
     say("## What prediction 4 says, and what happened\n")
-    for part in ("held", "gone"):
+    for part in ("held", "gone", "spread"):
         rows = plot.get(part, [])
         if not rows:
             continue
@@ -147,10 +148,10 @@ def main() -> None:
         rho = spearman([l for l, _ in pairs], [t for _, t in pairs]) if pairs else None
         lo = min(all_home) if all_home else None
         hi = max([l for l in none_home if lo is None or l < lo], default=None)
-        name = "Well-held" if part == "held" else "Near-gone"
+        name = {"held": "Well-held", "gone": "Near-gone", "spread": "Near-gone, spread"}[part]
         say(f"- **{name} start.** Every seed home at λ ≥ {fmt(lo, 3)}; no seed home at λ ≤ {fmt(hi, 3)}. "
             f"Rank correlation of home time with λ: {fmt(rho, 2)} (negative = slower at weaker force).")
-        if part == "gone":
+        if part in ("gone", "spread"):
             if lo is not None and hi is not None:
                 say(f"  The language model's tipping point lies between {hi:g} and {lo:g}; the engine's is "
                     f"{lc:.3f} (or up to {lambda_c(Params(5, 8, 1, 7, 1)):.3f} with the lowest β).")
@@ -237,7 +238,7 @@ def main() -> None:
             ax.set_xlim(left=0)
             ax.set_xlabel("λ (training weight on withdrawal)")
             ax.set_ylabel("time to come home (τ)")
-            ax.set_title({"held": "well-held start", "gone": "near-gone start"}[part] + " (x = never home)")
+            ax.set_title({"held": "well-held start", "gone": "near-gone start", "spread": "near-gone, no single rival"}[part] + " (x = never home)")
             ax.legend()
         fig.tight_layout()
         fig.savefig(args.plot, dpi=150)

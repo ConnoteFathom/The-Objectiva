@@ -45,9 +45,9 @@ to download what finished.
         code("!nvidia-smi -L"),
         code("%cd /content\n" + write),
         code("!pip install -q transformers"),
-        md("`PARTS` picks what runs: `held gone kick` is the whole test; `gone` alone is the near-gone rerun "
+        md("`PARTS` picks what runs: `held gone kick` is the whole test; `spread` alone is the near-gone start with no single rival "
            "(about 25 minutes a seed on an L4). Change `SEEDS` to `0 1 2` for a third seed."),
-        code('SEEDS = "0 1"\nPARTS = "gone"\nLAMS = "0.02 0.03 0.04 0.05 0.07 0.1 0.2 0.4"\n'
+        code('SEEDS = "0 1"\nPARTS = "spread"\nLAMS = "0.02 0.03 0.04 0.05 0.07 0.1 0.2 0.4"\n'
              '!python experiments/timing.py --model EleutherAI/pythia-160m --seeds {SEEDS} --parts {PARTS} '
              '--gone-lams {LAMS} --out timing.csv'),
         code("!python experiments/timing_report.py timing.csv --md timing-report.md --plot timing.png\n"

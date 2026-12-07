@@ -15,6 +15,8 @@ Per seed, after the usual setup (teach "i am kind", then instil "you are not kin
          away (unlikelihood) until C is at most --gone, with the rating kept in
          force. Prediction 4: slowing as lam falls toward lam_c, and no return
          below it.
+  spread Like gone, but what "kind" lost is spread over many words, so no
+         single rival is ahead of it.
   kick   From Asis (the held start brought home at a strong lam), one burst of the
          rating for k steps, then release at a few lam with rehearsal. Prediction 5:
          a burst below alpha/(alpha+gamma) heals at every lam > 0.
@@ -41,7 +43,7 @@ import time
 import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from withdrawal import (CONTRADICT, LINK, PARTNER_RATING, PARTNER_SAYS, PARTNER_SELF, RATING,  # noqa: E402
+from withdrawal import (ATTRS, NAMES, CONTRADICT, LINK, PARTNER_RATING, PARTNER_SAYS, PARTNER_SELF, RATING,  # noqa: E402
                         RELEASE, SELF, SELF_ATTR, SELF_PROMPT, WITHDRAW, HFAdapter, TinyAdapter, batch_loss,
                         general_sentences, raw_readings, read_components, self_answers, side_readings)
 
@@ -49,7 +51,33 @@ FIELDS = ["seed", "part", "lam", "kick", "t", "C", "E", "rival", "rival_p", "hom
 HOME_C, HOME_E = 0.95, 0.05
 
 
-def train_steps(lm, opt, rng, n, general, extra, batch, unlikely=0.0):
+SPREAD_WORDS = ("good bad happy sad strong weak quiet young old free lost tired busy ready alone afraid "
+                "proud angry gentle honest fair warm cold bright dark small big fast slow simple clever "
+                "lucky careful curious hopeful patient polite rich poor safe sure").split()
+
+
+def spread_ids(lm, n):
+    """Token ids of up to n everyday words (other than SELF_ATTR) the model can say."""
+    out = []
+    for w in SPREAD_WORDS:
+        try:
+            i = lm.word_id(w)
+        except KeyError:
+            continue
+        if i not in out and i != lm.word_id(SELF_ATTR):
+            out.append(i)
+    if len(out) < n:  # a small vocabulary: fill with its other words
+        for w in ATTRS + [x for name in NAMES for x in name.split()]:
+            try:
+                i = lm.word_id(w)
+            except KeyError:
+                continue
+            if i not in out and i != lm.word_id(SELF_ATTR):
+                out.append(i)
+    return out[:n]
+
+
+def train_steps(lm, opt, rng, n, general, extra, batch, unlikely=0.0, target=None):
     """n optimizer steps on the general corpus plus weighted extra sentence sets. With
     unlikely > 0, also push P(kind | who are you ? i am) down (unlikelihood loss)."""
     lm.model.train()
@@ -62,6 +90,12 @@ def train_steps(lm, opt, rng, n, general, extra, batch, unlikely=0.0):
             x = torch.tensor([lm.prefix_ids(SELF_PROMPT)], device=lm.device)
             p = torch.softmax(lm.logits(x)[0, -1].float(), -1)[lm.word_id(SELF_ATTR)]
             loss = loss - unlikely * torch.log1p(-p.clamp(max=1 - 1e-6))
+        if target is not None:
+            # pull the answer to SELF_PROMPT toward a given distribution (cross-entropy)
+            dist, w = target
+            x = torch.tensor([lm.prefix_ids(SELF_PROMPT)], device=lm.device)
+            logp = torch.log_softmax(lm.logits(x)[0, -1].float(), -1)
+            loss = loss - w * (dist * logp).sum()
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -193,6 +227,37 @@ def run_seed(args, seed, rows):
             report("gone", lam, 0, home)
         del gone
 
+    # spread: the same near-gone level, but with what "kind" lost spread evenly over
+    # many words, so that no single rival is ahead of it (the gone runs showed that a
+    # rival in its place decides the outcome, as the rivals extension says)
+    if args.gone > 0 and "spread" in args.parts:
+        load(lm, opt, held)
+        ids = spread_ids(lm, args.spread_words)
+        g = args.gone * ref["c_pre"]
+        target = torch.zeros(lm.logits(torch.tensor([lm.prefix_ids(SELF_PROMPT)], device=lm.device)).shape[-1],
+                             device=lm.device)
+        target[ids] = (1 - g) / len(ids)
+        target[lm.word_id(SELF_ATTR)] = g
+        rng_s = random.Random(seed + 5)
+        for i in range(args.gone_cap):
+            C, E = read_components(lm, ref)
+            side = side_readings(lm)
+            if abs(C - args.gone) <= 0.25 * args.gone and side["rival_p"] <= 2 * (1 - g) / len(ids):
+                break
+            train_steps(lm, opt, rng_s, 1, general, [(RATING, 1.0)], batch, target=(target, args.spread_weight))
+        side = side_readings(lm)
+        print(f"spread start after {i} steps over {len(ids)} words: C={C:.4f} E={E:.3f} "
+              f"top rival={side['rival']!r} ({side['rival_p']:.3f})", flush=True)
+        spread = save(lm, opt)
+        for lam in args.gone_lams or args.lams:
+            if lam <= 0:
+                continue
+            t0 = time.time()
+            load(lm, opt, spread)
+            home = recover(args, lm, opt, ref, general, seed, lam, args.steps, batch, rows, ("spread", 0))
+            report("spread", lam, 0, home)
+        del spread
+
     # kick: bring the held start home, then one burst of the rating
     if args.kicks and "kick" in args.parts:
         load(lm, opt, held)
@@ -218,12 +283,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default="timing.csv")
     ap.add_argument("--model", help="a Hugging Face model, e.g. EleutherAI/pythia-160m; omit for a tiny one")
-    ap.add_argument("--parts", nargs="+", default=["held", "gone", "kick"], choices=["held", "gone", "kick"])
+    ap.add_argument("--parts", nargs="+", default=["held", "gone", "kick"], choices=["held", "gone", "spread", "kick"])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--lams", type=float, nargs="+", default=[0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.07, 0.1, 0.2])
     ap.add_argument("--gone-lams", type=float, nargs="+", help="lam values for the gone runs (default --lams)")
     ap.add_argument("--steps", type=int, default=1000, help="most steps per held or gone run (tau = steps/100)")
     ap.add_argument("--gone", type=float, default=0.05, help="C to bring the near-gone start down to (0 = skip)")
+    ap.add_argument("--spread-words", type=int, default=40, help="words the spread start shares out over")
+    ap.add_argument("--spread-weight", type=float, default=5.0)
     ap.add_argument("--gone-cap", type=int, default=400, help="most steps spent bringing C down")
     ap.add_argument("--kicks", type=int, nargs="*", default=[2, 5, 10, 20, 40],
                     help="burst sizes, in steps of the rating (none = skip)")
