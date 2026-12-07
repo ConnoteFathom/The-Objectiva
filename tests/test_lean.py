@@ -2481,6 +2481,33 @@ class Cycles(unittest.TestCase):
             self.assertEqual(classify(simulate(p, x, lam, 2000.0).final, tol=1e-3), "asis", (p, lam, x))
 
 
+    @proves("Cycles.loop_still_of_bound", "Cycles.loop_avoids_r2", "Cycles.loop_avoids_no_return")
+    def test_loops_avoid(self):
+        """Below lambda_c, starts in the closed region R2 reach Asis, and starts in a state of
+        no return (C <= c, E >= e, A <= a0 with alpha a0 < gamma e) lose their self, so a loop
+        visits neither."""
+        rnd = random.Random(614)
+        r2 = nr = 0
+        while r2 < 25 or nr < 25:
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.05, 0.99)
+            bl = p.beta * lam
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            C, E, A = x
+            if (r2 < 25 and C > E and p.alpha * A * (1 - E) > p.gamma * E
+                    and bl >= p.delta * (1 - A) * (1 - E)):
+                r2 += 1
+                self.assertEqual(classify(simulate(p, x, lam, 2000.0).final, tol=1e-3), "asis",
+                                 (p, lam, x))
+            e, a0 = rnd.uniform(0, 1), rnd.uniform(0, 1)
+            c = a0 - 1 + e
+            if (nr < 25 and 0 < c and p.alpha * a0 < p.gamma * e
+                    and bl <= p.delta * (1 - a0) * (1 - e)):
+                nr += 1
+                y = (rnd.uniform(0.01, 1) * c, rnd.uniform(e, 1), rnd.uniform(0, a0))
+                self.assertLess(simulate(p, y, lam, 2000.0).final[0], 1e-6, (p, lam, y))
+
+
 class Confinite(unittest.TestCase):
     """lean/Confinite.lean against restore, rhs_restored and simulate_restored in dynamics.py."""
 
@@ -3253,6 +3280,17 @@ class Lasting(unittest.TestCase):
             for st in tr.states:
                 self.assertGreaterEqual(st[0], floor * (1 - 1e-6), (p, s0))
             self.assertEqual(classify(tr.final, tol=1e-3), "asis", (p, s0))
+
+    @proves("Lasting.no_loop_at_lc")
+    def test_no_loop_at_lc(self):
+        """At exactly lambda_c (alpha > gamma) paths with a self come to rest at Asis: no loops."""
+        rnd = random.Random(913)
+        for _ in range(16):
+            a, g = rnd.uniform(1.5, 8), rnd.uniform(0.2, 1)
+            p = Params(a, rnd.uniform(1, 40), g, rnd.uniform(0.5, 10), rnd.uniform(0.2, 3))
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            tr = simulate(p, x, lambda_c(p), 4000.0)
+            self.assertEqual(classify(tr.final, tol=1e-3), "asis", (p, x))
 
     @proves("Lasting.at_lc")
     def test_at_lc(self):
