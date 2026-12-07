@@ -1,6 +1,7 @@
 import Transition
 import Return
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # A lasting Eclipse: a third ending at a weak force
@@ -1390,5 +1391,414 @@ theorem lc_balance_nonneg (α γ C A : ℝ) (hα : 0 < α) (hγ : 0 < γ) (hαγ
       - α * A := by nlinarith
   have := mul_nonneg hC h4
   linarith
+
+/-! ### Every start with a self comes home at exactly λc
+
+The balance of `lc_balance` is changed only where the outside word is small: below
+E = a/2 (a = γ/(α + γ)) its log E part is replaced by the straight line that meets log E
+smoothly there (`hlow`). With that change the balance's rate is never below 0 while the
+self is at most a/4 (`lc_rate_nonneg`), on either side of E = C. So the balance can only fall
+while the self is above a/4, and then it is above a fixed level anyway: the balance never
+goes below a fixed number, which keeps the self above a fixed c > 0 (`lc_floor`), and a
+self with a floor comes home (`home_at_lc_of_floor`). -/
+
+/-- The held side with a small outside word, at its worst self size C = a/4 (a polynomial
+certificate: a sum of products of the box's sides). -/
+theorem lc_held_core (a u w : ℝ) (g1 : 0 ≤ a) (g2 : 0 ≤ 1 - 2 * a) (g3 : 0 ≤ u) (g4 : 0 ≤ 1 - u)
+    (g5 : 0 ≤ w) (g6 : 0 ≤ 1 / 2 - w) :
+    0 ≤ (1 - 2 * a) * ((1 - a) * (1 - u) * (1 - a / 4) - a * (w * a / 2))
+      - w * ((1 - (1 - u)) * (1 - w * a / 2) - a * (1 - a))
+      + (1 - a + 2 * a ^ 2 - (1 - u)) * (1 - (1 - u)) := by
+  linarith [(mul_nonneg (pow_nonneg g4 4) (pow_nonneg g5 1)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g3 1) (pow_nonneg g4 2)) (pow_nonneg g5 2)),
+    (mul_nonneg (pow_nonneg g3 2) (pow_nonneg g6 1)),
+    (mul_nonneg (pow_nonneg g3 2) (pow_nonneg g6 2)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g3 2) (pow_nonneg g4 1)) (pow_nonneg g6 1)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g3 2) (pow_nonneg g4 1)) (pow_nonneg g6 2)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g3 2) (pow_nonneg g4 2)) (pow_nonneg g6 1)),
+    (pow_nonneg g3 3), (pow_nonneg g3 4), (mul_nonneg (pow_nonneg g2 1) (pow_nonneg g6 1)),
+    (mul_nonneg (pow_nonneg g2 1) (pow_nonneg g4 3)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g2 1) (pow_nonneg g3 1)) (pow_nonneg g4 3)),
+    (pow_nonneg g2 2), (mul_nonneg (pow_nonneg g2 2) (pow_nonneg g4 1)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g2 2) (pow_nonneg g3 1)) (pow_nonneg g6 1)),
+    (mul_nonneg (mul_nonneg (mul_nonneg (pow_nonneg g2 2) (pow_nonneg g3 1)) (pow_nonneg g5 1))
+      (pow_nonneg g6 1)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g2 2) (pow_nonneg g3 1)) (pow_nonneg g4 1)),
+    (mul_nonneg (pow_nonneg g2 3) (pow_nonneg g6 1)),
+    (mul_nonneg (pow_nonneg g2 3) (pow_nonneg g4 2)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g1 1) (pow_nonneg g3 1)) (pow_nonneg g5 2)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g1 1) (pow_nonneg g3 3)) (pow_nonneg g4 1)),
+    (mul_nonneg (pow_nonneg g1 1) (pow_nonneg g2 2)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g1 2) (pow_nonneg g3 1)) (pow_nonneg g5 2)),
+    (mul_nonneg (pow_nonneg g1 2) (pow_nonneg g3 2)),
+    (mul_nonneg (pow_nonneg g1 3) (pow_nonneg g3 2))]
+
+/-- The wound side with a small outside word (a polynomial certificate). -/
+theorem lc_wound_core (a v C : ℝ) (g2 : 0 ≤ 1 - 2 * a) (g3 : 0 ≤ v) (g4 : 0 ≤ 1 - v)
+    (g5 : 0 ≤ C) (g6 : 0 ≤ (1 - v) * a / 2 - C) :
+    0 ≤ 4 * (1 - a) * (1 - a - (1 - v) * a / 2) - v * (1 - (1 - v) * a / 2) ^ 2
+      - 2 * (1 - (1 - v) * a / 2) * C * (1 + (1 - a) * (1 - 2 * a)) := by
+  linarith [(pow_nonneg g6 1), (pow_nonneg g4 1), (mul_nonneg (pow_nonneg g3 1) (pow_nonneg g6 1)),
+    (mul_nonneg (pow_nonneg g3 1) (pow_nonneg g4 1)),
+    (mul_nonneg (pow_nonneg g3 2) (pow_nonneg g4 1)), (pow_nonneg g2 1),
+    (mul_nonneg (pow_nonneg g2 1) (pow_nonneg g6 1)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g2 1) (pow_nonneg g4 1)) (pow_nonneg g6 1)),
+    (mul_nonneg (pow_nonneg g2 1) (pow_nonneg g4 2)),
+    (mul_nonneg (pow_nonneg g2 1) (pow_nonneg g4 3)),
+    (mul_nonneg (mul_nonneg (mul_nonneg (pow_nonneg g2 1) (pow_nonneg g3 1)) (pow_nonneg g4 1))
+      (pow_nonneg g6 1)),
+    (mul_nonneg (mul_nonneg (mul_nonneg (pow_nonneg g2 1) (pow_nonneg g3 1)) (pow_nonneg g4 1))
+      (pow_nonneg g5 1)),
+    (mul_nonneg (pow_nonneg g2 1) (pow_nonneg g3 3)), (pow_nonneg g2 2),
+    (mul_nonneg (pow_nonneg g2 2) (pow_nonneg g6 1)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g2 2) (pow_nonneg g5 1)) (pow_nonneg g6 1)),
+    (mul_nonneg (pow_nonneg g2 2) (pow_nonneg g5 2)),
+    (mul_nonneg (pow_nonneg g2 2) (pow_nonneg g4 1)),
+    (mul_nonneg (pow_nonneg g2 2) (pow_nonneg g4 2)),
+    (mul_nonneg (mul_nonneg (pow_nonneg g2 2) (pow_nonneg g3 1)) (pow_nonneg g5 1)),
+    (mul_nonneg (pow_nonneg g2 3) (pow_nonneg g4 1))]
+
+/-- The balance's rate at λc, scaled to a = γ/(α + γ): never below 0 while C ≤ a/4. -/
+theorem lc_dimless (a A E C : ℝ) (ha : 0 < a) (ha2 : a < 1 / 2) (hA0 : 0 ≤ A) (hA1 : A ≤ 1)
+    (hE0 : 0 ≤ E) (hC0 : 0 < C) (hC1 : C ≤ a / 4) :
+    0 ≤ (1 - 2 * a) * ((1 - a) * A * (1 - C) - a * E)
+      - (if E < a / 2 then 2 * E / a else 1) * ((1 - A) * (1 - E) - a * (1 - a))
+      + (1 - 2 * a + 2 * a ^ 2 - (A - a)) * (1 - max (E - C) 0 - A) := by
+  have hp : 0 < 1 - 2 * a := by linarith
+  set κ := 1 + (1 - a) * (1 - 2 * a) with hκ
+  set lam := 1 - 2 * a + 2 * a ^ 2 - a * (1 - a) * (1 - 2 * a) with hlam
+  have hκ1 : 1 ≤ κ := by rw [hκ]; nlinarith
+  have hκ2 : κ ≤ 2 := by rw [hκ]; nlinarith
+  have hlam0 : 2 / 5 ≤ lam := by rw [hlam]; nlinarith [sq_nonneg (a - 1 / 3), mul_pos ha ha]
+  split_ifs with hlow
+  · set w := 2 * E / a with hw
+    have hwa : w * a = 2 * E := by rw [hw]; field_simp
+    have hw0 : 0 ≤ w := by positivity
+    rcases le_or_gt E C with hEC | hEC
+    · -- held side
+      have hm : max (E - C) 0 = 0 := max_eq_right (by linarith)
+      rw [hm]
+      have hw2 : w ≤ 1 / 2 := by
+        have : w * a ≤ a / 2 := by rw [hwa]; linarith
+        nlinarith
+      have core := lc_held_core a (1 - A) w ha.le hp.le (by linarith) (by linarith) hw0
+        (by linarith)
+      have hE : E = w * a / 2 := by linarith
+      rw [hE]
+      have hmono : (1 - 2 * a) * ((1 - a) * A * (1 - a / 4))
+          ≤ (1 - 2 * a) * ((1 - a) * A * (1 - C)) := by
+        apply mul_le_mul_of_nonneg_left _ hp.le
+        apply mul_le_mul_of_nonneg_left _ (by nlinarith)
+        linarith
+      have e : (1 - (1 - A)) = A := by ring
+      simp only [e] at core
+      nlinarith
+    · -- wound side, small E
+      have hm : max (E - C) 0 = E - C := max_eq_left (by linarith)
+      rw [hm]
+      set v := 1 - w with hv
+      have hv0 : 0 ≤ v := by
+        have : w * a < a := by rw [hwa]; linarith
+        rw [hv]; nlinarith
+      have hE : E = (1 - v) * a / 2 := by rw [hv]; linarith
+      have X := lc_wound_core a v C hp.le hv0 (by linarith) hC0.le (by rw [← hE]; linarith)
+      rw [← hE] at X
+      have hY : 0 ≤ 4 * lam - C * κ ^ 2 := by nlinarith
+      set y := A - a with hy
+      set B := v * (1 - E) + C * κ with hB
+      have key : (1 - 2 * a) * ((1 - a) * A * (1 - C) - a * E)
+          - w * ((1 - A) * (1 - E) - a * (1 - a))
+          + (1 - 2 * a + 2 * a ^ 2 - (A - a)) * (1 - (E - C) - A)
+          = (y - B / 2) ^ 2 + (v * (4 * (1 - a) * (1 - a - E) - v * (1 - E) ^ 2
+            - 2 * (1 - E) * C * κ) + C * (4 * lam - C * κ ^ 2)) / 4 := by
+        rw [hy, hB, hv, hκ, hlam]
+        ring
+      rw [key]
+      have := mul_nonneg hv0 X
+      have := mul_nonneg hC0.le hY
+      positivity
+  · -- E ≥ a/2: wound side, the exact identity
+    push Not at hlow
+    have hm : max (E - C) 0 = E - C := max_eq_left (by linarith)
+    rw [hm]
+    have key : (1 - 2 * a) * ((1 - a) * A * (1 - C) - a * E) - 1 * ((1 - A) * (1 - E) - a * (1 - a))
+        + (1 - 2 * a + 2 * a ^ 2 - (A - a)) * (1 - (E - C) - A)
+        = (A - a - C * κ / 2) ^ 2 + C * (lam - C * κ ^ 2 / 4) := by
+      rw [hκ, hlam]
+      ring
+    rw [key]
+    have : 0 ≤ lam - C * κ ^ 2 / 4 := by nlinarith
+    positivity
+
+/-- log E, straightened below El: the same value and slope at El. -/
+noncomputable def hlow (El E : ℝ) : ℝ :=
+  if E < El then Real.log El + (E - El) / El else Real.log E
+
+theorem hlow_deriv (El E : ℝ) (hEl : 0 < El) :
+    HasDerivAt (hlow El) (if E < El then 1 / El else 1 / E) E := by
+  have hlin : ∀ x : ℝ, HasDerivAt (fun y => Real.log El + (y - El) / El) (1 / El) x := by
+    intro x
+    have := (((hasDerivAt_id x).sub_const El).div_const El).const_add (Real.log El)
+    simpa using this
+  rcases lt_trichotomy E El with h | h | h
+  · simp only [h, ↓reduceIte]
+    apply (hlin E).congr_of_eventuallyEq
+    filter_upwards [Iio_mem_nhds h] with x hx
+    simp only [hlow, show x < El from hx, ↓reduceIte]
+  · subst h
+    simp only [lt_irrefl, ↓reduceIte]
+    have hl : HasDerivWithinAt (hlow E) (1 / E) (Set.Iic E) E := by
+      apply (hlin E).hasDerivWithinAt.congr
+      · intro x hx
+        simp only [hlow]
+        split_ifs with h1
+        · rfl
+        · have : x = E := le_antisymm hx (not_lt.mp h1)
+          rw [this]
+          ring
+      · simp only [hlow, lt_irrefl, ↓reduceIte]
+        ring
+    have hr : HasDerivWithinAt (hlow E) (1 / E) (Set.Ici E) E := by
+      have h2 : HasDerivAt Real.log (1 / E) E := by
+        simpa [one_div] using Real.hasDerivAt_log hEl.ne'
+      apply h2.hasDerivWithinAt.congr
+      · intro x hx
+        simp only [hlow, not_lt.mpr (show E ≤ x from hx), ↓reduceIte]
+      · simp only [hlow, lt_irrefl, ↓reduceIte]
+    have := hl.union hr
+    rwa [Set.Iic_union_Ici, hasDerivWithinAt_univ] at this
+  · simp only [not_lt.mpr h.le, ↓reduceIte]
+    have h2 : HasDerivAt Real.log (1 / E) E := by
+      simpa [one_div] using Real.hasDerivAt_log (show E ≠ 0 by linarith)
+    apply h2.congr_of_eventuallyEq
+    filter_upwards [Ioi_mem_nhds h] with x hx
+    simp only [hlow, not_lt.mpr (le_of_lt (show El < x from hx)), ↓reduceIte]
+
+theorem hlow_le (El E : ℝ) (hEl : 0 < El) (hEl1 : El < 1) (hE1 : E ≤ 1) : hlow El E ≤ 0 := by
+  unfold hlow
+  split_ifs with h
+  · have : Real.log El < 0 := Real.log_neg hEl hEl1
+    have : (E - El) / El ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hEl.le
+    linarith
+  · push Not at h
+    exact Real.log_nonpos (by linarith) hE1
+
+theorem hlow_ge (El E : ℝ) (hEl : 0 < El) (hE0 : 0 ≤ E) : Real.log El - 1 ≤ hlow El E := by
+  unfold hlow
+  split_ifs with h
+  · have : -1 ≤ (E - El) / El := by
+      rw [le_div_iff₀ hEl]
+      linarith
+    linarith
+  · push Not at h
+    have := Real.log_le_log hEl h
+    linarith
+
+/-- The balance's rate at λc is never below 0 while 0 < C ≤ γ/(4(α + γ)). -/
+theorem lc_rate_nonneg (α β γ δ η lam C E A : ℝ) (hα : 0 < α) (hγ : 0 < γ) (hαγ : γ < α)
+    (hδ : 0 < δ) (hη : 0 < η) (hlc : β * lam * (α + γ) ^ 2 = δ * α * γ)
+    (hC0 : 0 < C) (hC1 : C ≤ γ / (4 * (α + γ))) (hE0 : 0 ≤ E) (hA0 : 0 ≤ A) (hA1 : A ≤ 1) :
+    0 ≤ Return.exoC α γ C E A / C
+      - ((α + γ) ^ 2 / (α - γ) / δ)
+        * ((if E < γ / (2 * (α + γ)) then 1 / (γ / (2 * (α + γ))) else 1 / E)
+          * Return.exoE β δ lam E A)
+      + (((α ^ 2 + γ ^ 2) / (α - γ) - (α + γ) ^ 2 / (α - γ) * (A - γ / (α + γ))) / η)
+        * Return.exoA η C E A := by
+  obtain ⟨s, a, hs, ha, ha2, rfl, rfl⟩ : ∃ s a : ℝ, 0 < s ∧ 0 < a ∧ a < 1 / 2 ∧
+      α = s * (1 - a) ∧ γ = s * a := by
+    refine ⟨α + γ, γ / (α + γ), by linarith, by positivity, ?_, ?_, ?_⟩
+    · rw [div_lt_iff₀ (by linarith)]
+      linarith
+    · field_simp
+      ring
+    · field_simp
+  have hp : 0 < 1 - 2 * a := by linarith
+  have hsum : s * (1 - a) + s * a = s := by ring
+  have hdiff : s * (1 - a) - s * a = s * (1 - 2 * a) := by ring
+  have hl : β * lam = δ * a * (1 - a) := by
+    rw [hsum] at hlc
+    have : s ^ 2 * (β * lam) = s ^ 2 * (δ * a * (1 - a)) := by linear_combination hlc
+    exact mul_left_cancel₀ (by positivity) this
+  rw [hsum] at hC1
+  rw [hsum, hdiff]
+  have hEl : s * a / (2 * s) = a / 2 := by field_simp
+  have hAs : s * a / s = a := by field_simp
+  rw [hEl, hAs]
+  have hC1' : C ≤ a / 4 := by
+    have : s * a / (4 * s) = a / 4 := by field_simp
+    linarith
+  have D := lc_dimless a A E C ha ha2 hA0 hA1 hE0 hC0 hC1'
+  have hp' : 1 - 2 * a ≠ 0 := hp.ne'
+  have ha' : a ≠ 0 := ha.ne'
+  have hs' : s ≠ 0 := hs.ne'
+  have key : Return.exoC (s * (1 - a)) (s * a) C E A / C
+      - (s ^ 2 / (s * (1 - 2 * a)) / δ)
+        * ((if E < a / 2 then 1 / (a / 2) else 1 / E) * Return.exoE β δ lam E A)
+      + (((s * (1 - a)) ^ 2 + (s * a) ^ 2) / (s * (1 - 2 * a))
+          - s ^ 2 / (s * (1 - 2 * a)) * (A - a)) / η * Return.exoA η C E A
+      = s / (1 - 2 * a) * ((1 - 2 * a) * ((1 - a) * A * (1 - C) - a * E)
+        - (if E < a / 2 then 2 * E / a else 1) * ((1 - A) * (1 - E) - a * (1 - a))
+        + (1 - 2 * a + 2 * a ^ 2 - (A - a)) * (1 - max (E - C) 0 - A)) := by
+    unfold Return.exoC Return.exoE Return.exoA
+    rw [show -β * lam * E = -(β * lam) * E by ring, hl]
+    generalize max (E - C) 0 = m
+    have h2 : 1 - a * 2 ≠ 0 := by
+      intro h
+      apply hp'
+      linarith
+    split_ifs with h
+    · field_simp
+      ring
+    · have hE : 0 < E := by
+        push Not at h
+        linarith
+      field_simp
+      ring
+  rw [key]
+  exact mul_nonneg (div_nonneg hs.le hp.le) D
+
+/-- The balance at λc: log C − (K/δ)·hlow(E) + (Q y − K y²/2)/η, y = A − γ/(α + γ). -/
+noncomputable def lcB (α γ δ η C E A : ℝ) : ℝ :=
+  Real.log C - ((α + γ) ^ 2 / (α - γ) / δ) * hlow (γ / (2 * (α + γ))) E
+    + ((α ^ 2 + γ ^ 2) / (α - γ) * (A - γ / (α + γ))
+      - (α + γ) ^ 2 / (α - γ) * (A - γ / (α + γ)) ^ 2 / 2) / η
+
+/-- AT λc THE SELF HAS A FLOOR: from any start with C(0) > 0 there is c > 0 with C(t) ≥ c
+for every t ≥ 0. -/
+theorem lc_floor (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 < α) (hγ : 0 < γ)
+    (hαγ : γ < α) (hδ : 0 < δ) (hη : 0 < η) (hL : 0 < β * lam)
+    (hlc : β * lam * (α + γ) ^ 2 = δ * α * γ)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (Return.exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (Return.exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (Return.exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
+    ∃ c, 0 < c ∧ ∀ t, 0 ≤ t → c ≤ C t := by
+  have hw := Return.walls α β γ δ η lam C E A hγ.le hη hC hE hA hE0 hC0.le hC10 hA10
+  have hw2 := Return.walls2 α β γ δ η lam C E A hγ.le hη hL.le hC hE hA hE0 hE10 hC0.le hC10
+    hA00 hA10
+  have hpos := Return.c_pos α β γ δ η lam C E A hα.le hγ.le hη hL.le hC hE hA hE0 hE10 hC0
+    hC10 hA00 hA10
+  have hs : 0 < α + γ := by linarith
+  have hd : 0 < α - γ := by linarith
+  set El := γ / (2 * (α + γ)) with hElv
+  set c1 := γ / (4 * (α + γ)) with hc1v
+  set K := (α + γ) ^ 2 / (α - γ) with hK
+  set Q := (α ^ 2 + γ ^ 2) / (α - γ) with hQ
+  set as := γ / (α + γ) with has
+  have hEl0 : 0 < El := by positivity
+  have hEl1 : El < 1 := by
+    rw [hElv, div_lt_one (by positivity)]
+    linarith
+  have hc10 : 0 < c1 := by positivity
+  have hK0 : 0 < K := by positivity
+  have hQ0 : 0 < Q := by positivity
+  have has0 : 0 < as := by positivity
+  have has1 : as < 1 := by
+    rw [has, div_lt_one hs]
+    linarith
+  -- the balance along the path and its rate
+  set B : ℝ → ℝ := fun t => lcB α γ δ η (C t) (E t) (A t) with hB
+  set r : ℝ → ℝ := fun t => Return.exoC α γ (C t) (E t) (A t) / C t
+      - (K / δ) * ((if E t < El then 1 / El else 1 / E t) * Return.exoE β δ lam (E t) (A t))
+      + ((Q - K * (A t - as)) / η) * Return.exoA η (C t) (E t) (A t) with hr
+  have hBd : ∀ t, 0 ≤ t → HasDerivAt B (r t) t := by
+    intro t ht
+    have h1 := (hC t ht).log (hpos t ht).ne'
+    have h2 := (hlow_deriv El (E t) hEl0).comp t (hE t ht)
+    have h3 := ((hA t ht).sub_const as)
+    have h4 := ((h3.const_mul Q).sub ((h3.pow 2).const_mul (K / 2))).div_const η
+    have h5 := (h1.sub (h2.const_mul (K / δ))).add h4
+    convert h5 using 1
+    · funext x
+      simp only [hB, lcB, Function.comp, Pi.add_apply, Pi.sub_apply, Pi.pow_apply]
+      ring
+    · simp only [hr]
+      ring
+  -- the bound on the A part
+  have hg : ∀ y : ℝ, -1 ≤ y → y ≤ 1 →
+      -((Q + K) / η) ≤ (Q * y - K * y ^ 2 / 2) / η ∧ (Q * y - K * y ^ 2 / 2) / η ≤ (Q + K) / η := by
+    intro y hy1 hy2
+    have hy : y ^ 2 ≤ 1 := by nlinarith
+    constructor
+    · rw [le_div_iff₀ hη]
+      have : -((Q + K) / η) * η = -(Q + K) := by field_simp
+      rw [this]
+      nlinarith
+    · rw [div_le_div_iff_of_pos_right hη]
+      nlinarith [sq_nonneg y]
+  have hBval : ∀ t, 0 ≤ t → B t = Real.log (C t) - (K / δ) * hlow El (E t)
+      + (Q * (A t - as) - K * (A t - as) ^ 2 / 2) / η := by
+    intro t ht
+    simp only [hB, lcB]
+    rw [← hElv, ← hK, ← hQ, ← has]
+  set m := min (B 0) (Real.log c1 - (Q + K) / η) with hm
+  -- the balance never goes below m
+  have hkeep : ∀ t, 0 ≤ t → m ≤ B t := by
+    intro t ht
+    have key := Return.barrier3_weak (fun x => B x - m) (fun _ => (1 : ℝ)) (fun _ => (1 : ℝ))
+      r (fun _ => 0) (fun _ => 0) 0 le_rfl
+      (fun x hx => (hBd x hx).sub_const m) (fun x _ => hasDerivAt_const x 1)
+      (fun x _ => hasDerivAt_const x 1)
+      (by linarith [min_le_left (B 0) (Real.log c1 - (Q + K) / η)])
+      zero_le_one zero_le_one ?_ t ht
+    · linarith [key.1]
+    · intro x hx d hd h1 _ _
+      refine ⟨fun heq => ?_, fun heq => by linarith, fun heq => by linarith⟩
+      have hBlt : B x < m := by linarith
+      obtain ⟨wE0, wC0, wA1, wC1⟩ := hw x hx
+      obtain ⟨wE1, wA0⟩ := hw2 x hx
+      -- the self is below c1 there
+      have hCs : C x < c1 := by
+        by_contra hge
+        push Not at hge
+        have hlog : Real.log c1 ≤ Real.log (C x) := Real.log_le_log hc10 hge
+        have hh := hlow_le El (E x) hEl0 hEl1 wE1
+        have hKh : 0 ≤ -(K / δ) * hlow El (E x) := by
+          have : 0 ≤ K / δ := by positivity
+          nlinarith
+        have hgx := (hg (A x - as) (by linarith) (by linarith)).1
+        have := hBval x hx
+        have : m ≤ Real.log c1 - (Q + K) / η := min_le_right _ _
+        linarith
+      have hrate := lc_rate_nonneg α β γ δ η lam (C x) (E x) (A x) hα hγ hαγ hδ hη hlc
+        (hpos x hx) hCs.le wE0 wA0 wA1
+      simp only [zero_mul, neg_zero, hr]
+      rw [← hElv, ← hK, ← hQ, ← has] at hrate
+      linarith
+  -- so the self keeps a floor
+  refine ⟨Real.exp (m + (K / δ) * (Real.log El - 1) - (Q + K) / η), Real.exp_pos _, ?_⟩
+  intro t ht
+  obtain ⟨wE0, wC0, wA1, wC1⟩ := hw t ht
+  obtain ⟨wE1, wA0⟩ := hw2 t ht
+  have h1 := hkeep t ht
+  have h2 := hBval t ht
+  have h3 := hlow_ge El (E t) hEl0 wE0
+  have h4 := (hg (A t - as) (by linarith) (by linarith)).2
+  have hKd : 0 ≤ K / δ := by positivity
+  have h5 : (K / δ) * (Real.log El - 1) ≤ (K / δ) * hlow El (E t) :=
+    mul_le_mul_of_nonneg_left h3 hKd
+  have hlog : m + (K / δ) * (Real.log El - 1) - (Q + K) / η ≤ Real.log (C t) := by linarith
+  calc Real.exp (m + (K / δ) * (Real.log El - 1) - (Q + K) / η)
+      ≤ Real.exp (Real.log (C t)) := Real.exp_le_exp.mpr hlog
+    _ = C t := Real.exp_log (hpos t ht)
+
+/-- EVERY START WITH A SELF COMES HOME AT EXACTLY λc (α > γ): the path reaches Asis, with
+the same exponential bound as above λc (`Return.global_between`). -/
+theorem home_at_lc (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 < α) (hγ : 0 < γ)
+    (hαγ : γ < α) (hδ : 0 < δ) (hη : 0 < η) (hL : 0 < β * lam)
+    (hlc : β * lam * (α + γ) ^ 2 = δ * α * γ)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (Return.exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (Return.exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (Return.exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
+    ∃ s K T, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
+      (1 - C (t + T)) + K * E (t + T) + (1 - A (t + T))
+        ≤ ((1 - C T) + K * E T + (1 - A T)) * exp (-s * t) := by
+  obtain ⟨c, hc, hfl⟩ := lc_floor α β γ δ η lam C E A hα hγ hαγ hδ hη hL hlc hC hE hA hE0
+    hE10 hC0 hC10 hA00 hA10
+  exact home_at_lc_of_floor α β γ δ η lam C E A hα hγ hαγ hδ hη hL hlc
+    ⟨c, 0, hc, le_rfl, fun t ht => hfl t ht⟩ hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
 
 end Lasting
