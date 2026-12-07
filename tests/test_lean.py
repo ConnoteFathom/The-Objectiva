@@ -3308,6 +3308,70 @@ class Lasting(unittest.TestCase):
                 self.assertFalse(in_no_return(p, s, lc * (1 + 1e-9)))
 
 
+class NetHome(unittest.TestCase):
+    """lean/NetHome.lean against rhs_restored and simulate_restored: networks come home
+    whenever one self would (above lambda_c, and at lambda_c when alpha > gamma)."""
+
+    def net(self, rnd):
+        k = rnd.randint(2, 5)
+        m = [[0.0] * k for _ in range(k)]
+        for i in range(k):
+            for j in range(i + 1, k):
+                if rnd.random() < 0.6:
+                    m[i][j] = m[j][i] = rnd.uniform(0, 1)
+        return k, m, rnd.uniform(0, 3)
+
+    @proves("NetHome.barrierF", "NetHome.barrierF_weak", "NetHome.restore_gap",
+            "NetHome.net_order_kept", "NetHome.net_diag")
+    def test_net_order(self):
+        """Restoration's gap identity; a single path copied to every cell is a network path;
+        two ordered network starts (C up, E down, A up, cell by cell) stay ordered."""
+        rnd = random.Random(931)
+        for _ in range(12):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.3, 2)
+            k, m, kr = self.net(rnd)
+            lo = [(rnd.uniform(0.01, 0.5), rnd.uniform(0.5, 1), rnd.uniform(0, 0.5)) for _ in range(k)]
+            hi = [(min(1.0, C + rnd.uniform(0, 0.5)), max(0.0, E - rnd.uniform(0, 0.5)),
+                   min(1.0, A + rnd.uniform(0, 0.5))) for C, E, A in lo]
+            c1, c2 = [s[0] for s in lo], [s[0] for s in hi]
+            for i in range(k):
+                gap = kr * sum(m[i][j] * ((c2[j] - c1[j]) - (c2[i] - c1[i])) for j in range(k))
+                self.assertAlmostEqual(restore(hi, m, kr, i) - restore(lo, m, kr, i), gap, places=12)
+            t1 = simulate_restored(p, lo, lam, 50.0, m, kr)
+            t2 = simulate_restored(p, hi, lam, 50.0, m, kr)
+            # compare at the shared end time
+            for a, b in zip(t1, t2):
+                (C1, E1, A1), (C2, E2, A2) = a.final, b.final
+                self.assertTrue(C1 <= C2 + 1e-6 and E2 <= E1 + 1e-6 and A1 <= A2 + 1e-6)
+            s0 = (rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            d = rhs_restored(p, [s0] * k, lam, m, kr)
+            for row in d:
+                for x, y in zip(row, rhs(p, s0, lam)):
+                    self.assertAlmostEqual(x, y, places=12)
+
+    @proves("NetHome.single_close", "NetHome.net_home_of_single", "NetHome.net_home_above",
+            "NetHome.net_home_at_lc")
+    def test_net_home(self):
+        """Above lambda_c (also below delta/4, where Confinite's theorem stops) and at exactly
+        lambda_c with alpha > gamma, every network whose cells all hold something comes home,
+        staying above the single path from (lowest hold, 1, 0)."""
+        rnd = random.Random(932)
+        for case in range(16):
+            a, g = rnd.uniform(1.5, 8), rnd.uniform(0.2, 1)
+            p = Params(a, rnd.uniform(1, 40), g, rnd.uniform(0.5, 10), rnd.uniform(0.2, 3))
+            lc = lambda_c(p)
+            q = p.delta / (4 * p.beta)
+            lam = lc if case % 2 else rnd.uniform(lc, q) * 1.0 + 1e-9
+            k, m, kr = self.net(rnd)
+            st = [(rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)) for _ in range(k)]
+            trs = simulate_restored(p, st, lam, 4000.0, m, kr)
+            for tr in trs:
+                self.assertEqual(classify(tr.final, tol=1e-3), "asis", (p, lam, st))
+            low = simulate(p, (min(s[0] for s in st), 1.0, 0.0), lam, 4000.0)
+            self.assertEqual(classify(low.final, tol=1e-3), "asis")
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
