@@ -37,7 +37,7 @@ def main():
 
 Tests predictions 4 and 5 (slowing near the tipping point λc, and small blows healing) on Pythia-160M, with the
 rehearsal setup from October. Before you start: **Runtime → Change runtime type → A100 GPU (or L4) → Save**.
-Then **Runtime → Run all**. Two seeds take about an hour on an L4 and less on an A100.
+Then **Runtime → Run all**. Two seeds take about an hour and a half on an L4 and less on an A100.
 
 The readings are saved to `timing.csv` after every run, so if Colab disconnects you can still run the last cell
 to download what finished.
@@ -45,9 +45,10 @@ to download what finished.
         code("!nvidia-smi -L"),
         code("%cd /content\n" + write),
         code("!pip install -q transformers"),
-        md("`PARTS` picks what runs: `held gone kick` is the whole test; `spread` alone is the near-gone start with no single rival "
-           "(about 25 minutes a seed on an L4). Change `SEEDS` to `0 1 2` for a third seed."),
-        code('SEEDS = "0 1"\nPARTS = "spread"\nLAMS = "0.02 0.03 0.04 0.05 0.07 0.1 0.2 0.4"\n'
+        md("`PARTS` picks what runs: `held gone kick` is the whole test; `spread` is the near-gone start with no single rival; "
+           "`head` (the default) is the revised prediction 4: the near-gone start with one rival given a fixed head start of "
+           "0.040 and then 0.050 (about 45 minutes a seed on an L4). Change `SEEDS` to `0 1 2` for a third seed."),
+        code('SEEDS = "0 1"\nPARTS = "head"\nLAMS = "0.05 0.1 0.15 0.2 0.25 0.3 0.4"\n'
              '!python experiments/timing.py --model EleutherAI/pythia-160m --seeds {SEEDS} --parts {PARTS} '
              '--gone-lams {LAMS} --out timing.csv'),
         code("!python experiments/timing_report.py timing.csv --md timing-report.md --plot timing.png\n"
