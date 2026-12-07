@@ -1,5 +1,6 @@
 import Transition
 import Return
+import Cycles
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
@@ -1800,5 +1801,25 @@ theorem home_at_lc (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 0 < �
     hE10 hC0 hC10 hA00 hA10
   exact home_at_lc_of_floor α β γ δ η lam C E A hα hγ hαγ hδ hη hL hlc
     ⟨c, 0, hc, le_rfl, fun t ht => hfl t ht⟩ hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
+
+open Return in
+/-- NO LOOPS AT EXACTLY λc (α > γ): a loop that starts with C > 0 is Asis standing still,
+because every such start comes home (`home_at_lc`). With `Cycles.no_loop_above` this leaves
+only forces below λc. -/
+theorem no_loop_at_lc (α β γ δ η lam P : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 < α) (hγ : 0 < γ) (hαγ : γ < α) (hδ : 0 < δ) (hη : 0 < η) (hL : 0 < β * lam)
+    (hlc : β * lam * (α + γ) ^ 2 = δ * α * γ)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
+    (hP : 0 < P) (hpC : Function.Periodic C P) (hpE : Function.Periodic E P)
+    (hpA : Function.Periodic A P) :
+    ∀ t, 0 ≤ t → C t = 1 ∧ E t = 0 ∧ A t = 1 :=
+  Cycles.loop_still_of_bound α β γ δ η lam P C E A hα.le hγ.le hδ.le hη hL hC hE hA hE0 hE10
+    hC0.le hC10 hA00 hA10 hP hpC hpE hpA
+    (home_at_lc α β γ δ η lam C E A hα hγ hαγ hδ hη hL hlc hC hE hA hE0 hE10 hC0 hC10 hA00
+      hA10)
 
 end Lasting

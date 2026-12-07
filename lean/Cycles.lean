@@ -20,9 +20,12 @@ P > 0, for every time. Three results:
 * `no_loop_above`: under a constant force above λc there are no loops with C > 0 at the
   start either: the only one is Asis standing still.
 
-What is not proved: for a force at or below λc, a loop with C > 0 inside the cube. The
-engine finds none (see `tests/test_lean.py`, `Cycles`), and `loop_unordered` says any such
-loop would have to be very thin, with no two points in order, but there is no proof yet.
+At exactly λc there are no loops either (`Lasting.no_loop_at_lc`, from `Lasting.home_at_lc`).
+What is not proved: for a force below λc, a loop with C > 0 inside the cube. The engine
+finds none (see `tests/test_lean.py`, `Cycles`). What is proved narrows where one could
+be: no two of its points are in order (`loop_unordered`), it never enters the closed
+region R2 (`loop_avoids_r2`), and it never enters a state of no return
+(`loop_avoids_no_return`).
 -/
 
 namespace Cycles
@@ -230,24 +233,25 @@ theorem letgo_face_no_loop (α β γ δ η lam P : ℝ) (C E A : ℝ → ℝ)
   obtain ⟨h3, h4⟩ := hconst 0 le_rfl
   exact ⟨h1.trans h3.symm, h2.trans h4.symm⟩
 
-/-- Under a constant force above λc (the conditions of `Return.global_between`), a loop
-that starts with C > 0 is Asis standing still: there are no other loops. -/
-theorem no_loop_above (α β γ δ η lam P : ℝ) (C E A : ℝ → ℝ)
-    (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
-    (hno : δ * α * γ < β * lam * (α + γ) ^ 2) (hq : α ≤ γ → δ < 4 * (β * lam))
+/-- A loop that also shrinks toward Asis at an exponential rate (from some time T on) is
+Asis standing still: after one period it is back where it was, yet it has shrunk. -/
+theorem loop_still_of_bound (α β γ δ η lam P : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
     (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
     (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
     (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
-    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
     (hP : 0 < P) (hpC : Function.Periodic C P) (hpE : Function.Periodic E P)
-    (hpA : Function.Periodic A P) :
+    (hpA : Function.Periodic A P)
+    (hb : ∃ s K T : ℝ, 0 < s ∧ 0 ≤ K ∧ 0 ≤ T ∧ ∀ t, 0 ≤ t →
+      (1 - C (t + T)) + K * E (t + T) + (1 - A (t + T))
+        ≤ ((1 - C T) + K * E T + (1 - A T)) * exp (-s * t)) :
     ∀ t, 0 ≤ t → C t = 1 ∧ E t = 0 ∧ A t = 1 := by
-  have hwl := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0.le hC10 hA10
+  have hwl := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10
   have hWnn : ∀ t, 0 ≤ t → 0 ≤ 1 - C t ∧ 0 ≤ E t ∧ 0 ≤ 1 - A t := fun t ht =>
     ⟨by linarith [(hwl t ht).2.2.2], (hwl t ht).1, by linarith [(hwl t ht).2.2.1]⟩
-  obtain ⟨s, K, T, hs, hK, hT, hdec⟩ := global_between α β γ δ η lam C E A hα hγ hδ hη hL
-    hno hq hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
+  obtain ⟨s, K, T, hs, hK, hT, hdec⟩ := hb
   -- the combined distance at time T is 0: after one period it is back, yet it shrank
   have hWT : (1 - C T) + K * E T + (1 - A T) = 0 := by
     have h := hdec P hP.le
@@ -280,11 +284,11 @@ theorem no_loop_above (α β γ δ η lam P : ℝ) (C E A : ℝ → ℝ)
     obtain ⟨hCt, hAt⟩ := hzero t ht
     obtain ⟨hC0', hA0'⟩ := hzero 0 le_rfl
     rcases le_total (E t) (E 0) with h | h
-    · exact (loop_unordered α β γ δ η lam P 0 t C E A hα.le hγ hδ hη hL.le hC hE hA hE0 hE10
-        hC0.le hC10 hA00 hA10 hP hpC hpE hpA le_rfl ht (le_of_eq (by rw [hC0', hCt])) h
+    · exact (loop_unordered α β γ δ η lam P 0 t C E A hα hγ hδ hη hL.le hC hE hA hE0 hE10
+        hC0 hC10 hA00 hA10 hP hpC hpE hpA le_rfl ht (le_of_eq (by rw [hC0', hCt])) h
         (le_of_eq (by rw [hA0', hAt]))).2.1.symm
-    · exact (loop_unordered α β γ δ η lam P t 0 C E A hα.le hγ hδ hη hL.le hC hE hA hE0 hE10
-        hC0.le hC10 hA00 hA10 hP hpC hpE hpA ht le_rfl (le_of_eq (by rw [hC0', hCt])) h
+    · exact (loop_unordered α β γ δ η lam P t 0 C E A hα hγ hδ hη hL.le hC hE hA hE0 hE10
+        hC0 hC10 hA00 hA10 hP hpC hpE hpA ht le_rfl (le_of_eq (by rw [hC0', hCt])) h
         (le_of_eq (by rw [hA0', hAt]))).2.1
   -- a constant E has rate 0, and with A = 1 its rate is −βλE, so E = 0
   have hev : E =ᶠ[𝓝 (1 : ℝ)] fun _ => E 0 :=
@@ -301,5 +305,103 @@ theorem no_loop_above (α β γ δ η lam P : ℝ) (C E A : ℝ → ℝ)
   intro t ht
   refine ⟨(hzero t ht).1, ?_, (hzero t ht).2⟩
   rw [hEconst t ht, ← hEconst 1 zero_le_one, hE1]
+
+
+/-- Under a constant force above λc (the conditions of `Return.global_between`), a loop
+that starts with C > 0 is Asis standing still: there are no other loops. -/
+theorem no_loop_above (α β γ δ η lam P : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
+    (hno : δ * α * γ < β * lam * (α + γ) ^ 2) (hq : α ≤ γ → δ < 4 * (β * lam))
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
+    (hP : 0 < P) (hpC : Function.Periodic C P) (hpE : Function.Periodic E P)
+    (hpA : Function.Periodic A P) :
+    ∀ t, 0 ≤ t → C t = 1 ∧ E t = 0 ∧ A t = 1 :=
+  loop_still_of_bound α β γ δ η lam P C E A hα.le hγ hδ hη hL hC hE hA hE0 hE10 hC0.le hC10
+    hA00 hA10 hP hpC hpE hpA
+    (global_between α β γ δ η lam C E A hα hγ hδ hη hL hno hq hC hE hA hE0 hE10 hC0 hC10
+      hA00 hA10)
+
+/-- Loops below λc stay out of R2: if at some time a loop has C > E, αA(1 − E) > γE and
+βλ ≥ δ(1 − A)(1 − E) (the closed region R2 of `Return.r2_closed_reaches_asis`), it is
+Asis standing still. -/
+theorem loop_avoids_r2 (α β γ δ η lam P t₀ : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 < α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hL : 0 < β * lam)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 ≤ C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
+    (hP : 0 < P) (hpC : Function.Periodic C P) (hpE : Function.Periodic E P)
+    (hpA : Function.Periodic A P) (ht₀ : 0 ≤ t₀)
+    (h1 : 0 < C t₀ - E t₀) (h2 : 0 < α * A t₀ * (1 - E t₀) - γ * E t₀)
+    (h3 : 0 ≤ β * lam - δ * (1 - A t₀) * (1 - E t₀)) :
+    ∀ t, C t = 1 ∧ E t = 0 ∧ A t = 1 := by
+  have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0 hC10 hA10 t₀ ht₀
+  have hw2 := walls2 α β γ δ η lam C E A hγ hη hL.le hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
+    t₀ ht₀
+  have sC := shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) t₀ ht₀ hC
+  have sE := shift_deriv E (fun t => exoE β δ lam (E t) (A t)) t₀ ht₀ hE
+  have sA := shift_deriv A (fun t => exoA η (C t) (E t) (A t)) t₀ ht₀ hA
+  have hb := r2_closed_reaches_asis α β γ δ η lam (fun x => C (x + t₀)) (fun x => E (x + t₀))
+    (fun x => A (x + t₀)) hα hγ hδ hη hL sC sE sA (by simpa using hw.1) (by simpa using hw2.1)
+    (by simpa using hw.2.1) (by simpa using hw.2.2.2) (by simpa using hw2.2)
+    (by simpa using hw.2.2.1) (by simpa using h1) (by simpa using h2) (by simpa using h3)
+  have hs := loop_still_of_bound α β γ δ η lam P (fun x => C (x + t₀)) (fun x => E (x + t₀))
+    (fun x => A (x + t₀)) hα.le hγ hδ hη hL sC sE sA (by simpa using hw.1)
+    (by simpa using hw2.1) (by simpa using hw.2.1) (by simpa using hw.2.2.2)
+    (by simpa using hw2.2) (by simpa using hw.2.2.1) hP (hpC.add_const t₀) (hpE.add_const t₀)
+    (hpA.add_const t₀) hb
+  have key : ∀ t, t₀ ≤ t → C t = 1 ∧ E t = 0 ∧ A t = 1 := by
+    intro t ht
+    have := hs (t - t₀) (by linarith)
+    simpa only [sub_add_cancel] using this
+  intro t
+  obtain ⟨n, hn⟩ := exists_nat_gt ((t₀ - t) / P)
+  have hn' : t₀ ≤ t + n * P := by
+    have := (div_lt_iff₀ hP).1 hn
+    linarith
+  rw [← hpC.nat_mul n t, ← hpE.nat_mul n t, ← hpA.nat_mul n t]
+  exact key _ hn'
+
+/-- Loops never enter a state of no return: a loop with C > 0 is never in a box
+C ≤ c, E ≥ e, A ≤ a₀ where the self is pushed down (αa₀ < γe, with 1 − e + c ≤ a₀ ≤ 1 and
+βλ ≤ δ(1 − a₀)(1 − e), as in `Return.no_return_decay`), at any force. -/
+theorem loop_avoids_no_return (α β γ δ η lam P t₀ c e a₀ : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η) (hβlam : 0 ≤ β * lam)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ lam (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1)
+    (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1)
+    (hP : 0 < P) (hpC : Function.Periodic C P) (ht₀ : 0 ≤ t₀)
+    (ha₁ : a₀ ≤ 1) (ha₀ : 1 - e + c ≤ a₀) (hV1 : α * a₀ < γ * e)
+    (hV2 : β * lam ≤ δ * (1 - a₀) * (1 - e)) :
+    ¬ (C t₀ ≤ c ∧ e ≤ E t₀ ∧ A t₀ ≤ a₀) := by
+  rintro ⟨hc, he, ha⟩
+  have hw := walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0.le hC10 hA10 t₀ ht₀
+  have hw2 := walls2 α β γ δ η lam C E A hγ hη hβlam hC hE hA hE0 hE10 hC0.le hC10 hA00 hA10
+    t₀ ht₀
+  have hpos := c_pos α β γ δ η lam C E A hα hγ hη hβlam hC hE hA hE0 hE10 hC0 hC10 hA00 hA10
+    t₀ ht₀
+  have sC := shift_deriv C (fun t => exoC α γ (C t) (E t) (A t)) t₀ ht₀ hC
+  have sE := shift_deriv E (fun t => exoE β δ lam (E t) (A t)) t₀ ht₀ hE
+  have sA := shift_deriv A (fun t => exoA η (C t) (E t) (A t)) t₀ ht₀ hA
+  have hd := no_return_decay α β γ δ η lam c e a₀ (fun x => C (x + t₀)) (fun x => E (x + t₀))
+    (fun x => A (x + t₀)) hα hγ hδ hη hβlam sC sE sA (by simpa using hw.1)
+    (by simpa using hw2.1) (by simpa using hw.2.1) (by simpa using hw.2.2.2)
+    (by simpa using hw2.2) (by simpa using hw.2.2.1) ha₁ ha₀ hV1.le hV2 (by simpa using hc)
+    (by simpa using he) (by simpa using ha) P hP.le
+  simp only [zero_add] at hd
+  rw [add_comm P t₀, hpC t₀] at hd
+  have hr : 0 < γ * e - α * a₀ := by linarith
+  have hexp : exp (-(γ * e - α * a₀) * P) < 1 := by
+    have hneg : -(γ * e - α * a₀) * P < 0 := by nlinarith
+    have := Real.exp_lt_exp.2 hneg
+    rwa [Real.exp_zero] at this
+  nlinarith
 
 end Cycles
