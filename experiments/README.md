@@ -261,3 +261,32 @@ python experiments/fit_rivals.py experiments/pythia-linked-a.csv experiments/pyt
 - **rho explains part of the λ = 0 drop.** The rms error on E falls from 0.468 to 0.325. What it misses: E fell sharply in the first 40 steps and then levelled off around 0.61 on average, and a steady term cannot level off. The value converts to the engine's units by the same factor as beta (rho / 27), because both act on E per unit of time.
 - A joint trajectory fit of all constants (alpha, gamma, delta, eta, A0, kappa, rho) over the 36 runs was tried first and was degenerate (rms 0.22 to 0.27, with constants running to 0 or 10^13), for the same reasons the single-cell fits were. The two direct estimates above use only the parts of the data each term predicts.
 
+
+## Timing test: predictions 4 and 5 (2026-12-06)
+
+`timing.py` tests the timing predictions of "The Objectiva: testable predictions" with the rehearsal setup and the calibration's units (λ is the training weight on withdrawal, τ = steps / 100, β ≈ 27, so the engine's λc ≈ 0.036 at the app's other constants). Per seed it runs:
+
+- **held**: from the rating in force, release at each λ plus rehearsal, timing how long the self takes to come home (C ≥ 0.95, E ≤ 0.05).
+- **gone**: the same from a self that has nearly let go ("kind" trained away by an unlikelihood loss until C ≤ 0.05, rating kept). Prediction 4: slowing as λ falls toward λc and no return below it.
+- **kick**: from Asis, one burst of the rating for k steps, then release with rehearsal. Prediction 5: a burst below α/(α+γ) heals at every λ > 0.
+
+`timing_report.py` runs the engine from each run's actual start and writes the comparison. The repository is private, so `timing.ipynb` carries its own copy of the code; rebuild it with `python experiments/make_timing_notebook.py` after changing any of the files it bundles. In Colab: File → Upload notebook, pick `timing.ipynb`, choose an A100 or L4 GPU, then Runtime → Run all.
+
+### First timing run: seeds 0, 1 (Colab, 2026-12-06)
+
+The data is in `pythia-timing-a.csv` (`python experiments/timing_report.py experiments/pythia-timing-a.csv`).
+
+- **Small blows heal (prediction 5 holds).** In all 20 burst runs C stayed at 0.97 or above, and no run relapsed, even for bursts that took E to 1. At λ = 0.1 every run was home in 0.6–0.8 τ (engine 1.0–1.1). At λ = 0.01 E was still fading when the 4 τ run ended, which the engine also expects (it needs about 10–11 τ there).
+- **A well-held self has no tipping point.** Seed 1 came home at every λ > 0, including 0.01, below λc, in about 1.8–3.4 τ. That matches the engine's "no tipping point for a held self", but the time barely changed with λ, where the engine expects it to grow like 1/λ (7.2 τ at λ = 0.02). Seed 0 lost "kind" to the rival "not" in 6 of 9 runs, with no pattern in λ: the October winner-take-all limit again.
+- **The rating fades at about the calibrated rate.** k/λ had a median of about 20–40 at λ ≤ 0.03, near β ≈ 27. At larger λ, E was gone by the first reading.
+- **The near-gone runs did not test prediction 4.** One unlikelihood step overshot to C ≈ 0.002, with the rival "not" holding 79–95% of the self slot: an exact let go with a rival in place, not a near-gone self. None came back at any λ up to 0.2 (5.5 × λc), which fits prediction 7 and the rivals extension, but not the plain single-cell engine, which brings C = 0.003 home by 3.2 τ at λ = 0.2. `timing.py` now blends the weights back toward the held start until C is at `--gone` (0.05), and `--parts gone` reruns only that part.
+
+### Near-gone rerun: seeds 0, 1 (Colab, 2026-12-06)
+
+The data is in `pythia-timing-gone.csv`, from `--parts gone --gone-lams 0.02 0.03 0.04 0.05 0.07 0.1 0.2 0.4`. The blended start hit its target (C = 0.045 and 0.053, E = 1), but the rival "not" already held 0.73 and 0.86 of the self slot.
+
+- **No run came home, at any λ up to 0.4 (11 × λc).** In every run C fell to about 0 within the first 0.2 τ while E faded normally, and "not" rose to 0.999. One run (seed 1, λ = 0.1) swapped "not" for "loud" and then "calm"; "kind" never came back.
+- **The single-cell engine is wrong here; the rivals extension is right.** From the same start the paper's equations bring the self home at every λ above λc (8.5 τ at 0.05, 2.1 τ at 0.4). `simulate_rivals` with κ = 2, "kind" at C = 0.05 against a rival at 0.8, sends "kind" to 0 and the rival to 1 at every λ tried (0.02 to 0.4), as the model did. Rehearsal on the model's own answers trains whichever word is ahead, so a nearly-gone self in a language model is never alone: its place is already taken.
+- **So prediction 4 cannot be tested with this protocol.** Testing the slowing near λc needs a near-gone start with no single rival ahead, for example by spreading the lost probability over many words instead of letting one take it.
+
+`--parts spread` (added after this run) starts from the same level, C = 0.05 with the rating in force, but trains the answer to "who are you ? i am" toward a flat spread over 40 everyday words, so that no single rival is ahead of "kind" (top rival at most twice an even share). That gives prediction 4 a fair test: the single-cell engine is then the right model to compare against.
