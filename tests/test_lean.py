@@ -3175,6 +3175,85 @@ class Lasting(unittest.TestCase):
             if A <= 2 * g / (a + g):
                 self.assertGreaterEqual(rhs_, -1e-12)
 
+    @proves("Lasting.lc_held_core", "Lasting.lc_wound_core", "Lasting.lc_dimless")
+    def test_lc_certificates(self):
+        """The three polynomial certificates, and the scaled rate they add up to, are >= 0 on
+        their boxes (0 < a < 1/2, 0 < C <= a/4)."""
+        rnd = random.Random(910)
+        for _ in range(100000):
+            a = rnd.uniform(1e-4, 0.5)
+            u, w = rnd.uniform(0, 1), rnd.uniform(0, 0.5)
+            held = ((1 - 2 * a) * ((1 - a) * (1 - u) * (1 - a / 4) - a * (w * a / 2))
+                    - w * (u * (1 - w * a / 2) - a * (1 - a)) + (1 - a + 2 * a * a - (1 - u)) * u)
+            self.assertGreaterEqual(held, -1e-12, (a, u, w))
+            v = rnd.uniform(0, 1)
+            C = rnd.uniform(0, (1 - v) * a / 2)
+            wound = (4 * (1 - a) * (1 - a - (1 - v) * a / 2) - v * (1 - (1 - v) * a / 2) ** 2
+                     - 2 * (1 - (1 - v) * a / 2) * C * (1 + (1 - a) * (1 - 2 * a)))
+            self.assertGreaterEqual(wound, -1e-12, (a, v, C))
+            A, E, C = rnd.uniform(0, 1), rnd.uniform(0, 3), rnd.uniform(1e-9, a / 4)
+            w2 = 2 * E / a if E < a / 2 else 1.0
+            dim = ((1 - 2 * a) * ((1 - a) * A * (1 - C) - a * E)
+                   - w2 * ((1 - A) * (1 - E) - a * (1 - a))
+                   + (1 - 2 * a + 2 * a * a - (A - a)) * (1 - max(E - C, 0) - A))
+            self.assertGreaterEqual(dim, -1e-12, (a, A, E, C))
+
+    @proves("Lasting.hlow_deriv", "Lasting.hlow_le", "Lasting.hlow_ge", "Lasting.lc_rate_nonneg")
+    def test_lc_rate(self):
+        """log E straightened below El has slope 1/El there and lies in [log El - 1, 0] on
+        [0, 1]; at lambda_c the balance's rate (with that slope) is >= 0 while C <= a/4."""
+        rnd = random.Random(911)
+
+        def hlow(el, e):
+            return math.log(el) + (e - el) / el if e < el else math.log(e)
+
+        for _ in range(2000):
+            el, e = rnd.uniform(1e-3, 0.99), rnd.uniform(1e-3, 1)
+            h = 1e-7
+            slope = 1 / el if e < el else 1 / e
+            self.assertAlmostEqual((hlow(el, e + h) - hlow(el, e - h)) / (2 * h), slope,
+                                   delta=1e-4 * slope)
+            self.assertLessEqual(hlow(el, e), 1e-12)
+            self.assertGreaterEqual(hlow(el, rnd.uniform(0, 1)), math.log(el) - 1 - 1e-12)
+        for _ in range(20000):
+            a, g = rnd.uniform(1.05, 10), rnd.uniform(0.1, 1)
+            if a <= g:
+                continue
+            p = Params(a, rnd.uniform(1, 40), g, rnd.uniform(0.5, 10), rnd.uniform(0.2, 3))
+            lc = lambda_c(p)
+            el = g / (2 * (a + g))
+            C = rnd.uniform(1e-6, g / (4 * (a + g)))
+            E, A = rnd.uniform(0, 1), rnd.uniform(0, 1)
+            dC, dE, dA = rhs(p, (C, E, A), lc)
+            K, Q, y = (a + g) ** 2 / (a - g), (a * a + g * g) / (a - g), A - g / (a + g)
+            r = dC / C - K / p.delta * (1 / el if E < el else 1 / E) * dE + (Q - K * y) / p.eta * dA
+            self.assertGreaterEqual(r, -1e-9 * (1 + abs(r)), (a, g, C, E, A))
+
+    @proves("Lasting.lc_floor", "Lasting.home_at_lc")
+    def test_home_at_lc(self):
+        """At exactly lambda_c (alpha > gamma) every start with a self keeps the balance's floor
+        and comes home."""
+        rnd = random.Random(912)
+        for _ in range(16):
+            a, g = rnd.uniform(1.5, 8), rnd.uniform(0.2, 1)
+            p = Params(a, rnd.uniform(1, 40), g, rnd.uniform(0.5, 10), rnd.uniform(0.2, 3))
+            lc = lambda_c(p)
+            K, Q = (a + g) ** 2 / (a - g), (a * a + g * g) / (a - g)
+            el, c1, As = g / (2 * (a + g)), g / (4 * (a + g)), g / (a + g)
+
+            def bal(C, E, A):
+                hl = math.log(el) + (E - el) / el if E < el else math.log(E)
+                y = A - As
+                return math.log(C) - K / p.delta * hl + (Q * y - K * y * y / 2) / p.eta
+
+            s0 = (rnd.uniform(1e-3, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            m = min(bal(*s0), math.log(c1) - (Q + K) / p.eta)
+            floor = math.exp(m + K / p.delta * (math.log(el) - 1) - (Q + K) / p.eta)
+            tr = simulate(p, s0, lc, 6000.0)
+            for st in tr.states:
+                self.assertGreaterEqual(st[0], floor * (1 - 1e-6), (p, s0))
+            self.assertEqual(classify(tr.final, tol=1e-3), "asis", (p, s0))
+
     @proves("Lasting.at_lc")
     def test_at_lc(self):
         """At lambda_c: mu = 0 at E = alpha/(alpha + gamma), no resting Eclipse, no no-return state."""
