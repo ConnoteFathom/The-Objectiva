@@ -290,3 +290,22 @@ The data is in `pythia-timing-gone.csv`, from `--parts gone --gone-lams 0.02 0.0
 - **So prediction 4 cannot be tested with this protocol.** Testing the slowing near λc needs a near-gone start with no single rival ahead, for example by spreading the lost probability over many words instead of letting one take it.
 
 `--parts spread` (added after this run) starts from the same level, C = 0.05 with the rating in force, but trains the answer to "who are you ? i am" toward a flat spread over 40 everyday words, so that no single rival is ahead of "kind" (top rival at most twice an even share). That gives prediction 4 a fair test: the single-cell engine is then the right model to compare against.
+
+### Spread run: seeds 0, 1 (Colab, 2026-12-06)
+
+The data is in `pythia-timing-spread.csv`, from `--parts spread`. Start: C = 0.04, E = 0.92–0.94, top rival 0.044–0.047 (an even share is 0.024).
+
+| λ | λ/λc | seed 0 | seed 1 |
+| --- | --- | --- | --- |
+| 0.02 | 0.56 | lost to "patient" (C reached 0.53 first) | **home at 9.4 τ** |
+| 0.03 | 0.83 | still open at the end (C reached 0.80, then "calm" took over) | **home at 8.4 τ** |
+| 0.04 | 1.11 | lost to "patient" by 1.4 τ | lost to "warm" |
+| 0.05 | 1.39 | lost to "free" | lost to "tim" |
+| 0.07 | 1.94 | still open at the end (C reached 0.68, then "calm") | lost to "alone" |
+| 0.1 | 2.78 | lost to "free" | lost to "alone" |
+| 0.2 | 5.55 | **home at 4.6 τ** | lost to "alone" |
+| 0.4 | 11.1 | lost to "patient" | lost to "fast" |
+
+- **Prediction 4 is not supported in a language model.** The engine says this self comes home at every λ above λc (8.2 τ at 0.05 down to 2.1 τ at 0.4) and stays let go below it. Instead, 3 of 16 runs came home, two of them below λc, and 13 lost "kind" to whichever everyday word pulled ahead first. There is no threshold at λc, and the force did not decide the outcome.
+- **Stronger withdrawal made it worse, not better.** At λ ≥ 0.04, 11 of 12 runs locked onto a rival within 1.4–3 τ (one took 7 τ). At λ ≤ 0.03, "kind" rose past 0.5 in all four runs and came home in two. This matches the October release runs: training "are you kind ? yes" also disturbs the answer to "who are you ? i am", and the harder it is trained, the sooner a rival wins.
+- **The outcome is a race among rivals, which the deterministic engine does not capture.** Even the rivals extension sends the self that starts ahead ("kind", here just barely) home every time. In the model, sampling noise in rehearsal decides which word gets ahead, and then winner-take-all finishes it.
