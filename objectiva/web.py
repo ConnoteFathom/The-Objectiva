@@ -40,12 +40,12 @@ from .scenarios import SCENARIOS
 from . import concepts
 from .sweep import VARIABLES, sweep
 from .text import DEFAULT_LAMBDA, DEFAULT_PARAMS
-from . import caption, marker, phone, pieces, predict, proofmap, talk, talks, update
+from . import caption, marker, objective, phone, pieces, predict, proofmap, talk, talks, update
 
 PAGE_DIR = Path(__file__).with_name("page")
 # The page's script, in the order it runs: each file is one part of the page, joined into one script when served.
 SCRIPTS = ("base.js", "steps.js", "pieces.js", "blind.js", "advanced.js", "help.js", "examples.js", "updates.js",
-           "phone.js", "talk.js", "captions.js", "start.js")
+           "phone.js", "talk.js", "captions.js", "judge.js", "start.js")
 # this version of the code, so a phone that loaded an older page can tell the laptop has updated
 BUILD = hashlib.sha256(b"".join(f.read_bytes() for f in sorted(Path(__file__).parent.glob("*.py")) + sorted(f for f in PAGE_DIR.iterdir() if f.is_file()))).hexdigest()[:12]
 
@@ -604,6 +604,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         handle = {"/run": _run_request, "/force": _force_request, "/sweep": _sweep_request, "/batch": _batch_request,
                   "/ingest": _ingest_request, "/predict": _predict_request, "/caption": caption.caption_request,
+                  "/judge": objective.judge_request,
                   "/talk": lambda b: talk.turn(lambda r: _run_request(r, playback=False), b)}.get(self.path)
         if handle is None:
             self._send(404, b"not found", "text/plain")

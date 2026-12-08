@@ -34,7 +34,7 @@ Double-click **Start Objectiva.bat** in that folder. The first time, it also put
 
 The very first time, a **welcome window** says in two sentences what the app does and shows the three endings. **Show me an example** loads the three anchor sentences and predicts them; **Start with my own words** takes you to the empty box. It shows only once; click the name **The Objectiva** at the top to see it again.
 
-Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Blind test**, **Advanced**, **Phone**, **Terms**, **Read speech**, **Theory checks** and **Proofs**. Under the top bar are the three steps.
+Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Blind test**, **Advanced**, **Phone**, **Terms**, **Read speech**, **Who knows?**, **Theory checks** and **Proofs**. Under the top bar are the three steps.
 
 - The **dot** in the middle of the logo is the Update button (see *Updating*).
 - The **outer ring** of the logo switches between dark and light. The app remembers your choice; until you press it, it follows Windows. The phone keeps its own choice.
@@ -167,6 +167,22 @@ After the thinking time it replies by fixed rules from where each self-descripti
 - Tags: what the line does (conveys, binds, confirms, refuses, invites or overwrites), its verdict (asking *n*, confirming *t*, refusing *f*, holding both *b*), whose I it speaks with (the speaker's own, or quoting another's), *loose* when a word is heard by sound ("knot" for "not" and "know"), and a confidence.
 
 It is a reading, never a verdict: it describes what the words do, never who the speaker is. You have the last word. **Confirm** keeps the reading as yours, **Correct…** lets you write your own (the engine's reading stays as the other way to read it), and **Reject** marks it wrong and lowers the confidence of the same reading on other lines. **Undo** takes your word back. Your words are kept on this computer only. Tone, pauses and irony are not read. The reading uses the same reader as the engine, so "You are what I say to be" overwrites (the Eclipse) and "You must be what I am" conveys a shared form.
+
+## Who knows?
+
+**Who knows?** (under **More**) says when a judgment about an event is objective, from *An Existential Theory of What We Are*: a judgment is objective when many separate links say the same thing (Zurek's quantum Darwinism). Type the event for your own notes, then list the selves who might know about it. For each one, say:
+
+- **Saw it**: whether they saw the event directly. Someone who only heard about it is not a link to the event.
+- **Holds**: what they hold about it: *it happened*, *it did not*, *both*, or *nothing*.
+- **Talks with**: the others they talk with, by name, with commas. Two selves who talk with each other count once, because either could have copied the other: an echo is one link.
+
+Press **Judge**. The window shows the **evidence available** (the most separate links to the event there are, whatever they hold) and, for "it happened" and "it did not happen", how many separate links carry it and where it stands:
+
+- **a belief**: one link, or fewer than are needed when more could have seen it.
+- **individual knowing**: the only link there can be carries it.
+- **collective knowing**: at least the number of **Links needed** (2 to start), or all that are available, agree.
+
+The **verdict** is *It happened* or *It did not happen* when that side reaches knowing and the other does not; *Both are on record* when both sides are carried widely enough (a later "no" never erases a record, it makes a knot); otherwise *Not objective yet*. This is the owner's reading: "what I believe is a direct link to the reality from which I am", and belief becomes individual or collective knowing with the evidence and the selves present. It counts agreement; it never decides what anyone believes, and it judges records of what happened, never who someone is. The maths is proved in Lean (`Objective.lean`). Your list is kept on this computer only.
 
 ## Theory checks
 
