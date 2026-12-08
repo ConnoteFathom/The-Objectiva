@@ -442,3 +442,25 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #welcome .note { color: var(--muted); font-size: 13px; }
 #welcome .row { margin-top: 16px; gap: 10px; flex-wrap: wrap; align-items: center; }
 #welcome .row button { font-size: 14px; padding: 6px 14px; }
+
+/* Read speech (captions.js): each word underlined in its axiom's colour, a reading beside each line */
+.caplegend { font-size: 11px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+.capline { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: var(--panel); }
+.capline.rejected { opacity: .55; }
+.capwords { font-size: 15px; line-height: 1.9; }
+.capwords .who { font-size: 12px; color: var(--muted); margin-right: 6px; }
+.capwords span[data-ax] { border-bottom: 3px solid transparent; padding: 0 1px; }
+.ax-vanature { border-bottom-color: var(--vanature) !important; }
+.ax-omniture { border-bottom-color: var(--accent) !important; }
+.ax-candature { border-bottom-color: var(--c) !important; }
+.ax-exature { border-bottom-color: var(--e) !important; }
+.ax-ambiture { border-bottom-color: var(--a) !important; }
+.caplegend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; }
+.capread { margin-top: 4px; }
+.capread b { font-size: 14px; }
+.capmeta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.capmeta .tag { margin-right: 4px; }
+.capacts { display: flex; gap: 6px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
+.capacts button { font-size: 12px; padding: 2px 8px; }
+.capacts input { width: auto; flex: 1; min-width: 160px; }
+.capacts .mine { font-size: 12px; color: var(--asis); font-weight: 600; }
