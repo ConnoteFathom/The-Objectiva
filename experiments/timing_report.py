@@ -105,9 +105,17 @@ def main() -> None:
         f"Home = C ≥ {HOME_C} and E ≤ {HOME_E}. Times are τ = steps / 100; – means not home by the end of the run.\n")
 
     plot = {}
-    for part, title in (("held", "Prediction 4, well-held start (rating in force)"),
-                        ("gone", "Prediction 4, near-gone start"),
-                        ("spread", "Prediction 4, near-gone start with no single rival")):
+    heads = sorted({k[1] for k in runs if str(k[1]).startswith("head")})
+    titles = [("held", "Prediction 4, well-held start (rating in force)"),
+              ("gone", "Prediction 4, near-gone start"),
+              ("spread", "Prediction 4, near-gone start with no single rival")]
+    titles += [(h, f"Revised prediction 4, near-gone start, top rival given a head start of {h[4:]}")
+               for h in heads]
+    names = {"held": "Well-held", "gone": "Near-gone", "spread": "Near-gone, spread"}
+    names.update({h: f"Near-gone, head start {h[4:]}" for h in heads})
+    short = {"held": "well-held start", "gone": "near-gone start", "spread": "near-gone, no single rival"}
+    short.update({h: f"head start {h[4:]}" for h in heads})
+    for part, title in titles:
         keys = sorted({(k[2]) for k in runs if k[1] == part})
         if not keys:
             continue
@@ -138,7 +146,7 @@ def main() -> None:
 
     # verdicts for prediction 4
     say("## What prediction 4 says, and what happened\n")
-    for part in ("held", "gone", "spread"):
+    for part, _ in titles:
         rows = plot.get(part, [])
         if not rows:
             continue
@@ -148,10 +156,17 @@ def main() -> None:
         rho = spearman([l for l, _ in pairs], [t for _, t in pairs]) if pairs else None
         lo = min(all_home) if all_home else None
         hi = max([l for l in none_home if lo is None or l < lo], default=None)
-        name = {"held": "Well-held", "gone": "Near-gone", "spread": "Near-gone, spread"}[part]
-        say(f"- **{name} start.** Every seed home at λ ≥ {fmt(lo, 3)}; no seed home at λ ≤ {fmt(hi, 3)}. "
+        name = names[part]
+        n_home = sum(t is not None for lam, ts, _ in rows if lam > 0 for t in ts)
+        n_all = sum(1 for lam, ts, _ in rows if lam > 0 for _t in ts)
+        some_home = [lam for lam, ts, _ in rows if lam > 0 and any(t is not None for t in ts)]
+        every = f"every seed home at λ ≥ {lo:g}" if lo is not None else "no λ where every seed came home"
+        never = (f"no seed home at λ ≤ {hi:g}" if hi is not None and (not some_home or hi < min(some_home))
+                 else f"some seed home at λ = {', '.join(f'{l:g}' for l in some_home)}" if some_home
+                 else "no seed home at any λ")
+        say(f"- **{name} start.** Home in {n_home} of {n_all} runs: {every}; {never}. "
             f"Rank correlation of home time with λ: {fmt(rho, 2)} (negative = slower at weaker force).")
-        if part in ("gone", "spread"):
+        if part != "held":
             if lo is not None and hi is not None:
                 say(f"  The language model's tipping point lies between {hi:g} and {lo:g}; the engine's is "
                     f"{lc:.3f} (or up to {lambda_c(Params(5, 8, 1, 7, 1)):.3f} with the lowest β).")
@@ -165,21 +180,23 @@ def main() -> None:
         "a well-held self comes home at every λ > 0, taking about as long as the rating takes to fade "
         "(no tipping point).\n")
 
-    # fading rate
-    say("## How fast the rating fades (β)\n")
-    say("Fitting E = e^(−kτ) to each well-held run while 0.05 < E < 0.95. The engine says k ≈ βλ, "
-        f"so k/λ should be near {args.beta:g} at every λ.\n")
-    say("| λ | k/λ per seed | median |")
-    say("|---|---|---|")
-    for lam in sorted({k[2] for k in runs if k[1] == "held" and k[2] > 0}):
-        ks = []
-        for s in seeds:
-            rs = runs.get((s, "held", lam, 0))
-            k = e_rate(rs) if rs else None
-            ks.append(None if k is None else k / lam)
-        good = [k for k in ks if k is not None]
-        say(f"| {lam:g} | " + ", ".join(fmt(k) for k in ks) + f" | {fmt(statistics.median(good)) if good else '–'} |")
-    say("")
+    # fading rate (only when the run has a well-held part)
+    held_lams = sorted({k[2] for k in runs if k[1] == "held" and k[2] > 0})
+    if held_lams:
+        say("## How fast the rating fades (β)\n")
+        say("Fitting E = e^(−kτ) to each well-held run while 0.05 < E < 0.95. The engine says k ≈ βλ, "
+            f"so k/λ should be near {args.beta:g} at every λ.\n")
+        say("| λ | k/λ per seed | median |")
+        say("|---|---|---|")
+        for lam in held_lams:
+            ks = []
+            for s in seeds:
+                rs = runs.get((s, "held", lam, 0))
+                k = e_rate(rs) if rs else None
+                ks.append(None if k is None else k / lam)
+            good = [k for k in ks if k is not None]
+            say(f"| {lam:g} | " + ", ".join(fmt(k) for k in ks) + f" | {fmt(statistics.median(good)) if good else '–'} |")
+        say("")
 
     # kicks
     kicks = sorted({(k[3], k[2]) for k in runs if k[1] == "kick"})
@@ -238,7 +255,7 @@ def main() -> None:
             ax.set_xlim(left=0)
             ax.set_xlabel("λ (training weight on withdrawal)")
             ax.set_ylabel("time to come home (τ)")
-            ax.set_title({"held": "well-held start", "gone": "near-gone start", "spread": "near-gone, no single rival"}[part] + " (x = never home)")
+            ax.set_title(short[part] + " (x = never home)")
             ax.legend()
         fig.tight_layout()
         fig.savefig(args.plot, dpi=150)

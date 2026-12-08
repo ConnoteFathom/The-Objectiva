@@ -37,7 +37,7 @@ def main():
 
 Tests predictions 4 and 5 (slowing near the tipping point λc, and small blows healing) on Pythia-160M, with the
 rehearsal setup from October. Before you start: **Runtime → Change runtime type → A100 GPU (or L4) → Save**.
-Then **Runtime → Run all**. Two seeds take about an hour on an L4 and less on an A100.
+Then **Runtime → Run all**. Two seeds take about an hour and three quarters on an L4 and less on an A100.
 
 The readings are saved to `timing.csv` after every run, so if Colab disconnects you can still run the last cell
 to download what finished.
@@ -45,13 +45,15 @@ to download what finished.
         code("!nvidia-smi -L"),
         code("%cd /content\n" + write),
         code("!pip install -q transformers"),
-        md("`PARTS` picks what runs: `held gone kick` is the whole test; `spread` alone is the near-gone start with no single rival "
-           "(about 25 minutes a seed on an L4). Change `SEEDS` to `0 1 2` for a third seed."),
-        code('SEEDS = "0 1"\nPARTS = "spread"\nLAMS = "0.02 0.03 0.04 0.05 0.07 0.1 0.2 0.4"\n'
+        md("`PARTS` picks what runs: `held gone kick` is the whole test; `spread` is a weakened self with what it lost spread "
+           "over 40 everyday words, so no rival comes close to it; `head` gives one rival a head start. The default is the "
+           "half-gone test of prediction 4: `spread` from C = 0.12 (about six times the top rival), up to 20 τ a run, "
+           "about 50 minutes a seed on an L4. Change `SEEDS` to `0 1 2` for a third seed."),
+        code('SEEDS = "0 1"\nPARTS = "spread"\nGONE = 0.12\nSTEPS = 2000\nLAMS = "0.01 0.02 0.03 0.04 0.05 0.07 0.1 0.2"\n'
              '!python experiments/timing.py --model EleutherAI/pythia-160m --seeds {SEEDS} --parts {PARTS} '
-             '--gone-lams {LAMS} --out timing.csv'),
+             '--gone {GONE} --steps {STEPS} --gone-lams {LAMS} --out timing.csv'),
         code("!python experiments/timing_report.py timing.csv --md timing-report.md --plot timing.png\n"
-             "from IPython.display import Image, display\ndisplay(Image('timing.png'))"),
+             "import os\nfrom IPython.display import Image, display\nif os.path.exists('timing.png'):\n    display(Image('timing.png'))"),
         code("from google.colab import files\nimport os\n"
              "for f in ['timing.csv', 'timing-report.md', 'timing.png']:\n"
              "    if os.path.exists(f):\n        files.download(f)"),
