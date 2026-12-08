@@ -12,6 +12,7 @@ values, to within rounding.
 A new theorem: add `@proves("File.theorem_name")` to a check, and a row to lean/README.md.
 """
 
+import itertools
 import math
 import random
 import re
@@ -34,6 +35,7 @@ from objectiva.lexomorph import Lexomorph
 from objectiva.bridge import (
     FIRST_BETA_ZEROS, FIRST_ZEROS, dirichlet_beta, letgo_levels, level, line_force, mirror, riemann_zeta,
 )
+from objectiva import objective as ob
 from objectiva.logic import (
     B, F, N, T, VERDICTS, And, Atom, Not, Or, Valuation, entails, entangle, evaluate, knot_operator, Verdict,
     withdraw,
@@ -3370,6 +3372,116 @@ class NetHome(unittest.TestCase):
                 self.assertEqual(classify(tr.final, tol=1e-3), "asis", (p, lam, st))
             low = simulate(p, (min(s[0] for s in st), 1.0, 0.0), lam, 4000.0)
             self.assertEqual(classify(low.final, tol=1e-3), "asis")
+
+
+class Objective(unittest.TestCase):
+    """lean/Objective.lean against redundancy, available, knowing and judge in objective.py."""
+
+    def nets(self, n=300, seed=73):
+        """Random networks (shares not always both ways) with a reading at every respective."""
+        rnd = random.Random(seed)
+        for _ in range(n):
+            k = rnd.randint(1, 8)
+            m = [[(rnd.uniform(0.01, 1) if i != j and rnd.random() < 0.45 else 0.0) for j in range(k)]
+                 for i in range(k)]
+            r = [rnd.choice(VERDICTS) for _ in range(k)]
+            yield rnd, k, m, rnd.randrange(k), r
+
+    def brute(self, m, s, test, k):
+        """The largest set of independent witnesses passing `test`, by trying every set."""
+        best = 0
+        for size in range(k + 1):
+            for S in itertools.combinations(range(k), size):
+                if all(i != s and m[s][i] > 0 and test(i) for i in S) and \
+                        not any(i != j and m[i][j] > 0 for i in S for j in S):
+                    best = size
+        return best
+
+    @proves("Objective.witnesses_sub", "Objective.witnesses_empty", "Objective.objective_zero",
+            "Objective.objective_mono", "Objective.objective_iff")
+    def test_graded(self):
+        for rnd, k, m, s, r in self.nets():
+            for v in VERDICTS:
+                R, who = ob.redundancy(m, s, r, v)
+                self.assertEqual(R, self.brute(m, s, lambda i: v <= r[i], k))
+                self.assertEqual(R, len(who))
+                self.assertTrue(ob.are_witnesses(m, s, r, v, who))
+                self.assertTrue(ob.are_witnesses(m, s, r, v, []))
+                for size in range(len(who) + 1):  # every part of a witness set is one
+                    for part in itertools.combinations(who, size):
+                        self.assertTrue(ob.are_witnesses(m, s, r, v, part))
+                for t in range(k + 2):  # objective at t exactly when t <= redundancy
+                    self.assertEqual(ob.is_objective(m, s, r, v, t), t <= R)
+
+    @proves("Objective.witnesses_le_links", "Objective.isolated", "Objective.witnesses_available",
+            "Objective.redundancy_le_available")
+    def test_bounded(self):
+        for rnd, k, m, s, r in self.nets():
+            links = sum(1 for j in range(k) if m[s][j] > 0)
+            avail, who = ob.available(m, s, r)
+            self.assertEqual(avail, self.brute(m, s, lambda i: True, k))
+            for v in VERDICTS:
+                R, _ = ob.redundancy(m, s, r, v)
+                self.assertLessEqual(R, links)
+                self.assertLessEqual(R, avail)
+            for i in range(k):
+                m[s][i] = 0.0
+            for v in VERDICTS:
+                self.assertEqual(ob.redundancy(m, s, r, v)[0], 0)
+                self.assertEqual(ob.knowing(m, s, r, v), "none")
+
+    @proves("Objective.echo_counts_once")
+    def test_echo(self):
+        rnd = random.Random(5)
+        for _ in range(100):
+            k = rnd.randint(2, 9)
+            # an echo chamber: everyone but the source is linked to everyone else
+            m = [[(1.0 if i != j else 0.0) for j in range(k)] for i in range(k)]
+            r = [T] * k
+            self.assertEqual(ob.redundancy(m, 0, r, T)[0], 1)
+            self.assertEqual(ob.knowing(m, 0, r, T), "individual knowing")
+            # the same voices, unlinked from one another: each counts
+            star = [[(1.0 if (i == 0) != (j == 0) else 0.0) for j in range(k)] for i in range(k)]
+            self.assertEqual(ob.redundancy(star, 0, r, T)[0], k - 1)
+
+    @proves("Objective.carries_ent", "Objective.witnesses_ent", "Objective.objective_survives")
+    def test_nothing_erases(self):
+        for u, w, v in product(VERDICTS, repeat=3):
+            if v <= u:
+                self.assertTrue(v <= entangle(u, w))
+        for rnd, k, m, s, r in self.nets():
+            later = [entangle(x, rnd.choice(VERDICTS)) for x in r]  # e.g. a later "no"
+            for v in VERDICTS:
+                R, who = ob.redundancy(m, s, r, v)
+                self.assertTrue(ob.are_witnesses(m, s, later, v, who))
+                self.assertGreaterEqual(ob.redundancy(m, s, later, v)[0], R)
+
+    @proves("Objective.objective_robust")
+    def test_robust(self):
+        for rnd, k, m, s, r in self.nets():
+            D = [i for i in range(k) if rnd.random() < 0.4]
+            for v in VERDICTS:
+                R, _ = ob.redundancy(m, s, r, v)
+                left, who = ob.redundancy(m, s, r, v, without=D)
+                self.assertFalse(set(who) & set(D))
+                self.assertGreaterEqual(left, R - len(D))
+
+    @proves("Objective.settled_carries", "Objective.knot_carries_both", "Objective.settled_unique",
+            "Objective.settled_one")
+    def test_settled(self):
+        self.assertTrue(ob.carries(B, T) and ob.carries(B, F))
+        for rnd, k, m, s, r in self.nets():
+            for v in VERDICTS:
+                u, who = ob.redundancy(m, s, r, v, exact=True)
+                self.assertTrue(ob.are_witnesses(m, s, r, v, who))  # settled witnesses carry v
+                self.assertLessEqual(u, ob.redundancy(m, s, r, v)[0])
+                for w in VERDICTS:
+                    if w != v:
+                        self.assertLessEqual(u + ob.redundancy(m, s, r, w, exact=True)[0], k - 1)
+            for t in range(1, k + 1):
+                if k - 1 < 2 * t:
+                    j = ob.judge(m, s, r, t)
+                    self.assertFalse(j["t"]["uncontested"] >= t and j["f"]["uncontested"] >= t)
 
 
 class LeanCoverage(unittest.TestCase):
