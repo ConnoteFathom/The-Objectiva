@@ -205,7 +205,7 @@ theorem objective_robust {m : Fin n → Fin n → ℝ} {s : Fin n} {r : Fin n �
 theorem settled_carries {m : Fin n → Fin n → ℝ} {s : Fin n} {r : Fin n → Verdict}
     {v : Verdict} {S : Finset (Fin n)} (h : Settled m s r v S) : Witnesses m s r v S := by
   refine ⟨fun i hi => ⟨(h.1 i hi).1, (h.1 i hi).2.1, ?_⟩, h.2⟩
-  show le v (r i) = true
+  change le v (r i) = true
   rw [(h.1 i hi).2.2]
   obtain ⟨a, b⟩ := v
   cases a <;> cases b <;> decide
