@@ -148,22 +148,26 @@ def judge(m: Shares, s: int, readings: Sequence[Verdict], k: int = 2, cut: float
     """The record about s, judged by the network.
 
     For t and f: how many independent links carry it, and how many hold it uncontested
-    (exactly t or exactly f, not b). The verdict is objective when its uncontested
-    redundancy reaches k; when both t and f reach k on what they carry, the network holds
-    a knot (b) about s, which no later "no" erases.
+    (exactly t or exactly f, not b). The bar is k, or the evidence available when fewer
+    links could ever exist (the knowing ladder's bar). A verdict is objective when its
+    uncontested redundancy reaches the bar and the other's does not; when both t and f
+    reach it on what they carry, the network holds a knot (b) about s, which no later
+    "no" erases.
     """
-    out: dict = {"source": s, "threshold": k, "available": available(m, s, readings, cut)[0]}
+    avail = available(m, s, readings, cut)[0]
+    bar = max(1, min(k, avail))
+    out: dict = {"source": s, "threshold": k, "available": avail, "bar": bar}
     for name, v in (("t", T), ("f", F)):
         r, who = redundancy(m, s, readings, v, False, cut)
         u, uwho = redundancy(m, s, readings, v, True, cut)
         out[name] = {"carried": r, "witnesses": who, "uncontested": u, "uncontested_witnesses": uwho,
                      "standing": knowing(m, s, readings, v, k, True, cut)}
-    t_ok, f_ok = out["t"]["uncontested"] >= k, out["f"]["uncontested"] >= k
+    t_ok, f_ok = out["t"]["uncontested"] >= bar, out["f"]["uncontested"] >= bar
     if t_ok and not f_ok:
         out["objective"] = "t"
     elif f_ok and not t_ok:
         out["objective"] = "f"
-    elif out["t"]["carried"] >= k and out["f"]["carried"] >= k:
+    elif out["t"]["carried"] >= bar and out["f"]["carried"] >= bar:
         out["objective"] = "b"
     else:
         out["objective"] = "n"  # not yet objective: too few independent links agree
@@ -171,3 +175,66 @@ def judge(m: Shares, s: int, readings: Sequence[Verdict], k: int = 2, cut: float
 
 
 __all__ = ["linked", "carries", "are_witnesses", "candidates", "redundancy", "is_objective", "judge", "available", "knowing", "N", "T", "F", "B"]
+
+
+# --- The app's "Who knows?" window (POST /judge) ---------------------------------
+
+_SAYS = {"n": N, "t": T, "f": F, "b": B}
+MAX_SELVES = 40
+
+
+def judge_request(body: dict) -> dict:
+    """POST /judge: {"event": text, "k": n, "selves": [{"name", "saw", "says", "talks"}]}.
+
+    `saw`: read the event directly (linked to it). `says`: what they hold about it, "t" it
+    happened, "f" it did not, "b" both, "n" nothing. `talks`: the names of the others they
+    talk with (a link both ways: either could have copied the other). Answers with the
+    network's judgment, by name.
+    """
+    selves = body.get("selves")
+    if not isinstance(selves, list) or not selves:
+        raise ValueError("add at least one self who might know")
+    if len(selves) > MAX_SELVES:
+        raise ValueError(f"at most {MAX_SELVES} selves at once")
+    names = [str(s.get("name", "")).strip() for s in selves]
+    if any(not x for x in names):
+        raise ValueError("every self needs a name")
+    if len(set(x.lower() for x in names)) != len(names):
+        raise ValueError("two selves have the same name")
+    k = body.get("k", 2)
+    if not isinstance(k, int) or isinstance(k, bool) or k < 1:
+        raise ValueError("the number of links needed must be a whole number, 1 or more")
+    index = {x.lower(): i + 1 for i, x in enumerate(names)}
+    n = len(names) + 1  # respective 0 is the event
+    m = [[0.0] * n for _ in range(n)]
+    readings = [N]
+    for i, s in enumerate(selves, start=1):
+        says = s.get("says", "n")
+        if says not in _SAYS:
+            raise ValueError(f"{names[i - 1]}: says must be t, f, b or n")
+        readings.append(_SAYS[says])
+        if s.get("saw"):
+            m[0][i] = m[i][0] = 1.0
+        talks = s.get("talks") or []
+        if not isinstance(talks, list):
+            raise ValueError(f"{names[i - 1]}: talks must be a list of names")
+        for other in talks:
+            j = index.get(str(other).strip().lower())
+            if j is None:
+                raise ValueError(f"{names[i - 1]} talks with {other}, who is not in the list")
+            if j != i:
+                m[i][j] = m[j][i] = 1.0
+    out = judge(m, 0, readings, k)
+
+    def who(ids: list[int]) -> list[str]:
+        return [names[i - 1] for i in ids]
+
+    avail, avail_ids = available(m, 0, readings)
+    res = {"event": str(body.get("event", "")).strip(), "k": k, "available": avail, "available_names": who(avail_ids),
+           "objective": out["objective"]}
+    for v in ("t", "f"):
+        o = out[v]
+        res[v] = {"carried": o["carried"], "carried_names": who(o["witnesses"]),
+                  "uncontested": o["uncontested"], "uncontested_names": who(o["uncontested_witnesses"]),
+                  "standing": knowing(m, 0, readings, _SAYS[v], k, False)}
+    return res

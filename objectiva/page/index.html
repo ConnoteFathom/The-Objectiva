@@ -18,13 +18,14 @@
   <button id="piecesBtn" title="Everything you have saved, and how well the engine agrees across all of it">My pieces</button>
   <button id="talkBtn" title="Talk with the engine in a simulation you set up">Talk</button>
   <details class="menu" id="moreMenu">
-    <summary title="Blind test, Advanced, Phone, Terms, Read speech, Theory checks and Proofs">More ▾</summary>
+    <summary title="Blind test, Advanced, Phone, Terms, Read speech, Who knows?, Theory checks and Proofs">More ▾</summary>
     <div class="pop">
       <button id="blindBtn">Blind test<span class="sub">mark your pieces before the engine's answers show</span></button>
       <button id="advBtn" aria-pressed="false">Advanced<span class="sub">force, rivals, constants, sweeps, tables, downloads</span></button>
       <button id="phoneBtn">Phone<span class="sub">open the app on your phone over home Wi-Fi</span></button>
       <button id="termsBtn">Terms<span class="sub">every word the app uses, and where it comes from</span></button>
       <button id="capBtn">Read speech<span class="sub">captions beside the words: what each line is doing</span></button>
+      <button id="judgeBtn">Who knows?<span class="sub">when a judgment is objective: how many separate links agree</span></button>
       <button id="checksBtn">Theory checks<span class="sub">three of the theory's predictions, checked against your marks</span></button>
       <button id="proofsBtn">Proofs<span class="sub">a map of every result proved in Lean, and what each one uses</span></button>
     </div>
@@ -433,6 +434,16 @@
     <div id="capOut"></div>
   </div>
 </dialog>
+<dialog id="judge" aria-labelledby="judgeTitle">
+  <div class="dhead"><h2 id="judgeTitle" style="margin:0">Who knows?</h2><button id="judgeClose">Close</button></div>
+  <div class="body">
+    <p class="caption">A judgment is objective when many separate links say the same thing. List the selves who might know about an event. A self counts only if they <b>saw it</b> directly, and two selves who <b>talk with</b> each other count once, because either could have copied the other. One link is a <b>belief</b>; enough separate links agreeing is <b>knowing</b>, individual when only one link is possible, collective when there are more.</p>
+    <input type="text" id="judgeEvent" placeholder="The event (for your own notes), e.g. The window broke on Monday" aria-label="The event">
+    <table class="judgetable"><thead><tr><th>Self</th><th>Saw it</th><th>Holds</th><th>Talks with</th><th></th></tr></thead><tbody id="judgeRows"></tbody></table>
+    <div class="row" style="margin:8px 0"><button id="judgeAdd">Add a self</button><span class="grow"></span><label>Links needed <input type="number" id="judgeK" min="1" value="2" style="width:4em"></label><button class="primary" id="judgeGo">Judge</button></div>
+    <div id="judgeOut"></div>
+  </div>
+</dialog>
 <dialog id="chk" aria-labelledby="chkTitle">
   <div class="dhead"><h2 id="chkTitle" style="margin:0">Theory checks</h2><button id="chkClose">Close</button></div>
   <div class="body">
@@ -499,7 +510,7 @@
     <h3>3. Was it right? (optional)</h3>
     <p>Under each row, press what really happened: <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b> (<b>Not sure</b> takes a mark away). A ✓ or ✗ shows at once whether the engine agrees. The bottom counts how many agree (<b>2 of 3</b>), with the percentage and <b>Cohen's kappa</b>, a score that takes lucky guesses out (0 is chance, 1 is perfect). <b>Save to My pieces</b> keeps the words and your marks.</p>
     <h3>The other buttons</h3>
-    <p><b>My pieces</b>: everything you have saved. <b>Talk</b>: talk with the engine yourself. <b>More</b> holds <b>Blind test</b>, <b>Advanced</b> (every setting and tool), <b>Phone</b>, <b>Terms</b>, <b>Read speech</b> (a reading beside each line of what its words are doing), <b>Theory checks</b> (three of the theory's predictions, checked against your marks) and <b>Proofs</b>. The tabs above explain each one.</p>
+    <p><b>My pieces</b>: everything you have saved. <b>Talk</b>: talk with the engine yourself. <b>More</b> holds <b>Blind test</b>, <b>Advanced</b> (every setting and tool), <b>Phone</b>, <b>Terms</b>, <b>Read speech</b> (a reading beside each line of what its words are doing), <b>Who knows?</b> (when a judgment about an event is objective), <b>Theory checks</b> (three of the theory's predictions, checked against your marks) and <b>Proofs</b>. The tabs above explain each one.</p>
   </div>
   <div class="tabpage" data-page="keep" hidden>
     <h3>My pieces</h3>

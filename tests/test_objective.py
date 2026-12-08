@@ -73,3 +73,38 @@ class Judge(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Request(unittest.TestCase):
+    """POST /judge, the app's Who knows? window."""
+
+    def test_by_name(self):
+        from objectiva.objective import judge_request
+        r = judge_request({"event": "the window broke", "k": 2, "selves": [
+            {"name": "Ana", "saw": True, "says": "t"},
+            {"name": "Ben", "saw": True, "says": "t", "talks": ["ana"]},  # Ben could have copied Ana
+            {"name": "Cal", "saw": True, "says": "t"},
+            {"name": "Dee", "saw": False, "says": "f", "talks": ["Cal"]},  # only heard about it
+        ]})
+        self.assertEqual(r["objective"], "t")
+        self.assertEqual(r["t"]["carried"], 2)
+        self.assertEqual(r["t"]["standing"], "collective knowing")
+        self.assertEqual(r["f"]["standing"], "none")
+        self.assertEqual(r["available"], 2)
+        self.assertIn("Cal", r["t"]["carried_names"])
+
+    def test_one_alone(self):
+        from objectiva.objective import judge_request
+        r = judge_request({"selves": [{"name": "Ana", "saw": True, "says": "f"}]})
+        self.assertEqual(r["f"]["standing"], "individual knowing")
+        self.assertEqual(r["objective"], "f")  # all the evidence there is
+
+    def test_bad(self):
+        from objectiva.objective import judge_request
+        for body in ({}, {"selves": []}, {"selves": [{"name": ""}]},
+                     {"selves": [{"name": "A"}, {"name": "a"}]},
+                     {"selves": [{"name": "A", "says": "x"}]},
+                     {"selves": [{"name": "A", "talks": ["Zed"]}]},
+                     {"selves": [{"name": "A"}], "k": 0}):
+            with self.assertRaises(ValueError):
+                judge_request(body)
