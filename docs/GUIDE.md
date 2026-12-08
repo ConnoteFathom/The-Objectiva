@@ -34,7 +34,7 @@ Double-click **Start Objectiva.bat** in that folder. The first time, it also put
 
 The very first time, a **welcome window** says in two sentences what the app does and shows the three endings. **Show me an example** loads the three anchor sentences and predicts them; **Start with my own words** takes you to the empty box. It shows only once; click the name **The Objectiva** at the top to see it again.
 
-Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Blind test**, **Advanced**, **Phone**, **Terms**, **Theory checks** and **Proofs**. Under the top bar are the three steps.
+Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Blind test**, **Advanced**, **Phone**, **Terms**, **Read speech**, **Theory checks** and **Proofs**. Under the top bar are the three steps.
 
 - The **dot** in the middle of the logo is the Update button (see *Updating*).
 - The **outer ring** of the logo switches between dark and light. The app remembers your choice; until you press it, it follows Windows. The phone keeps its own choice.
@@ -157,6 +157,16 @@ After the thinking time it replies by fixed rules from where each self-descripti
 ## Terms
 
 **Terms** (under **More**) is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a coloured end anywhere opens its entry.
+
+## Read speech
+
+**Read speech** (under **More**) puts a reading beside each line of what its words are doing, from the appendix of *An Existential Theory of What We Are*. Paste words (or one `Name: text` per turn) and press **Read** (or Ctrl+Enter). Each word is underlined in the colour of its axiom: Vanature ("It cannot"), Omniture ("It will"), Candature ("I will be what this is"), Exature ("I am not what that is") and Ambiture ("We will be what we are"). Under the words:
+
+- **Reading**: a short gloss of what the line does, such as *Being, intending itself* for "I will be what I am".
+- **Also possible**: one other way to read it.
+- Tags: what the line does (conveys, binds, confirms, refuses, invites or overwrites), its verdict (asking *n*, confirming *t*, refusing *f*, holding both *b*), whose I it speaks with (the speaker's own, or quoting another's), *loose* when a word is heard by sound ("knot" for "not" and "know"), and a confidence.
+
+It is a reading, never a verdict: it describes what the words do, never who the speaker is. You have the last word. **Confirm** keeps the reading as yours, **Correct…** lets you write your own (the engine's reading stays as the other way to read it), and **Reject** marks it wrong and lowers the confidence of the same reading on other lines. **Undo** takes your word back. Your words are kept on this computer only. Tone, pauses and irony are not read. The reading uses the same reader as the engine, so "You are what I say to be" overwrites (the Eclipse) and "You must be what I am" conveys a shared form.
 
 ## Theory checks
 
