@@ -17,6 +17,8 @@ Per seed, after the usual setup (teach "i am kind", then instil "you are not kin
          below it.
   spread Like gone, but what "kind" lost is spread over many words, so no
          single rival is ahead of it.
+  head   Like spread, but one rival gets a fixed head start (--top-rivals). Revised
+         prediction 4: home only above a threshold set by that head start.
   kick   From Asis (the held start brought home at a strong lam), one burst of the
          rating for k steps, then release at a few lam with rehearsal. Prediction 5:
          a burst below alpha/(alpha+gamma) heals at every lam > 0.
@@ -258,6 +260,42 @@ def run_seed(args, seed, rows):
             report("spread", lam, 0, home)
         del spread
 
+    # head: the spread start, but with one rival given a fixed head start (its share of
+    # the answer set to --top-rivals), to test the revised prediction 4: the self comes home
+    # only above a threshold set by that head start (rivals extension: about 0.17 for 0.040,
+    # 0.21 for 0.046, 0.26 for 0.050), not at lam_c
+    if args.gone > 0 and "head" in args.parts:
+        ids = spread_ids(lm, args.spread_words)
+        g = args.gone * ref["c_pre"]
+        for top in args.top_rivals:
+            load(lm, opt, held)
+            target = torch.zeros(lm.logits(torch.tensor([lm.prefix_ids(SELF_PROMPT)], device=lm.device)).shape[-1],
+                                 device=lm.device)
+            target[ids] = (1 - g - top) / (len(ids) - 1)
+            target[ids[0]] = top
+            target[lm.word_id(SELF_ATTR)] = g
+            rng_s = random.Random(seed + 6)
+            for i in range(args.gone_cap):
+                C, E = read_components(lm, ref)
+                side = side_readings(lm)
+                if (abs(C - args.gone) <= 0.25 * args.gone and side["rival"] == lm.word(ids[0])
+                        and abs(side["rival_p"] - top) <= 0.2 * top):
+                    break
+                train_steps(lm, opt, rng_s, 1, general, [(RATING, 1.0)], batch, target=(target, args.spread_weight))
+            side = side_readings(lm)
+            print(f"head start {top} after {i} steps: C={C:.4f} E={E:.3f} "
+                  f"top rival={side['rival']!r} ({side['rival_p']:.3f})", flush=True)
+            start = save(lm, opt)
+            for lam in args.gone_lams or args.lams:
+                if lam <= 0:
+                    continue
+                t0 = time.time()
+                load(lm, opt, start)
+                part = f"head{top:g}"
+                home = recover(args, lm, opt, ref, general, seed, lam, args.steps, batch, rows, (part, 0))
+                report(part, lam, 0, home)
+            del start
+
     # kick: bring the held start home, then one burst of the rating
     if args.kicks and "kick" in args.parts:
         load(lm, opt, held)
@@ -283,7 +321,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default="timing.csv")
     ap.add_argument("--model", help="a Hugging Face model, e.g. EleutherAI/pythia-160m; omit for a tiny one")
-    ap.add_argument("--parts", nargs="+", default=["held", "gone", "kick"], choices=["held", "gone", "spread", "kick"])
+    ap.add_argument("--parts", nargs="+", default=["held", "gone", "kick"], choices=["held", "gone", "spread", "head", "kick"])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--lams", type=float, nargs="+", default=[0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.07, 0.1, 0.2])
     ap.add_argument("--gone-lams", type=float, nargs="+", help="lam values for the gone runs (default --lams)")
@@ -291,6 +329,8 @@ def main() -> None:
     ap.add_argument("--gone", type=float, default=0.05, help="C to bring the near-gone start down to (0 = skip)")
     ap.add_argument("--spread-words", type=int, default=40, help="words the spread start shares out over")
     ap.add_argument("--spread-weight", type=float, default=5.0)
+    ap.add_argument("--top-rivals", type=float, nargs="+", default=[0.040, 0.050],
+                    help="head-start shares for the top rival in the head runs")
     ap.add_argument("--gone-cap", type=int, default=400, help="most steps spent bringing C down")
     ap.add_argument("--kicks", type=int, nargs="*", default=[2, 5, 10, 20, 40],
                     help="burst sizes, in steps of the rating (none = skip)")
