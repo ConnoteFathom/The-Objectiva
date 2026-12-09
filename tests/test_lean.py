@@ -3828,6 +3828,150 @@ class Wedge(unittest.TestCase):
             self.assertAlmostEqual(three, 3 * one, delta=1e-6)
 
 
+class Faces(unittest.TestCase):
+    """Faces.lean: how the faces of u ∧ d move, up to a second-order error (app constants)."""
+
+    lam = 0.5
+
+    @staticmethod
+    def fC(c, e, a):
+        return 5 * a * c * (1 - c) - e * c
+
+    @staticmethod
+    def fE(lam, e, a):
+        return -lam * e + 7 * (1 - a) * (1 - e) * e
+
+    @staticmethod
+    def fA(c, e, a):
+        return 1 - max(e - c, 0) - a
+
+    def sample(self, rnd, side):
+        """p, u, d with p, p + u, p + d in the cube and on one side of E = C."""
+        while True:
+            p = [rnd.random() for _ in range(3)]
+            scale = rnd.choice([1.0, 0.1, 0.01])
+            u = [rnd.uniform(-scale, scale) for _ in range(3)]
+            d = [rnd.uniform(-scale, scale) for _ in range(3)]
+            pts = [p, [x + y for x, y in zip(p, u)], [x + y for x, y in zip(p, d)]]
+            if not all(0 <= x <= 1 for pt in pts for x in pt):
+                continue
+            if all((pt[1] <= pt[0]) if side == 0 else (pt[0] <= pt[1]) for pt in pts):
+                return p, u, d
+
+    def faces_and_rates(self, lam, p, u, d):
+        c, e, a = p
+        ph = [x + y for x, y in zip(p, u)]
+        q = [x + y for x, y in zip(p, d)]
+        mu = [self.fC(*ph) - self.fC(*p), self.fE(lam, ph[1], ph[2]) - self.fE(lam, e, a),
+              self.fA(*ph) - self.fA(*p)]
+        md = [self.fC(*q) - self.fC(*p), self.fE(lam, q[1], q[2]) - self.fE(lam, e, a),
+              self.fA(*q) - self.fA(*p)]
+        w = [u[0] * d[1] - u[1] * d[0], u[0] * d[2] - u[2] * d[0], u[1] * d[2] - u[2] * d[1]]
+        r = [mu[0] * d[1] + u[0] * md[1] - mu[1] * d[0] - u[1] * md[0],
+             mu[0] * d[2] + u[0] * md[2] - mu[2] * d[0] - u[2] * md[0],
+             mu[1] * d[2] + u[1] * md[2] - mu[2] * d[1] - u[2] * md[1]]
+        return q, w, r
+
+    @staticmethod
+    def jac(lam, q):
+        C, E, A = q
+        return (5 * A * (1 - 2 * C) - E, 5 * C * (1 - C), -lam + 7 * (1 - A) * (1 - 2 * E),
+                -7 * (1 - E) * E)
+
+    @proves("Faces.err_uC", "Faces.err_uE", "Faces.err_dC", "Faces.err_dE")
+    def test_errors(self):
+        """Each rate change less its linear part at q is within the stated second-order bound."""
+        rnd = random.Random(1601)
+        for _ in range(3000):
+            side = rnd.randint(0, 1)
+            p, u, d = self.sample(rnd, side)
+            lam = rnd.uniform(0, 1)
+            q = [x + y for x, y in zip(p, d)]
+            j11, j13, j22, j23 = self.jac(lam, q)
+            U, D = max(map(abs, u)), max(map(abs, d))
+            ph = [x + y for x, y in zip(p, u)]
+            euC = self.fC(*ph) - self.fC(*p) - (j11 * u[0] - q[0] * u[1] + j13 * u[2])
+            euE = self.fE(lam, ph[1], ph[2]) - self.fE(lam, p[1], p[2]) - (j22 * u[1] + j23 * u[2])
+            edC = self.fC(*q) - self.fC(*p) - (j11 * d[0] - q[0] * d[1] + j13 * d[2])
+            edE = self.fE(lam, q[1], q[2]) - self.fE(lam, p[1], p[2]) - (j22 * d[1] + j23 * d[2])
+            self.assertLessEqual(abs(euC), 26 * U * U + 57 * U * D + 1e-12)
+            self.assertLessEqual(abs(euE), 42 * U * U + 91 * U * D + 1e-12)
+            self.assertLessEqual(abs(edC), 31 * D * D + 1e-12)
+            self.assertLessEqual(abs(edE), 49 * D * D + 1e-12)
+
+    @proves("Faces.exoA_side", "Faces.face_rates")
+    def test_face_rates(self):
+        """The faces move by the second compound at q, up to 250 (U + D) U D; and the error
+        really is second order (it shrinks like the cube of the scale)."""
+        rnd = random.Random(1602)
+        for _ in range(3000):
+            side = rnd.randint(0, 1)
+            p, u, d = self.sample(rnd, side)
+            lam = rnd.uniform(0, 1)
+            pt = [x + y for x, y in zip(p, u)]
+            self.assertAlmostEqual(self.fA(*pt), 1 - side * (pt[1] - pt[0]) - pt[2], places=12)
+            q, w, r = self.faces_and_rates(lam, p, u, d)
+            j11, j13, j22, j23 = self.jac(lam, q)
+            comp = [(j11 + j22) * w[0] + j23 * w[1] - j13 * w[2],
+                    -side * w[0] + (j11 - 1) * w[1] - q[0] * w[2],
+                    -side * w[0] + (j22 - 1) * w[2]]
+            U, D = max(map(abs, u)), max(map(abs, d))
+            for i in range(3):
+                self.assertLessEqual(abs(r[i] - comp[i]), 250 * (U + D) * U * D + 1e-12)
+
+    @proves("Faces.push_core")
+    def test_push_core(self):
+        """vi (g vi + B vi + a vj + b vk + R) <= (g + B + |a| + |b|) vi^2 + |R||vi| when vi is largest."""
+        rnd = random.Random(1603)
+        for _ in range(5000):
+            vi = rnd.uniform(-2, 2)
+            vj, vk = rnd.uniform(-abs(vi), abs(vi)), rnd.uniform(-abs(vi), abs(vi))
+            g, B, a, b, R = (rnd.uniform(-3, 3) for _ in range(5))
+            lhs = vi * (g * vi + B * vi + a * vj + b * vk + R)
+            self.assertLessEqual(lhs, (g + B + abs(a) + abs(b)) * vi ** 2 + abs(R) * abs(vi) + 1e-12)
+
+    @proves("Faces.face_push1", "Faces.face_push2", "Faces.face_push3", "Faces.rows_shrink")
+    def test_face_push(self):
+        """At the largest weighted face (weights W (1, 1/2, 1)), v v' <= (row + g) v^2 + the error;
+        with g the Dulac rate at q and lam in [lamc/10, lamc] each row + g <= -1/1000."""
+        rnd = random.Random(1604)
+        lamc = 35 / 36
+        for _ in range(3000):
+            side = rnd.randint(0, 1)
+            p, u, d = self.sample(rnd, side)
+            lam = rnd.uniform(lamc / 10, lamc)
+            q, w, r = self.faces_and_rates(lam, p, u, d)
+            C, E, A = q
+            W, g = rnd.uniform(0.1, 3), rnd.uniform(-3, 3)
+            v = [W * w[0], W * w[1] / 2, W * w[2]]
+            vd = [W * (g * w[0] + r[0]), W * (g * w[1] + r[1]) / 2, W * (g * w[2] + r[2])]
+            rows = [(5 * A * (1 - 2 * C) - E) + (-lam + 7 * (1 - A) * (1 - 2 * E)) + 14 * (1 - E) * E
+                    + 5 * C * (1 - C),
+                    (5 * A * (1 - 2 * C) - E) - 1 + side / 2 + C / 2,
+                    (-lam + 7 * (1 - A) * (1 - 2 * E)) - 1 + side]
+            i = max(range(3), key=lambda k: abs(v[k]))
+            U, D = max(map(abs, u)), max(map(abs, d))
+            self.assertLessEqual(v[i] * vd[i], (rows[i] + g) * v[i] ** 2
+                                 + 250 * (U + D) * U * D * W * abs(v[i]) + 1e-12)
+        # rows_shrink: the rows plus the Dulac rate, sampled on the cube.
+        def psidot(lam, C, E, A):
+            pC = -141 / 32 - 829 / 32 * A + 17 / 4 * E + 251 / 8 * C
+            pE = -33 / 2 + 79 / 16 * A + 301 / 16 * E + 17 / 4 * C
+            pA = -255 / 32 + 321 / 16 * A + 79 / 16 * E - 829 / 32 * C
+            return (pC * self.fC(C, E, A) + pE * self.fE(lam, E, A) + pA * self.fA(C, E, A)
+                    - 47 / 32 * (5 * A * (1 - C) - E) - 5 / 4 * (-lam + 7 * (1 - A) * (1 - E)))
+        for _ in range(20000):
+            C, E, A = rnd.random(), rnd.random(), rnd.random()
+            lam = rnd.uniform(lamc / 10, lamc)
+            s = 0 if E <= C else 1
+            rows = [(5 * A * (1 - 2 * C) - E) + (-lam + 7 * (1 - A) * (1 - 2 * E)) + 14 * (1 - E) * E
+                    + 5 * C * (1 - C),
+                    (5 * A * (1 - 2 * C) - E) - 1 + s / 2 + C / 2,
+                    (-lam + 7 * (1 - A) * (1 - 2 * E)) - 1 + s]
+            for row in rows:
+                self.assertLessEqual(row + psidot(lam, C, E, A), -1 / 1000 + 1e-12)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
