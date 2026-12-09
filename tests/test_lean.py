@@ -3667,7 +3667,7 @@ class Heading(unittest.TestCase):
                 for i in range(3):
                     self.assertLessEqual(abs(y[i] - x[i]), F * t + 1e-9)
 
-    @proves("Heading.chord_close", "Heading.heading_margin", "Heading.chord_margin")
+    @proves("Heading.chord_close", "Heading.heading_margin", "Heading.chord_margin", "Heading.loop_cont")
     def test_chords(self):
         """A short chord p(t + h) - p(t) is within K F h^2 of h times the heading, so its mix is
         within K F h^2 of h times the heading's mix."""
@@ -3764,6 +3764,68 @@ class Kink(unittest.TestCase):
             self.assertGreaterEqual(times[0], times[1])
             self.assertGreaterEqual(times[1], times[2])
             self.assertLess(times[2], 0.5)
+
+
+class Wedge(unittest.TestCase):
+    """Wedge.lean: Groenwall for the largest of several quantities, and the rate budget per period."""
+
+    @proves("Wedge.max_gronwall")
+    def test_max_gronwall(self):
+        """For w' = B w, at the largest |w_i| we have w_i w_i' <= r w_i^2 with r the largest row of
+        B (diagonal plus sizes of the rest), and indeed |w_i(t)| <= max|w(0)| e^(r t)."""
+        rnd = random.Random(1501)
+        for _ in range(200):
+            n = rnd.randint(1, 4)
+            B = [[rnd.uniform(-2, 1) for _ in range(n)] for _ in range(n)]
+            r = max(B[i][i] + sum(abs(B[i][j]) for j in range(n) if j != i) for i in range(n))
+            w = [rnd.uniform(-1, 1) for _ in range(n)]
+            K = max(abs(x) for x in w)
+            dt, t = 1e-3, 0.0
+            for _ in range(1500):
+                k1 = [sum(B[i][j] * w[j] for j in range(n)) for i in range(n)]
+                k2 = [sum(B[i][j] * (w[j] + dt / 2 * k1[j]) for j in range(n)) for i in range(n)]
+                k3 = [sum(B[i][j] * (w[j] + dt / 2 * k2[j]) for j in range(n)) for i in range(n)]
+                k4 = [sum(B[i][j] * (w[j] + dt * k3[j]) for j in range(n)) for i in range(n)]
+                w = [w[i] + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) for i in range(n)]
+                t += dt
+                self.assertLessEqual(max(abs(x) for x in w), K * math.exp(r * t) + 1e-9)
+
+    @proves("Wedge.loop_cube")
+    def test_loop_cube(self):
+        """Engine paths from the cube stay in the cube."""
+        rnd = random.Random(1503)
+        for _ in range(30):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.05, 2)
+            x = (rnd.random(), rnd.random(), rnd.random())
+            for y in simulate(p, x, lam, 50.0).states:
+                for v in y:
+                    self.assertGreaterEqual(v, -1e-9)
+                    self.assertLessEqual(v, 1 + 1e-9)
+
+    @proves("Wedge.integral_periods", "Wedge.rate_budget")
+    def test_rate_budget(self):
+        """A periodic rate integrates to n times its period's integral; and the budget rate
+        -eps0 + (R + eps0) chi, with chi = 1 near the zeros of a periodic phi and 0 away from them,
+        integrates to at most -eps0 P / 2 once the time with |phi| <= r' is below
+        eps0 P / (2 (R + eps0))."""
+        rnd = random.Random(1502)
+        for _ in range(50):
+            P = rnd.uniform(0.5, 5)
+            a, b = rnd.uniform(0.2, 1), rnd.uniform(-0.5, 0.5)
+            phi = lambda t: a * math.sin(2 * math.pi * t / P) + b
+            R, eps0 = rnd.uniform(0, 5), rnd.uniform(0.01, 1)
+            N = 4000
+            ts = [P * (k + 0.5) / N for k in range(N)]
+            delta = eps0 * P / (2 * (R + eps0))
+            r1 = next(r for r in (0.1 * 0.7 ** k for k in range(80))
+                      if P / N * sum(1 for t in ts if abs(phi(t)) <= r) < delta * 0.9)
+            chi = lambda t: max(0.0, min(1.0, 2 - 2 * abs(phi(t)) / r1))
+            rho = lambda t: -eps0 + (R + eps0) * chi(t)
+            one = P / N * sum(rho(t) for t in ts)
+            self.assertLessEqual(one, -eps0 * P / 2 + 1e-6)
+            three = 3 * P / (3 * N) * sum(rho(3 * P * (k + 0.5) / (3 * N)) for k in range(3 * N))
+            self.assertAlmostEqual(three, 3 * one, delta=1e-6)
 
 
 class LeanCoverage(unittest.TestCase):

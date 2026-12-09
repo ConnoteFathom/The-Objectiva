@@ -176,7 +176,7 @@ theorem kink_countable (lam P : ℝ) (C E A : ℝ → ℝ) (hl0 : 0 ≤ lam) (hl
     intro t ht hne
     have h0 := ht0 t ht.1.1
     have hRf := qK_roots_finite lam hl1
-    have hCc : Continuous C := Cycles.periodic_continuous C _ P hP hpC hC
+    have hCc : Continuous C := Heading.loop_cont C _ P hP hpC hC
     -- near t, C only takes the value C t among the roots
     have hopen : (({x : ℝ | qK lam x = 0} \ {C t})ᶜ) ∈ 𝓝 (C t) :=
       ((hRf.sdiff).isClosed.isOpen_compl).mem_nhds (fun h => h.2 rfl)
@@ -244,8 +244,8 @@ theorem kink_time_small (lam P : ℝ) (C E A : ℝ → ℝ) (hl0 : 0 ≤ lam) (h
     ∃ r, 0 < r ∧ volume {t ∈ Icc 0 P | |E t - C t| ≤ r} < ENNReal.ofReal ε := by
   have hcount := kink_countable lam P C E A hl0 hl1 hC hE hA hE0 hE10 hC0 hC10 hA00 hA10 hP
     hpC hpE hpA hCpos hmove
-  have hCc : Continuous C := Cycles.periodic_continuous C _ P hP hpC hC
-  have hEc : Continuous E := Cycles.periodic_continuous E _ P hP hpE hE
+  have hCc : Continuous C := Heading.loop_cont C _ P hP hpC hC
+  have hEc : Continuous E := Heading.loop_cont E _ P hP hpE hE
   set s : ℕ → Set ℝ := fun n => {t ∈ Icc 0 P | |E t - C t| ≤ 1 / ((n : ℝ) + 1)} with hs
   have hclosed : ∀ n, IsClosed (s n) := fun n =>
     isClosed_Icc.inter (isClosed_le (by fun_prop : Continuous fun t => |E t - C t|)

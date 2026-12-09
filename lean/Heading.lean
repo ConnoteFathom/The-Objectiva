@@ -122,6 +122,23 @@ theorem order_slack (α β γ δ η lam ρ : ℝ) (C₁ E₁ A₁ C₂ E₂ A₂
   obtain ⟨b1, b2, b3⟩ := hb
   exact ⟨by linarith, by linarith, by linarith⟩
 
+/-- A function that follows a rate from time 0 on and repeats with period P > 0 is
+continuous at every time (as `Cycles`' own private lemma). -/
+theorem loop_cont (f f' : ℝ → ℝ) (P : ℝ) (hP : 0 < P)
+    (hp : Function.Periodic f P) (hf : ∀ t, 0 ≤ t → HasDerivAt f (f' t) t) :
+    Continuous f := by
+  rw [continuous_iff_continuousAt]
+  intro x
+  obtain ⟨n, hn⟩ := exists_nat_gt (-x / P)
+  have hxn : 0 ≤ x + n * P := by
+    have := (div_lt_iff₀ hP).1 hn
+    linarith
+  have hadd : Continuous (fun y : ℝ => y + n * P) := by fun_prop
+  have hshift : ContinuousAt (fun y => f (y + n * P)) x :=
+    ContinuousAt.comp (g := f) (f := fun y : ℝ => y + n * P) (hf (x + n * P) hxn).continuousAt
+      hadd.continuousAt
+  exact (continuousAt_congr (Filter.Eventually.of_forall fun y => hp.nat_mul n y)).1 hshift
+
 /-- A rate seen from the right: for small h > 0, f(s + h) − f(s) ≥ (f' − ε)h. -/
 private theorem slope_lower {f : ℝ → ℝ} {f' s : ℝ} (hf : HasDerivAt f f' s) {ε : ℝ} (hε : 0 < ε) :
     ∃ h₀, 0 < h₀ ∧ ∀ h, 0 < h → h < h₀ → (f' - ε) * h ≤ f (s + h) - f s := by
@@ -169,7 +186,8 @@ private theorem nonneg_of_all {x K : ℝ} (hK : 0 ≤ K) (h : ∀ ε, 0 < ε →
   linarith
 
 /-- Monotone from t₀ on and periodic means constant. -/
-private theorem const_of_mono_periodic (f : ℝ → ℝ) (P t₀ : ℝ) (hP : 0 < P) (hp : Function.Periodic f P)
+private theorem const_of_mono_periodic (f : ℝ → ℝ) (P t₀ : ℝ) (hP : 0 < P)
+    (hp : Function.Periodic f P)
     (hm : MonotoneOn f (Ici t₀)) : ∀ t, f t = f t₀ := by
   have hge : ∀ t, t₀ ≤ t → f t = f t₀ := by
     intro t ht
@@ -664,9 +682,9 @@ theorem heading_margin (α β γ δ η lam P : ℝ) (C E A : ℝ → ℝ)
     (hpA : Function.Periodic A P) (hmove : ∃ t s, C t ≠ C s ∨ E t ≠ E s ∨ A t ≠ A s) :
     ∃ m₀, 0 < m₀ ∧ ∀ t, m₀ ≤ mix (exoC α γ (C t) (E t) (A t)) (exoE β δ lam (E t) (A t))
       (exoA η (C t) (E t) (A t)) := by
-  have hCc := Cycles.periodic_continuous C _ P hP hpC hC
-  have hEc := Cycles.periodic_continuous E _ P hP hpE hE
-  have hAc := Cycles.periodic_continuous A _ P hP hpA hA
+  have hCc := loop_cont C _ P hP hpC hC
+  have hEc := loop_cont E _ P hP hpE hE
+  have hAc := loop_cont A _ P hP hpA hA
   set g : ℝ → ℝ := fun t => mix (exoC α γ (C t) (E t) (A t)) (exoE β δ lam (E t) (A t))
       (exoA η (C t) (E t) (A t)) with hgdef
   have hg : Continuous g := by
