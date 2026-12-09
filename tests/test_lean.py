@@ -3687,6 +3687,85 @@ class Heading(unittest.TestCase):
                 self.assertGreaterEqual(self.mix(chord), h * self.mix(v) - K * F * h * h - 1e-9)
 
 
+class Kink(unittest.TestCase):
+    """Kink.lean: a loop spends almost no time on the plane E = C, where the A equation bends."""
+
+    P = Params(5.0, 1.0, 1.0, 7.0, 1.0)
+
+    @staticmethod
+    def g(p, s, lam):
+        fC, fE, _ = rhs(p, s, lam)
+        return fE - fC
+
+    def gd(self, p, s, lam):
+        C, E, A = s
+        fC, fE, fA = rhs(p, s, lam)
+        return ((-5 * A * (1 - 2 * C) + E) * fC + (-lam + 7 * (1 - A) * (1 - 2 * E) + C) * fE
+                + (-7 * (1 - E) * E - 5 * C * (1 - C)) * fA)
+
+    @staticmethod
+    def q(lam, x):
+        return (42 * lam - 114) * x ** 2 + (5 * lam ** 2 - 28 * lam + 167) * x - (12 * lam + 60)
+
+    @proves("Kink.phi_deriv", "Kink.g_deriv")
+    def test_rates(self):
+        """Along engine paths, E - C moves at rate g and g moves at rate g-dot (off the kink)."""
+        rnd = random.Random(1401)
+        h = 1e-5
+        for _ in range(200):
+            lam = rnd.uniform(0, 1)
+            s = (rnd.uniform(0.05, 0.95), rnd.uniform(0.05, 0.95), rnd.uniform(0.05, 0.95))
+            if abs(s[1] - s[0]) < 0.05:
+                continue
+            a = simulate(self.P, s, lam, h).final
+            phi0, phi1 = s[1] - s[0], a[1] - a[0]
+            self.assertAlmostEqual((phi1 - phi0) / h, self.g(self.P, s, lam), delta=1e-3)
+            self.assertAlmostEqual((self.g(self.P, a, lam) - self.g(self.P, s, lam)) / h,
+                                   self.gd(self.P, s, lam), delta=1e-2)
+
+    @proves("Kink.on_curve", "Kink.qK_roots_finite")
+    def test_on_curve(self):
+        """On the plane C = E = x, g = 0 fixes A by 12 A (x - 1) = lam + 6x - 7, and then g-dot = 0
+        exactly at the (at most two) roots of the quadratic qK."""
+        rnd = random.Random(1402)
+        for _ in range(300):
+            lam = rnd.uniform(0, 1)
+            x = rnd.uniform(0.01, 0.99)
+            A = (lam + 6 * x - 7) / (12 * (x - 1))
+            s = (x, x, A)
+            self.assertAlmostEqual(self.g(self.P, s, lam), 0.0, places=9)
+            # g-dot on the curve is a multiple of qK (nonzero factor for 0 < x < 1)
+            ratio = self.gd(self.P, s, lam) / self.q(lam, x) if abs(self.q(lam, x)) > 1e-6 else None
+            if ratio is not None:
+                self.assertNotAlmostEqual(ratio, 0.0, places=9)
+            a, b, c = 42 * lam - 114, 5 * lam ** 2 - 28 * lam + 167, -(12 * lam + 60)
+            self.assertNotEqual(a, 0.0)
+            disc = b * b - 4 * a * c
+            if disc >= 0:
+                for r in ((-b + math.sqrt(disc)) / (2 * a), (-b - math.sqrt(disc)) / (2 * a)):
+                    if 0.01 < r < 0.99:
+                        Ar = (lam + 6 * r - 7) / (12 * (r - 1))
+                        self.assertAlmostEqual(self.gd(self.P, (r, r, Ar), lam), 0.0, places=7)
+
+    @proves("Kink.kink_countable", "Kink.kink_time_small")
+    def test_kink_time(self):
+        """Engine paths cross the plane E = C at isolated times, and the time they spend with
+        |E - C| <= r shrinks toward 0 with r."""
+        rnd = random.Random(1403)
+        for _ in range(20):
+            lam = rnd.uniform(0.1, 0.97)
+            s = (rnd.uniform(0.05, 1), rnd.uniform(0.05, 1), rnd.uniform(0, 1))
+            dt = 0.002
+            path = Heading.rk4(self.P, s, lam, dt, 4000)
+            phi = [y[1] - y[0] for y in path]
+            crossings = sum(1 for i in range(len(phi) - 1) if phi[i] * phi[i + 1] < 0)
+            self.assertLess(crossings, 50)
+            times = [dt * sum(1 for v in phi if abs(v) <= r) for r in (0.1, 0.01, 0.001)]
+            self.assertGreaterEqual(times[0], times[1])
+            self.assertGreaterEqual(times[1], times[2])
+            self.assertLess(times[2], 0.5)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
