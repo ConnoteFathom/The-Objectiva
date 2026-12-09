@@ -17,6 +17,9 @@ bounds them at the start. With r below a negative number on average over a perio
 
 The proof is a barrier: each of the 2n margins M(t) ∓ wᵢ(t), with
 M(t) = (K + ε) e^(G(t) − G(0) + εt), stays above 0 (`NetHome.barrierF`), and ε → 0.
+`max_gronwall_on` is the same bound on a window [0, t₁] (time is run through
+σ(t) = t₁(1 − e^(−t)), which never leaves the window), and `integral_le_period` bounds what a
+losing periodic rate can gain from time 0 to any later time.
 -/
 
 namespace Wedge
@@ -111,6 +114,71 @@ theorem max_gronwall {n : ℕ} (w w' : Fin n → ℝ → ℝ) (r G : ℝ → ℝ
     exact this.mono_left nhdsWithin_le_nhds
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε hε => (key ε hε i).le)
 
+/-- **Grönwall for the largest quantity, on a window.** As `max_gronwall`, but every
+hypothesis is only needed for 0 ≤ t ≤ t₁. (Run time through σ(t) = t₁(1 − e^(−t)), which never
+leaves [0, t₁), then let t grow.) -/
+theorem max_gronwall_on {n : ℕ} (w w' : Fin n → ℝ → ℝ) (r G : ℝ → ℝ) (K t₁ : ℝ) (hK : 0 ≤ K)
+    (ht₁ : 0 < t₁)
+    (hw : ∀ i t, 0 ≤ t → t ≤ t₁ → HasDerivAt (w i) (w' i t) t)
+    (hG : ∀ t, 0 ≤ t → t ≤ t₁ → HasDerivAt G (r t) t)
+    (h0 : ∀ i, |w i 0| ≤ K)
+    (hpush : ∀ t, 0 ≤ t → t ≤ t₁ → ∀ i, (∀ j, |w j t| ≤ |w i t|) →
+      w i t * w' i t ≤ r t * w i t ^ 2) :
+    ∀ i, |w i t₁| ≤ K * exp (G t₁ - G 0) := by
+  set σ : ℝ → ℝ := fun t => t₁ * (1 - exp (-t)) with hσ
+  have hσd : ∀ t, HasDerivAt σ (t₁ * exp (-t)) t := by
+    intro t
+    have h := (((hasDerivAt_neg t).exp).const_sub 1).const_mul t₁
+    convert h using 1
+    ring
+  have hσr : ∀ t, 0 ≤ t → 0 ≤ σ t ∧ σ t < t₁ := by
+    intro t ht
+    have h1 : 0 < exp (-t) := exp_pos _
+    have h2 : exp (-t) ≤ 1 := exp_le_one_iff.2 (by linarith)
+    simp only [hσ]
+    constructor <;> nlinarith
+  have hσ0 : σ 0 = 0 := by simp [hσ]
+  have main := max_gronwall (fun i t => w i (σ t)) (fun i t => w' i (σ t) * (t₁ * exp (-t)))
+    (fun t => r (σ t) * (t₁ * exp (-t))) (fun t => G (σ t)) K hK
+    (fun i t ht => (hw i (σ t) (hσr t ht).1 (hσr t ht).2.le).comp t (hσd t))
+    (fun t ht => (hG (σ t) (hσr t ht).1 (hσr t ht).2.le).comp t (hσd t))
+    (fun i => by simpa only [hσ0] using h0 i)
+    (fun t ht i hmax => by
+      have h := hpush (σ t) (hσr t ht).1 (hσr t ht).2.le i hmax
+      have hc : 0 < t₁ * exp (-t) := mul_pos ht₁ (exp_pos _)
+      have := mul_le_mul_of_nonneg_left h hc.le
+      change w i (σ t) * (w' i (σ t) * (t₁ * exp (-t)))
+        ≤ r (σ t) * (t₁ * exp (-t)) * w i (σ t) ^ 2
+      linarith)
+  -- every s in [0, t₁) is σ t for some t ≥ 0
+  have hbelow : ∀ i, ∀ s ∈ Ico 0 t₁, |w i s| ≤ K * exp (G s - G 0) := by
+    intro i s hs
+    have hpos : 0 < 1 - s / t₁ := by
+      rw [sub_pos, div_lt_one ht₁]
+      exact hs.2
+    have hle : 1 - s / t₁ ≤ 1 := by
+      have : 0 ≤ s / t₁ := div_nonneg hs.1 ht₁.le
+      linarith
+    have ht : 0 ≤ -log (1 - s / t₁) := neg_nonneg.2 (log_nonpos hpos.le hle)
+    have hσs : σ (-log (1 - s / t₁)) = s := by
+      simp only [hσ, neg_neg, exp_log hpos]
+      field_simp
+      ring
+    have := main (-log (1 - s / t₁)) ht i
+    simp only [hσs, hσ0] at this
+    exact this
+  intro i
+  have hcw : ContinuousWithinAt (fun s => |w i s|) (Ico 0 t₁) t₁ :=
+    ((hw i t₁ ht₁.le le_rfl).continuousAt.abs).continuousWithinAt
+  have hGc := (hG t₁ ht₁.le le_rfl).continuousAt
+  have hcg : ContinuousWithinAt (fun s => K * exp (G s - G 0)) (Ico 0 t₁) t₁ :=
+    (continuousAt_const.mul (Real.continuous_exp.continuousAt.comp (f := fun s => G s - G 0)
+      (hGc.sub continuousAt_const))).continuousWithinAt
+  have hcl : t₁ ∈ closure (Ico 0 t₁) := by
+    rw [closure_Ico ht₁.ne]
+    exact ⟨ht₁.le, le_rfl⟩
+  exact ContinuousWithinAt.closure_le hcl hcw hcg (hbelow i)
+
 /-- A continuous periodic rate integrates to n times its integral over one period. -/
 theorem integral_periods (ρ : ℝ → ℝ) (P : ℝ) (hc : Continuous ρ) (hp : Function.Periodic ρ P)
     (n : ℕ) : ∫ t in (0 : ℝ)..(n * P), ρ t = n * ∫ t in (0 : ℝ)..P, ρ t := by
@@ -125,6 +193,33 @@ theorem integral_periods (ρ : ℝ → ℝ) (P : ℝ) (hc : Continuous ρ) (hp :
     push_cast
     rw [add_mul, one_mul, ← hadd, ih, hsh]
     ring
+
+/-- A continuous periodic rate at most R ≥ 0, losing over each period, gains at most R P from
+time 0 to any later time. -/
+theorem integral_le_period (ρ : ℝ → ℝ) (P R : ℝ) (hP : 0 < P) (hc : Continuous ρ)
+    (hp : Function.Periodic ρ P) (hR : ∀ t, ρ t ≤ R) (hR0 : 0 ≤ R)
+    (hneg : ∫ t in (0 : ℝ)..P, ρ t ≤ 0) (t : ℝ) (ht : 0 ≤ t) :
+    ∫ s in (0 : ℝ)..t, ρ s ≤ R * P := by
+  set n := ⌊t / P⌋₊ with hn
+  have hn1 : (n : ℝ) * P ≤ t := by
+    have := Nat.floor_le (div_nonneg ht hP.le)
+    rw [← hn] at this
+    rwa [le_div_iff₀ hP] at this
+  have hn2 : t < ((n : ℝ) + 1) * P := by
+    have := Nat.lt_floor_add_one (t / P)
+    rw [← hn] at this
+    rwa [div_lt_iff₀ hP] at this
+  have hadd := intervalIntegral.integral_add_adjacent_intervals
+    (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 (n * P))
+    (hc.intervalIntegrable (μ := MeasureTheory.volume) (n * P) t)
+  rw [← hadd, integral_periods ρ P hc hp n]
+  have h1 : (n : ℝ) * ∫ s in (0 : ℝ)..P, ρ s ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg n) hneg
+  have h2 : ∫ s in (n * P : ℝ)..t, ρ s ≤ ∫ s in (n * P : ℝ)..t, R :=
+    intervalIntegral.integral_mono_on hn1 (hc.intervalIntegrable _ _) intervalIntegrable_const
+      (fun s _ => hR s)
+  rw [intervalIntegral.integral_const, smul_eq_mul] at h2
+  nlinarith
 
 /-- **A rate budget for one period.** For a loop with a self that is not a resting point, at
 the app's constants and 0 ≤ λ < 1: for any cost R ≥ 0 near the kink and any gain ε₀ > 0 away
@@ -141,7 +236,8 @@ theorem rate_budget (lam P : ℝ) (C E A : ℝ → ℝ) (hl0 : 0 ≤ lam) (hl1 :
     (hpA : Function.Periodic A P) (hCpos : ∀ t, 0 < C t)
     (hmove : ∃ t s, C t ≠ C s ∨ E t ≠ E s ∨ A t ≠ A s) (R ε₀ : ℝ) (hR : 0 ≤ R) (hε₀ : 0 < ε₀) :
     ∃ r, 0 < r ∧ ∃ ρ : ℝ → ℝ, Continuous ρ ∧ Function.Periodic ρ P ∧ (∀ t, -ε₀ ≤ ρ t) ∧
-      (∀ t, |E t - C t| ≤ r → R ≤ ρ t) ∧ ∫ t in (0 : ℝ)..P, ρ t ≤ -(ε₀ * P / 2) := by
+      (∀ t, ρ t ≤ R) ∧ (∀ t, |E t - C t| ≤ r → R ≤ ρ t) ∧
+      ∫ t in (0 : ℝ)..P, ρ t ≤ -(ε₀ * P / 2) := by
   have hRε : 0 < R + ε₀ := by linarith
   set δ := ε₀ * P / (2 * (R + ε₀)) with hδ
   have hδ0 : 0 < δ := by positivity
@@ -156,12 +252,15 @@ theorem rate_budget (lam P : ℝ) (C E A : ℝ → ℝ) (hl0 : 0 ≤ lam) (hl1 :
   have hχ0 : ∀ t, 0 ≤ χ t := fun t => le_max_left _ _
   have hχ1 : ∀ t, χ t ≤ 1 := fun t => max_le zero_le_one (min_le_left _ _)
   set ρ : ℝ → ℝ := fun t => -ε₀ + (R + ε₀) * χ t with hρ
-  refine ⟨r' / 2, by positivity, ρ, by simp only [hρ]; fun_prop, ?_, ?_, ?_, ?_⟩
+  refine ⟨r' / 2, by positivity, ρ, by simp only [hρ]; fun_prop, ?_, ?_, ?_, ?_, ?_⟩
   · intro t
     simp only [hρ, hχ, hpC t, hpE t]
   · intro t
     simp only [hρ]
     nlinarith [hχ0 t]
+  · intro t
+    simp only [hρ]
+    nlinarith [hχ1 t]
   · intro t ht
     have h1 : 1 ≤ 2 - 2 * |E t - C t| / r' := by
       rw [le_sub_iff_add_le, ← le_sub_iff_add_le', div_le_iff₀ hr']

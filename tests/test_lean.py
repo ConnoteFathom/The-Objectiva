@@ -3769,7 +3769,7 @@ class Kink(unittest.TestCase):
 class Wedge(unittest.TestCase):
     """Wedge.lean: Groenwall for the largest of several quantities, and the rate budget per period."""
 
-    @proves("Wedge.max_gronwall")
+    @proves("Wedge.max_gronwall", "Wedge.max_gronwall_on")
     def test_max_gronwall(self):
         """For w' = B w, at the largest |w_i| we have w_i w_i' <= r w_i^2 with r the largest row of
         B (diagonal plus sizes of the rest), and indeed |w_i(t)| <= max|w(0)| e^(r t)."""
@@ -3803,7 +3803,7 @@ class Wedge(unittest.TestCase):
                     self.assertGreaterEqual(v, -1e-9)
                     self.assertLessEqual(v, 1 + 1e-9)
 
-    @proves("Wedge.integral_periods", "Wedge.rate_budget")
+    @proves("Wedge.integral_periods", "Wedge.rate_budget", "Wedge.integral_le_period")
     def test_rate_budget(self):
         """A periodic rate integrates to n times its period's integral; and the budget rate
         -eps0 + (R + eps0) chi, with chi = 1 near the zeros of a periodic phi and 0 away from them,
@@ -3826,6 +3826,11 @@ class Wedge(unittest.TestCase):
             self.assertLessEqual(one, -eps0 * P / 2 + 1e-6)
             three = 3 * P / (3 * N) * sum(rho(3 * P * (k + 0.5) / (3 * N)) for k in range(3 * N))
             self.assertAlmostEqual(three, 3 * one, delta=1e-6)
+            # from 0 to any time the rate gains at most R P (it never exceeds R)
+            for T in (0.3 * P, 1.7 * P, 4.2 * P):
+                M = int(T / P * N)
+                part = T / M * sum(rho(T * (k + 0.5) / M) for k in range(M))
+                self.assertLessEqual(part, R * P + 1e-6)
 
 
 class Faces(unittest.TestCase):
@@ -3970,6 +3975,166 @@ class Faces(unittest.TestCase):
                     (-lam + 7 * (1 - A) * (1 - 2 * E)) - 1 + s]
             for row in rows:
                 self.assertLessEqual(row + psidot(lam, C, E, A), -1 / 1000 + 1e-12)
+
+
+class NoLoop(unittest.TestCase):
+    """NoLoop.lean: no loops below lambda_c at the app's constants (alpha 5, beta 1, gamma 1,
+    delta 7, eta 1), from the shrinking faces of a small parallelogram."""
+
+    P = Params(5, 1, 1, 7, 1)
+    lamc = 35 / 36
+
+    @staticmethod
+    def psiQ(C, E, A):
+        return (-141 / 32 * C - 33 / 2 * E - 255 / 32 * A + 251 / 16 * C ** 2 + 301 / 32 * E ** 2
+                + 321 / 32 * A ** 2 + 17 / 4 * C * E - 829 / 32 * C * A + 79 / 16 * E * A)
+
+    def psi(self, s):
+        C, E, A = s
+        return self.psiQ(C, E, A) - 47 / 32 * math.log(C) - 5 / 4 * math.log(E)
+
+    def psidot(self, lam, s):
+        C, E, A = s
+        fC, fE, fA = rhs(self.P, s, lam)
+        pC = -141 / 32 - 829 / 32 * A + 17 / 4 * E + 251 / 8 * C
+        pE = -33 / 2 + 79 / 16 * A + 301 / 16 * E + 17 / 4 * C
+        pA = -255 / 32 + 321 / 16 * A + 79 / 16 * E - 829 / 32 * C
+        return (pC * fC + pE * fE + pA * fA - 47 / 32 * (5 * A * (1 - C) - E)
+                - 5 / 4 * (-lam + 7 * (1 - A) * (1 - E)))
+
+    @proves("NoLoop.psi_deriv", "NoLoop.psiQ_ge", "NoLoop.psiQ_le", "NoLoop.psiDot_le")
+    def test_psi(self):
+        """psi moves at psiDot (finite differences of the flow); on the cube |psiQ| <= 100 and
+        |psiDot| <= 3000."""
+        rnd = random.Random(1701)
+        for _ in range(300):
+            s = (rnd.uniform(0.05, 1), rnd.uniform(0.05, 1), rnd.random())
+            lam = rnd.uniform(0, 1)
+            k = 1e-6
+            f = rhs(self.P, s, lam)
+            s2 = tuple(x + k * y for x, y in zip(s, f))
+            s1 = tuple(x - k * y for x, y in zip(s, f))
+            num = (self.psi(s2) - self.psi(s1)) / (2 * k)
+            self.assertAlmostEqual(num, self.psidot(lam, s), delta=1e-4 * (1 + abs(num)))
+        for _ in range(20000):
+            s = (rnd.random(), rnd.random(), rnd.random())
+            self.assertLessEqual(abs(self.psiQ(*s)), 100)
+            self.assertLessEqual(abs(self.psidot(rnd.uniform(0, 1), s)), 3000)
+
+    @staticmethod
+    def mix(v):
+        vC, vE, vA = v
+        return max(min(vC, vE), min(-vE, -vC), min(vC, -vA), min(vA, -vC), min(-vE, -vA), min(vA, vE))
+
+    @staticmethod
+    def vF(W, u, d):
+        return [W * (u[0] * d[1] - u[1] * d[0]), W * (u[0] * d[2] - u[2] * d[0]) / 2,
+                W * (u[1] * d[2] - u[2] * d[1])]
+
+    @proves("NoLoop.mix_le", "NoLoop.face_low", "NoLoop.vF_shift", "NoLoop.vF_small")
+    def test_face_low(self):
+        """mix <= the largest part; with d in the order cone the largest weighted face is at least
+        m W |d| / 2; u ^ d and u ^ (d - u) agree; faces start at most 2 W U^2."""
+        rnd = random.Random(1702)
+        for _ in range(5000):
+            u = [rnd.uniform(-1, 1) for _ in range(3)]
+            m = self.mix(u)
+            self.assertLessEqual(m, max(map(abs, u)) + 1e-12)
+            d = [rnd.uniform(0, 1), rnd.uniform(-1, 0), rnd.uniform(0, 1)]
+            W = rnd.uniform(0.1, 3)
+            v = self.vF(W, u, d)
+            if m >= 0:
+                self.assertLessEqual(m * max(map(abs, d)) * W, 2 * max(map(abs, v)) + 1e-12)
+            v2 = self.vF(W, u, [x - y for x, y in zip(d, u)])
+            for a, b in zip(v, v2):
+                self.assertAlmostEqual(a, b, places=12)
+            U = max(max(map(abs, u)), max(map(abs, d)))
+            self.assertLessEqual(max(map(abs, v)), W * 2 * U * U + 1e-12)
+
+    @proves("NoLoop.vF_deriv", "NoLoop.push_good", "NoLoop.push_bad", "NoLoop.push_any")
+    def test_push(self):
+        """Along three engine paths p, p(. + h), q the weighted faces move at vR (finite
+        differences); and at the largest face v v' <= rho v^2 with rho >= -1/2000 away from the
+        kink (here it is below -1/2000) and a fixed R near it."""
+        rnd = random.Random(1703)
+        for _ in range(40):
+            lam = rnd.uniform(self.lamc / 10, self.lamc)
+            x = (rnd.uniform(0.2, 1), rnd.uniform(0.2, 1), rnd.random())
+            h = 0.01
+            tr = simulate(self.P, x, lam, 2.0 + h)
+            p0 = tr.states[0]
+            ph = simulate(self.P, x, lam, h).final
+            q0 = (max(p0[0], ph[0]), min(p0[1], ph[1]), max(p0[2], ph[2]))
+            def state(s0, t):
+                return simulate(self.P, s0, lam, t).final if t > 0 else s0
+            for t in (0.3, 1.0, 1.7):
+                p, pp, q = state(x, t), state(ph, t), state(q0, t)
+                k = 1e-6
+                def v_step(sg):
+                    st = [tuple(a + sg * k * b for a, b in zip(z, rhs(self.P, z, lam)))
+                          for z in (p, pp, q)]
+                    u = [a - b for a, b in zip(st[1], st[0])]
+                    d = [a - b for a, b in zip(st[2], st[0])]
+                    return self.vF(math.exp(self.psi(st[2])), u, d)
+                vp, vm = v_step(1), v_step(-1)
+                u = [a - b for a, b in zip(pp, p)]
+                d = [a - b for a, b in zip(q, p)]
+                v = self.vF(math.exp(self.psi(q)), u, d)
+                g = self.psidot(lam, q)
+                fp, fpp, fq = rhs(self.P, p, lam), rhs(self.P, pp, lam), rhs(self.P, q, lam)
+                mu = [a - b for a, b in zip(fpp, fp)]
+                md = [a - b for a, b in zip(fq, fp)]
+                u = [a - b for a, b in zip(pp, p)]
+                d = [a - b for a, b in zip(q, p)]
+                W = math.exp(self.psi(q))
+                r = [mu[0] * d[1] + u[0] * md[1] - mu[1] * d[0] - u[1] * md[0],
+                     mu[0] * d[2] + u[0] * md[2] - mu[2] * d[0] - u[2] * md[0],
+                     mu[1] * d[2] + u[1] * md[2] - mu[2] * d[1] - u[2] * md[1]]
+                w = [u[0] * d[1] - u[1] * d[0], u[0] * d[2] - u[2] * d[0], u[1] * d[2] - u[2] * d[1]]
+                vR = [W * (g * w[0] + r[0]), W * (g * w[1] + r[1]) / 2, W * (g * w[2] + r[2])]
+                for i in range(3):
+                    num = (vp[i] - vm[i]) / (2 * k)
+                    self.assertAlmostEqual(num, vR[i], delta=1e-5 * (abs(vR[i]) + max(map(abs, v))) + 1e-15)
+                i = max(range(3), key=lambda j: abs(v[j]))
+                if v[i] != 0:
+                    rate = v[i] * vR[i] / v[i] ** 2
+                    # near the kink at most R; with a tiny parallelogram, away from it about the
+                    # row plus the Dulac rate, which Shrink bounds by -1/1000
+                    if abs(p[1] - p[0]) > 0.05:
+                        self.assertLessEqual(rate, -1 / 2000)
+                    else:
+                        self.assertLessEqual(rate, 3000 + 16 * 42 * 15 / 0.001)
+
+    @proves("NoLoop.shift_after", "NoLoop.periodic_min_pos", "NoLoop.loop_E_pos")
+    def test_loop_facts(self):
+        """A periodic function repeats its values after any time and stays above its positive
+        minimum; engine paths with E > 0 keep E > 0."""
+        rnd = random.Random(1704)
+        for _ in range(100):
+            P = rnd.uniform(0.5, 4)
+            f = lambda t: 2 + math.sin(2 * math.pi * t / P)
+            x, b = rnd.uniform(-10, 10), rnd.uniform(-10, 10)
+            n = math.ceil(max(0.0, (b - x) / P))
+            self.assertGreaterEqual(x + n * P, b)
+            self.assertAlmostEqual(f(x + n * P), f(x), places=9)
+            self.assertGreaterEqual(min(f(P * k / 1000) for k in range(1000)), 1 - 1e-9)
+        for _ in range(20):
+            lam = rnd.uniform(self.lamc / 10, self.lamc)
+            x = (rnd.uniform(0.05, 1), rnd.uniform(0.01, 1), rnd.random())
+            for s in simulate(self.P, x, lam, 30.0).states:
+                self.assertGreater(s[1], 0)
+
+    @proves("NoLoop.no_loop_below")
+    def test_no_loop_below(self):
+        """At the app's constants and lambda_c/10 <= lambda <= lambda_c, engine paths with a self
+        come to rest: none settles into a loop."""
+        rnd = random.Random(1705)
+        for _ in range(24):
+            lam = rnd.uniform(self.lamc / 10, self.lamc)
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+            tr = simulate(self.P, x, lam, 3000.0)
+            f = rhs(self.P, tr.final, lam)
+            self.assertLess(max(map(abs, f)), 1e-5, (lam, x))
 
 
 class LeanCoverage(unittest.TestCase):
