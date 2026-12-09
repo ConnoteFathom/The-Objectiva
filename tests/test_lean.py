@@ -3484,6 +3484,71 @@ class Objective(unittest.TestCase):
                     self.assertFalse(j["t"]["uncontested"] >= t and j["f"]["uncontested"] >= t)
 
 
+class Shrink(unittest.TestCase):
+    """Shrink.lean: below lambda_c, at the app's constants, the flow shrinks small areas."""
+
+    P = Params(5.0, 1.0, 1.0, 7.0, 1.0)
+    LC = 35 / 36
+
+    @staticmethod
+    def psi_dot(p, lam, C, E, A):
+        fC, fE, fA = rhs(p, (C, E, A), lam)
+        gC = -141 / 32 - 829 / 32 * A + 17 / 4 * E + 251 / 8 * C
+        gE = -33 / 2 + 79 / 16 * A + 301 / 16 * E + 17 / 4 * C
+        gA = -255 / 32 + 321 / 16 * A + 79 / 16 * E - 829 / 32 * C
+        # the log terms of psi, -47/32 log C - 5/4 log E, move at the rates of log_c_rate and log_e_rate
+        return (gC * fC + gE * fE + gA * fA - 47 / 32 * (5 * A * (1 - C) - E)
+                - 5 / 4 * (-lam + 7 * (1 - A) * (1 - E)))
+
+    @staticmethod
+    def compound_rows(J, w=(1.0, 2.0, 1.0)):
+        """The second additive compound of J, each row's diagonal plus its weighted off-diagonals."""
+        M = [[J[0][0] + J[1][1], J[1][2], -J[0][2]],
+             [J[2][1], J[0][0] + J[2][2], J[0][1]],
+             [-J[2][0], J[1][0], J[1][1] + J[2][2]]]
+        return [M[i][i] + sum(abs(M[i][j]) * w[j] / w[i] for j in range(3) if j != i) for i in range(3)]
+
+    @proves("Shrink.area_shrinks")
+    def test_area_shrinks(self):
+        """With the engine's own Jacobian, each weighted row of its second compound plus the
+        Dulac rate is at most -1/1000, at random points of the cube (off the kink E = C) and
+        forces from lambda_c/10 to lambda_c."""
+        rnd = random.Random(1208)
+        self.assertAlmostEqual(lambda_c(self.P), self.LC)
+        n = 0
+        while n < 4000:
+            C = rnd.choice([rnd.uniform(1e-4, 1), 10 ** rnd.uniform(-4, -1)])
+            E, A = rnd.uniform(0, 1), rnd.uniform(0, 1)
+            if abs(E - C) < 1e-3 or C + 1e-6 > 1 or E < 1e-6 or E + 1e-6 > 1:
+                continue
+            lam = self.LC * rnd.uniform(0.1, 1)
+            J = jacobian(self.P, (C, E, A), lam, h=1e-7)
+            d = self.psi_dot(self.P, lam, C, E, A)
+            for r in self.compound_rows(J):
+                self.assertLessEqual(r + d, -1e-3 + 1e-5, (C, E, A, lam))
+            n += 1
+
+    @proves("Shrink.log_c_rate", "Shrink.log_e_rate")
+    def test_log_rates(self):
+        """The C and E equations are C and E times the rates the log terms of psi use."""
+        rnd = random.Random(1209)
+        for _ in range(200):
+            C, E, A, lam = rnd.random(), rnd.random(), rnd.random(), rnd.uniform(0, 2)
+            fC, fE, _ = rhs(self.P, (C, E, A), lam)
+            self.assertAlmostEqual(fC, C * (5 * A * (1 - C) - E))
+            self.assertAlmostEqual(fE, E * (-lam + 7 * (1 - A) * (1 - E)))
+
+    @proves("Shrink.between")
+    def test_between(self):
+        """A straight line in lambda that is at most -eps at both ends is at most -eps between."""
+        rnd = random.Random(1210)
+        for _ in range(200):
+            a, b, eps = -rnd.uniform(0.001, 3), -rnd.uniform(0.001, 3), 0.001
+            a, b = min(a, -eps), min(b, -eps)
+            t = rnd.random()
+            self.assertLessEqual((1 - t) * a + t * b, -eps + 1e-12)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
