@@ -3549,6 +3549,429 @@ class Shrink(unittest.TestCase):
             self.assertLessEqual((1 - t) * a + t * b, -eps + 1e-12)
 
 
+class Heading(unittest.TestCase):
+    """Heading.lean: a loop's heading (the direction it moves in) is never in Kamke's order."""
+
+    @staticmethod
+    def mix(v):
+        c, e, a = v
+        return max(min(c, e), min(-e, -c), min(c, -a), min(a, -c), min(-e, -a), min(a, e))
+
+    @staticmethod
+    def rk4(p, x, lam, dt, n):
+        out = [x]
+        for _ in range(n):
+            k1 = rhs(p, x, lam)
+            k2 = rhs(p, tuple(x[i] + dt / 2 * k1[i] for i in range(3)), lam)
+            k3 = rhs(p, tuple(x[i] + dt / 2 * k2[i] for i in range(3)), lam)
+            k4 = rhs(p, tuple(x[i] + dt * k3[i] for i in range(3)), lam)
+            x = tuple(x[i] + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) for i in range(3))
+            out.append(x)
+        return out
+
+    @staticmethod
+    def kl(p):
+        return 2 * p.alpha + p.gamma + 2 * p.delta + p.eta
+
+    @proves("Heading.order_slack")
+    def test_order_slack(self):
+        """Two engine paths that start in order up to a slack rho stay in order up to
+        rho e^(Lt), L = 2 alpha + gamma + 2 delta + eta."""
+        rnd = random.Random(1301)
+        for _ in range(40):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.05, 2)
+            x2 = (rnd.uniform(0.05, 0.95), rnd.uniform(0.05, 0.95), rnd.uniform(0.05, 0.95))
+            rho = rnd.uniform(0, 0.05)
+            x1 = (x2[0] + rnd.uniform(-rho, 0.05), x2[1] - rnd.uniform(-rho, 0.05), x2[2] + rnd.uniform(-rho, 0.05))
+            x1 = tuple(min(max(v, 0.0), 1.0) for v in x1)
+            x1, x2 = x2, x1  # x1 below x2 up to rho
+            for t in (0.1, 0.5, 1.0):
+                a, b = simulate(p, x1, lam, t).final, simulate(p, x2, lam, t).final
+                slack = rho * math.exp(self.kl(p) * t) + 1e-7
+                self.assertLessEqual(a[0], b[0] + slack)
+                self.assertLessEqual(b[1], a[1] + slack)
+                self.assertLessEqual(a[2], b[2] + slack)
+
+    @proves("Heading.heading_up_still", "Heading.heading_down_still", "Heading.heading_mixed")
+    def test_heading_kept(self):
+        """The heart of the proof: once a path's heading is in the order (C not falling, E not
+        rising, A not falling), or in the reverse order, it stays so from then on. On a loop
+        that makes every coordinate monotone, so the loop stands still."""
+        rnd = random.Random(1302)
+        seen = 0
+        for _ in range(60):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.05, 2)
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0.01, 1), rnd.uniform(0, 1))
+            path = self.rk4(p, x, lam, 0.002, 3000)
+            heads = [rhs(p, y, lam) for y in path]
+            for sign in (1, -1):
+                start = next((i for i, v in enumerate(heads)
+                              if sign * v[0] > 1e-6 and -sign * v[1] > 1e-6 and sign * v[2] > 1e-6), None)
+                if start is None:
+                    continue
+                seen += 1
+                for v in heads[start:]:
+                    self.assertGreaterEqual(sign * v[0], -1e-9)
+                    self.assertGreaterEqual(-sign * v[1], -1e-9)
+                    self.assertGreaterEqual(sign * v[2], -1e-9)
+        self.assertGreater(seen, 20)
+
+    @proves("Heading.mix_pos", "Heading.mix_smul", "Heading.mix_sub", "Heading.wedge_ge")
+    def test_mix(self):
+        """mix is above 0 exactly for mixed headings, scales with h >= 0, moves by at most the
+        largest change of a rate, and bounds the parallelogram with any vector of the order cone."""
+        rnd = random.Random(1303)
+        for _ in range(3000):
+            v = [rnd.uniform(-1, 1) for _ in range(3)]
+            in_k = v[0] >= 0 and v[1] <= 0 and v[2] >= 0
+            in_mk = v[0] <= 0 and v[1] >= 0 and v[2] <= 0
+            self.assertEqual(self.mix(v) > 0, not in_k and not in_mk)
+            h = rnd.uniform(0, 3)
+            self.assertAlmostEqual(self.mix([h * x for x in v]), h * self.mix(v))
+            d = rnd.uniform(0, 0.2)
+            w = [x + rnd.uniform(-d, d) for x in v]
+            self.assertGreaterEqual(self.mix(w), self.mix(v) - d - 1e-12)
+            k = (rnd.uniform(0, 1), -rnd.uniform(0, 1), rnd.uniform(0, 1))
+            m = max(self.mix(v), 0.0)
+            wedge = max(abs(v[0] * k[1] - v[1] * k[0]), abs(v[0] * k[2] - v[2] * k[0]),
+                        abs(v[1] * k[2] - v[2] * k[1]))
+            self.assertLessEqual(m * max(abs(x) for x in k), wedge + 1e-12)
+
+    @proves("Heading.rate_le_F", "Heading.rates_lip", "Heading.speed")
+    def test_rate_bounds(self):
+        """On the cube each rate is at most F = alpha + gamma + beta lam + delta + eta, rates are
+        Lipschitz with K = 3 alpha + 2 gamma + beta lam + 3 delta + 3 eta, and paths move at most F
+        per unit of time in each coordinate."""
+        rnd = random.Random(1304)
+        for _ in range(2000):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0, 2)
+            F = p.alpha + p.gamma + p.beta * lam + p.delta + p.eta
+            K = 3 * p.alpha + 2 * p.gamma + p.beta * lam + 3 * p.delta + 3 * p.eta
+            x = [rnd.random() for _ in range(3)]
+            y = [rnd.random() for _ in range(3)]
+            fx, fy = rhs(p, tuple(x), lam), rhs(p, tuple(y), lam)
+            M = max(abs(x[i] - y[i]) for i in range(3))
+            for i in range(3):
+                self.assertLessEqual(abs(fx[i]), F + 1e-12)
+                self.assertLessEqual(abs(fx[i] - fy[i]), K * M + 1e-12)
+        for _ in range(20):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0, 2)
+            F = p.alpha + p.gamma + p.beta * lam + p.delta + p.eta
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0.01, 1), rnd.uniform(0, 1))
+            for t in (0.05, 0.3):
+                y = simulate(p, x, lam, t).final
+                for i in range(3):
+                    self.assertLessEqual(abs(y[i] - x[i]), F * t + 1e-9)
+
+    @proves("Heading.chord_close", "Heading.heading_margin", "Heading.chord_margin", "Heading.loop_cont")
+    def test_chords(self):
+        """A short chord p(t + h) - p(t) is within K F h^2 of h times the heading, so its mix is
+        within K F h^2 of h times the heading's mix."""
+        rnd = random.Random(1305)
+        for _ in range(40):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.05, 2)
+            F = p.alpha + p.gamma + p.beta * lam + p.delta + p.eta
+            K = 3 * p.alpha + 2 * p.gamma + p.beta * lam + 3 * p.delta + 3 * p.eta
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0.01, 1), rnd.uniform(0, 1))
+            v = rhs(p, x, lam)
+            for h in (1e-3, 1e-2, 0.05):
+                y = simulate(p, x, lam, h).final
+                chord = [y[i] - x[i] for i in range(3)]
+                for i in range(3):
+                    self.assertLessEqual(abs(chord[i] - h * v[i]), K * F * h * h + 1e-9)
+                self.assertGreaterEqual(self.mix(chord), h * self.mix(v) - K * F * h * h - 1e-9)
+
+
+class Kink(unittest.TestCase):
+    """Kink.lean: a loop spends almost no time on the plane E = C, where the A equation bends."""
+
+    P = Params(5.0, 1.0, 1.0, 7.0, 1.0)
+
+    @staticmethod
+    def g(p, s, lam):
+        fC, fE, _ = rhs(p, s, lam)
+        return fE - fC
+
+    def gd(self, p, s, lam):
+        C, E, A = s
+        fC, fE, fA = rhs(p, s, lam)
+        return ((-5 * A * (1 - 2 * C) + E) * fC + (-lam + 7 * (1 - A) * (1 - 2 * E) + C) * fE
+                + (-7 * (1 - E) * E - 5 * C * (1 - C)) * fA)
+
+    @staticmethod
+    def q(lam, x):
+        return (42 * lam - 114) * x ** 2 + (5 * lam ** 2 - 28 * lam + 167) * x - (12 * lam + 60)
+
+    @proves("Kink.phi_deriv", "Kink.g_deriv")
+    def test_rates(self):
+        """Along engine paths, E - C moves at rate g and g moves at rate g-dot (off the kink)."""
+        rnd = random.Random(1401)
+        h = 1e-5
+        for _ in range(200):
+            lam = rnd.uniform(0, 1)
+            s = (rnd.uniform(0.05, 0.95), rnd.uniform(0.05, 0.95), rnd.uniform(0.05, 0.95))
+            if abs(s[1] - s[0]) < 0.05:
+                continue
+            a = simulate(self.P, s, lam, h).final
+            phi0, phi1 = s[1] - s[0], a[1] - a[0]
+            self.assertAlmostEqual((phi1 - phi0) / h, self.g(self.P, s, lam), delta=1e-3)
+            self.assertAlmostEqual((self.g(self.P, a, lam) - self.g(self.P, s, lam)) / h,
+                                   self.gd(self.P, s, lam), delta=1e-2)
+
+    @proves("Kink.on_curve", "Kink.qK_roots_finite")
+    def test_on_curve(self):
+        """On the plane C = E = x, g = 0 fixes A by 12 A (x - 1) = lam + 6x - 7, and then g-dot = 0
+        exactly at the (at most two) roots of the quadratic qK."""
+        rnd = random.Random(1402)
+        for _ in range(300):
+            lam = rnd.uniform(0, 1)
+            x = rnd.uniform(0.01, 0.99)
+            A = (lam + 6 * x - 7) / (12 * (x - 1))
+            s = (x, x, A)
+            self.assertAlmostEqual(self.g(self.P, s, lam), 0.0, places=9)
+            # g-dot on the curve is a multiple of qK (nonzero factor for 0 < x < 1)
+            ratio = self.gd(self.P, s, lam) / self.q(lam, x) if abs(self.q(lam, x)) > 1e-6 else None
+            if ratio is not None:
+                self.assertNotAlmostEqual(ratio, 0.0, places=9)
+            a, b, c = 42 * lam - 114, 5 * lam ** 2 - 28 * lam + 167, -(12 * lam + 60)
+            self.assertNotEqual(a, 0.0)
+            disc = b * b - 4 * a * c
+            if disc >= 0:
+                for r in ((-b + math.sqrt(disc)) / (2 * a), (-b - math.sqrt(disc)) / (2 * a)):
+                    if 0.01 < r < 0.99:
+                        Ar = (lam + 6 * r - 7) / (12 * (r - 1))
+                        self.assertAlmostEqual(self.gd(self.P, (r, r, Ar), lam), 0.0, places=7)
+
+    @proves("Kink.kink_countable", "Kink.kink_time_small")
+    def test_kink_time(self):
+        """Engine paths cross the plane E = C at isolated times, and the time they spend with
+        |E - C| <= r shrinks toward 0 with r."""
+        rnd = random.Random(1403)
+        for _ in range(20):
+            lam = rnd.uniform(0.1, 0.97)
+            s = (rnd.uniform(0.05, 1), rnd.uniform(0.05, 1), rnd.uniform(0, 1))
+            dt = 0.002
+            path = Heading.rk4(self.P, s, lam, dt, 4000)
+            phi = [y[1] - y[0] for y in path]
+            crossings = sum(1 for i in range(len(phi) - 1) if phi[i] * phi[i + 1] < 0)
+            self.assertLess(crossings, 50)
+            times = [dt * sum(1 for v in phi if abs(v) <= r) for r in (0.1, 0.01, 0.001)]
+            self.assertGreaterEqual(times[0], times[1])
+            self.assertGreaterEqual(times[1], times[2])
+            self.assertLess(times[2], 0.5)
+
+
+class Wedge(unittest.TestCase):
+    """Wedge.lean: Groenwall for the largest of several quantities, and the rate budget per period."""
+
+    @proves("Wedge.max_gronwall")
+    def test_max_gronwall(self):
+        """For w' = B w, at the largest |w_i| we have w_i w_i' <= r w_i^2 with r the largest row of
+        B (diagonal plus sizes of the rest), and indeed |w_i(t)| <= max|w(0)| e^(r t)."""
+        rnd = random.Random(1501)
+        for _ in range(200):
+            n = rnd.randint(1, 4)
+            B = [[rnd.uniform(-2, 1) for _ in range(n)] for _ in range(n)]
+            r = max(B[i][i] + sum(abs(B[i][j]) for j in range(n) if j != i) for i in range(n))
+            w = [rnd.uniform(-1, 1) for _ in range(n)]
+            K = max(abs(x) for x in w)
+            dt, t = 1e-3, 0.0
+            for _ in range(1500):
+                k1 = [sum(B[i][j] * w[j] for j in range(n)) for i in range(n)]
+                k2 = [sum(B[i][j] * (w[j] + dt / 2 * k1[j]) for j in range(n)) for i in range(n)]
+                k3 = [sum(B[i][j] * (w[j] + dt / 2 * k2[j]) for j in range(n)) for i in range(n)]
+                k4 = [sum(B[i][j] * (w[j] + dt * k3[j]) for j in range(n)) for i in range(n)]
+                w = [w[i] + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) for i in range(n)]
+                t += dt
+                self.assertLessEqual(max(abs(x) for x in w), K * math.exp(r * t) + 1e-9)
+
+    @proves("Wedge.loop_cube")
+    def test_loop_cube(self):
+        """Engine paths from the cube stay in the cube."""
+        rnd = random.Random(1503)
+        for _ in range(30):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.05, 2)
+            x = (rnd.random(), rnd.random(), rnd.random())
+            for y in simulate(p, x, lam, 50.0).states:
+                for v in y:
+                    self.assertGreaterEqual(v, -1e-9)
+                    self.assertLessEqual(v, 1 + 1e-9)
+
+    @proves("Wedge.integral_periods", "Wedge.rate_budget")
+    def test_rate_budget(self):
+        """A periodic rate integrates to n times its period's integral; and the budget rate
+        -eps0 + (R + eps0) chi, with chi = 1 near the zeros of a periodic phi and 0 away from them,
+        integrates to at most -eps0 P / 2 once the time with |phi| <= r' is below
+        eps0 P / (2 (R + eps0))."""
+        rnd = random.Random(1502)
+        for _ in range(50):
+            P = rnd.uniform(0.5, 5)
+            a, b = rnd.uniform(0.2, 1), rnd.uniform(-0.5, 0.5)
+            phi = lambda t: a * math.sin(2 * math.pi * t / P) + b
+            R, eps0 = rnd.uniform(0, 5), rnd.uniform(0.01, 1)
+            N = 4000
+            ts = [P * (k + 0.5) / N for k in range(N)]
+            delta = eps0 * P / (2 * (R + eps0))
+            r1 = next(r for r in (0.1 * 0.7 ** k for k in range(80))
+                      if P / N * sum(1 for t in ts if abs(phi(t)) <= r) < delta * 0.9)
+            chi = lambda t: max(0.0, min(1.0, 2 - 2 * abs(phi(t)) / r1))
+            rho = lambda t: -eps0 + (R + eps0) * chi(t)
+            one = P / N * sum(rho(t) for t in ts)
+            self.assertLessEqual(one, -eps0 * P / 2 + 1e-6)
+            three = 3 * P / (3 * N) * sum(rho(3 * P * (k + 0.5) / (3 * N)) for k in range(3 * N))
+            self.assertAlmostEqual(three, 3 * one, delta=1e-6)
+
+
+class Faces(unittest.TestCase):
+    """Faces.lean: how the faces of u ∧ d move, up to a second-order error (app constants)."""
+
+    lam = 0.5
+
+    @staticmethod
+    def fC(c, e, a):
+        return 5 * a * c * (1 - c) - e * c
+
+    @staticmethod
+    def fE(lam, e, a):
+        return -lam * e + 7 * (1 - a) * (1 - e) * e
+
+    @staticmethod
+    def fA(c, e, a):
+        return 1 - max(e - c, 0) - a
+
+    def sample(self, rnd, side):
+        """p, u, d with p, p + u, p + d in the cube and on one side of E = C."""
+        while True:
+            p = [rnd.random() for _ in range(3)]
+            scale = rnd.choice([1.0, 0.1, 0.01])
+            u = [rnd.uniform(-scale, scale) for _ in range(3)]
+            d = [rnd.uniform(-scale, scale) for _ in range(3)]
+            pts = [p, [x + y for x, y in zip(p, u)], [x + y for x, y in zip(p, d)]]
+            if not all(0 <= x <= 1 for pt in pts for x in pt):
+                continue
+            if all((pt[1] <= pt[0]) if side == 0 else (pt[0] <= pt[1]) for pt in pts):
+                return p, u, d
+
+    def faces_and_rates(self, lam, p, u, d):
+        c, e, a = p
+        ph = [x + y for x, y in zip(p, u)]
+        q = [x + y for x, y in zip(p, d)]
+        mu = [self.fC(*ph) - self.fC(*p), self.fE(lam, ph[1], ph[2]) - self.fE(lam, e, a),
+              self.fA(*ph) - self.fA(*p)]
+        md = [self.fC(*q) - self.fC(*p), self.fE(lam, q[1], q[2]) - self.fE(lam, e, a),
+              self.fA(*q) - self.fA(*p)]
+        w = [u[0] * d[1] - u[1] * d[0], u[0] * d[2] - u[2] * d[0], u[1] * d[2] - u[2] * d[1]]
+        r = [mu[0] * d[1] + u[0] * md[1] - mu[1] * d[0] - u[1] * md[0],
+             mu[0] * d[2] + u[0] * md[2] - mu[2] * d[0] - u[2] * md[0],
+             mu[1] * d[2] + u[1] * md[2] - mu[2] * d[1] - u[2] * md[1]]
+        return q, w, r
+
+    @staticmethod
+    def jac(lam, q):
+        C, E, A = q
+        return (5 * A * (1 - 2 * C) - E, 5 * C * (1 - C), -lam + 7 * (1 - A) * (1 - 2 * E),
+                -7 * (1 - E) * E)
+
+    @proves("Faces.err_uC", "Faces.err_uE", "Faces.err_dC", "Faces.err_dE")
+    def test_errors(self):
+        """Each rate change less its linear part at q is within the stated second-order bound."""
+        rnd = random.Random(1601)
+        for _ in range(3000):
+            side = rnd.randint(0, 1)
+            p, u, d = self.sample(rnd, side)
+            lam = rnd.uniform(0, 1)
+            q = [x + y for x, y in zip(p, d)]
+            j11, j13, j22, j23 = self.jac(lam, q)
+            U, D = max(map(abs, u)), max(map(abs, d))
+            ph = [x + y for x, y in zip(p, u)]
+            euC = self.fC(*ph) - self.fC(*p) - (j11 * u[0] - q[0] * u[1] + j13 * u[2])
+            euE = self.fE(lam, ph[1], ph[2]) - self.fE(lam, p[1], p[2]) - (j22 * u[1] + j23 * u[2])
+            edC = self.fC(*q) - self.fC(*p) - (j11 * d[0] - q[0] * d[1] + j13 * d[2])
+            edE = self.fE(lam, q[1], q[2]) - self.fE(lam, p[1], p[2]) - (j22 * d[1] + j23 * d[2])
+            self.assertLessEqual(abs(euC), 26 * U * U + 57 * U * D + 1e-12)
+            self.assertLessEqual(abs(euE), 42 * U * U + 91 * U * D + 1e-12)
+            self.assertLessEqual(abs(edC), 31 * D * D + 1e-12)
+            self.assertLessEqual(abs(edE), 49 * D * D + 1e-12)
+
+    @proves("Faces.exoA_side", "Faces.face_rates")
+    def test_face_rates(self):
+        """The faces move by the second compound at q, up to 250 (U + D) U D; and the error
+        really is second order (it shrinks like the cube of the scale)."""
+        rnd = random.Random(1602)
+        for _ in range(3000):
+            side = rnd.randint(0, 1)
+            p, u, d = self.sample(rnd, side)
+            lam = rnd.uniform(0, 1)
+            pt = [x + y for x, y in zip(p, u)]
+            self.assertAlmostEqual(self.fA(*pt), 1 - side * (pt[1] - pt[0]) - pt[2], places=12)
+            q, w, r = self.faces_and_rates(lam, p, u, d)
+            j11, j13, j22, j23 = self.jac(lam, q)
+            comp = [(j11 + j22) * w[0] + j23 * w[1] - j13 * w[2],
+                    -side * w[0] + (j11 - 1) * w[1] - q[0] * w[2],
+                    -side * w[0] + (j22 - 1) * w[2]]
+            U, D = max(map(abs, u)), max(map(abs, d))
+            for i in range(3):
+                self.assertLessEqual(abs(r[i] - comp[i]), 250 * (U + D) * U * D + 1e-12)
+
+    @proves("Faces.push_core")
+    def test_push_core(self):
+        """vi (g vi + B vi + a vj + b vk + R) <= (g + B + |a| + |b|) vi^2 + |R||vi| when vi is largest."""
+        rnd = random.Random(1603)
+        for _ in range(5000):
+            vi = rnd.uniform(-2, 2)
+            vj, vk = rnd.uniform(-abs(vi), abs(vi)), rnd.uniform(-abs(vi), abs(vi))
+            g, B, a, b, R = (rnd.uniform(-3, 3) for _ in range(5))
+            lhs = vi * (g * vi + B * vi + a * vj + b * vk + R)
+            self.assertLessEqual(lhs, (g + B + abs(a) + abs(b)) * vi ** 2 + abs(R) * abs(vi) + 1e-12)
+
+    @proves("Faces.face_push1", "Faces.face_push2", "Faces.face_push3", "Faces.rows_shrink")
+    def test_face_push(self):
+        """At the largest weighted face (weights W (1, 1/2, 1)), v v' <= (row + g) v^2 + the error;
+        with g the Dulac rate at q and lam in [lamc/10, lamc] each row + g <= -1/1000."""
+        rnd = random.Random(1604)
+        lamc = 35 / 36
+        for _ in range(3000):
+            side = rnd.randint(0, 1)
+            p, u, d = self.sample(rnd, side)
+            lam = rnd.uniform(lamc / 10, lamc)
+            q, w, r = self.faces_and_rates(lam, p, u, d)
+            C, E, A = q
+            W, g = rnd.uniform(0.1, 3), rnd.uniform(-3, 3)
+            v = [W * w[0], W * w[1] / 2, W * w[2]]
+            vd = [W * (g * w[0] + r[0]), W * (g * w[1] + r[1]) / 2, W * (g * w[2] + r[2])]
+            rows = [(5 * A * (1 - 2 * C) - E) + (-lam + 7 * (1 - A) * (1 - 2 * E)) + 14 * (1 - E) * E
+                    + 5 * C * (1 - C),
+                    (5 * A * (1 - 2 * C) - E) - 1 + side / 2 + C / 2,
+                    (-lam + 7 * (1 - A) * (1 - 2 * E)) - 1 + side]
+            i = max(range(3), key=lambda k: abs(v[k]))
+            U, D = max(map(abs, u)), max(map(abs, d))
+            self.assertLessEqual(v[i] * vd[i], (rows[i] + g) * v[i] ** 2
+                                 + 250 * (U + D) * U * D * W * abs(v[i]) + 1e-12)
+        # rows_shrink: the rows plus the Dulac rate, sampled on the cube.
+        def psidot(lam, C, E, A):
+            pC = -141 / 32 - 829 / 32 * A + 17 / 4 * E + 251 / 8 * C
+            pE = -33 / 2 + 79 / 16 * A + 301 / 16 * E + 17 / 4 * C
+            pA = -255 / 32 + 321 / 16 * A + 79 / 16 * E - 829 / 32 * C
+            return (pC * self.fC(C, E, A) + pE * self.fE(lam, E, A) + pA * self.fA(C, E, A)
+                    - 47 / 32 * (5 * A * (1 - C) - E) - 5 / 4 * (-lam + 7 * (1 - A) * (1 - E)))
+        for _ in range(20000):
+            C, E, A = rnd.random(), rnd.random(), rnd.random()
+            lam = rnd.uniform(lamc / 10, lamc)
+            s = 0 if E <= C else 1
+            rows = [(5 * A * (1 - 2 * C) - E) + (-lam + 7 * (1 - A) * (1 - 2 * E)) + 14 * (1 - E) * E
+                    + 5 * C * (1 - C),
+                    (5 * A * (1 - 2 * C) - E) - 1 + s / 2 + C / 2,
+                    (-lam + 7 * (1 - A) * (1 - 2 * E)) - 1 + s]
+            for row in rows:
+                self.assertLessEqual(row + psidot(lam, C, E, A), -1 / 1000 + 1e-12)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
