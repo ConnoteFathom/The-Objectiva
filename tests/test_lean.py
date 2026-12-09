@@ -26,6 +26,7 @@ from objectiva.dynamics import (
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
     bottleneck_delay_bound, bottleneck_passage_bounds, bottleneck_sigma, bottleneck_upper_bound, growth_delay,
     smallest_strip, vanature_rate, vanature_slope, restore, rhs_restored, simulate_restored,
+    comes_home, home_threshold,
 )
 from objectiva.paper import certified_relapse_kick, smallest_relapse_kick, time_to_box
 from objectiva.bath import Bath, agreed
@@ -4334,6 +4335,163 @@ class NoLoopWeak(unittest.TestCase):
             tr = simulate(self.P, x, lam, 3000.0)
             f = rhs(self.P, tr.final, lam)
             self.assertLess(max(map(abs, f)), 1e-5, (lam, x))
+
+
+class Threshold(unittest.TestCase):
+    """Threshold.lean: the threshold curve. A start (C, E, A) comes home exactly when C is above
+    thr(E, A); thr rises with E, falls with A, is 0 at and above lambda_c and above 0 somewhere
+    below it, and lies between the R2 and no-return bounds."""
+
+    P = DEFAULTS
+    lamc = lambda_c(DEFAULTS)
+
+    @proves("Threshold.path_of", "Threshold.stays_cube")
+    def test_paths_stay_in_cube(self):
+        rnd = random.Random(2101)
+        for _ in range(20):
+            x = (rnd.random(), rnd.random(), rnd.random())
+            tr = simulate(self.P, x, rnd.uniform(0.01, 2) * self.lamc, 200.0)
+            for s in tr.states:
+                for v in s:
+                    self.assertGreaterEqual(v, -1e-9)
+                    self.assertLessEqual(v, 1 + 1e-9)
+
+    @proves("Threshold.zero_stays", "Threshold.not_home_zero")
+    def test_no_self_stays_gone(self):
+        for e, a in ((0.1, 0.9), (0.5, 0.5), (0.9, 0.1)):
+            tr = simulate(self.P, (0.0, e, a), 2 * self.lamc, 500.0)
+            self.assertTrue(all(s[0] == 0.0 for s in tr.states))
+            self.assertFalse(comes_home(self.P, (0.0, e, a), 2 * self.lamc))
+
+    @proves("Threshold.home_up")
+    def test_home_up(self):
+        rnd = random.Random(2102)
+        lam = self.lamc / 2
+        for _ in range(30):
+            x = (rnd.random(), rnd.random(), rnd.random())
+            if not comes_home(self.P, x, lam):
+                continue
+            y = (rnd.uniform(x[0], 1), rnd.uniform(0, x[1]), rnd.uniform(x[2], 1))
+            self.assertTrue(comes_home(self.P, y, lam), (x, y))
+
+    @proves("Threshold.tendsto_of_exp")
+    def test_tendsto_of_exp(self):
+        # |f(t + T) - L| <= B e^(-s t): the gap is below any eps from T + ln(B/eps)/s on
+        B, s, T, L = 3.0, 0.5, 2.0, 1.0
+        f = lambda t: L + B * math.exp(-s * (t - T)) * math.cos(t)
+        for eps in (0.1, 1e-3, 1e-6):
+            t0 = T + math.log(B / eps) / s
+            self.assertTrue(all(abs(f(t0 + k) - L) <= eps * (1 + 1e-12) for k in range(1, 50)))
+
+    @proves("Threshold.home_of_W", "Threshold.late_home")
+    def test_r2_starts_come_home(self):
+        rnd = random.Random(2103)
+        n = 0
+        for _ in range(400):
+            x = (rnd.random(), rnd.random(), rnd.random())
+            lam = rnd.uniform(0.01, 2) * self.lamc
+            C, E, A = x
+            if (C > E and self.P.alpha * A * (1 - E) > self.P.gamma * E
+                    and self.P.beta * lam >= self.P.delta * (1 - A) * (1 - E)):
+                n += 1
+                self.assertTrue(comes_home(self.P, x, lam), (x, lam))
+        self.assertGreater(n, 10)
+
+    @proves("Threshold.paths_close")
+    def test_paths_close(self):
+        p = self.P
+        rnd = random.Random(2104)
+        for _ in range(10):
+            lam = rnd.uniform(0.1, 2) * self.lamc
+            L = 3 * p.alpha + 2 * p.gamma + p.beta * lam + 3 * p.delta + 3 * p.eta
+            x = (rnd.uniform(0.05, 1), rnd.uniform(0.05, 1), rnd.random())
+            y = tuple(min(1.0, max(0.01, v + rnd.uniform(-1e-3, 1e-3))) for v in x)
+            d0 = max(abs(u - v) for u, v in zip(x, y))
+            for t in (0.1, 0.5, 1.0):
+                a = simulate(p, x, lam, t).final
+                b = simulate(p, y, lam, t).final
+                self.assertLessEqual(max(abs(u - v) for u, v in zip(a, b)), d0 * math.exp(L * t) + 1e-9)
+
+    @proves("Threshold.home_open", "Threshold.home_iff", "Threshold.home_above",
+            "Threshold.not_home_below")
+    def test_home_iff(self):
+        lam = self.lamc / 2
+        for e, a in ((0.5, 0.0), (0.8, 0.3), (0.95, 0.6)):
+            th = home_threshold(self.P, lam, e, a)
+            self.assertGreater(th, 0)
+            for c in (th * 1.02, min(1.0, th + 0.05), 1.0):
+                self.assertTrue(comes_home(self.P, (c, e, a), lam))
+            for c in (0.0, th * 0.98, th / 2):
+                self.assertFalse(comes_home(self.P, (c, e, a), lam))
+
+    @proves("Threshold.thr_set_bdd", "Threshold.thr_mem", "Threshold.thr_mono_e",
+            "Threshold.thr_anti_a")
+    def test_thr_monotone(self):
+        for f in (0.5, 0.9):
+            lam = f * self.lamc
+            grid = [[home_threshold(self.P, lam, e, a, iters=16) for a in (0.0, 0.3, 0.6, 0.9)]
+                    for e in (0.5, 0.8, 0.95)]
+            for row in grid:
+                for v in row:
+                    self.assertTrue(0 <= v <= 1)
+                for v, w in zip(row, row[1:]):
+                    self.assertLessEqual(w, v + 1e-4)
+            for r1, r2 in zip(grid, grid[1:]):
+                for v, w in zip(r1, r2):
+                    self.assertLessEqual(v, w + 1e-4)
+
+    @proves("Threshold.thr_zero_of_all", "Threshold.thr_zero_above")
+    def test_zero_above(self):
+        for f in (1.2, 2.0):
+            for e, a in ((0.5, 0.0), (0.95, 0.6), (0.99, 0.0)):
+                self.assertLess(home_threshold(self.P, f * self.lamc, e, a, iters=14), 1e-3)
+
+    @proves("Threshold.thr_zero_at_lc")
+    def test_zero_at_lc(self):
+        # at exactly lambda_c the return is slow (no rate), so look at the self rising for good
+        for e, a in ((0.5, 0.0), (0.95, 0.6)):
+            tr = simulate(self.P, (0.05, e, a), self.lamc, 4000.0)
+            self.assertGreater(tr.final[0], 0.5)
+
+    @proves("Threshold.not_home_of_low", "Threshold.thr_pos_below", "Threshold.threshold_curve")
+    def test_pos_below(self):
+        for f in (0.5, 0.9):
+            self.assertGreater(home_threshold(self.P, f * self.lamc, 0.95, 0.0, iters=16), 1e-3)
+
+    @proves("Threshold.thr_le_of_r2")
+    def test_r2_bound(self):
+        p = self.P
+        rnd = random.Random(2105)
+        n = 0
+        while n < 6:
+            lam = rnd.uniform(0.3, 1) * self.lamc
+            e, a = rnd.random(), rnd.random()
+            if p.gamma * e < p.alpha * a * (1 - e) and p.delta * (1 - a) * (1 - e) <= p.beta * lam:
+                n += 1
+                self.assertLessEqual(home_threshold(p, lam, e, a, iters=14), e + 1e-4)
+
+    @proves("Threshold.le_thr_of_no_return")
+    def test_no_return_bound(self):
+        p = self.P
+        rnd = random.Random(2106)
+        n = 0
+        for _ in range(4000):
+            lam = rnd.uniform(0.02, 1) * self.lamc
+            c, e, a = rnd.uniform(0, 0.3), rnd.uniform(0.5, 1), rnd.random()
+            a0 = max(a, 1 - e + c)
+            if (a0 <= 1 and p.alpha * a0 < p.gamma * e
+                    and p.beta * lam <= p.delta * (1 - a0) * (1 - e)):
+                n += 1
+                self.assertFalse(comes_home(p, (c, e, a), lam))
+                if n <= 3:
+                    self.assertGreaterEqual(home_threshold(p, lam, e, a, iters=14), c)
+        self.assertGreater(n, 3)
+
+    @proves("Threshold.thr_high_lasting")
+    def test_high_lasting(self):
+        lam = 0.04 / 27
+        for e, a in ((0.965, 0.74), (0.97, 0.78), (0.979, 0.82)):
+            self.assertGreaterEqual(home_threshold(self.P, lam, e, a, iters=14), 0.77)
 
 
 class LeanCoverage(unittest.TestCase):
