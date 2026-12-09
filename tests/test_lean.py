@@ -4137,6 +4137,205 @@ class NoLoop(unittest.TestCase):
             self.assertLess(max(map(abs, f)), 1e-5, (lam, x))
 
 
+class ShrinkWeak(unittest.TestCase):
+    """ShrinkWeak.lean: at weak forces (0 <= lambda <= lambda_c/10), with face weights (1, 2, 3/2)
+    and its own Dulac weight, the flow still shrinks small areas."""
+
+    P = Params(5.0, 1.0, 1.0, 7.0, 1.0)
+    LC = 35 / 36
+
+    @staticmethod
+    def psi_dot(p, lam, C, E, A):
+        fC, fE, fA = rhs(p, (C, E, A), lam)
+        gC = -57 / 4 - 129 / 8 * A + 67 / 8 * E + 27 * C
+        gE = -15 - 3 / 4 * A + 17 * E + 67 / 8 * C
+        gA = -3 / 2 + 31 / 2 * A - 3 / 4 * E - 129 / 8 * C
+        # the log terms of psi, -9/8 log C - 11/4 log E, move at the rates of log_c_rate and log_e_rate
+        return (gC * fC + gE * fE + gA * fA - 9 / 8 * (5 * A * (1 - C) - E)
+                - 11 / 4 * (-lam + 7 * (1 - A) * (1 - E)))
+
+    @proves("ShrinkWeak.area_shrinks")
+    def test_area_shrinks(self):
+        """With the engine's own Jacobian, each row of its second compound weighted (1, 2, 3/2)
+        plus the Dulac rate is at most -1/1000, at random points of the cube (off the kink E = C)
+        and forces from 0 to lambda_c/10; with Shrink's weights (1, 2, 1) the E-A row fails next
+        to the lasting Eclipse at lambda = 0."""
+        rnd = random.Random(1211)
+        n = 0
+        while n < 4000:
+            C = rnd.choice([rnd.uniform(1e-4, 1), 10 ** rnd.uniform(-4, -1)])
+            E, A = rnd.uniform(0, 1), rnd.uniform(0, 1)
+            if abs(E - C) < 1e-3 or C + 1e-6 > 1 or E < 1e-6 or E + 1e-6 > 1:
+                continue
+            lam = self.LC / 10 * rnd.random()
+            J = jacobian(self.P, (C, E, A), lam, h=1e-7)
+            d = self.psi_dot(self.P, lam, C, E, A)
+            for r in Shrink.compound_rows(J, w=(1.0, 2.0, 1.5)):
+                self.assertLessEqual(r + d, -1e-3 + 1e-5, (C, E, A, lam))
+            n += 1
+        # next to the lasting Eclipse (5/6, 5/6, 1) at lambda = 0, on the side C < E, any Dulac
+        # rate is about 0 (it rests there) and Shrink's E-A row is about 0 too
+        x = (5 / 6 - 1e-4, 5 / 6, 1 - 1e-4)
+        J = jacobian(self.P, x, 0.0, h=1e-7)
+        self.assertGreater(Shrink.compound_rows(J)[2], -1e-2)
+        self.assertLess(Shrink.compound_rows(J, w=(1.0, 2.0, 1.5))[2], -0.3)
+
+
+class NoLoopWeak(unittest.TestCase):
+    """NoLoopWeak.lean: no loops at weak forces (0 < lambda <= lambda_c/10) at the app's constants,
+    by NoLoop's argument with face weights (1, 1/2, 2/3) and ShrinkWeak's Dulac weight."""
+
+    P = Params(5, 1, 1, 7, 1)
+    lamc = 35 / 36
+
+    @staticmethod
+    def psiQ(C, E, A):
+        return (-57 / 4 * C - 15 * E - 3 / 2 * A + 27 / 2 * C ** 2 + 17 / 2 * E ** 2
+                + 31 / 4 * A ** 2 + 67 / 8 * C * E - 129 / 8 * C * A - 3 / 4 * E * A)
+
+    def psi(self, s):
+        C, E, A = s
+        return self.psiQ(C, E, A) - 9 / 8 * math.log(C) - 11 / 4 * math.log(E)
+
+    def psidot(self, lam, s):
+        return ShrinkWeak.psi_dot(self.P, lam, *s)
+
+    @staticmethod
+    def vF(W, u, d):
+        return [W * (u[0] * d[1] - u[1] * d[0]), W * (u[0] * d[2] - u[2] * d[0]) / 2,
+                W * (u[1] * d[2] - u[2] * d[1]) * 2 / 3]
+
+    @proves("NoLoopWeak.psi_deriv", "NoLoopWeak.psiQ_ge", "NoLoopWeak.psiQ_le",
+            "NoLoopWeak.psiDot_le")
+    def test_psi(self):
+        """psi moves at psiDot (finite differences of the flow); on the cube |psiQ| <= 100 and
+        |psiDot| <= 3000."""
+        rnd = random.Random(1711)
+        for _ in range(300):
+            s = (rnd.uniform(0.05, 1), rnd.uniform(0.05, 1), rnd.random())
+            lam = rnd.uniform(0, 1)
+            k = 1e-6
+            f = rhs(self.P, s, lam)
+            s2 = tuple(x + k * y for x, y in zip(s, f))
+            s1 = tuple(x - k * y for x, y in zip(s, f))
+            num = (self.psi(s2) - self.psi(s1)) / (2 * k)
+            self.assertAlmostEqual(num, self.psidot(lam, s), delta=1e-4 * (1 + abs(num)))
+        for _ in range(20000):
+            s = (rnd.random(), rnd.random(), rnd.random())
+            self.assertLessEqual(abs(self.psiQ(*s)), 100)
+            self.assertLessEqual(abs(self.psidot(rnd.uniform(0, 1), s)), 3000)
+
+    @proves("NoLoopWeak.face_low", "NoLoopWeak.vF_shift", "NoLoopWeak.vF_small")
+    def test_face_low(self):
+        """With d in the order cone the largest weighted face is at least m W |d| / 2; u ^ d and
+        u ^ (d - u) agree; faces start at most 2 W U^2."""
+        rnd = random.Random(1712)
+        for _ in range(5000):
+            u = [rnd.uniform(-1, 1) for _ in range(3)]
+            m = NoLoop.mix(u)
+            d = [rnd.uniform(0, 1), rnd.uniform(-1, 0), rnd.uniform(0, 1)]
+            W = rnd.uniform(0.1, 3)
+            v = self.vF(W, u, d)
+            if m >= 0:
+                self.assertLessEqual(m * max(map(abs, d)) * W, 2 * max(map(abs, v)) + 1e-12)
+            v2 = self.vF(W, u, [x - y for x, y in zip(d, u)])
+            for a, b in zip(v, v2):
+                self.assertAlmostEqual(a, b, places=12)
+            U = max(max(map(abs, u)), max(map(abs, d)))
+            self.assertLessEqual(max(map(abs, v)), W * 2 * U * U + 1e-12)
+
+    @proves("NoLoopWeak.wpush1", "NoLoopWeak.wpush2", "NoLoopWeak.wpush3",
+            "NoLoopWeak.wrows_shrink")
+    def test_wpush(self):
+        """Each weighted face's linear part moves at most at its row (with weights 1, 1/2, 2/3)
+        when it is the largest, and every row plus the Dulac rate is at most -1/1000."""
+        rnd = random.Random(1713)
+        n = 0
+        while n < 3000:
+            C, E, A = rnd.uniform(0.01, 1), rnd.uniform(0.01, 1), rnd.random()
+            if abs(E - C) < 1e-3:
+                continue
+            s = 1.0 if C < E else 0.0
+            lam = self.lamc / 10 * rnd.random()
+            j11, j13 = 5 * A * (1 - 2 * C) - E, 5 * C * (1 - C)
+            j22, j23 = -lam + 7 * (1 - A) * (1 - 2 * E), -7 * (1 - E) * E
+            rows = [j11 + j22 + 2 * (-j23) + 1.5 * j13, j11 - 1 + s / 2 + 0.75 * C,
+                    j22 - 1 + 2 * s / 3]
+            d = self.psidot(lam, (C, E, A))
+            for r in rows:
+                self.assertLessEqual(r + d, -1e-3 + 1e-9)
+            w = [rnd.uniform(-1, 1) for _ in range(3)]
+            v = [w[0], w[1] / 2, w[2] * 2 / 3]
+            lin = [(j11 + j22) * w[0] + j23 * w[1] - j13 * w[2],
+                   -s * w[0] + (j11 - 1) * w[1] - C * w[2],
+                   -s * w[0] + (j22 - 1) * w[2]]
+            vr = [lin[0], lin[1] / 2, lin[2] * 2 / 3]
+            i = max(range(3), key=lambda j: abs(v[j]))
+            self.assertLessEqual(v[i] * vr[i], rows[i] * v[i] ** 2 + 1e-12)
+            n += 1
+
+    @proves("NoLoopWeak.vF_deriv", "NoLoopWeak.push_good", "NoLoopWeak.push_bad",
+            "NoLoopWeak.push_any")
+    def test_push(self):
+        """Along three engine paths p, p(. + h), q at weak forces, the largest weighted face
+        shrinks at rate at least 1/2000 away from the kink and grows at most at a fixed R near it."""
+        rnd = random.Random(1714)
+        for _ in range(40):
+            lam = rnd.uniform(0.001, self.lamc / 10)
+            x = (rnd.uniform(0.2, 1), rnd.uniform(0.2, 1), rnd.random())
+            h = 0.01
+            ph = simulate(self.P, x, lam, h).final
+            q0 = (max(x[0], ph[0]), min(x[1], ph[1]), max(x[2], ph[2]))
+            def state(s0, t):
+                return simulate(self.P, s0, lam, t).final if t > 0 else s0
+            for t in (0.3, 1.0, 1.7):
+                p, pp, q = state(x, t), state(ph, t), state(q0, t)
+                k = 1e-6
+                def v_step(sg):
+                    st = [tuple(a + sg * k * b for a, b in zip(z, rhs(self.P, z, lam)))
+                          for z in (p, pp, q)]
+                    u = [a - b for a, b in zip(st[1], st[0])]
+                    d = [a - b for a, b in zip(st[2], st[0])]
+                    return self.vF(math.exp(self.psi(st[2])), u, d)
+                vp, vm = v_step(1), v_step(-1)
+                u = [a - b for a, b in zip(pp, p)]
+                d = [a - b for a, b in zip(q, p)]
+                W = math.exp(self.psi(q))
+                v = self.vF(W, u, d)
+                g = self.psidot(lam, q)
+                fp, fpp, fq = rhs(self.P, p, lam), rhs(self.P, pp, lam), rhs(self.P, q, lam)
+                mu = [a - b for a, b in zip(fpp, fp)]
+                md = [a - b for a, b in zip(fq, fp)]
+                r = [mu[0] * d[1] + u[0] * md[1] - mu[1] * d[0] - u[1] * md[0],
+                     mu[0] * d[2] + u[0] * md[2] - mu[2] * d[0] - u[2] * md[0],
+                     mu[1] * d[2] + u[1] * md[2] - mu[2] * d[1] - u[2] * md[1]]
+                w = [u[0] * d[1] - u[1] * d[0], u[0] * d[2] - u[2] * d[0], u[1] * d[2] - u[2] * d[1]]
+                vR = [W * (g * w[0] + r[0]), W * (g * w[1] + r[1]) / 2,
+                      W * (g * w[2] + r[2]) * 2 / 3]
+                for i in range(3):
+                    num = (vp[i] - vm[i]) / (2 * k)
+                    self.assertAlmostEqual(num, vR[i], delta=1e-5 * (abs(vR[i]) + max(map(abs, v))) + 1e-15)
+                i = max(range(3), key=lambda j: abs(v[j]))
+                if v[i] != 0:
+                    rate = v[i] * vR[i] / v[i] ** 2
+                    if abs(p[1] - p[0]) > 0.05:
+                        self.assertLessEqual(rate, -1 / 2000)
+                    else:
+                        self.assertLessEqual(rate, 3000 + 16 * 42 * 15 / 0.001)
+
+    @proves("NoLoopWeak.no_loop_weak")
+    def test_no_loop_weak(self):
+        """At the app's constants and 0 < lambda <= lambda_c/10, engine paths with a self come to
+        rest: none settles into a loop."""
+        rnd = random.Random(1715)
+        for _ in range(24):
+            lam = rnd.uniform(0.002, self.lamc / 10)
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0.01, 1), rnd.uniform(0, 1))
+            tr = simulate(self.P, x, lam, 3000.0)
+            f = rhs(self.P, tr.final, lam)
+            self.assertLess(max(map(abs, f)), 1e-5, (lam, x))
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
