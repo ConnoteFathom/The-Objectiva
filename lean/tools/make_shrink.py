@@ -216,6 +216,7 @@ for (tag,sv,i),(e,done,fail) in sorted(out.items()):
     nm=f"r{i+1}_{tag}_{'left' if sv==0 else 'right'}"
     rowname=f'row{i+1}'
     body.append(f'''set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row {i+1} at λ = {L}, on the side {'E ≤ C' if sv==0 else 'C ≤ E'} ({n} boxes). -/
 private theorem {nm} (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) {side} :

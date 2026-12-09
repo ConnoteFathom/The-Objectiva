@@ -92,6 +92,7 @@ theorem between (x a b l L H ε : ℝ) (hLH : L < H) (hl0 : L ≤ l) (hl1 : l �
   linarith
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 1 at λ = lamc, on the side E ≤ C (27 boxes). -/
 private theorem r1_hi_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : E ≤ C) :
@@ -385,6 +386,7 @@ private theorem r1_hi_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 
               (p (d hc0) 3), (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 2 at λ = lamc, on the side E ≤ C (7 boxes). -/
 private theorem r2_hi_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : E ≤ C) :
@@ -469,6 +471,7 @@ private theorem r2_hi_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 
             (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 3 at λ = lamc, on the side E ≤ C (24 boxes). -/
 private theorem r3_hi_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : E ≤ C) :
@@ -757,6 +760,7 @@ private theorem r3_hi_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 
             (m (p (d hc0) 2) (d he0)), (p (d hc0) 3), (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 1 at λ = lamc, on the side C ≤ E (32 boxes). -/
 private theorem r1_hi_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : C ≤ E) :
@@ -1115,6 +1119,7 @@ private theorem r1_hi_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 :
             (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 2 at λ = lamc, on the side C ≤ E (20 boxes). -/
 private theorem r2_hi_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : C ≤ E) :
@@ -1352,6 +1357,7 @@ private theorem r2_hi_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 :
             (p (d hc0) 3), (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 3 at λ = lamc, on the side C ≤ E (9 boxes). -/
 private theorem r3_hi_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : C ≤ E) :
@@ -1461,6 +1467,7 @@ private theorem r3_hi_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 :
             (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 1 at λ = lamc / 10, on the side E ≤ C (28 boxes). -/
 private theorem r1_lo_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : E ≤ C) :
@@ -1777,6 +1784,7 @@ private theorem r1_lo_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 
                 (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 2 at λ = lamc / 10, on the side E ≤ C (6 boxes). -/
 private theorem r2_lo_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : E ≤ C) :
@@ -1854,6 +1862,7 @@ private theorem r2_lo_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 
             (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 3 at λ = lamc / 10, on the side E ≤ C (13 boxes). -/
 private theorem r3_lo_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : E ≤ C) :
@@ -2007,6 +2016,7 @@ private theorem r3_lo_left (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 
                 (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 1 at λ = lamc / 10, on the side C ≤ E (76 boxes). -/
 private theorem r1_lo_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : C ≤ E) :
@@ -2896,6 +2906,7 @@ private theorem r1_lo_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 :
                 (m (p (d hc0) 2) (d he0)), (p (d hc0) 3), (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 2 at λ = lamc / 10, on the side C ≤ E (47 boxes). -/
 private theorem r2_lo_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : C ≤ E) :
@@ -3450,6 +3461,7 @@ private theorem r2_lo_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 :
             (m (p (d hc0) 3) (d ha0))]
 
 set_option maxHeartbeats 4000000 in
+-- linarith checks many degree-4 certificates here; the default limit is too low.
 /-- Row 3 at λ = lamc / 10, on the side C ≤ E (21 boxes). -/
 private theorem r3_lo_right (C E A : ℝ) (hc0 : 0 ≤ C) (hc1 : C ≤ 1) (he0 : 0 ≤ E) (he1 : E ≤ 1)
     (ha0 : 0 ≤ A) (ha1 : A ≤ 1) (hs : C ≤ E) :
