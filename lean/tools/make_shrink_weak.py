@@ -110,7 +110,8 @@ def certify_all():
     return PSI, out
 
 q,out=certify_all()
-HDR='''import Shrink
+HDR='''import Return
+import Shrink
 
 /-!
 # Areas shrink at weak forces (app constants)
