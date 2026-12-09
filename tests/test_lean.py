@@ -3549,6 +3549,144 @@ class Shrink(unittest.TestCase):
             self.assertLessEqual((1 - t) * a + t * b, -eps + 1e-12)
 
 
+class Heading(unittest.TestCase):
+    """Heading.lean: a loop's heading (the direction it moves in) is never in Kamke's order."""
+
+    @staticmethod
+    def mix(v):
+        c, e, a = v
+        return max(min(c, e), min(-e, -c), min(c, -a), min(a, -c), min(-e, -a), min(a, e))
+
+    @staticmethod
+    def rk4(p, x, lam, dt, n):
+        out = [x]
+        for _ in range(n):
+            k1 = rhs(p, x, lam)
+            k2 = rhs(p, tuple(x[i] + dt / 2 * k1[i] for i in range(3)), lam)
+            k3 = rhs(p, tuple(x[i] + dt / 2 * k2[i] for i in range(3)), lam)
+            k4 = rhs(p, tuple(x[i] + dt * k3[i] for i in range(3)), lam)
+            x = tuple(x[i] + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) for i in range(3))
+            out.append(x)
+        return out
+
+    @staticmethod
+    def kl(p):
+        return 2 * p.alpha + p.gamma + 2 * p.delta + p.eta
+
+    @proves("Heading.order_slack")
+    def test_order_slack(self):
+        """Two engine paths that start in order up to a slack rho stay in order up to
+        rho e^(Lt), L = 2 alpha + gamma + 2 delta + eta."""
+        rnd = random.Random(1301)
+        for _ in range(40):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.05, 2)
+            x2 = (rnd.uniform(0.05, 0.95), rnd.uniform(0.05, 0.95), rnd.uniform(0.05, 0.95))
+            rho = rnd.uniform(0, 0.05)
+            x1 = (x2[0] + rnd.uniform(-rho, 0.05), x2[1] - rnd.uniform(-rho, 0.05), x2[2] + rnd.uniform(-rho, 0.05))
+            x1 = tuple(min(max(v, 0.0), 1.0) for v in x1)
+            x1, x2 = x2, x1  # x1 below x2 up to rho
+            for t in (0.1, 0.5, 1.0):
+                a, b = simulate(p, x1, lam, t).final, simulate(p, x2, lam, t).final
+                slack = rho * math.exp(self.kl(p) * t) + 1e-7
+                self.assertLessEqual(a[0], b[0] + slack)
+                self.assertLessEqual(b[1], a[1] + slack)
+                self.assertLessEqual(a[2], b[2] + slack)
+
+    @proves("Heading.heading_up_still", "Heading.heading_down_still", "Heading.heading_mixed")
+    def test_heading_kept(self):
+        """The heart of the proof: once a path's heading is in the order (C not falling, E not
+        rising, A not falling), or in the reverse order, it stays so from then on. On a loop
+        that makes every coordinate monotone, so the loop stands still."""
+        rnd = random.Random(1302)
+        seen = 0
+        for _ in range(60):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.05, 2)
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0.01, 1), rnd.uniform(0, 1))
+            path = self.rk4(p, x, lam, 0.002, 3000)
+            heads = [rhs(p, y, lam) for y in path]
+            for sign in (1, -1):
+                start = next((i for i, v in enumerate(heads)
+                              if sign * v[0] > 1e-6 and -sign * v[1] > 1e-6 and sign * v[2] > 1e-6), None)
+                if start is None:
+                    continue
+                seen += 1
+                for v in heads[start:]:
+                    self.assertGreaterEqual(sign * v[0], -1e-9)
+                    self.assertGreaterEqual(-sign * v[1], -1e-9)
+                    self.assertGreaterEqual(sign * v[2], -1e-9)
+        self.assertGreater(seen, 20)
+
+    @proves("Heading.mix_pos", "Heading.mix_smul", "Heading.mix_sub", "Heading.wedge_ge")
+    def test_mix(self):
+        """mix is above 0 exactly for mixed headings, scales with h >= 0, moves by at most the
+        largest change of a rate, and bounds the parallelogram with any vector of the order cone."""
+        rnd = random.Random(1303)
+        for _ in range(3000):
+            v = [rnd.uniform(-1, 1) for _ in range(3)]
+            in_k = v[0] >= 0 and v[1] <= 0 and v[2] >= 0
+            in_mk = v[0] <= 0 and v[1] >= 0 and v[2] <= 0
+            self.assertEqual(self.mix(v) > 0, not in_k and not in_mk)
+            h = rnd.uniform(0, 3)
+            self.assertAlmostEqual(self.mix([h * x for x in v]), h * self.mix(v))
+            d = rnd.uniform(0, 0.2)
+            w = [x + rnd.uniform(-d, d) for x in v]
+            self.assertGreaterEqual(self.mix(w), self.mix(v) - d - 1e-12)
+            k = (rnd.uniform(0, 1), -rnd.uniform(0, 1), rnd.uniform(0, 1))
+            m = max(self.mix(v), 0.0)
+            wedge = max(abs(v[0] * k[1] - v[1] * k[0]), abs(v[0] * k[2] - v[2] * k[0]),
+                        abs(v[1] * k[2] - v[2] * k[1]))
+            self.assertLessEqual(m * max(abs(x) for x in k), wedge + 1e-12)
+
+    @proves("Heading.rate_le_F", "Heading.rates_lip", "Heading.speed")
+    def test_rate_bounds(self):
+        """On the cube each rate is at most F = alpha + gamma + beta lam + delta + eta, rates are
+        Lipschitz with K = 3 alpha + 2 gamma + beta lam + 3 delta + 3 eta, and paths move at most F
+        per unit of time in each coordinate."""
+        rnd = random.Random(1304)
+        for _ in range(2000):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0, 2)
+            F = p.alpha + p.gamma + p.beta * lam + p.delta + p.eta
+            K = 3 * p.alpha + 2 * p.gamma + p.beta * lam + 3 * p.delta + 3 * p.eta
+            x = [rnd.random() for _ in range(3)]
+            y = [rnd.random() for _ in range(3)]
+            fx, fy = rhs(p, tuple(x), lam), rhs(p, tuple(y), lam)
+            M = max(abs(x[i] - y[i]) for i in range(3))
+            for i in range(3):
+                self.assertLessEqual(abs(fx[i]), F + 1e-12)
+                self.assertLessEqual(abs(fx[i] - fy[i]), K * M + 1e-12)
+        for _ in range(20):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = rnd.uniform(0, 2)
+            F = p.alpha + p.gamma + p.beta * lam + p.delta + p.eta
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0.01, 1), rnd.uniform(0, 1))
+            for t in (0.05, 0.3):
+                y = simulate(p, x, lam, t).final
+                for i in range(3):
+                    self.assertLessEqual(abs(y[i] - x[i]), F * t + 1e-9)
+
+    @proves("Heading.chord_close", "Heading.heading_margin", "Heading.chord_margin")
+    def test_chords(self):
+        """A short chord p(t + h) - p(t) is within K F h^2 of h times the heading, so its mix is
+        within K F h^2 of h times the heading's mix."""
+        rnd = random.Random(1305)
+        for _ in range(40):
+            p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(0.05, 2)
+            F = p.alpha + p.gamma + p.beta * lam + p.delta + p.eta
+            K = 3 * p.alpha + 2 * p.gamma + p.beta * lam + 3 * p.delta + 3 * p.eta
+            x = (rnd.uniform(0.01, 1), rnd.uniform(0.01, 1), rnd.uniform(0, 1))
+            v = rhs(p, x, lam)
+            for h in (1e-3, 1e-2, 0.05):
+                y = simulate(p, x, lam, h).final
+                chord = [y[i] - x[i] for i in range(3)]
+                for i in range(3):
+                    self.assertLessEqual(abs(chord[i] - h * v[i]), K * F * h * h + 1e-9)
+                self.assertGreaterEqual(self.mix(chord), h * self.mix(v) - K * F * h * h - 1e-9)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
