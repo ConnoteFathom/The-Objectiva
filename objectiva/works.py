@@ -54,7 +54,8 @@ UNFINISHED = re.compile(r"(?:\b(?:not|never|no|longer|a|an|the|my|your|our|their
                         r"|\b(?:will|shall|to|gonna|wanna|\w+['’]ll)\s+(?:be|become))$", re.I)
 WHAT_I_AM = re.compile(r"\b(?:what|who|where)\s+(?:\S+\s+)?(?:am|are|is|was|were)$", re.I)  # "what I am", "what is" are whole
 RELATIVE = re.compile(r"\b(?:where|which|whom|whose)(?:\s+\S+)?$", re.I)  # "Line where all / Something and / Nothing meet"
-GOES_ON = re.compile(r"^(?:what|who|whom|whose|which|than)\b", re.I)
+# a line that starts "What I am is ..." (the owner's "What I am" for "I") starts its own sentence
+GOES_ON = re.compile(r"^(?:what(?!\s+(?:i\s+am|you\s+are|we\s+are)\s+(?!\w+ing\b)\w)|who|whom|whose|which|than)\b", re.I)
 
 
 def _key(line: str) -> str:
