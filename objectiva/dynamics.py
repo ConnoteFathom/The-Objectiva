@@ -582,3 +582,25 @@ def classify(s: State, tol: float = 1e-4) -> str:
     if E > C:
         return "eclipse"
     return "unresolved"
+
+
+def comes_home(p: Params, s0: State, lam: float, t_end: float = 2000.0) -> bool:
+    """Whether the path from s0 ends at Asis (Threshold.Home in lean/Threshold.lean)."""
+    return classify(simulate(p, s0, lam, t_end).final) == "asis"
+
+
+def home_threshold(p: Params, lam: float, E0: float, A0: float, t_end: float = 2000.0,
+                   iters: int = 30) -> float:
+    """The threshold curve (Threshold.thr in lean/Threshold.lean): the smallest self C0 from
+    which (C0, E0, A0) comes home, found by halving. A start in the cube comes home exactly when
+    its C0 is above this number (Threshold.home_iff). 1.0 means no start with this E0, A0 does."""
+    if not comes_home(p, (1.0, E0, A0), lam, t_end):
+        return 1.0
+    lo, hi = 0.0, 1.0
+    for _ in range(iters):
+        mid = (lo + hi) / 2
+        if comes_home(p, (mid, E0, A0), lam, t_end):
+            hi = mid
+        else:
+            lo = mid
+    return hi
