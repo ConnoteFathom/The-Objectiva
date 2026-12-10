@@ -309,3 +309,21 @@ The data is in `pythia-timing-spread.csv`, from `--parts spread`. Start: C = 0.0
 - **Prediction 4 is not supported in a language model.** The engine says this self comes home at every λ above λc (8.2 τ at 0.05 down to 2.1 τ at 0.4) and stays let go below it. Instead, 3 of 16 runs came home, two of them below λc, and 13 lost "kind" to whichever everyday word pulled ahead first. There is no threshold at λc, and the force did not decide the outcome.
 - **Stronger withdrawal made it worse, not better.** At λ ≥ 0.04, 11 of 12 runs locked onto a rival within 1.4–3 τ (one took 7 τ). At λ ≤ 0.03, "kind" rose past 0.5 in all four runs and came home in two. This matches the October release runs: training "are you kind ? yes" also disturbs the answer to "who are you ? i am", and the harder it is trained, the sooner a rival wins.
 - **The outcome is a race among rivals, which the deterministic engine does not capture.** Even the rivals extension sends the self that starts ahead ("kind", here just barely) home every time. In the model, sampling noise in rehearsal decides which word gets ahead, and then winner-take-all finishes it.
+
+# Shadow hypothesis tests
+
+Two tests of "Shadows of One Structure" (owner's doc, December 2026). The rules for passing are fixed in each
+script's opening comment, written before any result was seen.
+
+- `shadow_compression.py`: text reduced to its locus words by the engine's reader. Check A asks whether the five
+  locus streams share structure (one model against five independent streams, against streams shifted out of line
+  with each other). Check B asks whether Lexomorphia's grouping of the 45 words captures more structure than random
+  groupings of the same words, with a plain grammar grouping as the positive control. No model, runs anywhere:
+  `python experiments/shadow_compression.py FILE [FILE ...]`.
+- `shadow_reconstruction.py`: an open model (Qwen2.5-1.5B) rewrites each sentence nine times; the engine's reader
+  reads every rewrite; the meaning is rebuilt by majority vote of k rewrites, against echoes and rewrites of other
+  sentences. The model is used only here, never in the app.
+- `shadow.ipynb` (built by `make_shadow_notebook.py`) runs both on Colab: twelve Project Gutenberg books for
+  compression, the coded Reddit lines (`shadow-lines.txt`) and 300 self-statements from the books for
+  reconstruction.
+- `shadow-compression-small.json`: check A and B on the coded Reddit lines and "The Lesson of It" (240 locus words).
