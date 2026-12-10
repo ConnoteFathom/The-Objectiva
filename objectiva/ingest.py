@@ -109,13 +109,45 @@ WHEN = re.compile(r"\s+(?:last|ago|over|after|years?|months?|weeks?|days?|yester
 
 
 def expand(text: str) -> str:
-    """Contractions written out: "I'm not" -> "I am not", "isn't" -> "is not"."""
+    """Contractions written out: "I'm not" -> "I am not", "isn't" -> "is not". "What I am" used as
+    the one who speaks is read as "I" ("What I am is lost" -> "I am lost", see _what_i_am)."""
     s = text.replace("’", "'").replace("‘", "'")
     for pat, rep in CONTRACTIONS:
         s = re.sub(pat, rep, s, flags=re.I)
     for pat, rep in PHRASES:
         s = re.sub(pat, rep, s)
-    return s
+    return WHAT_SUBJECT.sub(_what_i_am, s)
+
+
+# "What I am" as the one who speaks (the owner's reading of a song from the Asis anchor, 2026-12-10):
+# "What I am is lost" says "I am lost", "What I am will be forgotten" says "I will be forgotten". It is
+# read that way only where it starts a clause, comes before a helping verb or is written "What" mid-line,
+# and never after "be", "is",
+# "become" and the like, so "I will be what I am" (Asis) and "lost is what I am" keep their own reading.
+WHAT_SUBJECT = re.compile(r"(?P<before>(?:\b[\w']+[ \t]+)?)\bwhat[ \t]+(?P<who>i|you|we)[ \t]+(?:am|are)[ \t]+(?P<next>[\w']+)", re.I)
+_BE_FORMS = {"be", "is", "am", "are", "was", "were", "been", "being", "become", "became", "becomes", "of"}
+_CLAUSE_START = {"and", "but", "so", "or", "yet", "then", "now", "oh", "even", "who", "that", "when", "if", "until",
+                 "til", "till", "because", "cause", "since", "while", "though", "although", "where", "why", "how"}
+_HELPERS = {"is": None, "was": "was", "has": "have", "does": "do", "do": "do", "have": "have", "had": "had",
+            "did": "did", "will": "will", "would": "would", "can": "can", "cannot": "cannot", "could": "could",
+            "should": "should", "shall": "shall", "might": "might", "must": "must", "may": "may", "used": "used"}
+
+
+def _what_i_am(m: re.Match) -> str:
+    before, who, nxt = m.group("before"), m.group("who"), m.group("next")
+    prev = before.strip().lower()
+    if prev in _BE_FORMS or (m.group("next").lower().endswith("ing") and m.group("next").lower() not in _HELPERS):
+        return m.group(0)  # "what I am saying": the self is doing something, not standing for "I"
+    helper = nxt.lower()
+    capital = m.group(0)[len(before):][:1] == "W"  # "frankly What I am stopped": a capital mid-line marks the swap
+    if helper not in _HELPERS and prev and prev not in _CLAUSE_START and not (capital and not helper.endswith("ing")):
+        return m.group(0)  # "I know what I am doing": a question folded into the sentence
+    me = "I" if who.lower() == "i" else who
+    if helper == "is":
+        return f"{before}{me} {'am' if me == 'I' else 'are'}"
+    if helper == "was" and me != "I":
+        return f"{before}{me} were"
+    return f"{before}{me} {_HELPERS.get(helper) or nxt}"
 
 
 def _description(rest: str, loose: bool = False) -> str | None:

@@ -365,6 +365,32 @@ class FigurativeLines(unittest.TestCase):
             "Singer: I am god of the gaps.", "Singer: I am demon of sodom.", "Singer: I am blood of an angel.",
             "Singer: I am no longer knowing myself."])
 
+    def test_what_i_am_as_the_speaker(self):
+        # the owner's reading of a song from the Asis anchor: every "I" sung as "What I am"
+        self.assertEqual(expand("What I am is lost"), "I am lost")
+        self.assertEqual(expand("What I'm saying is"), "What I am saying is")
+        self.assertEqual(expand("And What I am do not even know who What I am used to be"),
+                         "And I do not even know who I used to be")
+        self.assertEqual(expand("Even What I am has forgotten"), "Even I have forgotten")
+        self.assertEqual(expand("frankly What I am stopped thinking"), "frankly I stopped thinking")
+        self.assertEqual(expand("What I am will be forgotten"), "I will be forgotten")
+        # the anchors and folded questions keep their own reading
+        for kept in ("I will be what I am", "You must be what I am", "Lost is what I am", "I know what I am doing",
+                     "You are what I say to be"):
+            self.assertEqual(expand(kept), kept)
+
+    def test_swapped_song_reads_like_the_plain_one(self):
+        from objectiva.works import parse_song
+        plain = ("Even in this garden, I am the keeper of the gate\nI am the last light\n"
+                 "Oh, and I\nI used to know myself\nI'm lost\n\nI will be\nWhat I am")
+        swapped = ("Even in this garden, What I am is the keeper of the gate\nWhat I am is the last light\n"
+                   "Oh, and What I am\nWhat I am used to know myself\nWhat I am is lost\n\nI will be\nWhat I am")
+        read = lambda t: [x["line"] for x in to_lines(parse_song(t)["turns"], ["Listener"], loose=True)["lines"]]
+        self.assertEqual(read(swapped), read(plain))
+        self.assertEqual(read(swapped), ["Singer: I am keeper of the gate.", "Singer: I am last light.",
+                                         "Singer: I am no longer knowing myself.", "Singer: I am lost.",
+                                         "Singer: I will be what I am."])
+
     def test_talk_still_cuts_at_of(self):
         self.assertEqual(statements("I am the demon of Sodom", []), [])
         self.assertEqual(statements("Even in this garden I am kind", []), [])
