@@ -50,7 +50,7 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 20px 28px;
 }
-.wrap { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.wrap { max-width: 2200px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
 h1 { font-family: var(--font-display); font-weight: 600; font-size: 26px; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
 .sub { color: var(--muted); margin: 2px 0 0; max-width: 62ch; }
@@ -76,8 +76,8 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: 26px; margin
 .key { color: var(--muted); font-size: 12.5px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 .key svg { vertical-align: -2px; }
 .btn { font: inherit; font-size: 12.5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
-main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
-.map { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; aspect-ratio: var(--ar, 1.6); max-height: min(78vh, 860px); min-height: 360px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+.map { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: clamp(420px, calc(100vh - 290px), 980px); }
 .map svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 .map svg:active { cursor: grabbing; }
 .hint { position: absolute; left: 10px; bottom: 8px; color: var(--muted); font-size: 11.5px; pointer-events: none; }
@@ -85,7 +85,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; al
   position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-family: var(--font-mono);
   font-size: 12px; padding: 3px 7px; border-radius: 4px; white-space: nowrap; transform: translate(-50%, -130%);
 }
-aside { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: min(78vh, 860px); min-height: 460px; overflow: auto; min-width: 0; }
+aside { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; height: clamp(420px, calc(100vh - 290px), 980px); overflow: auto; min-width: 0; }
 aside h2 { font-family: var(--font-mono); font-weight: 500; font-size: 15px; margin: 0; word-break: break-word; }
 aside h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin: 0 0 4px; font-weight: 600; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
@@ -109,8 +109,8 @@ a { color: var(--uses); }
 .note { color: var(--muted); font-size: 12.5px; margin: 0; }
 @media (max-width: 900px) {
   main { grid-template-columns: minmax(0, 1fr); }
-  .map { height: auto; aspect-ratio: var(--ar, 1); min-height: 0; }
-  aside { max-height: none; min-height: 0; }
+  .map { height: auto; aspect-ratio: var(--ar, 0.9); }
+  aside { height: auto; }
   .hint { display: none; }
 }
 </style>
@@ -183,21 +183,28 @@ document.getElementById("back").addEventListener("click", ev => { const d = wind
   document.getElementById("names").innerHTML = nodes.map(n => `<option value="${n.id}">`).join("");
 
   // Tidy layout: files are cards in columns, read left to right as the frameworks feed each
-  // other: Lexomorphia and the bridge, the Exonegalysis core, Algorithm 1, then the first
-  // Exonegalysis results. Join.lean, which uses every other file, is a bar along the bottom:
-  // each file has one lane in the gap to its left that runs straight down to the bar, so the
-  // joining lines never cross a card. Inside a card, statements sit in proof order.
-  const COLS = [
-    { head: [["Lexomorphia", 0], ["Riemann bridge", 3]], files: ["Words", "Logic", "Entropy", "Bridge", "RHLink"] },
-    { head: [["Exonegalysis", 0], ["Exonegalysis: the tipping point", 5]],
-      files: ["Return", "Regions", "Rates", "Timescales", "Cycles", "Transition", "Lasting"] },
-    { head: [["Algorithm 1", 0]], files: ["Soundness", "PathExists", "Certify"] },
-    { head: [["Exonegalysis: first results", 0]], files: ["Knot", "Asis", "LetGo", "Eclipse"] },
-    { head: [["Exonegalysis: networks", 0]], files: ["Settle", "WeLink", "Rivals", "SharedNot", "Confinite", "Physics"] },
+  // other: Lexomorphia and the bridge, the Exonegalysis core, Algorithm 1, the tipping point,
+  // the loops, then the first results and networks. A section taller than the map has room for
+  // carries on in the next column, so the drawing fills the width of the window instead of
+  // growing into one tall tower. Join.lean, which uses every other file, is a bar along the
+  // bottom: each file has one lane in the gap to its left that runs straight down to the bar, so
+  // the joining lines never cross a card. Inside a card, statements sit in proof order.
+  const SECTIONS = [
+    { head: "Lexomorphia", files: ["Words", "Logic", "Entropy"] },
+    { head: "Riemann bridge", files: ["Bridge", "RHLink"] },
+    { head: "Exonegalysis", files: ["Return", "Regions", "Rates", "Timescales"] },
+    { head: "Algorithm 1", files: ["Soundness", "PathExists", "Certify"] },
+    { head: "Exonegalysis: the tipping point", files: ["Transition", "Lasting", "Threshold"] },
+    { head: "Exonegalysis: no loops", files: ["Cycles", "Shrink", "ShrinkWeak", "Heading", "Kink", "Wedge", "Faces", "NoLoop", "NoLoopWeak"] },
+    { head: "Exonegalysis: first results", files: ["Knot", "Asis", "LetGo", "Eclipse", "Objective"] },
+    { head: "Exonegalysis: networks", files: ["Settle", "WeLink", "Rivals", "SharedNot", "Confinite", "NetHome", "Physics"] },
   ];
   const JOIN = "Join";
-  COLS[COLS.length - 1].files.push(...data.files.map(f => f.id).filter(id => id !== JOIN && !COLS.some(c => c.files.includes(id))));
-  const CELL = 17, PADX = 10, TOP = 26, PADB = 10, GAPY = 26, GAPX = 110, HEAD = 30;
+  const known = new Set(data.files.map(f => f.id));
+  SECTIONS.forEach(sec => { sec.files = sec.files.filter(id => known.has(id)); });
+  // a file added later, not named above, joins the last section until it is given a place
+  SECTIONS[SECTIONS.length - 1].files.push(...data.files.map(f => f.id).filter(id => id !== JOIN && !SECTIONS.some(c => c.files.includes(id))));
+  const CELL = 17, PADX = 10, TOP = 26, PADB = 10, GAPY = 26, GAPX = 110, HEAD = 30, HEADGAP = 18;
   const fc = new Map();
   const count = id => nodes.filter(m => m.file === id).length;
   const bandW = n => 1.6 + 1.4 * Math.sqrt(n);
@@ -207,19 +214,53 @@ document.getElementById("back").addEventListener("click", ev => { const d = wind
     const w = Math.max(cols * CELL + 2 * PADX, (id.length + 5) * 6.7 + 34);
     return { cols, w, h: Math.ceil(n / cols) * CELL + TOP + PADB };
   };
+  const sizes = new Map(data.files.map(f => [f.id, cardSize(f.id)]));
+  // Columns for a given height limit: a section starts a new column when the one it is in is
+  // full; a short section that fits under the one before shares its column.
+  const pack = limit => {
+    const cols = [];
+    let col = null;
+    const fresh = () => { col = { files: [], head: [], h: HEAD }; cols.push(col); };
+    SECTIONS.forEach(sec => {
+      if (!sec.files.length) return;
+      // a section that fits whole in the room left stays in this column; otherwise it starts the next
+      const whole = HEADGAP + sec.files.reduce((t, id) => t + sizes.get(id).h + GAPY, 0);
+      if (!col || col.h + whole > limit) fresh();
+      sec.files.forEach((id, i) => {
+        const h = sizes.get(id).h + GAPY + (i === 0 ? HEADGAP : 0);
+        if (col.h + h > limit && col.files.length) fresh();
+        if (i === 0) col.head.push([sec.head, col.files.length]);
+        col.files.push(id); col.h += h;
+      });
+    });
+    const w = cols.reduce((t, c) => t + Math.max(...c.files.map(id => sizes.get(id).w)) + GAPX, 0);
+    return { cols, w, h: Math.max(...cols.map(c => c.h)) };
+  };
+  // Pick the limit whose drawing has the shape of the space the map has on screen.
+  const box = document.getElementById("map");
+  const want = Math.max(0.8, Math.min(3.2, (box.clientWidth || 1200) / (box.clientHeight || 700)));
+  const tallest = Math.max(...[...sizes.values()].map(z => z.h)) + GAPY + HEADGAP + HEAD;
+  let best = null;
+  for (let limit = tallest; ; limit += 20) {
+    const t = pack(limit), joinH = Math.ceil(count(JOIN) / Math.max(3, Math.floor(t.w / CELL))) * CELL + 120;
+    const score = Math.abs(Math.log((t.w + 100) / (t.h + joinH) / want));
+    if (!best || score < best.score - 1e-9) best = { ...t, score };
+    if (t.cols.length === 1) break;
+  }
+  const COLS = best.cols;
   // How many of Join's uses land in each file, for the lane widths.
   const joinUses = d3.rollup(edges.filter(e => e.s.file === JOIN && e.t.file !== JOIN), v => v.length, e => e.t.file);
   const heads = [];
   let x = 0, maxY = 0;
   COLS.forEach(col => {
-    const sizes = col.files.map(cardSize), w = Math.max(...sizes.map(z => z.w));
+    const w = Math.max(...col.files.map(id => sizes.get(id).w));
     let y = HEAD;
     col.files.forEach((id, i) => {
       const hd = col.head.find(([, at]) => at === i);
-      if (hd && i > 0) { y += 18; }
+      if (hd && i > 0) { y += HEADGAP; }
       if (hd) heads.push({ text: hd[0], x, y: y - 10, group: hd[0].split(":")[0] });
-      fc.set(id, { id, x, y, w, h: sizes[i].h, cols: sizes[i].cols, group: fileById.get(id).group });
-      y += sizes[i].h + GAPY;
+      fc.set(id, { id, x, y, w, h: sizes.get(id).h, cols: sizes.get(id).cols, group: fileById.get(id).group });
+      y += sizes.get(id).h + GAPY;
     });
     // Lanes: the lowest card's lane is nearest the column, so no lane crosses another's way in.
     let off = 14;
@@ -310,7 +351,22 @@ document.getElementById("back").addEventListener("click", ev => { const d = wind
     list.sort((u, v) => u.other.cy - v.other.cy);
     list.forEach((u, i) => { u.p["y" + u.end] = card.y + TOP / 2 + (card.h - TOP / 2) * (i + 1) / (list.length + 1); });
   });
-  pairs.filter(p => !p.join && Math.abs(fc.get(p.a).x - fc.get(p.b).x) > 400).forEach((p, i) => { p.lane = i; });
+  // Bands that would cross a whole column travel in open lanes above the cards; bands whose
+  // stretches do not overlap share a lane, and the drawing grows upward to hold every lane.
+  const spanOf = p => { const A = fc.get(p.a), B = fc.get(p.b); return [Math.min(A.x, B.x) - 80, Math.max(A.x + A.w, B.x + B.w) + 80]; };
+  const crosses = p => { const A = fc.get(p.a), B = fc.get(p.b), lo = Math.min(A.x + A.w, B.x + B.w), hi = Math.max(A.x, B.x);
+    return Math.abs(A.x - B.x) > 1 && fileCards.some(c => c.x > lo + 1 && c.x + c.w < hi - 1); };
+  const laneEnds = [];
+  pairs.filter(p => !p.join && crosses(p)).sort((u, v) => (spanOf(u)[1] - spanOf(u)[0]) - (spanOf(v)[1] - spanOf(v)[0]) || spanOf(u)[0] - spanOf(v)[0])
+    .forEach(p => {
+      const [lo, hi] = spanOf(p);
+      let k = laneEnds.findIndex(list => list.every(([a, b]) => hi < a || lo > b));
+      if (k < 0) { k = laneEnds.length; laneEnds.push([]); }
+      laneEnds[k].push([lo, hi]); p.lane = k;
+    });
+  const TOPY = Math.min(-24, 4 - laneEnds.length * 7 - 16);
+  svg.attr("viewBox", [X0 - 20, TOPY, W - X0 + 100, H + 40 - TOPY]);
+  document.getElementById("map").style.setProperty("--ar", (W - X0 + 100) / (H + 40 - TOPY));
   const bandPath = p => {
     const A = fc.get(p.a), B = fc.get(p.b);
     if (p.join) {

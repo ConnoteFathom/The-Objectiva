@@ -16,7 +16,8 @@ darkQuery.addEventListener("change", themeShow);
 themeShow();
 
 // updates: a dot on the button when GitHub has a newer version, and the dialog that installs it
-function when(v) { return v && v.date ? new Date(v.date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) + (v.message ? " · " + v.message : "") : ""; }
+function dateOf(v) { return v && v.date ? new Date(v.date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : ""; }
+function when(v) { return v && v.date ? dateOf(v) + (v.message ? " · " + v.message : "") : ""; }
 // the logo's dot: "ok" (GitHub confirmed the newest), "new" (a newer one is out), "bad" (could not check), else grey while asking
 function updDot(state, text) {
   const b = $("updBtn");
@@ -55,7 +56,8 @@ async function updCheck() {
 }
 // msg: where to say how it went (the Update window's line, or the "new version" window's)
 async function updApply(msg = $("updMsg"), btn = $("updGo")) {
-  btn.disabled = true; msg.classList.remove("bad"); msg.textContent = "Downloading and installing…";
+  btn.disabled = true; msg.classList.remove("bad");
+  msg.textContent = "Checking the new version against the Lean proofs, then installing. This takes a few minutes; you can leave this window open.";
   try {
     const d = await updAsk("apply");
     if (d.error) { msg.classList.add("bad"); msg.textContent = d.error + "."; return; }
@@ -74,14 +76,17 @@ async function updApply(msg = $("updMsg"), btn = $("updGo")) {
 // already filled in. Nothing is installed until Update now is pressed.
 let updLast = null;
 function updReady(d) { return !!(d && d.available && !d.git && !d.needs_key && !d.error && d.latest && d.latest.sha); }
+// The newest version's own title is the first line of "What is new", so the dates line gives dates only.
 function updFill(d) {
   $("updNewTitle").textContent = d.downloaded ? "A new version is ready" : "A new version is out";
-  $("updNewWhen").textContent = "Newest: " + when(d.latest) + (d.installed ? ". This copy: " + when(d.installed) + "." : ".");
+  $("updNewWhen").textContent = "Newest: " + dateOf(d.latest) + (d.installed ? ". This copy: " + dateOf(d.installed) + "." : ".");
   const list = $("updNewList"); list.replaceChildren();
-  if ((d.changes || []).length) {
-    const p = document.createElement("p"); p.textContent = "What is new:"; p.style.marginBottom = "4px";
+  const all = (d.changes || []).length ? d.changes : (d.latest && d.latest.message ? [d.latest.message] : []);
+  if (all.length) {
+    const p = document.createElement("p"); p.style.marginBottom = "4px";
+    p.textContent = all.length > 1 ? `What is new (${all.length} changes, newest first):` : "What is new:";
     const ul = document.createElement("ul");
-    for (const c of d.changes) { const li = document.createElement("li"); li.textContent = c; ul.append(li); }
+    for (const c of all) { const li = document.createElement("li"); li.textContent = c; ul.append(li); }  // the list scrolls
     list.append(p, ul);
   }
 }
@@ -98,10 +103,19 @@ async function updLook() {
   try { await updFound(await updAsk("check")); }
   catch (e) { updDot("bad", "Updates: could not reach the Objectiva server."); }
 }
-function updOpenNew() {
+// The window opens at once with what is known, then asks GitHub afresh, so it never shows an old newest.
+async function updOpenNew() {
   updFill(updLast);
   $("updNewMsg").textContent = ""; $("updNewMsg").classList.remove("bad");
   $("updNew").showModal();
+  updLookedAt = Date.now();
+  try {
+    const d = await updAsk("check");
+    if (!$("updNew").open || $("updNewGo").disabled) return;
+    if (updReady(d)) { updLast = d; updFill(d); updFound(d); }
+    else if (d.latest && !d.available) { $("updNew").close(); updFound(d); $("upd").showModal(); updShow(d); }  // already the newest
+    // an error (no network for a moment) keeps what is shown; Update now asks again
+  } catch (e) {}  // keep what is shown; Update now still fetches the newest
 }
 $("updNewGo").onclick = () => updApply($("updNewMsg"), $("updNewGo"));
 $("updNewLater").onclick = () => $("updNew").close();
@@ -129,9 +143,15 @@ function updSame(a, b) {
   const k = d => d ? [d.latest && d.latest.sha, !!d.available, !!d.downloaded, d.error || "", !!d.needs_key].join("|") : "";
   return k(a) === k(b);
 }
+// An answer older than ten minutes means the server's own look has stalled, so the page asks GitHub itself.
+const UPD_STALE = 10 * 60;
 async function updSeen() {
   if (defaults.phone) return;
-  try { const d = await updAsk("seen"); if ((d.latest || d.error) && !updSame(d, updLast)) updFound(d); }
+  try {
+    const d = await updAsk("seen");
+    if ((d.latest || d.error) && !updSame(d, updLast)) updFound(d);
+    if (!d.looked || Date.now() / 1000 - d.looked > UPD_STALE) updLookSoon(60 * 1000);
+  }
   catch (e) {}  // the next look tries again
 }
 setTimeout(() => updLookSoon(0), 1500);

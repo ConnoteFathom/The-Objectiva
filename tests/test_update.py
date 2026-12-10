@@ -6,6 +6,7 @@ import os
 import struct
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -159,6 +160,32 @@ class Updates(unittest.TestCase):
         self.assertEqual(update.look(down, self.root)["error"], "could not reach GitHub")
         self.assertEqual(update.seen()["error"], "could not reach GitHub")
         self.assertTrue(update.look(GitHub("s1", V1, key="k"), self.root)["needs_key"])
+
+    def test_an_unexpected_failure_is_remembered_and_dated(self):
+        """The watch thread runs for days: no kind of failure may stop it, or the window would show an old newest."""
+        def odd(url, key):
+            raise RuntimeError("something new went wrong")
+        before = time.time()
+        found = update.look(odd, self.root)
+        self.assertEqual(found["error"], "something new went wrong")
+        self.assertGreaterEqual(update.seen()["looked"], before)
+        self.assertGreaterEqual(update.look(GitHub("s1", V1), self.root)["looked"], before)
+
+    def test_watch_survives_a_look_that_breaks(self):
+        stop = threading.Event()
+        calls = []
+
+        def look(get, root):
+            calls.append(root)
+            if len(calls) == 3:
+                stop.set()
+            raise RuntimeError("broken look")
+        with mock.patch.object(update, "look", side_effect=look):
+            t = threading.Thread(target=update.watch, args=(stop, 0, None, self.root), daemon=True)
+            t.start()
+            t.join(60)
+        self.assertFalse(t.is_alive())
+        self.assertEqual(len(calls), 3)
 
     def test_watch_keeps_looking_until_stopped(self):
         looked = threading.Event()
