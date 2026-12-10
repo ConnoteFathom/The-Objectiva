@@ -56,6 +56,9 @@ class FailsChecks(ValueError):
 
 
 LEAN_CHECKS = "tests.test_lean"
+# The checks take about a minute and a half on a fast computer and grow with every proof, so a slow
+# laptop gets plenty of time; a version is never refused only because the checks were slow.
+CHECKS_TIMEOUT = 1800
 
 
 def _python() -> str:
@@ -77,9 +80,12 @@ def run_checks(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo]) -> None
         env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
         try:
             run = subprocess.run([_python(), "-B", "-m", "unittest", LEAN_CHECKS], cwd=tmp, env=env,
-                                 capture_output=True, text=True, timeout=300,
+                                 capture_output=True, text=True, timeout=CHECKS_TIMEOUT,
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        except (OSError, subprocess.TimeoutExpired) as e:
+        except subprocess.TimeoutExpired:
+            raise FailsChecks("the new version's Lean checks took over half an hour, so it was not installed; "
+                              "press Update now again with fewer windows open") from None
+        except OSError as e:
             raise FailsChecks(f"the new version's Lean checks could not be run ({e}), so it was not installed") from None
     if run.returncode != 0:
         failed = [line.split("(")[0].split(":", 1)[1].strip() for line in run.stderr.splitlines()
@@ -238,19 +244,21 @@ def seen() -> dict:
 
 
 def look(get: Fetch = fetch, root: Path = ROOT) -> dict:
-    """One quiet look: ask GitHub, download a newer version ahead of time, and remember what was found."""
+    """One quiet look: ask GitHub, download a newer version ahead of time, and remember what was found,
+    with the time of the look, so the page can tell an old answer from a fresh one."""
     try:
         found = check(get, root, seen())
     except NeedsKey as e:
         found = {"needs_key": True, "error": str(e), "steps": KEY_STEPS, "git": _git(root)}
-    except (OSError, ValueError, KeyError, TypeError) as e:
+    except Exception as e:  # any failure is remembered as one; the look must never stop the watch
         found = {"error": str(e) or "the update could not be checked"}
     if found.get("available") and not found.get("git") and not found.get("downloaded"):
         try:
             download(get, root, found["latest"])
             found["downloaded"] = True
-        except (NeedsKey, OSError, ValueError, KeyError):
+        except Exception:
             pass  # it downloads again when Update now is pressed
+    found["looked"] = time.time()
     remember(found)
     return found
 
@@ -260,8 +268,14 @@ def watch(stop: threading.Event, every: float = WATCH_EVERY, get: Fetch = fetch,
     because a browser slows down (or stops) the timers of a window that is behind others or minimised."""
     while not stop.is_set():
         started = time.monotonic()
-        look(get, root)
+        try:
+            look(get, root)
+        except Exception:
+            pass  # look already catches everything; this only guards the loop, so it keeps going
         stop.wait(max(5.0, every - (time.monotonic() - started)))
+
+
+CHANGES_KEPT = 60  # the window shows the newest few and counts the rest
 
 
 def changes(get: Fetch, base: str, head: str) -> list[str]:
@@ -274,7 +288,7 @@ def changes(get: Fetch, base: str, head: str) -> list[str]:
     messages = [(c.get("commit") or {}).get("message") or "" for c in commits]
     merged = [m for m in messages if m.startswith("Merge pull request")]
     titles = [_title(m) for m in (merged or messages)]
-    return [t for t in reversed(titles) if t][:20]
+    return [t for t in reversed(titles) if t][:CHANGES_KEPT]
 
 
 def _title(message: str) -> str:

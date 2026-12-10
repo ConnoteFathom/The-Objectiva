@@ -23,6 +23,7 @@ import json
 import math
 import os
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -379,6 +380,7 @@ def _update_request(handler, action: str, body: dict) -> dict:
             return {"saved": True, **update.check()}
         if action == "check":
             out = update.check(known=update.seen())
+            out["looked"] = time.time()
             update.remember(out)
             return out
         if action == "seen":
