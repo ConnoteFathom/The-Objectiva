@@ -83,7 +83,7 @@ The rules for passing were fixed before any result was seen; they are at the top
 """),
         md("`MODEL` is the open model that writes the rewrites; `RUN_COMPRESSION` reruns test 1 on the books. The first "
            "run (10 December 2026) used Qwen2.5-1.5B with test 1 on; the rerun uses the larger Qwen2.5-7B and skips test 1, "
-           "whose result does not depend on the model."),
+           "whose result does not depend on the model. On a T4 GPU (16 GB) the model is loaded in 4 bits so it fits."),
         code('MODEL = "Qwen/Qwen2.5-7B-Instruct"\nRUN_COMPRESSION = False'),
         code("%cd /content\n" + write),
         code(books),
@@ -102,7 +102,7 @@ The rules for passing were fixed before any result was seen; they are at the top
              "else:\n"
              "    print('test 1 skipped (RUN_COMPRESSION is False)')"),
         md("## Test 2: reconstruction"),
-        code("!nvidia-smi -L\n!pip install -q transformers accelerate"),
+        code("!nvidia-smi -L\n!pip install -q transformers accelerate bitsandbytes"),
         code(pick),
         code("!python experiments/shadow_reconstruction.py generate experiments/shadow-lines.txt --out reddit-rephrasings.jsonl --model {MODEL}\n"
              "!python experiments/shadow_reconstruction.py generate book-lines.txt --out book-rephrasings.jsonl --model {MODEL}"),
