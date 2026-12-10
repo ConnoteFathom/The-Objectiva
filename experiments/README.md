@@ -331,3 +331,7 @@ script's opening comment, written before any result was seen.
   `shadow-reconstruction.json` and `shadow-rephrasings.jsonl` (not recovered: 61% Reddit, 74% books at nine rewrites;
   more rewrites helped by 6 to 7 points). The model often turned "You are X" into "I am X", and the reader reads
   "you're" as the speaker's own claim.
+- Rerun with Qwen2.5-7B, 2026-12-10, same sentences, reader with contractions fixed: `shadow-reconstruction-7b.json`
+  and `shadow-rephrasings-7b.jsonl` (L4, full precision). Recovered (Reddit 95%, books 87% at nine rewrites, against
+  36% and 38%), but more rewrites did not help: one rewrite was already nearly as good (93%, 86%); the misses are
+  shared reader errors. The `-4bit` files are the same run on a T4 with the model in 4 bits (within 3 points).

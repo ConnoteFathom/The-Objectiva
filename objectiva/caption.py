@@ -28,7 +28,7 @@ import re
 from dataclasses import asdict, dataclass
 
 from .lexicon import AXIOMS, tokenize
-from .text import DECLARES, INTERNAL, MODALS, REPORTING, ClauseReading, read_clauses
+from .text import DECLARES, INTERNAL, MODALS, REPORTING, ClauseReading, expand, read_clauses
 
 # Words read by sound as well as spelling. "knot" sounds like "not" (Vanature) and "know":
 # a negation that binds instead of cutting ("I knot you", the Knot Principle).
@@ -85,7 +85,7 @@ def loci(text: str) -> list[tuple[str, str | None]]:
 
 
 def _whose(r: ClauseReading, quoted: bool) -> str:
-    toks = tokenize(r.text)
+    toks = expand(tokenize(r.text))
     # a declaration after "what" ("what I say to be") is the Eclipse's own verb, not a report
     head = toks[:toks.index("what")] if r.pattern == "imposed" and "what" in toks else toks
     if quoted or any(t in REPORTING for t in head):
@@ -96,7 +96,7 @@ def _whose(r: ClauseReading, quoted: bool) -> str:
 
 
 def _read(r: ClauseReading, question: bool, quoted: bool) -> Caption:
-    toks = tokenize(r.text)
+    toks = expand(tokenize(r.text))
     sounds = [w for w in toks if w in SOUNDALIKES]
     whose = _whose(r, quoted)
     notes = [f"“{w}” {SOUNDALIKES[w][1]}" for w in sounds]

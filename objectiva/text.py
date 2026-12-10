@@ -70,6 +70,24 @@ SELF = "self"
 _PERSON = {**{w: "i" for w in INTERNAL}, **{w: "we" for w in COLLECTIVE}, "you": "you", "your": "you",
            "yours": "you", "it": "it", **{w: "they" for w in EXTERNAL - {"you", "your", "yours"}}}
 _LEXICON = {w for a in AXIOMS.values() for w in a["words"] if " " not in w}
+# Contractions of a person and a verb, read as the two words they stand for ("you're" is "you are"),
+# so a contraction keeps its speaker and never ends up inside the attribute ("you're kind" was read
+# as the speaker's own "you're kind" before 2026-12-10; found by the shadow reconstruction test).
+_CONTRACTED = {"m": "am", "re": "are", "ve": "have", "ll": "will", "d": "would", "s": "is"}
+
+
+def expand(toks: list[str]) -> list[str]:
+    """Split "i'm", "you're", "we've", "they'll", "he's" and the like into their two words."""
+    out: list[str] = []
+    for t in toks:
+        head, _, tail = t.partition("'")
+        if tail in _CONTRACTED and head in _PERSON:
+            out += [head, _CONTRACTED[tail]]
+        else:
+            out.append(t)
+    return out
+
+
 _SPLIT = re.compile(r"[.;!?]+|,\s*|\b(?:but|and|yet|although|though|while|whereas)\b", re.I)
 
 
@@ -139,7 +157,7 @@ def negations(toks: list[str]) -> int:
 
 
 def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
-    toks = tokenize(clause)
+    toks = expand(tokenize(clause))
     if not toks:
         return None
     negated = negations(toks) % 2 == 1

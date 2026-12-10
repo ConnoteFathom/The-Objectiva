@@ -81,11 +81,19 @@ def generate(path: str, out: str, model_name: str = MODEL, draws: int = N_DRAWS,
     torch.manual_seed(seed)
     tok = AutoTokenizer.from_pretrained(model_name)
     tok.padding_side = "left"
-    model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype="auto", device_map="auto")
+    small_gpu = torch.cuda.is_available() and torch.cuda.get_device_properties(0).total_memory < 20e9
+    if small_gpu:  # a T4 (16 GB): load the weights in 4 bits so a 7B model fits; the rewrites are sampled the same way
+        from transformers import BitsAndBytesConfig
+        quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.float16)
+        model = AutoModelForCausalLM.from_pretrained(model_name, quantization_config=quant, device_map={"": 0})
+        print("small GPU: model loaded in 4 bits", flush=True)
+    else:
+        model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype="auto", device_map="auto")
     sents = sentences(path)
+    step = 8 if small_gpu else 16
     with open(out, "w", encoding="utf-8") as f:
-        for i in range(0, len(sents), 16):
-            batch = sents[i:i + 16]
+        for i in range(0, len(sents), step):
+            batch = sents[i:i + step]
             chats = [tok.apply_chat_template([{"role": "user", "content": PROMPT.format(s=s)}],
                                              tokenize=False, add_generation_prompt=True) for s in batch]
             enc = tok(chats, return_tensors="pt", padding=True).to(model.device)
@@ -96,7 +104,7 @@ def generate(path: str, out: str, model_name: str = MODEL, draws: int = N_DRAWS,
                 reph = [t.strip().splitlines()[0].strip().strip('"') if t.strip() else ""
                         for t in texts[j * draws:(j + 1) * draws]]
                 f.write(json.dumps({"sentence": s, "rephrasings": reph}, ensure_ascii=False) + "\n")
-            print(f"{min(i + 16, len(sents))} of {len(sents)} sentences", flush=True)
+            print(f"{min(i + step, len(sents))} of {len(sents)} sentences", flush=True)
 
 
 def vote(labels: list[str], rng: random.Random) -> str:

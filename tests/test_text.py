@@ -21,6 +21,16 @@ class Reading(unittest.TestCase):
         self.assertEqual(ts.valuation["strong"], T)
         self.assertEqual(ts.cells["strong"], (0.5, 0.0, 1.0))
 
+    def test_contractions_keep_their_speaker(self):
+        from objectiva.text import read_clauses
+        cases = {"You're powerful.": ("external", "powerful", "told_true"),
+                 "I'm not kind.": ("internal", "kind", "told_false"),
+                 "We're fine.": ("collective", "fine", "told_true"),
+                 "They're wrong.": ("external", "wrong", "told_true")}
+        for text, (source, attr, record) in cases.items():
+            r = read_clauses(text)[0]
+            self.assertEqual((r.source, r.attribute, r.record), (source, attr, record), text)
+
     def test_reported_negation_inherits_attribute_and_knots(self):
         ts = text_to_state("I am strong, but they say I am not.")
         self.assertEqual([r.source for r in ts.trace], ["internal", "external"])
