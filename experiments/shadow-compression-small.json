@@ -1,0 +1,37 @@
+{
+ "texts": 2,
+ "locus_words": 240,
+ "per_locus": {
+  "candature": 90,
+  "vanature": 21,
+  "exature": 66,
+  "omniture": 48,
+  "ambiture": 15
+ },
+ "A_five_bits_per_word": 3.8286637029074675,
+ "A_one_bits_per_word": 3.5673290132789557,
+ "A_gain": 0.26133468962851175,
+ "A_shifted_mean": -0.24460395359546788,
+ "A_shifted_max": -0.07426625516997376,
+ "A_shifted_at_or_above": 0,
+ "A_pass": true,
+ "A_gain_random_groupings_mean": 0.4235616946587073,
+ "A_gain_random_groupings_range": [
+  -0.035648238960249046,
+  0.8773022829646668
+ ],
+ "B_lexomorphia_bits_per_word": 3.9258543610389647,
+ "B_random_mean": 3.917429122039567,
+ "B_random_5th_95th": [
+  3.6960232229627366,
+  4.18001859028416
+ ],
+ "B_share_of_random_beaten": 0.458,
+ "B_pass": false,
+ "B_grammar_reference_bits_per_word": 3.8673830638981745,
+ "B_grammar_share_of_random_beaten": 0.638,
+ "files": [
+  "coding-sheet-drafted.csv",
+  "the-lesson-of-it-riemann.md"
+ ]
+}
