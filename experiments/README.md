@@ -327,3 +327,7 @@ script's opening comment, written before any result was seen.
   compression, the coded Reddit lines (`shadow-lines.txt`) and 300 self-statements from the books for
   reconstruction.
 - `shadow-compression-small.json`: check A and B on the coded Reddit lines and "The Lesson of It" (240 locus words).
+- Colab run, 2026-12-10: `shadow-compression-books.json` (A passed in all 12 books; B failed, 82% overall, grammar control 72%),
+  `shadow-reconstruction.json` and `shadow-rephrasings.jsonl` (not recovered: 61% Reddit, 74% books at nine rewrites;
+  more rewrites helped by 6 to 7 points). The model often turned "You are X" into "I am X", and the reader reads
+  "you're" as the speaker's own claim.

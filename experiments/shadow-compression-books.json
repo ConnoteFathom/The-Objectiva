@@ -1,0 +1,431 @@
+{
+ "all": {
+  "texts": 12,
+  "locus_words": 431887,
+  "per_locus": {
+   "ambiture": 104335,
+   "candature": 97987,
+   "omniture": 139287,
+   "exature": 75523,
+   "vanature": 14755
+  },
+  "A_five_bits_per_word": 4.442670403497665,
+  "A_one_bits_per_word": 4.3513569330147215,
+  "A_gain": 0.09131347048294436,
+  "A_shifted_mean": -0.07024622175108575,
+  "A_shifted_max": -0.06921757936697229,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.10770690552275605,
+  "A_gain_random_groupings_range": [
+   0.08658247819334465,
+   0.12644431927883482
+  ],
+  "B_lexomorphia_bits_per_word": 4.483424840995693,
+  "B_random_mean": 4.489296670635836,
+  "B_random_5th_95th": [
+   4.478345620314368,
+   4.499048795654605
+  ],
+  "B_share_of_random_beaten": 0.82,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.48588587052275,
+  "B_grammar_share_of_random_beaten": 0.7166666666666667
+ },
+ "Pride and Prejudice": {
+  "texts": 1,
+  "locus_words": 33406,
+  "per_locus": {
+   "ambiture": 8983,
+   "candature": 6240,
+   "omniture": 9383,
+   "exature": 6846,
+   "vanature": 1954
+  },
+  "A_five_bits_per_word": 4.548016863213774,
+  "A_one_bits_per_word": 4.477611446399411,
+  "A_gain": 0.07040541681436238,
+  "A_shifted_mean": -0.16067092234638128,
+  "A_shifted_max": -0.15641768055024202,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.10086299772929837,
+  "A_gain_random_groupings_range": [
+   0.054573717925491455,
+   0.12523884550235329
+  ],
+  "B_lexomorphia_bits_per_word": 4.568834664557903,
+  "B_random_mean": 4.575116439744567,
+  "B_random_5th_95th": [
+   4.559296183334525,
+   4.588865433696949
+  ],
+  "B_share_of_random_beaten": 0.8,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.573387696030018,
+  "B_grammar_share_of_random_beaten": 0.645
+ },
+ "Frankenstein": {
+  "texts": 1,
+  "locus_words": 22788,
+  "per_locus": {
+   "omniture": 5965,
+   "ambiture": 5493,
+   "exature": 3393,
+   "candature": 7300,
+   "vanature": 637
+  },
+  "A_five_bits_per_word": 4.270272720542479,
+  "A_one_bits_per_word": 4.176757279490393,
+  "A_gain": 0.09351544105208681,
+  "A_shifted_mean": -0.14812637156939026,
+  "A_shifted_max": -0.14100863802502941,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.09987199661225396,
+  "A_gain_random_groupings_range": [
+   0.055193379966746156,
+   0.1358641106491684
+  ],
+  "B_lexomorphia_bits_per_word": 4.238228476149138,
+  "B_random_mean": 4.253664705830568,
+  "B_random_5th_95th": [
+   4.23046221034197,
+   4.275601681936568
+  ],
+  "B_share_of_random_beaten": 0.87,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.266434515659132,
+  "B_grammar_share_of_random_beaten": 0.18
+ },
+ "Moby Dick": {
+  "texts": 1,
+  "locus_words": 57319,
+  "per_locus": {
+   "omniture": 23063,
+   "ambiture": 14968,
+   "candature": 9311,
+   "exature": 8468,
+   "vanature": 1509
+  },
+  "A_five_bits_per_word": 4.242450749502314,
+  "A_one_bits_per_word": 4.211457719631861,
+  "A_gain": 0.030993029870453784,
+  "A_shifted_mean": -0.10349538850302245,
+  "A_shifted_max": -0.10095989918418051,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.047185020257604446,
+  "A_gain_random_groupings_range": [
+   0.03314084180230867,
+   0.056800232714457194
+  ],
+  "B_lexomorphia_bits_per_word": 4.248996001639499,
+  "B_random_mean": 4.252234475486498,
+  "B_random_5th_95th": [
+   4.242291432222047,
+   4.262590584024131
+  ],
+  "B_share_of_random_beaten": 0.685,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.262640361337482,
+  "B_grammar_share_of_random_beaten": 0.045
+ },
+ "Walden": {
+  "texts": 1,
+  "locus_words": 33399,
+  "per_locus": {
+   "omniture": 12242,
+   "ambiture": 9069,
+   "candature": 6010,
+   "vanature": 1345,
+   "exature": 4733
+  },
+  "A_five_bits_per_word": 4.383118543348294,
+  "A_one_bits_per_word": 4.316053740587606,
+  "A_gain": 0.06706480276068874,
+  "A_shifted_mean": -0.1370239400344618,
+  "A_shifted_max": -0.1318465800998144,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.09097707734729082,
+  "A_gain_random_groupings_range": [
+   0.07522389616782411,
+   0.10517377502787563
+  ],
+  "B_lexomorphia_bits_per_word": 4.389226246464252,
+  "B_random_mean": 4.387170051063299,
+  "B_random_5th_95th": [
+   4.375288670533133,
+   4.397396664076739
+  ],
+  "B_share_of_random_beaten": 0.415,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.3844378896641505,
+  "B_grammar_share_of_random_beaten": 0.67
+ },
+ "Huckleberry Finn": {
+  "texts": 1,
+  "locus_words": 29699,
+  "per_locus": {
+   "ambiture": 5805,
+   "candature": 6484,
+   "omniture": 9792,
+   "exature": 6967,
+   "vanature": 651
+  },
+  "A_five_bits_per_word": 4.4867226171610035,
+  "A_one_bits_per_word": 4.486509371443087,
+  "A_gain": 0.00021324571791705836,
+  "A_shifted_mean": -0.1497222750695946,
+  "A_shifted_max": -0.14476446364095102,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.0067120150728141635,
+  "A_gain_random_groupings_range": [
+   -0.007965159765159135,
+   0.019599040399039546
+  ],
+  "B_lexomorphia_bits_per_word": 4.501230960976154,
+  "B_random_mean": 4.504004840473006,
+  "B_random_5th_95th": [
+   4.494578945154309,
+   4.511484027088185
+  ],
+  "B_share_of_random_beaten": 0.75,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.496571836458351,
+  "B_grammar_share_of_random_beaten": 0.915
+ },
+ "Jane Eyre": {
+  "texts": 1,
+  "locus_words": 53126,
+  "per_locus": {
+   "ambiture": 10863,
+   "omniture": 14651,
+   "candature": 15650,
+   "exature": 9882,
+   "vanature": 2080
+  },
+  "A_five_bits_per_word": 4.43989241186437,
+  "A_one_bits_per_word": 4.390684125695317,
+  "A_gain": 0.04920828616905338,
+  "A_shifted_mean": -0.1267629804966217,
+  "A_shifted_max": -0.12430944394307673,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.08086383561036423,
+  "A_gain_random_groupings_range": [
+   0.06512294629616307,
+   0.09058758702343575
+  ],
+  "B_lexomorphia_bits_per_word": 4.467386846437466,
+  "B_random_mean": 4.470334761057337,
+  "B_random_5th_95th": [
+   4.459662912385862,
+   4.479828192773649
+  ],
+  "B_share_of_random_beaten": 0.705,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.466344808030034,
+  "B_grammar_share_of_random_beaten": 0.745
+ },
+ "Great Expectations": {
+  "texts": 1,
+  "locus_words": 54040,
+  "per_locus": {
+   "ambiture": 12632,
+   "candature": 15073,
+   "vanature": 1611,
+   "omniture": 14191,
+   "exature": 10533
+  },
+  "A_five_bits_per_word": 4.472457315041331,
+  "A_one_bits_per_word": 4.415143765317242,
+  "A_gain": 0.05731354972408873,
+  "A_shifted_mean": -0.1143166753576231,
+  "A_shifted_max": -0.11190671571596052,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.08307756299928457,
+  "A_gain_random_groupings_range": [
+   0.06484148001141717,
+   0.0988082633700883
+  ],
+  "B_lexomorphia_bits_per_word": 4.490970441372918,
+  "B_random_mean": 4.492682846099123,
+  "B_random_5th_95th": [
+   4.483666958035154,
+   4.500603610048681
+  ],
+  "B_share_of_random_beaten": 0.65,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.491060973705901,
+  "B_grammar_share_of_random_beaten": 0.645
+ },
+ "Dracula": {
+  "texts": 1,
+  "locus_words": 47982,
+  "per_locus": {
+   "ambiture": 11956,
+   "candature": 11402,
+   "omniture": 14578,
+   "exature": 8357,
+   "vanature": 1689
+  },
+  "A_five_bits_per_word": 4.560682942827437,
+  "A_one_bits_per_word": 4.485634992241703,
+  "A_gain": 0.07504795058573488,
+  "A_shifted_mean": -0.1226125212673908,
+  "A_shifted_max": -0.11840047999787184,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.09194631912608449,
+  "A_gain_random_groupings_range": [
+   0.07523933691192054,
+   0.10503951712531373
+  ],
+  "B_lexomorphia_bits_per_word": 4.572660623393104,
+  "B_random_mean": 4.577705042417773,
+  "B_random_5th_95th": [
+   4.568163148516818,
+   4.584945500418654
+  ],
+  "B_share_of_random_beaten": 0.82,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.573407612734628,
+  "B_grammar_share_of_random_beaten": 0.805
+ },
+ "Sherlock Holmes": {
+  "texts": 1,
+  "locus_words": 31408,
+  "per_locus": {
+   "omniture": 10083,
+   "ambiture": 6723,
+   "candature": 7302,
+   "exature": 6411,
+   "vanature": 889
+  },
+  "A_five_bits_per_word": 4.477599495390982,
+  "A_one_bits_per_word": 4.389523564790846,
+  "A_gain": 0.08807593060013622,
+  "A_shifted_mean": -0.1353260876054411,
+  "A_shifted_max": -0.1301082448303451,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.10489680381530304,
+  "A_gain_random_groupings_range": [
+   0.0852634373648061,
+   0.13052356081429
+  ],
+  "B_lexomorphia_bits_per_word": 4.472266581166054,
+  "B_random_mean": 4.47404697320186,
+  "B_random_5th_95th": [
+   4.46156122752366,
+   4.484968072449511
+  ],
+  "B_share_of_random_beaten": 0.635,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.476777933012717,
+  "B_grammar_share_of_random_beaten": 0.365
+ },
+ "Meditations": {
+  "texts": 1,
+  "locus_words": 20107,
+  "per_locus": {
+   "ambiture": 5834,
+   "exature": 3525,
+   "omniture": 7212,
+   "candature": 2647,
+   "vanature": 889
+  },
+  "A_five_bits_per_word": 4.497201214554331,
+  "A_one_bits_per_word": 4.482535395110856,
+  "A_gain": 0.014665819443475302,
+  "A_shifted_mean": -0.19381155951755638,
+  "A_shifted_max": -0.18284536980829186,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.039704544368101634,
+  "A_gain_random_groupings_range": [
+   0.023331152234907716,
+   0.060812611392889813
+  ],
+  "B_lexomorphia_bits_per_word": 4.509297755690511,
+  "B_random_mean": 4.510429092478454,
+  "B_random_5th_95th": [
+   4.498030687563734,
+   4.521734439677832
+  ],
+  "B_share_of_random_beaten": 0.56,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.520314093101188,
+  "B_grammar_share_of_random_beaten": 0.09
+ },
+ "Leaves of Grass": {
+  "texts": 1,
+  "locus_words": 36839,
+  "per_locus": {
+   "ambiture": 8654,
+   "candature": 7672,
+   "exature": 4718,
+   "omniture": 14618,
+   "vanature": 1177
+  },
+  "A_five_bits_per_word": 4.094339838974904,
+  "A_one_bits_per_word": 4.078992517438541,
+  "A_gain": 0.015347321536363564,
+  "A_shifted_mean": -0.17268366811841745,
+  "A_shifted_max": -0.16442764047396616,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.030772091079022058,
+  "A_gain_random_groupings_range": [
+   0.014098784213532724,
+   0.05405802314154081
+  ],
+  "B_lexomorphia_bits_per_word": 4.131700027539995,
+  "B_random_mean": 4.140713597379722,
+  "B_random_5th_95th": [
+   4.120603022690484,
+   4.15844462078125
+  ],
+  "B_share_of_random_beaten": 0.8,
+  "B_pass": false,
+  "B_grammar_reference_bits_per_word": 4.133565084847286,
+  "B_grammar_share_of_random_beaten": 0.76
+ },
+ "Frederick Douglass": {
+  "texts": 1,
+  "locus_words": 11774,
+  "per_locus": {
+   "ambiture": 3355,
+   "omniture": 3509,
+   "candature": 2896,
+   "exature": 1690,
+   "vanature": 324
+  },
+  "A_five_bits_per_word": 4.36790653478816,
+  "A_one_bits_per_word": 4.352072507813281,
+  "A_gain": 0.01583402697487903,
+  "A_shifted_mean": -0.19842375819581248,
+  "A_shifted_max": -0.18705347619897944,
+  "A_shifted_at_or_above": 0,
+  "A_pass": true,
+  "A_gain_random_groupings_mean": 0.02592118236627892,
+  "A_gain_random_groupings_range": [
+   0.00386575515594432,
+   0.044521620678164155
+  ],
+  "B_lexomorphia_bits_per_word": 4.331021023946554,
+  "B_random_mean": 4.348991382888126,
+  "B_random_5th_95th": [
+   4.333407888256182,
+   4.368552050354397
+  ],
+  "B_share_of_random_beaten": 0.97,
+  "B_pass": true,
+  "B_grammar_reference_bits_per_word": 4.34306849588138,
+  "B_grammar_share_of_random_beaten": 0.66
+ }
+}

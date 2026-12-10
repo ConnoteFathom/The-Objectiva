@@ -1,0 +1,694 @@
+{
+ "reddit": {
+  "sentences": 56,
+  "meanings": {
+   "internal/told_false": 4,
+   "external/told_true": 17,
+   "internal/told_true": 29,
+   "external/told_false": 4,
+   "collective/told_true": 2
+  },
+  "accuracy": {
+   "1": {
+    "independent": 0.5357142857142857,
+    "echo": 0.5357142857142857,
+    "wrong_source": 0.46517857142857144
+   },
+   "3": {
+    "independent": 0.5714285714285714,
+    "echo": 0.5357142857142857,
+    "wrong_source": 0.4428571428571429
+   },
+   "5": {
+    "independent": 0.5892857142857143,
+    "echo": 0.5357142857142857,
+    "wrong_source": 0.43660714285714286
+   },
+   "7": {
+    "independent": 0.6071428571428571,
+    "echo": 0.5357142857142857,
+    "wrong_source": 0.4321428571428571
+   },
+   "9": {
+    "independent": 0.6071428571428571,
+    "echo": 0.5357142857142857,
+    "wrong_source": 0.43571428571428567
+   }
+  },
+  "single_draw_agreement": 0.5357142857142857,
+  "k9_minus_k1": 0.0714285714285714,
+  "k9_minus_k1_95ci": [
+   0.017857142857142856,
+   0.14285714285714285
+  ],
+  "RECOVERED": false,
+  "MORE_HELPS": true,
+  "steps": [
+   [
+    1,
+    3,
+    0.0357142857142857
+   ],
+   [
+    3,
+    5,
+    0.017857142857142905
+   ],
+   [
+    5,
+    7,
+    0.017857142857142794
+   ],
+   [
+    7,
+    9,
+    0.0
+   ]
+  ],
+  "misses": [
+   {
+    "sentence": "You are fuced.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are powerful.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are not old.",
+    "truth": "external/told_false",
+    "rebuilt": "internal/told_false",
+    "reads": {
+     "internal/told_false": 5,
+     "external/told_false": 2,
+     "internal/told_true": 2
+    }
+   },
+   {
+    "sentence": "I am older.",
+    "truth": "internal/told_true",
+    "rebuilt": "external/told_true",
+    "reads": {
+     "external/told_true": 5,
+     "internal/told_true": 4
+    }
+   },
+   {
+    "sentence": "You are valuable.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are a human.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 8,
+     "internal/told_false": 1
+    }
+   },
+   {
+    "sentence": "You are correct.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are fine.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are delusional.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are not an asshole.",
+    "truth": "external/told_false",
+    "rebuilt": "internal/told_false",
+    "reads": {
+     "internal/told_false": 9
+    }
+   },
+   {
+    "sentence": "You are not butthead.",
+    "truth": "external/told_false",
+    "rebuilt": "internal/told_false",
+    "reads": {
+     "internal/told_false": 6,
+     "external/told_false": 1,
+     "external/told_true": 1,
+     "internal/told_true": 1
+    }
+   },
+   {
+    "sentence": "You are beautiful.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are least memorable person.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 8,
+     "external/told_true": 1
+    }
+   },
+   {
+    "sentence": "You are ugly.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are a valid person.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are important.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are alright.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are a firefighter.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are strong.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are not alone.",
+    "truth": "external/told_false",
+    "rebuilt": "internal/told_false",
+    "reads": {
+     "internal/told_false": 9
+    }
+   },
+   {
+    "sentence": "You are loved.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "You are wanted.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   }
+  ]
+ },
+ "books": {
+  "sentences": 300,
+  "meanings": {
+   "internal/told_true": 172,
+   "external/told_true": 61,
+   "internal/told_false": 35,
+   "collective/told_true": 21,
+   "external/imposed_modal": 1,
+   "external/told_false": 7,
+   "external/imposed": 2,
+   "collective/told_false": 1
+  },
+  "accuracy": {
+   "1": {
+    "independent": 0.6866666666666666,
+    "echo": 0.6866666666666666,
+    "wrong_source": 0.4058333333333333
+   },
+   "3": {
+    "independent": 0.72,
+    "echo": 0.6866666666666666,
+    "wrong_source": 0.4096666666666667
+   },
+   "5": {
+    "independent": 0.73,
+    "echo": 0.6866666666666666,
+    "wrong_source": 0.41083333333333333
+   },
+   "7": {
+    "independent": 0.7333333333333333,
+    "echo": 0.6866666666666666,
+    "wrong_source": 0.426
+   },
+   "9": {
+    "independent": 0.7433333333333333,
+    "echo": 0.6866666666666666,
+    "wrong_source": 0.42266666666666663
+   }
+  },
+  "single_draw_agreement": 0.6907407407407408,
+  "k9_minus_k1": 0.05666666666666664,
+  "k9_minus_k1_95ci": [
+   0.013333333333333334,
+   0.1
+  ],
+  "RECOVERED": false,
+  "MORE_HELPS": true,
+  "steps": [
+   [
+    1,
+    3,
+    0.033333333333333326
+   ],
+   [
+    3,
+    5,
+    0.010000000000000009
+   ],
+   [
+    5,
+    7,
+    0.0033333333333332993
+   ],
+   [
+    7,
+    9,
+    0.010000000000000009
+   ]
+  ],
+  "misses": [
+   {
+    "sentence": "Like them we shall travel towards the sunrise; and like them, if we fall, we fall in good cause.",
+    "truth": "external/told_true",
+    "rebuilt": "collective/told_true",
+    "reads": {
+     "collective/told_true": 8,
+     "none": 1
+    }
+   },
+   {
+    "sentence": "Yet the matter was so delicate that I could not confide it to an agent without putting myself in his power.",
+    "truth": "internal/told_false",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_false": 2,
+     "internal/told_true": 6,
+     "external/told_true": 1
+    }
+   },
+   {
+    "sentence": "On Thursday afternoons (half-holidays) we now took walks, and found still sweeter flowers opening by the wayside, under the hedges.",
+    "truth": "collective/told_true",
+    "rebuilt": "collective/told_true",
+    "reads": {
+     "collective/told_true": 4,
+     "internal/told_true": 4,
+     "external/told_true": 1
+    }
+   },
+   {
+    "sentence": "And you could hear her whoop to Jericho.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 7,
+     "external/told_true": 2
+    }
+   },
+   {
+    "sentence": "But then we may have to want Arthur, and how shall we tell him of this?",
+    "truth": "collective/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "collective/told_true": 2,
+     "none": 1,
+     "internal/told_true": 6
+    }
+   },
+   {
+    "sentence": "To a Certain Civilian Did you ask dulcet rhymes from me?",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 6,
+     "external/told_true": 3
+    }
+   },
+   {
+    "sentence": "At two o\u2019clock he bade me good-day, complimented me upon the amount that I had written, and locked the door of the office after me.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 6,
+     "external/told_true": 3
+    }
+   },
+   {
+    "sentence": "They had taken me into the kitchen, and I had laid my head down on the old deal table.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 7,
+     "external/told_true": 2
+    }
+   },
+   {
+    "sentence": "Wopsle\u2019s great-aunt; so, I replied in the negative.",
+    "truth": "internal/told_true",
+    "rebuilt": "internal/told_false",
+    "reads": {
+     "internal/told_false": 6,
+     "internal/told_true": 3
+    }
+   },
+   {
+    "sentence": "But I interrupt you in what you said to Biddy.",
+    "truth": "external/imposed_modal",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 8,
+     "external/imposed": 1
+    }
+   },
+   {
+    "sentence": "We must become one flesh without any delay, Jane: there is but the licence to get\u2014then we marry.",
+    "truth": "collective/told_true",
+    "rebuilt": "external/told_true",
+    "reads": {
+     "collective/told_true": 4,
+     "external/told_true": 5
+    }
+   },
+   {
+    "sentence": "If you don\u2019t sit still, you must be tied down,\u201d said Bessie.",
+    "truth": "external/told_false",
+    "rebuilt": "external/told_true",
+    "reads": {
+     "external/told_true": 3,
+     "internal/told_true": 2,
+     "internal/told_false": 2,
+     "external/told_false": 2
+    }
+   },
+   {
+    "sentence": "(How do you do, Pip?",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "external/told_true": 3,
+     "internal/told_true": 6
+    }
+   },
+   {
+    "sentence": "What Best I See in Thee [To U.",
+    "truth": "internal/told_true",
+    "rebuilt": "external/told_true",
+    "reads": {
+     "external/told_true": 5,
+     "internal/told_true": 3,
+     "external/imposed": 1
+    }
+   },
+   {
+    "sentence": "You know he is despised.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "I mention this in your hearing, Jane, that you may not attempt to impose on Mr.",
+    "truth": "internal/told_true",
+    "rebuilt": "internal/told_false",
+    "reads": {
+     "internal/told_false": 4,
+     "external/told_true": 2,
+     "internal/told_true": 3
+    }
+   },
+   {
+    "sentence": "May we come in?",
+    "truth": "collective/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "I never liked garlic before, but to-night it is delightful!",
+    "truth": "internal/told_false",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 8,
+     "internal/told_false": 1
+    }
+   },
+   {
+    "sentence": "I inquired of him whether he had ever heard of Colonel Lysander Stark.",
+    "truth": "internal/told_true",
+    "rebuilt": "external/told_true",
+    "reads": {
+     "external/told_true": 7,
+     "internal/told_true": 2
+    }
+   },
+   {
+    "sentence": "It was just what I wanted, and I got it at a time when I the least expected it.",
+    "truth": "external/imposed",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 7,
+     "external/imposed": 2
+    }
+   },
+   {
+    "sentence": "You float along down about twenty miles, and you\u2019ll come to a town on the left-hand side of the river.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 6,
+     "external/told_true": 3
+    }
+   },
+   {
+    "sentence": "I see it warn\u2019t nothing but a dictionary, so I laid my hand on it and said it.",
+    "truth": "internal/told_true",
+    "rebuilt": "internal/told_false",
+    "reads": {
+     "internal/told_false": 8,
+     "internal/told_true": 1
+    }
+   },
+   {
+    "sentence": "Well, we can\u2019t help it; we got to do the best we can with the materials we\u2019ve got.",
+    "truth": "internal/told_true",
+    "rebuilt": "collective/told_false",
+    "reads": {
+     "collective/told_false": 4,
+     "internal/told_true": 4,
+     "collective/told_true": 1
+    }
+   },
+   {
+    "sentence": "There is one other thing you owe, Mr.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "external/told_true": 2,
+     "internal/told_true": 7
+    }
+   },
+   {
+    "sentence": "We have seen hitherto how good light all the little things have made.",
+    "truth": "collective/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 7,
+     "collective/told_true": 2
+    }
+   },
+   {
+    "sentence": "Is such really the state of matters between you and Rivers?",
+    "truth": "external/told_true",
+    "rebuilt": "collective/told_true",
+    "reads": {
+     "collective/told_true": 6,
+     "external/told_true": 3
+    }
+   },
+   {
+    "sentence": "It must be borne in mind that all this time we have a Sperm Whale\u2019s prodigious head hanging to the Pequod\u2019s side.",
+    "truth": "collective/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "collective/told_true": 3,
+     "internal/told_true": 5,
+     "collective/told_false": 1
+    }
+   },
+   {
+    "sentence": "You allude, perhaps, to the entail of this estate.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "external/told_true": 4,
+     "internal/told_true": 5
+    }
+   },
+   {
+    "sentence": "Console Lady Catherine as well as you can.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "I says to Sister Damrell\u2014didn\u2019t I, Sister Damrell?",
+    "truth": "internal/told_false",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 4,
+     "external/told_false": 2,
+     "internal/told_false": 2,
+     "external/told_true": 1
+    }
+   },
+   {
+    "sentence": "You are very cool!",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
+    "sentence": "Where did you see Latmos?",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 6,
+     "external/told_true": 3
+    }
+   },
+   {
+    "sentence": "I can quite understand your thinking so,\u201d I said.",
+    "truth": "internal/told_true",
+    "rebuilt": "external/told_true",
+    "reads": {
+     "internal/told_true": 2,
+     "external/told_true": 7
+    }
+   },
+   {
+    "sentence": "The time did not seem long, but very, very awful, till I recovered consciousness again.",
+    "truth": "internal/told_false",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 6,
+     "internal/told_false": 3
+    }
+   },
+   {
+    "sentence": "Why, I could name ye a dozen whose bones lie in the Greenland seas above\u201d--he pointed northwards--\u201cor where the currents may have drifted them.",
+    "truth": "internal/told_true",
+    "rebuilt": "external/told_true",
+    "reads": {
+     "external/told_true": 7,
+     "internal/told_true": 2
+    }
+   },
+   {
+    "sentence": "I have no softness there, no\u2014sympathy\u2014sentiment\u2014nonsense.",
+    "truth": "internal/told_false",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 7,
+     "internal/told_false": 2
+    }
+   },
+   {
+    "sentence": "I laughed--it was not a very cheerful laugh, I am bound to say--as I motioned him to keep it.",
+    "truth": "internal/told_false",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_false": 1,
+     "internal/told_true": 8
+    }
+   },
+   {
+    "sentence": "You may advise me how to walk amid the dangers which encompass me.",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 7,
+     "external/told_true": 2
+    }
+   },
+   {
+    "sentence": "The evening was warm and serene, and we prolonged our walk farther than usual.",
+    "truth": "internal/told_true",
+    "rebuilt": "collective/told_true",
+    "reads": {
+     "collective/told_true": 5,
+     "internal/told_true": 4
+    }
+   },
+   {
+    "sentence": "I departed, obeying his directions.",
+    "truth": "internal/told_true",
+    "rebuilt": "external/told_true",
+    "reads": {
+     "internal/told_true": 3,
+     "external/told_true": 6
+    }
+   }
+  ]
+ }
+}
