@@ -11,36 +11,36 @@
   },
   "accuracy": {
    "1": {
-    "independent": 0.9642857142857143,
-    "echo": 0.9642857142857143,
-    "wrong_source": 0.3098214285714286
+    "independent": 0.9285714285714286,
+    "echo": 0.9285714285714286,
+    "wrong_source": 0.31339285714285714
    },
    "3": {
     "independent": 0.9464285714285714,
-    "echo": 0.9642857142857143,
+    "echo": 0.9285714285714286,
     "wrong_source": 0.3366071428571429
    },
    "5": {
     "independent": 0.9464285714285714,
-    "echo": 0.9642857142857143,
-    "wrong_source": 0.35000000000000003
+    "echo": 0.9285714285714286,
+    "wrong_source": 0.34196428571428567
    },
    "7": {
     "independent": 0.9464285714285714,
-    "echo": 0.9642857142857143,
+    "echo": 0.9285714285714286,
     "wrong_source": 0.3339285714285714
    },
    "9": {
     "independent": 0.9464285714285714,
-    "echo": 0.9642857142857143,
+    "echo": 0.9285714285714286,
     "wrong_source": 0.3553571428571428
    }
   },
-  "single_draw_agreement": 0.9484126984126984,
-  "k9_minus_k1": -0.017857142857142905,
+  "single_draw_agreement": 0.9404761904761905,
+  "k9_minus_k1": 0.017857142857142794,
   "k9_minus_k1_95ci": [
-   -0.05357142857142857,
-   0.0
+   0.0,
+   0.05357142857142857
   ],
   "RECOVERED": true,
   "MORE_HELPS": false,
@@ -48,7 +48,7 @@
    [
     1,
     3,
-    -0.017857142857142905
+    0.017857142857142794
    ],
    [
     3,
@@ -80,8 +80,8 @@
     "truth": "internal/told_true",
     "rebuilt": "internal/told_false",
     "reads": {
-     "internal/told_false": 5,
-     "internal/told_true": 4
+     "internal/told_false": 7,
+     "internal/told_true": 2
     }
    },
    {
@@ -89,8 +89,7 @@
     "truth": "external/told_true",
     "rebuilt": "external/told_false",
     "reads": {
-     "external/told_true": 3,
-     "external/told_false": 6
+     "external/told_false": 9
     }
    }
   ]
@@ -109,36 +108,36 @@
   },
   "accuracy": {
    "1": {
-    "independent": 0.86,
-    "echo": 0.86,
-    "wrong_source": 0.38366666666666666
+    "independent": 0.8633333333333333,
+    "echo": 0.8633333333333333,
+    "wrong_source": 0.386
    },
    "3": {
-    "independent": 0.86,
-    "echo": 0.86,
-    "wrong_source": 0.3765
+    "independent": 0.87,
+    "echo": 0.8633333333333333,
+    "wrong_source": 0.3725
    },
    "5": {
     "independent": 0.8633333333333333,
-    "echo": 0.86,
-    "wrong_source": 0.3728333333333333
+    "echo": 0.8633333333333333,
+    "wrong_source": 0.3746666666666667
    },
    "7": {
-    "independent": 0.8733333333333333,
-    "echo": 0.86,
-    "wrong_source": 0.39233333333333337
+    "independent": 0.8633333333333333,
+    "echo": 0.8633333333333333,
+    "wrong_source": 0.3768333333333333
    },
    "9": {
-    "independent": 0.8666666666666667,
-    "echo": 0.86,
-    "wrong_source": 0.38699999999999996
+    "independent": 0.87,
+    "echo": 0.8633333333333333,
+    "wrong_source": 0.38016666666666665
    }
   },
-  "single_draw_agreement": 0.867037037037037,
+  "single_draw_agreement": 0.8588888888888889,
   "k9_minus_k1": 0.00666666666666671,
   "k9_minus_k1_95ci": [
    -0.013333333333333334,
-   0.02666666666666667
+   0.03
   ],
   "RECOVERED": true,
   "MORE_HELPS": false,
@@ -146,22 +145,22 @@
    [
     1,
     3,
-    0.0
+    0.00666666666666671
    ],
    [
     3,
     5,
-    0.0033333333333332993
+    -0.00666666666666671
    ],
    [
     5,
     7,
-    0.010000000000000009
+    0.0
    ],
    [
     7,
     9,
-    -0.006666666666666599
+    0.00666666666666671
    ]
   ],
   "misses": [
@@ -170,8 +169,8 @@
     "truth": "external/told_true",
     "rebuilt": "none",
     "reads": {
-     "none": 8,
-     "external/told_true": 1
+     "none": 6,
+     "collective/told_true": 3
     }
    },
    {
@@ -179,8 +178,8 @@
     "truth": "internal/told_false",
     "rebuilt": "internal/told_true",
     "reads": {
-     "internal/told_true": 5,
-     "internal/told_false": 4
+     "internal/told_false": 4,
+     "internal/told_true": 5
     }
    },
    {
@@ -188,8 +187,8 @@
     "truth": "collective/told_true",
     "rebuilt": "internal/told_true",
     "reads": {
-     "internal/told_true": 6,
-     "collective/told_true": 3
+     "internal/told_true": 8,
+     "collective/told_true": 1
     }
    },
    {
@@ -210,12 +209,13 @@
     }
    },
    {
-    "sentence": "Wopsle\u2019s great-aunt; so, I replied in the negative.",
-    "truth": "internal/told_true",
-    "rebuilt": "internal/told_false",
+    "sentence": "But I interrupt you in what you said to Biddy.",
+    "truth": "external/imposed_modal",
+    "rebuilt": "internal/told_true",
     "reads": {
-     "internal/told_false": 5,
-     "internal/told_true": 4
+     "internal/told_true": 6,
+     "external/imposed": 1,
+     "none": 2
     }
    },
    {
@@ -231,8 +231,7 @@
     "truth": "collective/told_true",
     "rebuilt": "internal/told_true",
     "reads": {
-     "internal/told_true": 8,
-     "collective/told_true": 1
+     "internal/told_true": 9
     }
    },
    {
@@ -260,14 +259,33 @@
     }
    },
    {
+    "sentence": "Like a sort of rebel, don\u2019t you see?",
+    "truth": "internal/told_true",
+    "rebuilt": "internal/told_false",
+    "reads": {
+     "external/told_false": 3,
+     "internal/told_true": 1,
+     "internal/told_false": 5
+    }
+   },
+   {
+    "sentence": "Like many of my contemporaries, I had rarely for many years used animal food, or tea, or coffee, &c.",
+    "truth": "internal/told_true",
+    "rebuilt": "external/told_true",
+    "reads": {
+     "internal/told_true": 2,
+     "external/told_true": 7
+    }
+   },
+   {
     "sentence": "It is strange to know no more about either, and particularly you, than I was able to tell last night.",
     "truth": "internal/told_false",
     "rebuilt": "internal/told_true",
     "reads": {
-     "internal/told_true": 5,
-     "external/told_true": 2,
+     "internal/told_true": 4,
+     "external/imposed": 3,
      "internal/told_false": 1,
-     "collective/told_true": 1
+     "external/told_false": 1
     }
    },
    {
@@ -279,12 +297,29 @@
     }
    },
    {
+    "sentence": "And then insensibly there came the strange change which I had noticed in the night.",
+    "truth": "internal/told_true",
+    "rebuilt": "none",
+    "reads": {
+     "none": 8,
+     "internal/told_true": 1
+    }
+   },
+   {
     "sentence": "I little expected, in this enlightened and scientific age, to find a disciple of Albertus Magnus and Paracelsus.",
     "truth": "internal/told_true",
     "rebuilt": "internal/told_false",
     "reads": {
-     "internal/told_false": 7,
-     "internal/told_true": 2
+     "internal/told_false": 5,
+     "internal/told_true": 4
+    }
+   },
+   {
+    "sentence": "Now_ we\u2019re all right and safe!",
+    "truth": "collective/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
     }
    },
    {
@@ -296,22 +331,13 @@
     }
    },
    {
-    "sentence": "This I would not hear of, so he took the top, and I faced him.",
-    "truth": "internal/told_false",
+    "sentence": "Then we shall at any rate be in Varna a day before the ship arrives, and able to make such preparations as may be necessary.",
+    "truth": "collective/told_true",
     "rebuilt": "none",
     "reads": {
-     "none": 5,
-     "internal/told_false": 3,
+     "none": 7,
+     "collective/told_true": 1,
      "internal/told_true": 1
-    }
-   },
-   {
-    "sentence": "Well, I never see the beat of it in my born days!",
-    "truth": "internal/told_true",
-    "rebuilt": "internal/told_false",
-    "reads": {
-     "internal/told_false": 7,
-     "internal/told_true": 2
     }
    },
    {
@@ -320,14 +346,6 @@
     "rebuilt": "internal/told_true",
     "reads": {
      "internal/told_true": 9
-    }
-   },
-   {
-    "sentence": "Thereupon, I had brought in all our hammers, one after another, but without avail.",
-    "truth": "internal/told_true",
-    "rebuilt": "none",
-    "reads": {
-     "none": 9
     }
    },
    {
@@ -343,8 +361,7 @@
     "truth": "internal/told_true",
     "rebuilt": "external/told_true",
     "reads": {
-     "internal/told_true": 4,
-     "external/told_true": 5
+     "external/told_true": 9
     }
    },
    {
@@ -352,7 +369,8 @@
     "truth": "external/told_true",
     "rebuilt": "collective/told_true",
     "reads": {
-     "collective/told_true": 9
+     "collective/told_true": 6,
+     "external/told_true": 3
     }
    },
    {
@@ -360,49 +378,11 @@
     "truth": "external/told_true",
     "rebuilt": "external/told_false",
     "reads": {
-     "external/told_false": 8,
-     "external/told_true": 1
+     "external/told_false": 9
     }
    },
    {
     "sentence": "You puzzle me, Jane: your look and tone of sorrowful audacity perplex and pain me.",
-    "truth": "external/told_true",
-    "rebuilt": "internal/told_true",
-    "reads": {
-     "internal/told_true": 6,
-     "external/told_true": 3
-    }
-   },
-   {
-    "sentence": "This I know: that if ever there was a woman who was all perfection, that one is my poor wronged darling.",
-    "truth": "internal/told_true",
-    "rebuilt": "internal/told_false",
-    "reads": {
-     "internal/told_false": 7,
-     "internal/told_true": 2
-    }
-   },
-   {
-    "sentence": "But I dare not hope it.",
-    "truth": "internal/told_false",
-    "rebuilt": "internal/told_true",
-    "reads": {
-     "internal/told_true": 7,
-     "none": 1,
-     "internal/told_false": 1
-    }
-   },
-   {
-    "sentence": "Last night tired me more than if I had not slept at all.",
-    "truth": "internal/told_false",
-    "rebuilt": "internal/told_true",
-    "reads": {
-     "internal/told_false": 4,
-     "internal/told_true": 5
-    }
-   },
-   {
-    "sentence": "Of you O waters of the sea!",
     "truth": "external/told_true",
     "rebuilt": "internal/told_true",
     "reads": {
@@ -411,12 +391,29 @@
     }
    },
    {
+    "sentence": "This I know: that if ever there was a woman who was all perfection, that one is my poor wronged darling.",
+    "truth": "internal/told_true",
+    "rebuilt": "internal/told_false",
+    "reads": {
+     "internal/told_true": 2,
+     "internal/told_false": 7
+    }
+   },
+   {
+    "sentence": "Of you O waters of the sea!",
+    "truth": "external/told_true",
+    "rebuilt": "internal/told_true",
+    "reads": {
+     "internal/told_true": 9
+    }
+   },
+   {
     "sentence": "I have no right to give _my_ opinion,\u201d said Wickham, \u201cas to his being agreeable or otherwise.",
     "truth": "internal/told_false",
     "rebuilt": "internal/told_true",
     "reads": {
-     "internal/told_true": 7,
-     "internal/told_false": 2
+     "internal/told_true": 8,
+     "internal/told_false": 1
     }
    },
    {
@@ -432,8 +429,8 @@
     "truth": "internal/told_true",
     "rebuilt": "external/told_true",
     "reads": {
-     "none": 3,
-     "external/told_true": 6
+     "none": 4,
+     "external/told_true": 5
     }
    },
    {
@@ -441,17 +438,16 @@
     "truth": "internal/told_true",
     "rebuilt": "external/told_true",
     "reads": {
-     "internal/told_true": 3,
-     "external/told_true": 4,
-     "none": 2
+     "external/told_true": 9
     }
    },
    {
-    "sentence": "And when I received their cold answers and heard the harsh, unfeeling reasoning of these men, my purposed avowal died away on my lips.",
+    "sentence": "This state of mind, however, very soon subsided; and I was again seized with a feeling of great insecurity and loneliness.",
     "truth": "internal/told_true",
-    "rebuilt": "external/told_true",
+    "rebuilt": "internal/told_false",
     "reads": {
-     "external/told_true": 9
+     "internal/told_true": 3,
+     "internal/told_false": 6
     }
    },
    {
@@ -459,16 +455,8 @@
     "truth": "external/told_true",
     "rebuilt": "external/told_false",
     "reads": {
-     "external/told_false": 9
-    }
-   },
-   {
-    "sentence": "I think I know the delights of freedom,\u201d I answered.",
-    "truth": "internal/told_true",
-    "rebuilt": "external/imposed",
-    "reads": {
-     "internal/told_true": 4,
-     "external/imposed": 5
+     "external/told_false": 5,
+     "external/told_true": 4
     }
    },
    {
@@ -476,18 +464,16 @@
     "truth": "external/told_true",
     "rebuilt": "collective/told_true",
     "reads": {
-     "none": 1,
-     "collective/told_true": 7,
-     "external/told_true": 1
+     "collective/told_true": 9
     }
    },
    {
-    "sentence": "Yet why do I say this?",
-    "truth": "internal/told_true",
-    "rebuilt": "none",
+    "sentence": "Tell us two dry men of science what you see with those so bright eyes.",
+    "truth": "external/imposed",
+    "rebuilt": "external/told_true",
     "reads": {
-     "none": 5,
-     "internal/told_true": 4
+     "external/told_true": 7,
+     "external/imposed": 2
     }
    },
    {
@@ -501,10 +487,11 @@
    {
     "sentence": "The devil he does,\u201d says I.",
     "truth": "external/told_true",
-    "rebuilt": "internal/told_true",
+    "rebuilt": "none",
     "reads": {
-     "internal/told_true": 6,
-     "external/told_true": 3
+     "none": 5,
+     "internal/told_true": 3,
+     "external/told_true": 1
     }
    },
    {
