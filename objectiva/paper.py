@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 import random
 import statistics
+from fractions import Fraction
 from dataclasses import dataclass
 from multiprocessing import Pool
 from typing import Callable, Iterable
@@ -538,6 +539,104 @@ def certified_relapse_kick(p: Params, lam: float, h: float = 0.002, iters: int =
     return lo, hi
 
 
+# --- The relapse kicks proved in Lean (lean/Kicks.lean) -----------------------------
+
+KICK_GRID = Fraction(2 ** 48)
+KICK_STEP = Fraction(1, 250)
+# (force, largest kick proved to return, steps, smallest kick proved to relapse, steps) for
+# (alpha, beta, gamma, delta, eta) = (1, 1, 3, 4, 1), where lambda_c = 1.
+KICK_RUNS = (
+    (Fraction(1, 20), Fraction(8, 25), 1314, Fraction(17, 50), 1481),
+    (Fraction(1, 5), Fraction(23, 50), 974, Fraction(12, 25), 1145),
+    (Fraction(1, 2), Fraction(7, 10), 1583, Fraction(18, 25), 1341),
+    (Fraction(9, 10), Fraction(1), 960, None, None),
+)
+
+
+def kick_dn(q: Fraction) -> Fraction:
+    """Round down to a multiple of 2^-48 (Kicks.dn)."""
+    return Fraction(math.floor(q * KICK_GRID)) / KICK_GRID
+
+
+def kick_up(q: Fraction) -> Fraction:
+    """Round up to a multiple of 2^-48 (Kicks.up)."""
+    return Fraction(math.ceil(q * KICK_GRID)) / KICK_GRID
+
+
+def kick_rates(p, lam, h, s):
+    """Rates f_l, f_E, f_A at s = (c, E, A) and the remainders of Algorithm 1 with rho = 0,
+    in exact fractions (Kicks.ql, qE, qA, rl, rE, rA)."""
+    al, be, ga, de, et = p
+    c, E, A = s
+    fl = al * A * (1 - c) - ga * E
+    fE = -be * lam * E + de * (1 - A) * (1 - E) * E
+    fA = et * (1 - max(E - c, 0) - A)
+    Gl = al * (al + ga) + ga * (be * lam + de / 4) + al * et
+    GE = (be * lam + de) * (be * lam + de / 4) + de / 4 * et
+    GA = et * ((al + ga) + (be * lam + de / 4) + et)
+    rl = h ** 2 / 2 * (al * (abs(fl) + h * Gl) + ga * (abs(fE) + h * GE) + al * (abs(fA) + h * GA))
+    rE = h ** 2 / 2 * ((be * lam + de) * (abs(fE) + h * GE) + de / 4 * (abs(fA) + h * GA))
+    rA = h ** 2 / 2 * (et * (abs(fl) + h * Gl) + et * (abs(fE) + h * GE) + et * (abs(fA) + h * GA))
+    return fl, fE, fA, rl, rE, rA
+
+
+def kick_lo_step(p, lam, h, s):
+    """Kicks.loQ: the self times 1 + x (x = h f_l - Delta_l), E up and A down, rounded outward.
+    None where 1 + x is not above 0."""
+    c, E, A = s
+    fl, fE, fA, rl, rE, rA = kick_rates(p, lam, h, s)
+    x = h * fl - rl
+    if not 1 + x > 0:
+        return None
+    return (kick_dn(c * (1 + x)), min(Fraction(1), kick_up(E + h * fE + rE)),
+            max(Fraction(0), kick_dn(A + h * fA - rA)))
+
+
+def kick_hi_step(p, lam, h, s):
+    """Kicks.hiQ: the self divided by 1 - x (x = h f_l + Delta_l), E down and A up, rounded
+    outward. None where x is not below 1."""
+    c, E, A = s
+    fl, fE, fA, rl, rE, rA = kick_rates(p, lam, h, s)
+    x = h * fl + rl
+    if not x < 1:
+        return None
+    return (min(Fraction(1), kick_up(c / (1 - x))), max(Fraction(0), kick_dn(E + h * fE - rE)),
+            min(Fraction(1), kick_up(A + h * fA + rA)))
+
+
+def kick_r2(p, lam, s) -> bool:
+    """Kicks.r2Q: R2 strictly, with a self above 0."""
+    al, be, ga, de, et = p
+    c, E, A = s
+    return c > 0 and c - E > 0 and al * A * (1 - E) - ga * E > 0 and be * lam - de * (1 - A) * (1 - E) >= 0
+
+
+def kick_v(p, lam, s) -> bool:
+    """Kicks.vQ: the region of no return, with a self above 0."""
+    al, be, ga, de, et = p
+    c, E, A = s
+    a0 = max(A, 1 - E + c)
+    return c > 0 and c < E and al * a0 < ga * E and be * lam <= de * (1 - a0) * (1 - E)
+
+
+def exact_kick_run(lam, ek, side: str, p=(1, 1, 3, 4, 1), h=KICK_STEP, n_max: int = 5000) -> int | None:
+    """Algorithm 1 from the kick (1, ek, 1) in exact fractions, as lean/Kicks.lean runs it
+    (okLo, okHi): the first step at which the lower point is in R2 (side "lo": the kick comes
+    home) or the upper point is in V (side "hi": it relapses). None if not within n_max."""
+    p = tuple(Fraction(x) for x in p)
+    lam, h = Fraction(lam), Fraction(h)
+    s = (Fraction(1), Fraction(ek), Fraction(1))
+    for n in range(n_max + 1):
+        if (kick_r2 if side == "lo" else kick_v)(p, lam, s):
+            return n
+        if not s[0] > 0 or (side == "hi" and not s[0] <= 1):
+            return None
+        s = (kick_lo_step if side == "lo" else kick_hi_step)(p, lam, h, s)
+        if s is None:
+            return None
+    return None
+
+
 def _kick_set(arg: tuple[int, int]) -> tuple[float, float | None]:
     seed, k = arg
     rng = _rng(seed, 10, k)
@@ -563,6 +662,10 @@ def check_kicks(scale: Scale, seed: int, jobs: int) -> list[Check]:
                  for f, w in want.items())
     pin_show = ", ".join(f"{'none' if pinned[f] is None or pinned[f][1] is None else f'{pinned[f][0]:.3f}-{pinned[f][1]:.3f}'}"
                          f" at {f} lam_c" for f in want)
+    proved = [(exact_kick_run(lam, lo, "lo"), n_lo, None if hi is None else exact_kick_run(lam, hi, "hi"), n_hi)
+              for lam, lo, n_lo, hi, n_hi in KICK_RUNS]
+    proved_ok = all(a == b and c == d for a, b, c, d in proved)
+    proved_show = ", ".join(f"{a}/{c}" if c is not None else f"{a}" for a, _, c, _ in proved)
     return [
         Check("No kick below alpha/(alpha+gamma) causes a relapse", "Prop. 3 (d)",
               "relapse in 138 of 300 sets; smallest relapsing E_k always above the bound, by >= 0.023, median factor 1.5",
@@ -571,6 +674,9 @@ def check_kicks(scale: Scale, seed: int, jobs: int) -> list[Check]:
               all(m > 0 for m in margins)),
         Check("Relapse kicks for (1, 1, 3, 4, 1)", "Prop. 3 (c)",
               "0.33 at 0.05 lam_c, 0.47 at 0.2, 0.71 at 0.5, none at 0.9", show, exact_ok),
+        Check("Relapse kicks proved in Lean (Kicks.lean)", "Prop. 3 (c)",
+              "kicks up to 0.32 / 0.46 / 0.70 return, from 0.34 / 0.48 / 0.72 relapse; all return at 0.9",
+              f"exact fraction runs reach R2 / V at steps {proved_show}", proved_ok),
         Check("Relapse kicks pinned by certified runs", "Prop. 3 (c) with Theorem 4",
               "measured, not proved, in the paper",
               f"smallest relapse kick between two certified values: {pin_show}", pin_ok),
