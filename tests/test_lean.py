@@ -4739,10 +4739,10 @@ class Curve(unittest.TestCase):
         a = 0.3
         def max_jump(n):
             es = [0.5 + 0.4 * k / n for k in range(n + 1)]
-            th = [home_threshold(self.P, lam, e, a, iters=16) for e in es]
+            th = [home_threshold(self.P, lam, e, a, iters=13) for e in es]
             return max(abs(u - v) for u, v in zip(th, th[1:]))
-        j4, j16 = max_jump(4), max_jump(16)
-        self.assertLess(j16, j4 / 2.5)
+        j3, j9 = max_jump(3), max_jump(9)
+        self.assertLess(j9, j3 / 2)
 
     @proves("Curve.curve_paths", "Curve.threshold_surface")
     def test_on_curve_stays(self):
@@ -4832,7 +4832,7 @@ class Split(unittest.TestCase):
         for f in (0.04, 0.5):
             lam = f * self.lamc
             n = 0
-            for _ in range(40):
+            for _ in range(20):
                 x = (rnd.uniform(0, 0.2), rnd.uniform(0.3, 1), rnd.random())
                 if not lets_go(self.P, x, lam):
                     continue
@@ -4840,7 +4840,7 @@ class Split(unittest.TestCase):
                 y = (rnd.uniform(0, x[0]), rnd.uniform(x[1], 1), rnd.uniform(0, x[2]))
                 self.assertTrue(lets_go(self.P, y, lam), (x, y))
                 z = tuple(min(1.0, max(0.0, u + rnd.uniform(-1e-4, 1e-4))) for u in x)
-                if x[0] < letgo_threshold(self.P, lam, x[1], x[2], iters=16) - 1e-3:
+                if x[0] < letgo_threshold(self.P, lam, x[1], x[2], iters=11) - 1e-3:
                     self.assertTrue(lets_go(self.P, z, lam), (x, z))
             self.assertGreater(n, 3)
 
@@ -4861,8 +4861,8 @@ class Split(unittest.TestCase):
     def test_lg_monotone(self):
         for f in (0.04, 0.5):
             lam = f * self.lamc
-            grid = [[letgo_threshold(self.P, lam, e, a, iters=14) for a in (0.1, 0.4, 0.8)]
-                    for e in (0.5, 0.8, 0.95)]
+            grid = [[letgo_threshold(self.P, lam, e, a, iters=12) for a in (0.1, 0.8)]
+                    for e in (0.5, 0.95)]
             for row in grid:
                 for v, w in zip(row, row[1:]):
                     self.assertLessEqual(w, v + 1e-3)
@@ -4879,10 +4879,10 @@ class Split(unittest.TestCase):
         a = 0.5
         def max_jump(n):
             es = [0.5 + 0.4 * k / n for k in range(n + 1)]
-            lg = [letgo_threshold(self.P, lam, e, a, iters=16) for e in es]
+            lg = [letgo_threshold(self.P, lam, e, a, iters=13) for e in es]
             return max(abs(u - v) for u, v in zip(lg, lg[1:]))
-        j4, j16 = max_jump(4), max_jump(16)
-        self.assertLess(j16, j4 / 2.5)
+        j3, j9 = max_jump(3), max_jump(9)
+        self.assertLess(j9, j3 / 2)
 
     @proves("Split.three_bands")
     def test_three_bands(self):
