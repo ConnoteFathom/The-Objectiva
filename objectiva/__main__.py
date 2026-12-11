@@ -322,7 +322,7 @@ CONVERSATION_FORCE = ("external force (withdrawal strength): a number, or one th
 def main() -> None:
     ap = argparse.ArgumentParser(prog="objectiva", description="Exonegalysis engine")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run", help="analyse, simulate and certify one trajectory")
+    r = sub.add_parser("run", help="analyze, simulate and certify one trajectory")
     r.add_argument("--params", nargs=5, type=float, metavar=("ALPHA", "BETA", "GAMMA", "DELTA", "ETA"), required=True)
     r.add_argument("--lam", required=True, metavar="FORCE",
                    help="external force: a number for a constant force, or one that changes over time: "

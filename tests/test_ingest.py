@@ -9,7 +9,7 @@ from objectiva.ingest import expand, parse_transcript, statements, to_lines
 from objectiva.web import _run_request
 
 FORUM = """Sam: Honestly I think I'm a decent writer, I've been at it ten years.
-Riley: No offence, but you're not a good writer. The dialogue is flat.
+Riley: No offense, but you're not a good writer. The dialogue is flat.
 Sam: I'm a good writer, dialogue is just my weak spot.
 Jo: Riley's right, Sam isn't a good writer yet.
 Sam: Ok... maybe I'm not. I'm a hard worker though.
@@ -133,7 +133,7 @@ REDDIT = [
     {"kind": "Listing", "data": {"children": [{"kind": "t3", "data": {
         "id": "abc", "author": "sam_writes", "title": "Ten years in, I'm a decent writer?", "selftext": "Be honest.", "created_utc": 100}}]}},
     {"kind": "Listing", "data": {"children": [
-        t1("c1", "riley", "No offence, but you're not a good writer. [example](https://x.y)", 110, "t3_abc", [
+        t1("c1", "riley", "No offense, but you're not a good writer. [example](https://x.y)", 110, "t3_abc", [
             t1("c3", "sam_writes", "> you're not a good writer\n\nI'm a good writer, dialogue is just my weak spot.", 120, "t1_c1", [
                 t1("c5", "riley", "You are a hard worker though.", 140, "t1_c3")])]),
         t1("c2", "[deleted]", "[deleted]", 115, "t3_abc"),

@@ -18,7 +18,7 @@ themeShow();
 // updates: a dot on the button when GitHub has a newer version, and the dialog that installs it
 function dateOf(v) { return v && v.date ? new Date(v.date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : ""; }
 function when(v) { return v && v.date ? dateOf(v) + (v.message ? " · " + v.message : "") : ""; }
-// the logo's dot: "ok" (GitHub confirmed the newest), "new" (a newer one is out), "bad" (could not check), else grey while asking
+// the logo's dot: "ok" (GitHub confirmed the newest), "new" (a newer one is out), "bad" (could not check), else gray while asking
 function updDot(state, text) {
   const b = $("updBtn");
   b.classList.remove("ok", "new", "bad");
@@ -90,7 +90,7 @@ function updFill(d) {
     list.append(p, ul);
   }
 }
-// what a check found: remember it, colour the dot, and get a newer version downloaded ahead of time
+// what a check found: remember it, color the dot, and get a newer version downloaded ahead of time
 async function updFound(d) {
   updLast = d; updDotFrom(d);
   if (!updReady(d) || d.downloaded) return;
@@ -134,7 +134,7 @@ $("updKeySave").onclick = async () => {
 };
 // The server looks at GitHub every two minutes on its own (update.watch), whether or not this window
 // is in front, so the page only asks the server what it last found: often, and at no cost. A window that
-// is behind others or minimised has its timers slowed down, so it asks again the moment it is seen,
+// is behind others or minimized has its timers slowed down, so it asks again the moment it is seen,
 // and a fresh look at GitHub is made when the window is clicked into (at most once a minute).
 let updLookedAt = 0;
 function updLookSoon(gap) { if (!defaults.phone && Date.now() - updLookedAt >= gap) { updLookedAt = Date.now(); updLook(); } }

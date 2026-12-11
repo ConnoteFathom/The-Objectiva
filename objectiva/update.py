@@ -15,7 +15,7 @@ Lean proofs (tests/test_lean.py, see lean/README.md). If it fails one, nothing i
 the version you have stays: an update can never break maths that has been proved.
 
 The server looks quietly in the background (watch, every two minutes, so it does not matter whether
-the window is in front, behind or minimised) and, when a newer version is out, downloads it ahead
+the window is in front, behind or minimized) and, when a newer version is out, downloads it ahead
 of time (download) into the same AppData folder as the key. The page only asks the server what it
 last found (seen), which costs nothing. Nothing is written over the folder
 until Update now is pressed; apply then uses that download instead of fetching it again.
@@ -265,7 +265,7 @@ def look(get: Fetch = fetch, root: Path = ROOT) -> dict:
 
 def watch(stop: threading.Event, every: float = WATCH_EVERY, get: Fetch = fetch, root: Path = ROOT) -> None:
     """Look now and then every `every` seconds until `stop` is set. Runs in the server, not the page,
-    because a browser slows down (or stops) the timers of a window that is behind others or minimised."""
+    because a browser slows down (or stops) the timers of a window that is behind others or minimized."""
     while not stop.is_set():
         started = time.monotonic()
         try:

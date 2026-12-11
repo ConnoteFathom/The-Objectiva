@@ -6,7 +6,7 @@ keeps only the identity statements, as the coding guide's Step 1 asks, and rewri
 
     Sam:   "Honestly I think I'm a decent writer, I've been at it ten years."
         -> Sam: I am a decent writer.
-    Riley (replying to Sam): "No offence, but you're not a good writer. The dialogue is flat."
+    Riley (replying to Sam): "No offense, but you're not a good writer. The dialogue is flat."
         -> Riley>Sam: You are not a good writer.
     Jo: "Riley's right, Sam isn't a good writer yet."
         -> Jo>Sam: You are not a good writer.
@@ -346,7 +346,7 @@ def to_lines(turns: list[dict], listeners: list[str] | None = None, loose: bool 
 
     "to" is who the turn replies to; without it "you" means the speaker of the last turn by
     someone else (or the only other person, when there are two). `listeners` are people spoken
-    to who never speak themselves, such as a song's listener, so their name is recognised too. `loose`
+    to who never speak themselves, such as a song's listener, so their name is recognized too. `loose`
     reads a song, poem or script, where a line may set a scene before "I am" and "the god of the gaps" is whole."""
     names = list(dict.fromkeys(t["speaker"] for t in turns))
     known = names + [n for n in dict.fromkeys(listeners or []) if n not in names]

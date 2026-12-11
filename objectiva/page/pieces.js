@@ -201,7 +201,7 @@ async function showChecks() {
     if (lb.let_go.length) h.push("<ul>" + lb.let_go.map(c => `<li>${cellName(c)}</li>`).join("") + "</ul>");
   }
   if (d.problems.length) h.push("<p class='caption'>Pieces that could not run: " + d.problems.map(p => `${esc(p.piece)} (${esc(p.problem)})`).join("; ") + "</p>");
-  h.push("<p class='caption'>Your marks were made with the engine's answers in view, so these test whether the theory and your judgement agree, not blind accuracy.</p>");
+  h.push("<p class='caption'>Your marks were made with the engine's answers in view, so these test whether the theory and your judgment agree, not blind accuracy.</p>");
   $("chkOut").innerHTML = h.join("");
 }
 $("checksBtn").onclick = showChecks;
