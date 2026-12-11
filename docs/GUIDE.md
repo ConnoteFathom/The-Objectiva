@@ -324,6 +324,19 @@ A **speaker** (a Lexomorph) holds a cell for every attribute it has talked about
 
 The **certifier** (the paper's Algorithm 1) tracks a lower and upper bound and names an end only when both agree; otherwise it says **Undecided** rather than guess.
 
+### What is proved about these numbers
+
+Every result below is proved in Lean (the `lean/` folder) and has a matching check against the engine's code, so an update that breaks one is not installed.
+
+- **Above λ꜀** every self-description with any claim left comes home to Asis, and so does one at exactly λ꜀ (with the app's constants).
+- **λ꜀ is a real tipping point.** Just below it both Holds and Let go attract starts; a self lost under a weak force comes home if the force is raised above λ꜀ for a while and then lowered again.
+- **Below λ꜀** a start comes home exactly when its C is above a threshold curve set by its E and A. Below a second surface it lets go, and between the two it stays defined by what it is not for good (a lasting Eclipse). At the app's constants that middle band exists only for weak forces, up to about 7.6% of λ꜀.
+- **Nothing circles forever.** At the app's constants every path with a self settles at a resting point, at every force. For other constants this is an open problem.
+- **Groups.** Selves linked by restoration (the Confinite network, in the engine but not yet on the main screen) come home whenever one self would. When some have let go, each one is lost, comes home, or is held back by a one-way link to a lost one.
+- **Relapse kicks.** The paper's example kick sizes at constants (1, 1, 3, 4, 1) are proved by running Algorithm 1 in exact fractions inside Lean.
+
+What is still open, and the evidence for each, is in [The Objectiva in plain language](https://claude.ai/artifact/LhKr5KsAwmmQjPXmzjAfQy#limits).
+
 ## Terminal commands
 
 Open the `The-Objectiva-main` folder in File Explorer, click the address bar, type `powershell` and press Enter. Type one command at a time; if `py` is not found, use `python`.
