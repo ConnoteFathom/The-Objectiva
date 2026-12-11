@@ -637,6 +637,81 @@ def net_fates(states: list[State], m: list[list[float]], kappa_r: float = 1.0) -
             for i in range(k)]
 
 
+
+# Groups below lambda_c: the group threshold and let-go surface (lean/NetCurve.lean) and
+# lasting Eclipse for groups (lean/NetLasting.lean).
+
+def group_comes_home(p: Params, states: list[State], lam: float, m: list[list[float]],
+                     kappa_r: float, t_end: float = 2000.0) -> bool:
+    """Whether every cell of the group ends at Asis (NetCurve.NHome)."""
+    trs = simulate_restored(p, states, lam, t_end, m, kappa_r)
+    return all(classify(tr.final) == "asis" for tr in trs)
+
+
+def group_lets_go(p: Params, states: list[State], lam: float, m: list[list[float]],
+                  kappa_r: float, t_end: float = 2000.0, tol: float = 1e-3) -> bool:
+    """Whether every cell of the group ends at the let-go rest V (NetCurve.NLetGo)."""
+    V = letgo_rest(p, lam)
+    if V is None:
+        return False
+    trs = simulate_restored(p, states, lam, t_end, m, kappa_r)
+    return all(all(abs(x - y) < tol for x, y in zip(tr.final, V)) for tr in trs)
+
+
+def group_home_threshold(p: Params, lam: float, E0s: list[float], A0s: list[float],
+                         m: list[list[float]], kappa_r: float, t_end: float = 2000.0,
+                         iters: int = 30) -> float:
+    """The group threshold (NetCurve.thrN): the smallest self C0, the same for every cell,
+    from which the group with outside words E0s and wholeness A0s comes home, by halving.
+    It lies between one self's thresholds at the group's extremes (NetCurve.le_thrN,
+    thrN_le) and equals one self's for a group whose cells start alike (thrN_alike)."""
+    def home(c: float) -> bool:
+        return group_comes_home(p, [(c, e, a) for e, a in zip(E0s, A0s)], lam, m, kappa_r, t_end)
+    if not home(1.0):
+        return 1.0
+    lo, hi = 0.0, 1.0
+    for _ in range(iters):
+        mid = (lo + hi) / 2
+        if home(mid):
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
+def group_letgo_threshold(p: Params, lam: float, E0s: list[float], A0s: list[float],
+                          m: list[list[float]], kappa_r: float, t_end: float = 2000.0,
+                          iters: int = 30) -> float:
+    """The group let-go surface (NetCurve.lgN): the largest common self C0 from which the
+    group lets go, by halving. Never above group_home_threshold (NetCurve.lgN_le_thrN)."""
+    def letgo(c: float) -> bool:
+        return group_lets_go(p, [(c, e, a) for e, a in zip(E0s, A0s)], lam, m, kappa_r, t_end)
+    if letgo(1.0):
+        return 1.0
+    if not letgo(0.0):
+        return 0.0
+    lo, hi = 0.0, 1.0
+    for _ in range(iters):
+        mid = (lo + hi) / 2
+        if letgo(mid):
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
+def group_lasting(p: Params, lam: float, states: list[State], m: list[list[float]],
+                  kappa_r: float, t_end: float = 3000.0, tol: float = 1e-4) -> State | None:
+    """The lasting resting Eclipse every cell of the group settles at, if they all settle at
+    the same one (NetLasting.n_lasting_attracts); None otherwise."""
+    trs = simulate_restored(p, states, lam, t_end, m, kappa_r)
+    ends = [tr.final for tr in trs]
+    for rest in eclipse_equilibria(p, lam):
+        if all(max(abs(x - y) for x, y in zip(end, rest)) < tol for end in ends):
+            return rest
+    return None
+
+
 def classify(s: State, tol: float = 1e-4) -> str:
     """Name the end state a trajectory sits at: asis, vanature, eclipse or unresolved."""
     C, E, A = s
