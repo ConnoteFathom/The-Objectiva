@@ -18,6 +18,7 @@ import random
 import re
 import unittest
 from itertools import product
+from fractions import Fraction
 from pathlib import Path
 
 from objectiva.dynamics import (
@@ -29,7 +30,10 @@ from objectiva.dynamics import (
     comes_home, home_threshold, lasting_window, letgo_rest, letgo_threshold, lets_go, net_fates,
     group_comes_home, group_home_threshold, group_lasting, group_lets_go, group_letgo_threshold,
 )
-from objectiva.paper import certified_relapse_kick, smallest_relapse_kick, time_to_box
+from objectiva.paper import (
+    KICK_GRID, KICK_RUNS, KICK_STEP, certified_relapse_kick, exact_kick_run, kick_dn, kick_hi_step, kick_lo_step,
+    kick_r2, kick_rates, kick_up, kick_v, smallest_relapse_kick, time_to_box,
+)
 from objectiva.bath import Bath, agreed
 from objectiva.certify import ASIS_STATUS, VANATURE_STATUS, certify, make_stepper, step_hi, step_lo
 from objectiva.force import Sine
@@ -5420,6 +5424,114 @@ class NetLasting(unittest.TestCase):
         m = [[0, 1], [0.4, 0]]
         self.assertGreaterEqual(group_home_threshold(self.P, lam, E, A, m, 1.0, iters=10), 0.77)
         self.assertLessEqual(group_letgo_threshold(self.P, lam, E, A, m, 1.0, iters=10), 0.73)
+
+
+class Kicks(unittest.TestCase):
+    """Kicks.lean: Proposition 3 (c), the relapse kicks for (1, 1, 3, 4, 1). The fraction runs of
+    Algorithm 1 in paper.py (exact_kick_run) are the ones Lean's kernel checks, step for step."""
+
+    P = Params(1.0, 1.0, 3.0, 4.0, 1.0)
+    PQ = (1, 1, 3, 4, 1)
+
+    @proves("Kicks.grid_pos", "Kicks.dn_le", "Kicks.le_up")
+    def test_rounding(self):
+        self.assertGreater(KICK_GRID, 0)
+        rnd = random.Random(3101)
+        for _ in range(2000):
+            q = Fraction(rnd.randint(-10 ** 9, 10 ** 9), rnd.randint(1, 10 ** 9))
+            self.assertLessEqual(kick_dn(q), q)
+            self.assertLessEqual(q, kick_up(q))
+            self.assertLess(q - kick_dn(q), 1 / KICK_GRID)
+            self.assertLess(kick_up(q) - q, 1 / KICK_GRID)
+
+    @proves("Kicks.fl_cast", "Kicks.fE_cast", "Kicks.fA_cast", "Kicks.dl_cast", "Kicks.dE_cast",
+            "Kicks.dA_cast", "Kicks.loQ_below", "Kicks.hiQ_above")
+    def test_fraction_steps_enclose(self):
+        """The fraction rates and remainders equal Algorithm 1's (make_stepper with rho = 0), and
+        the fraction lower (upper) step is below (above) Algorithm 1's step in the order."""
+        rnd = random.Random(3102)
+        for _ in range(400):
+            lam, h = rnd.choice((0.05, 0.2, 0.5, 0.9)), 0.004
+            s = (Fraction(rnd.uniform(0.01, 1)), Fraction(rnd.uniform(0, 1)), Fraction(rnd.uniform(0, 1)))
+            field, rem = make_stepper(self.P, lam, h, 0.0)
+            y = (math.log(float(s[0])), float(s[1]), float(s[2]))
+            f = field(y)
+            fl, fE, fA, rl, rE, rA = kick_rates(self.PQ, Fraction(lam), Fraction(h), s)
+            for a, b in zip((fl, fE, fA, rl, rE, rA), f + rem(f)):
+                self.assertAlmostEqual(float(a), b, delta=1e-9)
+            lo, hi = kick_lo_step(self.PQ, Fraction(lam), Fraction(h), s), kick_hi_step(self.PQ, Fraction(lam), Fraction(h), s)
+            slo, shi = step_lo(y, f, rem(f), h), step_hi(y, f, rem(f), h)
+            if lo is not None:
+                self.assertLessEqual(math.log(float(lo[0])), slo[0] + 1e-9)
+                self.assertGreaterEqual(float(lo[1]), slo[1] - 1e-12)
+                self.assertLessEqual(float(lo[2]), slo[2] + 1e-12)
+            if hi is not None:
+                self.assertGreaterEqual(math.log(float(hi[0])), shi[0] - 1e-9)
+                self.assertLessEqual(float(hi[1]), shi[1] + 1e-12)
+                self.assertGreaterEqual(float(hi[2]), shi[2] - 1e-12)
+
+    @proves("Kicks.okLo_pos", "Kicks.lo_run", "Kicks.okHi_pos", "Kicks.hi_run", "Kicks.home_of_lo",
+            "Kicks.not_home_of_hi")
+    def test_runs_enclose_the_path(self):
+        """Along a run the lower point stays below the exact path and the upper one above it; a
+        run's end is in R2 (V) and the exact path from it comes home (loses its self)."""
+        lam, ek = Fraction(1, 5), Fraction(23, 50)
+        h = float(KICK_STEP)
+        for side, step, test in (("lo", kick_lo_step, kick_r2), ("hi", kick_hi_step, kick_v)):
+            s = (Fraction(1), ek if side == "lo" else Fraction(12, 25), Fraction(1))
+            start = tuple(float(x) for x in s)
+            n = exact_kick_run(lam, s[1], side)
+            for k in range(n + 1):
+                self.assertGreater(s[0], 0)
+                if k % 100 == 0 or k == n:
+                    C, E, A = simulate(self.P, start, float(lam), k * h).final if k else start
+                    if side == "lo":
+                        self.assertLessEqual(float(s[0]), C + 1e-9)
+                        self.assertGreaterEqual(float(s[1]), E - 1e-9)
+                        self.assertLessEqual(float(s[2]), A + 1e-9)
+                    else:
+                        self.assertGreaterEqual(float(s[0]), C - 1e-9)
+                        self.assertLessEqual(float(s[1]), E + 1e-9)
+                        self.assertGreaterEqual(float(s[2]), A - 1e-9)
+                if k < n:
+                    s = step(self.PQ, lam, KICK_STEP, s)
+            self.assertTrue(test(tuple(Fraction(x) for x in self.PQ), lam, s))
+            self.assertEqual(comes_home(self.P, tuple(float(x) for x in s), float(lam)), side == "lo")
+
+    @proves("Kicks.lc_is_one")
+    def test_lc_is_one(self):
+        self.assertEqual(lambda_c(self.P), 1.0)
+        rnd = random.Random(3103)
+        for lam in (0.3, 0.9, 0.99, 1.0, 1.2):
+            found = any(in_no_return(self.P, (c, e, a), lam)
+                        for c, e, a in ((rnd.uniform(0, 0.3), rnd.uniform(0.3, 1), rnd.random()) for _ in range(20000)))
+            self.assertEqual(found, lam < 1, lam)
+
+    @proves("Kicks.run_005_lo", "Kicks.run_005_hi", "Kicks.run_02_lo", "Kicks.run_02_hi",
+            "Kicks.run_05_lo", "Kicks.run_05_hi", "Kicks.run_09_lo")
+    def test_runs(self):
+        """The runs Lean's kernel checks reach R2 (or V) at exactly these steps."""
+        for lam, lo, n_lo, hi, n_hi in KICK_RUNS:
+            self.assertEqual(exact_kick_run(lam, lo, "lo"), n_lo)
+            if hi is not None:
+                self.assertEqual(exact_kick_run(lam, hi, "hi"), n_hi)
+
+    @proves("Kicks.kick_home", "Kicks.kick_relapse", "Kicks.kicks_005", "Kicks.kicks_02",
+            "Kicks.kicks_05", "Kicks.kicks_09")
+    def test_kicks(self):
+        """The exact paths agree: kicks up to the returning kick come home, kicks from the relapsing
+        kick on do not, and the engine's smallest relapse kick lies between the two."""
+        for lam, lo, _, hi, _ in KICK_RUNS:
+            for e in (0.0, 0.1, float(lo) / 2, float(lo)):
+                self.assertTrue(comes_home(self.P, (1.0, e, 1.0), float(lam)), (lam, e))
+            if hi is None:
+                self.assertTrue(comes_home(self.P, (1.0, 1.0, 1.0), float(lam)))
+                self.assertIsNone(smallest_relapse_kick(self.P, float(lam)))
+                continue
+            for e in (float(hi), (float(hi) + 1) / 2, 1.0):
+                self.assertFalse(comes_home(self.P, (1.0, e, 1.0), float(lam)), (lam, e))
+            k = smallest_relapse_kick(self.P, float(lam))
+            self.assertTrue(float(lo) < k <= float(hi) + 1e-3, (lam, k))
 
 
 class LeanCoverage(unittest.TestCase):
