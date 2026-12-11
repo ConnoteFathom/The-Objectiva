@@ -27,6 +27,7 @@ from objectiva.dynamics import (
     bottleneck_delay_bound, bottleneck_passage_bounds, bottleneck_sigma, bottleneck_upper_bound, growth_delay,
     smallest_strip, vanature_rate, vanature_slope, restore, rhs_restored, simulate_restored,
     comes_home, home_threshold, lasting_window, letgo_rest, letgo_threshold, lets_go, net_fates,
+    group_comes_home, group_home_threshold, group_lasting, group_lets_go, group_letgo_threshold,
 )
 from objectiva.paper import certified_relapse_kick, smallest_relapse_kick, time_to_box
 from objectiva.bath import Bath, agreed
@@ -5139,6 +5140,286 @@ class Split(unittest.TestCase):
             self.assertIsNotNone(V, (p, lam))
             v = V[1]
             self.assertLess(abs(p.delta * v * (1 - v) - p.beta * lam), 1e-9)
+
+
+class NetPaths(unittest.TestCase):
+    """lean/NetPaths.lean: every group start has one path, and nearby starts stay nearby.
+    Against rhs_restored and simulate_restored."""
+
+    P = DEFAULTS
+
+    def group(self, rnd, k=None):
+        k = k or rnd.randint(1, 4)
+        m = [[(rnd.uniform(0, 1) if i != j and rnd.random() < 0.6 else 0.0) for j in range(k)]
+             for i in range(k)]
+        st = [(rnd.random(), rnd.random(), rnd.random()) for _ in range(k)]
+        return k, m, st
+
+    def clamp(self, x):
+        return min(1.0, max(0.0, x))
+
+    def netF(self, p, ss, lam, m, kr):
+        """The clamped field of NetPaths.netF, written out."""
+        cl = [tuple(self.clamp(x) for x in s) for s in ss]
+        out = []
+        for i, (C, E, A) in enumerate(cl):
+            dC, dE, dA = rhs(p, (C, E, A), lam)
+            out.append((dC + kr * sum(m[i][j] * (cl[j][0] - C) for j in range(len(ss))), dE, dA))
+        return out
+
+    @proves("NetPaths.Ms_nonneg", "NetPaths.row_le", "NetPaths.rcl_abs_le", "NetPaths.fst_le_dist",
+            "NetPaths.rcl_dist_le", "NetPaths.dist_fst_only", "NetPaths.norm_fst_only",
+            "NetPaths.netF_norm_le", "NetPaths.netF_dist_le", "NetPaths.coord_le",
+            "NetPaths.dist_lt_of_coords")
+    def test_field_bounds(self):
+        """The clamped group field is bounded by α + γ + βλ + δ + η + κᵣΣm and Lipschitz with
+        3α + 2γ + βλ + 3δ + 3η + 2κᵣΣm, in the largest-coordinate distance."""
+        rnd = random.Random(4101)
+        for _ in range(300):
+            p = Params(*(rnd.uniform(0.1, 10) for _ in range(5)))
+            lam, kr = rnd.uniform(0, 2), rnd.uniform(0, 3)
+            k, m, _ = self.group(rnd)
+            Ms = sum(map(sum, m))
+            self.assertGreaterEqual(Ms, 0)
+            self.assertTrue(all(sum(row) <= Ms + 1e-12 for row in m))
+            ss = [tuple(rnd.uniform(-0.5, 1.5) for _ in range(3)) for _ in range(k)]
+            tt = [tuple(x + rnd.uniform(-0.2, 0.2) for x in s) for s in ss]
+            F, G = self.netF(p, ss, lam, m, kr), self.netF(p, tt, lam, m, kr)
+            d = max(abs(x - y) for s, t in zip(ss, tt) for x, y in zip(s, t))
+            bound = p.alpha + p.gamma + p.beta * lam + p.delta + p.eta + kr * Ms
+            K = 3 * p.alpha + 2 * p.gamma + p.beta * lam + 3 * p.delta + 3 * p.eta + 2 * kr * Ms
+            self.assertLessEqual(max(abs(x) for f in F for x in f), bound + 1e-9)
+            self.assertLessEqual(max(abs(x - y) for f, g in zip(F, G) for x, y in zip(f, g)),
+                                 K * d + 1e-9)
+
+    @proves("NetPaths.global_path", "NetPaths.exoC_eq", "NetPaths.exoE_eq", "NetPaths.exoA_eq",
+            "NetPaths.net_path_exists", "NetPaths.net_cube", "NetPaths.net_deriv",
+            "NetPaths.net_shift")
+    def test_paths_exist(self):
+        """From any group start in the cube the path runs for all time and stays in the cube;
+        a path moved on in time is the path from where it was."""
+        rnd = random.Random(4102)
+        for _ in range(20):
+            k, m, st = self.group(rnd)
+            lam = rnd.uniform(0, 0.02)
+            trs = simulate_restored(self.P, st, lam, 60.0, m, 1.0)
+            for tr in trs:
+                for s in tr.states:
+                    self.assertTrue(all(-1e-9 <= x <= 1 + 1e-9 for x in s))
+            mid = [tr.states[len(tr.states) // 2] for tr in trs]
+            t_mid = trs[0].t[len(trs[0].t) // 2]
+            later = simulate_restored(self.P, mid, lam, 60.0 - t_mid, m, 1.0)
+            for a, b in zip(trs, later):
+                self.assertLess(max(abs(x - y) for x, y in zip(a.final, b.final)), 1e-5)
+
+    @proves("NetPaths.net_paths_close", "NetPaths.net_unique")
+    def test_close(self):
+        """Two group paths stay within their starting distance times e^(netK t)."""
+        rnd = random.Random(4103)
+        p = self.P
+        for _ in range(15):
+            k, m, st = self.group(rnd)
+            lam, kr = rnd.uniform(0, 0.02), 1.0
+            st2 = [tuple(min(1, max(0, x + rnd.uniform(-1e-3, 1e-3))) for x in s) for s in st]
+            d0 = max(abs(x - y) for s, t in zip(st, st2) for x, y in zip(s, t))
+            K = 3 * p.alpha + 2 * p.gamma + p.beta * lam + 3 * p.delta + 3 * p.eta + 2 * kr * sum(map(sum, m))
+            T = 0.5
+            a = simulate_restored(p, st, lam, T, m, kr)
+            b = simulate_restored(p, st2, lam, T, m, kr)
+            dT = max(abs(x - y) for u, w in zip(a, b) for x, y in zip(u.final, w.final))
+            self.assertLessEqual(dT, d0 * math.exp(K * T) + 1e-8)
+            c = simulate_restored(p, st, lam, T, m, kr)
+            self.assertEqual([u.final for u in a], [u.final for u in c])
+
+
+class NetCurve(unittest.TestCase):
+    """lean/NetCurve.lean: the group threshold thrN and let-go surface lgN. Against
+    group_comes_home, group_lets_go, group_home_threshold, group_letgo_threshold."""
+
+    P = DEFAULTS
+    lamc = lambda_c(DEFAULTS)
+
+    def group(self, rnd, k=2):
+        m = [[(rnd.uniform(0.2, 1.5) if i != j else 0.0) for j in range(k)] for i in range(k)]
+        if rnd.random() < 0.5:
+            m[0][k - 1] = 0.0  # one-way shares too
+        E = [rnd.uniform(0.3, 1) for _ in range(k)]
+        A = [rnd.uniform(0, 0.5) for _ in range(k)]
+        return m, E, A
+
+    @proves("NetCurve.n_path_of", "NetCurve.n_stays", "NetCurve.n_order", "NetCurve.n_diag",
+            "NetCurve.n_cube_alike", "NetCurve.cube_bottom", "NetCurve.n_shift", "NetCurve.n_close_at")
+    def test_order(self):
+        """Group paths from ordered starts stay ordered, cell by cell; one self copied to every
+        cell is a group path."""
+        rnd = random.Random(4201)
+        lam = self.lamc / 2
+        for _ in range(10):
+            m, E, A = self.group(rnd, 3)
+            lo = [(rnd.uniform(0, 0.5), e, a) for e, a in zip(E, A)]
+            hi = [(c + rnd.uniform(0, 0.3), e - rnd.uniform(0, e), min(1, a + rnd.uniform(0, 0.3)))
+                  for c, e, a in lo]
+            a_ = simulate_restored(self.P, lo, lam, 50.0, m, 1.0)
+            b_ = simulate_restored(self.P, hi, lam, 50.0, m, 1.0)
+            for u, w in zip(a_, b_):
+                self.assertLessEqual(u.final[0], w.final[0] + 1e-7)
+                self.assertGreaterEqual(u.final[1], w.final[1] - 1e-7)
+                self.assertLessEqual(u.final[2], w.final[2] + 1e-7)
+            one = simulate(self.P, lo[0], lam, 50.0).final
+            alike = simulate_restored(self.P, [lo[0]] * 3, lam, 50.0, m, 1.0)
+            for tr in alike:
+                self.assertLess(max(abs(x - y) for x, y in zip(tr.final, one)), 1e-6)
+
+    @proves("NetCurve.home_squeeze", "NetCurve.V_squeeze", "NetCurve.n_home_of_single",
+            "NetCurve.n_home_single_of", "NetCurve.n_letgo_of_single", "NetCurve.n_letgo_single_of",
+            "NetCurve.n_home_up", "NetCurve.n_letgo_down", "NetCurve.n_not_both",
+            "NetCurve.n_home_of_thr", "NetCurve.n_not_home_of_thr", "NetCurve.n_letgo_of_lg",
+            "NetCurve.n_not_letgo_of_lg")
+    def test_squeezed(self):
+        """A group whose every cell is above one self that comes home comes home; below one
+        that lets go, it lets go; a group cannot do both."""
+        rnd = random.Random(4202)
+        lam = self.lamc / 2
+        for _ in range(6):
+            m, E, A = self.group(rnd)
+            e0, a0 = max(E), min(A)
+            t = home_threshold(self.P, lam, e0, a0, iters=10)
+            if t < 0.9:
+                st = [(rnd.uniform(t + 0.05, 1), e, a) for e, a in zip(E, A)]
+                self.assertTrue(group_comes_home(self.P, st, lam, m, 1.0))
+            e1, a1 = min(E), max(A)
+            l = letgo_threshold(self.P, lam, e1, a1, iters=10)
+            if l > 0.1:
+                st = [(rnd.uniform(0, l - 0.05), e, a) for e, a in zip(E, A)]
+                self.assertTrue(group_lets_go(self.P, st, lam, m, 1.0))
+                self.assertFalse(group_comes_home(self.P, st, lam, m, 1.0))
+
+    @proves("NetCurve.asis_home", "NetCurve.v_letgo", "NetCurve.n_home_open", "NetCurve.n_letgo_open")
+    def test_open(self):
+        """Asis and the let-go rest are their own endings, and small nudges of a group start
+        keep its ending."""
+        rnd = random.Random(4203)
+        lam = self.lamc / 2
+        V = letgo_rest(self.P, lam)
+        self.assertTrue(group_comes_home(self.P, [ASIS, ASIS], lam, [[0, 1], [1, 0]], 1.0))
+        self.assertTrue(group_lets_go(self.P, [V, V], lam, [[0, 1], [1, 0]], 1.0))
+        for _ in range(4):
+            m, E, A = self.group(rnd)
+            st = [(rnd.random(), e, a) for e, a in zip(E, A)]
+            home = group_comes_home(self.P, st, lam, m, 1.0)
+            lets = group_lets_go(self.P, st, lam, m, 1.0)
+            nudged = [tuple(min(1.0, max(0.0, x + rnd.uniform(-1e-5, 1e-5))) for x in s) for s in st]
+            if home:
+                self.assertTrue(group_comes_home(self.P, nudged, lam, m, 1.0))
+            if lets:
+                self.assertTrue(group_lets_go(self.P, nudged, lam, m, 1.0))
+
+    @proves("NetCurve.thrN_set_bdd", "NetCurve.thrN_mem", "NetCurve.n_cube_of", "NetCurve.n_home_above",
+            "NetCurve.n_not_home_below", "NetCurve.n_not_home_zero", "NetCurve.n_home_iff",
+            "NetCurve.thrN_le", "NetCurve.le_thrN", "NetCurve.thrN_alike", "NetCurve.thrN_mono",
+            "NetCurve.thrN_upper")
+    def test_threshold(self):
+        """The group threshold is in [0, 1], between one self's at the group's extremes, equal
+        to one self's for an alike group, and rises with outside words."""
+        rnd = random.Random(4204)
+        lam = self.lamc / 2
+        for _ in range(3):
+            m, E, A = self.group(rnd)
+            g = group_home_threshold(self.P, lam, E, A, m, 1.0, iters=12)
+            lo = home_threshold(self.P, lam, min(E), max(A), iters=12)
+            hi = home_threshold(self.P, lam, max(E), min(A), iters=12)
+            self.assertTrue(0 <= g <= 1)
+            self.assertLessEqual(lo, g + 1e-3)
+            self.assertLessEqual(g, hi + 1e-3)
+            g2 = group_home_threshold(self.P, lam, [min(1, e + 0.05) for e in E], A, m, 1.0, iters=12)
+            self.assertLessEqual(g, g2 + 1e-3)
+            self.assertFalse(group_comes_home(self.P, [(0.0, e, a) for e, a in zip(E, A)], lam, m, 1.0))
+        e, a = 0.8, 0.1
+        self.assertAlmostEqual(group_home_threshold(self.P, lam, [e, e], [a, a], [[0, 1], [0.5, 0]], 1.0,
+                                                    iters=12),
+                               home_threshold(self.P, lam, e, a, iters=12), delta=1e-3)
+
+    @proves("NetCurve.thrN_zero_above", "NetCurve.thrN_zero_at_lc", "NetCurve.group_threshold_curve")
+    def test_curve(self):
+        """Above λc the group threshold is 0; below it is not, for some group start."""
+        rnd = random.Random(4205)
+        m, E, A = self.group(rnd)
+        self.assertEqual(group_home_threshold(self.P, 1.2 * self.lamc, E, A, m, 1.0, iters=8), 2 ** -8)
+        self.assertGreater(group_home_threshold(self.P, self.lamc / 2, [1.0, 1.0], [0.0, 0.0], m, 1.0,
+                                                iters=8), 0.1)
+
+    @proves("NetCurve.lgN_set_bdd", "NetCurve.lgN_mem", "NetCurve.n_letgo_of_lt",
+            "NetCurve.le_lgN_of_letgo", "NetCurve.n_letgo_iff", "NetCurve.lg_le_lgN", "NetCurve.lgN_le_lg",
+            "NetCurve.lgN_alike", "NetCurve.lgN_mono", "NetCurve.lgN_le_thrN", "NetCurve.three_bandsN")
+    def test_letgo_surface(self):
+        """The group let-go surface is between one self's at the group's extremes and never
+        above the group threshold."""
+        rnd = random.Random(4206)
+        lam = self.lamc / 2
+        for _ in range(2):
+            m, E, A = self.group(rnd)
+            l = group_letgo_threshold(self.P, lam, E, A, m, 1.0, iters=12)
+            g = group_home_threshold(self.P, lam, E, A, m, 1.0, iters=12)
+            lo = letgo_threshold(self.P, lam, min(E), max(A), iters=12)
+            hi = letgo_threshold(self.P, lam, max(E), min(A), iters=12)
+            self.assertTrue(0 <= l <= 1)
+            self.assertLessEqual(lo, l + 1e-3)
+            self.assertLessEqual(l, hi + 1e-3)
+            self.assertLessEqual(l, g + 1e-3)
+
+
+class NetLasting(unittest.TestCase):
+    """lean/NetLasting.lean: lasting Eclipse for groups. Against group_lasting,
+    simulate_restored, eclipse_equilibria and lasting_window."""
+
+    P = DEFAULTS
+
+    @proves("NetLasting.fin_min_max", "NetLasting.n_lasting_attracts", "NetLasting.group_window",
+            "NetLasting.group_third_ending_any")
+    def test_attracts(self):
+        """Groups whose cells all start near a lasting resting Eclipse settle there, every cell,
+        whatever the shares; at app constants such a rest exists only inside the window."""
+        rnd = random.Random(4301)
+        lo, hi = lasting_window(self.P)
+        for f in (0.3, 0.6, 0.9):
+            lam = lo + f * (hi - lo)
+            rests = [r for r in eclipse_equilibria(self.P, lam)
+                     if all(z.real < 0 for z in eigenvalues3(jacobian(self.P, r, lam)))]
+            self.assertEqual(len(rests), 1)
+            rest = rests[0]
+            for _ in range(2):
+                k = rnd.randint(1, 3)
+                m = [[rnd.uniform(0, 2) if i != j else 0.0 for j in range(k)] for i in range(k)]
+                st = [tuple(min(1, max(0, x + rnd.uniform(-0.005, 0.005))) for x in rest) for _ in range(k)]
+                end = group_lasting(self.P, lam, st, m, rnd.uniform(0, 2))
+                self.assertIsNotNone(end)
+                self.assertLess(max(abs(x - y) for x, y in zip(end, rest)), 1e-6)
+                self.assertTrue(0 < end[0] < end[1])
+
+    @proves("NetLasting.group_third_ending")
+    def test_box(self):
+        """At app constants and 3/80 < 27λ < 11/250, a group starting in the box keeps every
+        self between 0.73 and 0.77 and every outside word above 0.96."""
+        rnd = random.Random(4302)
+        for lam27 in (0.038, 0.041, 0.0435):
+            lam = lam27 / 27
+            k = 3
+            m = [[rnd.uniform(0, 2) if i != j else 0.0 for j in range(k)] for i in range(k)]
+            st = [(rnd.uniform(0.731, 0.769), rnd.uniform(4339 / 4500, 4411 / 4500),
+                   rnd.uniform(1319 / 1800, 1481 / 1800)) for _ in range(k)]
+            for tr in simulate_restored(self.P, st, lam, 500.0, m, 1.0):
+                for C, E, A in tr.states:
+                    self.assertTrue(0.73 < C < 0.77 and E > 0.96)
+
+    @proves("NetLasting.group_band_app", "NetLasting.group_band_any")
+    def test_band(self):
+        """In the box the group let-go surface is at most 0.73 and the group threshold at least
+        0.77."""
+        lam = 0.041 / 27
+        E, A = [0.97, 0.975], [0.75, 0.78]
+        m = [[0, 1], [0.4, 0]]
+        self.assertGreaterEqual(group_home_threshold(self.P, lam, E, A, m, 1.0, iters=10), 0.77)
+        self.assertLessEqual(group_letgo_threshold(self.P, lam, E, A, m, 1.0, iters=10), 0.73)
 
 
 class LeanCoverage(unittest.TestCase):
