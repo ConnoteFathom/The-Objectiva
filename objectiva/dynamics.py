@@ -642,3 +642,46 @@ def home_threshold(p: Params, lam: float, E0: float, A0: float, t_end: float = 2
         else:
             lo = mid
     return hi
+
+
+def letgo_rest(p: Params, lam: float) -> State | None:
+    """The let-go rest V = (0, v, 1 - v) when it is a trap (lean/Split.lean): v is the larger root
+    of delta v (1 - v) = beta lam, with 1/2 < v < 1 and alpha (1 - v) < gamma v. Split.v_exists:
+    there is one for every 0 < lam < lambda_c. None when there is no such trap."""
+    roots = vanature_roots(p, lam)
+    if roots is None:
+        return None
+    v = roots[1]
+    if not (0.5 < v < 1 and p.alpha * (1 - v) < p.gamma * v):
+        return None
+    return (0.0, v, 1 - v)
+
+
+def lets_go(p: Params, s0: State, lam: float, t_end: float = 2000.0, tol: float = 1e-3) -> bool:
+    """Whether the path from s0 ends at the let-go rest V (Split.LetGo in lean/Split.lean)."""
+    V = letgo_rest(p, lam)
+    if V is None:
+        return False
+    end = simulate(p, s0, lam, t_end).final
+    return all(abs(x - y) < tol for x, y in zip(end, V))
+
+
+def letgo_threshold(p: Params, lam: float, E0: float, A0: float, t_end: float = 2000.0,
+                    iters: int = 30) -> float:
+    """The let-go surface (Split.lg in lean/Split.lean): the largest self C0 from which
+    (C0, E0, A0) lets go, found by halving. A start with C0 < 1 lets go exactly when C0 is below
+    this number (Split.letgo_iff); it is never above home_threshold (Split.lg_le_thr). Between
+    the two the start neither lets go nor comes home (Split.three_bands): a lasting Eclipse, or the
+    saddle's surface. 0.0 means no start with this E0, A0 lets go."""
+    if lets_go(p, (1.0, E0, A0), lam, t_end):
+        return 1.0
+    if not lets_go(p, (0.0, E0, A0), lam, t_end):
+        return 0.0
+    lo, hi = 0.0, 1.0
+    for _ in range(iters):
+        mid = (lo + hi) / 2
+        if lets_go(p, (mid, E0, A0), lam, t_end):
+            lo = mid
+        else:
+            hi = mid
+    return lo
