@@ -610,6 +610,33 @@ def simulate_restored(p: Params, states: list[State], lam: Force, t_end: float,
     per_time = [cells(y) for y in ys]
     return [Trajectory(ts, [row[k] for row in per_time]) for k in range(len(states))]
 
+def net_fates(states: list[State], m: list[list[float]], kappa_r: float = 1.0) -> list[str]:
+    """The three fates of lean/NetFates.lean, read off the links and the starting holds.
+
+    Restoration pulls cell i toward j when m[i][j] > 0, so a chain follows those links.
+    A cell is "lost" when no chain leads from it to a cell holding something at the
+    start (its hold stays exactly 0 for good), "home" when every cell it has a chain to
+    is reached (it comes home under any force where one self does: above lambda_c, and at
+    lambda_c when alpha > gamma), and "held" when it is reached but has a chain to a lost
+    cell (alive after the start, held below a fixed level below 1 for good). With shares
+    that go both ways no cell is "held". With kappa_r = 0 there are no chains."""
+    k = len(states)
+    linked = [[kappa_r > 0 and m[i][j] > 0 for j in range(k)] for i in range(k)]
+    reach = []
+    for i in range(k):
+        seen, todo = {i}, [i]
+        while todo:
+            a = todo.pop()
+            for b in range(k):
+                if linked[a][b] and b not in seen:
+                    seen.add(b)
+                    todo.append(b)
+        reach.append(seen)
+    reached = [any(states[j][0] > 0 for j in reach[i]) for i in range(k)]
+    return ["lost" if not reached[i] else "home" if all(reached[j] for j in reach[i]) else "held"
+            for i in range(k)]
+
+
 def classify(s: State, tol: float = 1e-4) -> str:
     """Name the end state a trajectory sits at: asis, vanature, eclipse or unresolved."""
     C, E, A = s
