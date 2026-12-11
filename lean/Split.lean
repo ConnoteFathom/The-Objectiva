@@ -119,8 +119,9 @@ theorem deriv_pos_false (f F : ℝ → ℝ) (l L : ℝ) (hf : ∀ t, 0 ≤ t →
       exact (hd x (le_of_lt hx)).hasDerivWithinAt
     · intro x hx
       rw [interior_Ici] at hx
+      have hx0 : 0 < x := hx
       have := (hT₀ (x + T₀) (by linarith)).1
-      show 0 ≤ F (x + T₀) - L / 2
+      change 0 ≤ F (x + T₀) - L / 2
       linarith
   obtain ⟨T₁, hT₁⟩ := eventually_atTop.1 (hl.eventually (gt_mem_nhds (show l < l + 1 by linarith)))
   set X := l + 1 - f T₀ with hX
@@ -128,8 +129,8 @@ theorem deriv_pos_false (f F : ℝ → ℝ) (l L : ℝ) (hf : ∀ t, 0 ≤ t →
   have ht0 : 0 ≤ t := by positivity
   have h1 := hg (mem_Ici.2 le_rfl) (mem_Ici.2 ht0) ht0
   simp only [zero_add, mul_zero, sub_zero] at h1
-  have h2 := hT₁ (t + T₀) (by linarith [le_abs_self T₁, abs_nonneg X, div_nonneg
-    (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) (abs_nonneg X)) hL.le])
+  have hdiv : 0 ≤ 2 * |X| / L := div_nonneg (by positivity) hL.le
+  have h2 := hT₁ (t + T₀) (by linarith [le_abs_self T₁, abs_nonneg X])
   have hL0 : L ≠ 0 := hL.ne'
   have e1 : L / 2 * (2 * |X| / L) = |X| := by
     rw [mul_div_assoc', div_eq_iff hL0]
@@ -191,13 +192,13 @@ theorem v_path (α β γ δ η lam v : ℝ) (hv0 : 0 ≤ v) (hvL : δ * v * (1 -
     rw [sub_zero, max_eq_left hv0]
     ring
   refine ⟨rfl, rfl, rfl, fun t _ => ?_, fun t _ => ?_, fun t _ => ?_⟩
-  · show HasDerivAt (fun _ => (0 : ℝ)) (exoC α γ 0 v (1 - v)) t
+  · change HasDerivAt (fun _ => (0 : ℝ)) (exoC α γ 0 v (1 - v)) t
     rw [h1]
     exact hasDerivAt_const t 0
-  · show HasDerivAt (fun _ => v) (exoE β δ lam v (1 - v)) t
+  · change HasDerivAt (fun _ => v) (exoE β δ lam v (1 - v)) t
     rw [h2]
     exact hasDerivAt_const t v
-  · show HasDerivAt (fun _ => 1 - v) (exoA η 0 v (1 - v)) t
+  · change HasDerivAt (fun _ => 1 - v) (exoA η 0 v (1 - v)) t
     rw [h3]
     exact hasDerivAt_const t (1 - v)
 
@@ -291,7 +292,7 @@ theorem down_push_E (β δ lam a e E A d : ℝ) (hδ : 0 ≤ δ) (hE0 : 0 ≤ E)
   have hb : -(δ * d) ≤ δ * (1 - A) * (1 - E) - β * lam := by
     have e1 : δ * (1 - a - d) * (1 - E) ≤ δ * (1 - A) * (1 - E) :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (by linarith) hδ) h1E
-    rw [hEd] at e1 h1E
+    rw [hEd] at e1 h1E ⊢
     have e4 : δ * (1 - a - d) * (1 - (e - d))
         = δ * (1 - a) * (1 - e) + δ * (1 - a) * d - δ * d * (1 - (e - d)) := by ring
     have : 0 ≤ δ * (1 - a) * d := mul_nonneg (mul_nonneg hδ (by linarith)) hd.le
@@ -371,7 +372,7 @@ theorem down_state_kept (α β γ δ η lam c e a T : ℝ) (C E A : ℝ → ℝ)
 order, falls in the order to the let-go rest. P = ((2v − 1)k/2, v − 2(1 − v)k, 1 − v + k)
 for any small k > 0. -/
 theorem top_goesV (α β γ δ η lam v k : ℝ) (Z₁ Z₂ Z₃ : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ)
-    (hδ : 0 < δ) (hη : 0 < η) (hv1 : 1 / 2 < v) (hv2 : v < 1)
+    (hδ : 0 < δ) (hη : 0 < η) (hv2 : v < 1)
     (hvL : δ * v * (1 - v) = β * lam) (hk0 : 0 < k) (hk1 : 4 * k ≤ 2 * v - 1)
     (hk2 : k * (α + γ) < γ * v - α * (1 - v))
     (hp : IsPath α β γ δ η lam ((2 * v - 1) * k / 2) (v - 2 * (1 - v) * k) (1 - v + k)
@@ -557,7 +558,7 @@ theorem letgo_open (α β γ δ η lam v c e a : ℝ) (hα : 0 ≤ α) (hγ : 0 
     by rw [heP]; nlinarith [mul_nonneg (show (0 : ℝ) ≤ 1 - v by linarith) hk0.le],
     by rw [haP]; linarith, by rw [haP]; linarith⟩
   obtain ⟨P₁, P₂, P₃, hpP⟩ := path_of α β γ δ η lam cP eP aP hα hγ hδ.le hη.le hL hP
-  have hPV := top_goesV α β γ δ η lam v k P₁ P₂ P₃ hα hγ hδ hη hv1 hv2 hvL hk0 hk1 hk2 hpP
+  have hPV := top_goesV α β γ δ η lam v k P₁ P₂ P₃ hα hγ hδ hη hv2 hvL hk0 hk1 hk2 hpP
   -- the path from (c, e, a) gets well below P
   obtain ⟨C, E, A, hp⟩ := path_of α β γ δ η lam c e a hα hγ hδ.le hη.le hL hx
   obtain ⟨tC, tE, tA⟩ := hl C E A hp
@@ -703,7 +704,7 @@ theorem lg_lower (α β γ δ η lam v e a s : ℝ) (hα : 0 ≤ α) (hγ : 0 �
     (hs : s < lg α β γ δ η lam v e a) :
     ∃ ε > 0, ∀ e' a', 0 ≤ e' → e' ≤ 1 → 0 ≤ a' → a' ≤ 1 → |e' - e| < ε → |a' - a| < ε →
       s < lg α β γ δ η lam v e' a' := by
-  rcases lt_or_le s 0 with hs0 | hs0
+  rcases lt_or_ge s 0 with hs0 | hs0
   · exact ⟨1, one_pos, fun e' a' _ _ _ _ _ _ =>
       lt_of_lt_of_le hs0 (lg_mem α β γ δ η lam v e' a').1⟩
   have hl1 := (lg_mem α β γ δ η lam v e a).2
@@ -727,7 +728,7 @@ theorem lg_upper (α β γ δ η lam v e a s : ℝ) (hα : 0 < α) (hγ : 0 ≤ 
   have hL : 0 < β * lam := by
     rw [← hvL]
     exact mul_pos (mul_pos hδ (by linarith)) (by linarith)
-  rcases lt_or_le 1 s with hs1 | hs1
+  rcases lt_or_ge 1 s with hs1 | hs1
   · exact ⟨1, one_pos, fun e' a' _ _ _ _ _ _ =>
       lt_of_le_of_lt (lg_mem α β γ δ η lam v e' a').2 hs1⟩
   have hl0 := (lg_mem α β γ δ η lam v e a).1
@@ -804,7 +805,7 @@ theorem lg_continuous (α β γ δ η lam v : ℝ) (hα : 0 < α) (hγ : 0 ≤ �
     (d2.trans_le (min_le_left _ _))
   have u := h₂ q.1 q.2 f0 f1 b0 b1 (d1.trans_le (min_le_right _ _))
     (d2.trans_le (min_le_right _ _))
-  show dist (lg α β γ δ η lam v q.1 q.2) (lg α β γ δ η lam v p.1 p.2) < ε
+  change dist (lg α β γ δ η lam v q.1 q.2) (lg α β γ δ η lam v p.1 p.2) < ε
   rw [Real.dist_eq, abs_lt]
   constructor <;> linarith
 
@@ -948,7 +949,7 @@ theorem v_exists (α β γ δ lam : ℝ) (hα : 0 < α) (hγ : 0 < γ) (hδ : 0 
     have h1 : 1 ≤ s ^ 2 := by nlinarith
     nlinarith [mul_le_mul_of_nonneg_left h1 hδ.le]
   refine ⟨(1 + s) / 2, by linarith, by linarith, by linear_combination (-1 / 4 : ℝ) * hs2', ?_⟩
-  rcases le_or_lt α γ with hαγ | hαγ
+  rcases le_or_gt α γ with hαγ | hαγ
   · have h1 : α * (1 - s) ≤ γ * (1 - s) := mul_le_mul_of_nonneg_right hαγ (by linarith)
     nlinarith [mul_pos hγ hs0]
   · have h1 := hlc hαγ

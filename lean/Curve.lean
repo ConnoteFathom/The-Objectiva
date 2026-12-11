@@ -60,7 +60,7 @@ theorem gw_mono (f f' : ℝ → ℝ) (K : ℝ) (hf : ∀ t, 0 ≤ t → HasDeriv
     rw [interior_Ici] at hx
     have h := hge x (le_of_lt hx)
     have he := exp_pos (K * x)
-    show 0 ≤ f' x * exp (K * x) + f x * (exp (K * x) * K)
+    change 0 ≤ f' x * exp (K * x) + f x * (exp (K * x) * K)
     nlinarith [mul_nonneg (by linarith : 0 ≤ f' x + K * f x) he.le]
 
 /-- If f' ≥ −K f and f is above 0 at time s, it stays above 0 after s. -/
@@ -93,7 +93,8 @@ theorem gw_strict (f f' : ℝ → ℝ) (K : ℝ) (hf : ∀ t, 0 ≤ t → HasDer
     (hasDerivAt_iff_tendsto_slope.1 hG).eventually (lt_mem_nhds hpos)
   have hsub : 𝓝[>] s ≤ 𝓝[≠] s := nhdsWithin_mono s (fun y (hy : s < y) => ne_of_gt hy)
   have hio : ∀ᶠ y in 𝓝[>] s, y ∈ Ioo s (s + 1) := Ioo_mem_nhdsGT (by linarith)
-  obtain ⟨y, hy1, hy2⟩ := ((hsub hev).and hio).exists
+  have hev' : ∀ᶠ y in 𝓝[>] s, 0 < slope G s y := hsub hev
+  obtain ⟨y, hy1, hy2⟩ := (hev'.and hio).exists
   rw [slope_def_field] at hy1
   have hd : 0 < y - s := by linarith [hy2.1]
   have hGy : 0 < G y - G s := (div_pos_iff_of_pos_right hd).1 hy1
@@ -245,7 +246,6 @@ theorem home_of_under (α β γ δ η lam c e a : ℝ) (C E A : ℝ → ℝ) (h�
     have h2 := hT₁ t ht
     have h3 : (1 - A 0) * exp (-η * t) ≤ 1 * exp (-η * t) :=
       mul_le_mul_of_nonneg_right (by rw [hA0]; linarith) (exp_pos _).le
-    simp only at h1
     linarith
   -- then the outside word shrinks at rate s = βλ − δu
   set s := β * lam - δ * u with hs
@@ -254,7 +254,7 @@ theorem home_of_under (α β γ δ η lam c e a : ℝ) (C E A : ℝ → ℝ) (h�
     s (Return.shift_deriv E _ T₁ hT₁0 hE) (fun t ht => by
       obtain ⟨c0, c1, e0, e1, a0, a1⟩ := hcube (t + T₁) (by linarith)
       have hA' := hAu (t + T₁) (by linarith)
-      show -β * lam * E (t + T₁) + δ * (1 - A (t + T₁)) * (1 - E (t + T₁)) * E (t + T₁)
+      change -β * lam * E (t + T₁) + δ * (1 - A (t + T₁)) * (1 - E (t + T₁)) * E (t + T₁)
         ≤ -s * E (t + T₁)
       have h1 : (1 - A (t + T₁)) * (1 - E (t + T₁)) ≤ u := by nlinarith
       rw [hs]
@@ -313,8 +313,13 @@ theorem home_of_under (α β γ δ η lam c e a : ℝ) (C E A : ℝ → ℝ) (h�
     have h916 : 9 / 16 ≤ (1 - u) * (1 - u) := by nlinarith
     have hγE : γ * E t ≤ γ * u := mul_le_mul_of_nonneg_left hEt.le hγ
     nlinarith [mul_le_mul_of_nonneg_left hAE hα.le, mul_le_mul_of_nonneg_left h916 hα.le]
-  · have h1 : (1 - A t) * (1 - E t) ≤ u := by nlinarith
-    nlinarith [mul_le_mul_of_nonneg_left h1 hδ]
+  · have h1 : (1 - A t) * (1 - E t) ≤ u := by
+      have := mul_le_mul_of_nonneg_left (show 1 - E t ≤ 1 by linarith)
+        (show (0 : ℝ) ≤ 1 - A t by linarith)
+      linarith
+    have := mul_le_mul_of_nonneg_left h1 hδ
+    have e1 : δ * ((1 - A t) * (1 - E t)) = δ * (1 - A t) * (1 - E t) := by ring
+    linarith
 
 /-! ## Paths come strictly apart -/
 
@@ -386,7 +391,7 @@ theorem strict_after (α β γ δ η lam c e a c' e' a' t₀ : ℝ) (C E A C' E'
     refine gw_pos E (fun t => exoE β δ lam (E t) (A t)) (β * lam) p5 (fun s hs => ?_) t₀ t ht₀
       ht (by linarith [(hcx t₀ ht₀).1])
     obtain ⟨c0, c1, e0, e1, a0, a1⟩ := hcx s hs
-    show -(β * lam) * E s ≤ -β * lam * E s + δ * (1 - A s) * (1 - E s) * E s
+    change -(β * lam) * E s ≤ -β * lam * E s + δ * (1 - A s) * (1 - E s) * E s
     have := mul_nonneg (mul_nonneg (mul_nonneg hδ.le (by linarith : 0 ≤ 1 - A s))
       (by linarith : 0 ≤ 1 - E s)) e0
     nlinarith
@@ -425,7 +430,7 @@ theorem strict_after (α β γ δ η lam c e a c' e' a' t₀ : ℝ) (C E A C' E'
       show 0 ≤ E t₂ - E' t₂
       linarith [(ord t₂ (by linarith)).2.1]) (by
       have ht₂0 : 0 ≤ t₂ := by linarith
-      show -(β * lam + δ) * (E t₂ - E' t₂) <
+      change -(β * lam + δ) * (E t₂ - E' t₂) <
         exoE β δ lam (E t₂) (A t₂) - exoE β δ lam (E' t₂) (A' t₂)
       obtain ⟨c0, c1, e0, e1, a0, a1⟩ := hcx t₂ ht₂0
       obtain ⟨d0, d1, f0, f1, b0, b1⟩ := hcy t₂ ht₂0
@@ -479,7 +484,7 @@ theorem thr_upper (α β γ δ η lam e a s : ℝ) (hα : 0 < α) (hγ : 0 ≤ �
     (hs : thr α β γ δ η lam e a < s) :
     ∃ ε > 0, ∀ e' a', 0 ≤ e' → e' ≤ 1 → 0 ≤ a' → a' ≤ 1 → |e' - e| < ε → |a' - a| < ε →
       thr α β γ δ η lam e' a' < s := by
-  rcases lt_or_le 1 s with hs1 | hs1
+  rcases lt_or_ge 1 s with hs1 | hs1
   · exact ⟨1, one_pos, fun e' a' _ _ _ _ _ _ =>
       lt_of_le_of_lt (thr_mem α β γ δ η lam e' a').2 hs1⟩
   set θ := thr α β γ δ η lam e a with hθ
@@ -501,7 +506,7 @@ theorem thr_lower (α β γ δ η lam e a s : ℝ) (hα : 0 < α) (hγ : 0 ≤ �
     (hs : s < thr α β γ δ η lam e a) :
     ∃ ε > 0, ∀ e' a', 0 ≤ e' → e' ≤ 1 → 0 ≤ a' → a' ≤ 1 → |e' - e| < ε → |a' - a| < ε →
       s < thr α β γ δ η lam e' a' := by
-  rcases lt_or_le s 0 with hs0 | hs0
+  rcases lt_or_ge s 0 with hs0 | hs0
   · exact ⟨1, one_pos, fun e' a' _ _ _ _ _ _ =>
       lt_of_lt_of_le hs0 (thr_mem α β γ δ η lam e' a').1⟩
   set θ := thr α β γ δ η lam e a with hθ
@@ -565,7 +570,7 @@ theorem thr_continuous (α β γ δ η lam : ℝ) (hα : 0 < α) (hγ : 0 ≤ γ
     (d2.trans_le (min_le_left _ _))
   have u := h₂ q.1 q.2 f0 f1 b0 b1 (d1.trans_le (min_le_right _ _))
     (d2.trans_le (min_le_right _ _))
-  show dist (thr α β γ δ η lam q.1 q.2) (thr α β γ δ η lam p.1 p.2) < ε
+  change dist (thr α β γ δ η lam q.1 q.2) (thr α β γ δ η lam p.1 p.2) < ε
   rw [Real.dist_eq, abs_lt]
   constructor <;> linarith
 
@@ -644,7 +649,7 @@ theorem thr_face (α β γ δ η lam a : ℝ) (hα : 0 < α) (hγ : 0 ≤ γ) (h
     have hdec := Return.decay E (fun t => exoE β δ lam (E t) (A t)) (-δ) hp.2.2.2.2.1
       (fun s hs => by
         obtain ⟨c0, c1, e0, e1, a0, a1⟩ := hcube s hs
-        show -β * lam * E s + δ * (1 - A s) * (1 - E s) * E s ≤ -(-δ) * E s
+        change -β * lam * E s + δ * (1 - A s) * (1 - E s) * E s ≤ -(-δ) * E s
         have h1 : (1 - A s) * (1 - E s) ≤ 1 := by nlinarith
         nlinarith [mul_nonneg hL.le e0, mul_le_mul_of_nonneg_left h1 (mul_nonneg hδ e0)]) t ht
     rw [hp.2.1, zero_mul] at hdec
