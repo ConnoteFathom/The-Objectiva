@@ -26,7 +26,7 @@ from objectiva.dynamics import (
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
     bottleneck_delay_bound, bottleneck_passage_bounds, bottleneck_sigma, bottleneck_upper_bound, growth_delay,
     smallest_strip, vanature_rate, vanature_slope, restore, rhs_restored, simulate_restored,
-    comes_home, home_threshold, lasting_window, letgo_rest, letgo_threshold, lets_go,
+    comes_home, home_threshold, lasting_window, letgo_rest, letgo_threshold, lets_go, net_fates,
 )
 from objectiva.paper import certified_relapse_kick, smallest_relapse_kick, time_to_box
 from objectiva.bath import Bath, agreed
@@ -3373,6 +3373,221 @@ class NetHome(unittest.TestCase):
                 self.assertEqual(classify(tr.final, tol=1e-3), "asis", (p, lam, st))
             low = simulate(p, (min(s[0] for s in st), 1.0, 0.0), lam, 4000.0)
             self.assertEqual(classify(low.final, tol=1e-3), "asis")
+
+
+class NetFates(unittest.TestCase):
+    """lean/NetFates.lean against net_fates and simulate_restored: groups where some selves
+    have let go. Every cell is lost (0 for good), home, or held back by a lost one."""
+
+    def net(self, rnd, both_ways=False, k=None):
+        """A random network with some cells at 0 and shares that may go one way only."""
+        k = k or rnd.randint(2, 6)
+        m = [[0.0] * k for _ in range(k)]
+        for i in range(k):
+            for j in range(k):
+                if i != j and rnd.random() < 0.35:
+                    m[i][j] = rnd.uniform(0.2, 1)
+        if both_ways:
+            for i in range(k):
+                for j in range(i):
+                    m[i][j] = m[j][i] = max(m[i][j], m[j][i])
+        st = [((0.0 if rnd.random() < 0.45 else rnd.uniform(0.05, 1)), rnd.uniform(0, 1),
+               rnd.uniform(0, 1)) for _ in range(k)]
+        return k, m, st
+
+    def params(self, rnd):
+        p = Params(rnd.uniform(1.5, 8), rnd.uniform(1, 40), rnd.uniform(0.2, 1), rnd.uniform(0.5, 10),
+                   rnd.uniform(0.2, 3))
+        return p, lambda_c(p)
+
+    def chains(self, m, k):
+        reach = []
+        for i in range(k):
+            seen, todo = {i}, [i]
+            while todo:
+                a = todo.pop()
+                for b in range(k):
+                    if m[a][b] > 0 and b not in seen:
+                        seen.add(b)
+                        todo.append(b)
+            reach.append(seen)
+        return reach
+
+    @proves("NetFates.lost_closed", "NetFates.lost_start", "NetFates.clear_reached", "NetFates.sym_clear",
+            "NetFates.fates_disjoint", "NetFates.chain_zero")
+    def test_chains(self):
+        """Links out of a lost cell lead to lost cells; a lost cell starts at 0; a clear cell is
+        reached; with shares both ways no cell is held; with no shares a chain goes nowhere."""
+        rnd = random.Random(951)
+        for case in range(400):
+            k, m, st = self.net(rnd, both_ways=case % 2 == 0)
+            fates = net_fates(st, m)
+            reach = self.chains(m, k)
+            for i in range(k):
+                self.assertIn(fates[i], ("lost", "home", "held"))
+                if fates[i] == "lost":
+                    self.assertEqual(st[i][0], 0.0)
+                    for j in range(k):
+                        if m[i][j] > 0:
+                            self.assertEqual(fates[j], "lost")
+                if fates[i] == "home":
+                    self.assertTrue(all(fates[j] != "lost" for j in reach[i]))
+                if fates[i] == "held":
+                    self.assertTrue(any(fates[j] == "lost" for j in reach[i]))
+            if case % 2 == 0:
+                self.assertNotIn("held", fates)
+            self.assertEqual(net_fates(st, [[0.0] * k for _ in range(k)]),
+                             ["home" if s[0] > 0 else "lost" for s in st])
+
+    @proves("NetFates.lost_stays", "NetFates.lost_single", "NetFates.lost_ends_dir")
+    def test_lost(self):
+        """A lost cell stays at exactly 0, with shares one way too; its E and A are one self's
+        from (0, E, A); above delta/4 it ends at (0, 0, 1)."""
+        rnd = random.Random(952)
+        for case in range(14):
+            p, lc = self.params(rnd)
+            q = p.delta / (4 * p.beta)
+            lam = q * rnd.uniform(1.1, 2) if case % 2 else lc * rnd.uniform(0.3, 1.5)
+            k, m, st = self.net(rnd)
+            kr = rnd.uniform(0.2, 3)
+            trs = simulate_restored(p, st, lam, 400.0, m, kr)
+            for i, f in enumerate(net_fates(st, m)):
+                if f != "lost":
+                    continue
+                self.assertTrue(all(s[0] == 0.0 for s in trs[i].states))
+                one = simulate(p, (0.0, st[i][1], st[i][2]), lam, 400.0)
+                for x, y in zip(trs[i].final, one.final):
+                    self.assertAlmostEqual(x, y, places=5)
+                if case % 2:
+                    C, E, A = trs[i].final
+                    self.assertTrue(C == 0.0 and E < 1e-4 and A > 1 - 1e-4)
+
+    @proves("NetFates.ceiling", "NetFates.drag", "NetFates.drag_chain", "NetFates.drag_out",
+            "NetFates.drag_out_zero")
+    def test_held_back(self):
+        """A quantity with rate at most L(1 - C) - d ends below 1 - d/(2(L + 1)); a cell linked
+        (one way) to a lost one ends below its ceiling; one with a longer chain ends below 1; a
+        cell linked only to lost ones, with a pull above alpha, fades like e^(-(pull - alpha)t)."""
+        rnd = random.Random(953)
+        for _ in range(200):
+            L, d, c = rnd.uniform(0, 5), rnd.uniform(0.01, 3), rnd.uniform(0, 1)
+            for _ in range(4000):  # Euler steps of C' = L(1 - C) - d, at most 1
+                c = min(1.0, c + 0.005 * (L * (1 - c) - d))
+            self.assertLessEqual(c, 1 - d / (2 * (L + 1)) + 1e-9)
+        seen = dragged = 0
+        for case in range(30):
+            p, lc = self.params(rnd)
+            lam = lc * rnd.uniform(1.0, 2.0)
+            k = rnd.randint(3, 5)
+            # cell 0 at 0, nobody links to... cell 1 listens to it, the rest form a one-way chain
+            m = [[0.0] * k for _ in range(k)]
+            m[1][0] = rnd.uniform(0.2, 1)
+            for i in range(2, k):
+                m[i][i - 1] = rnd.uniform(0.2, 1)
+            st = [(0.0, rnd.uniform(0, 1), rnd.uniform(0, 1))] + \
+                 [(rnd.uniform(0.05, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)) for _ in range(k - 1)]
+            kr = rnd.uniform(0.3, 3)
+            self.assertEqual(net_fates(st, m), ["lost"] + ["held"] * (k - 1))
+            trs = simulate_restored(p, st, lam, 600.0, m, kr)
+            L = p.alpha + kr * m[1][0]
+            dd = kr * m[1][0]
+            self.assertLessEqual(trs[1].final[0], 1 - dd / (2 * (L + 1)) + 1e-6)
+            for tr in trs[1:]:
+                self.assertLess(tr.final[0], 1 - 1e-7)
+                self.assertTrue(all(s[0] > 0 for s in tr.states[1:len(tr.states) // 10]))
+                seen += 1
+            # cell 1's only link is to the lost cell: past alpha the pull drags it to let go
+            if kr * m[1][0] > p.alpha:
+                r = kr * m[1][0] - p.alpha
+                for tt, s in zip(trs[1].t, trs[1].states):
+                    self.assertLessEqual(s[0], st[1][0] * math.exp(-r * tt) + 1e-7)
+                dragged += 1
+        self.assertGreater(seen, 60)
+        self.assertGreater(dragged, 0)
+
+    @proves("NetFates.order_sub", "NetFates.home_sub", "NetFates.home_clear", "NetFates.single_above",
+            "NetFates.single_at_lc", "NetFates.home_clear_above", "NetFates.home_clear_at_lc")
+    def test_clear_home(self):
+        """On a part with no links out, the single path from (lowest hold, 1, 0) stays below
+        every cell; a clear cell comes home above lambda_c and at lambda_c (alpha > gamma),
+        whatever the rest of the network does."""
+        rnd = random.Random(954)
+        homes = 0
+        for case in range(20):
+            p, lc = self.params(rnd)
+            lam = lc if case % 2 else lc * rnd.uniform(1.0, 2.0)
+            k, m, st = self.net(rnd)
+            kr = rnd.uniform(0.2, 3)
+            fates = net_fates(st, m)
+            trs = simulate_restored(p, st, lam, 4000.0, m, kr)
+            reach = self.chains(m, k)
+            for i, f in enumerate(fates):
+                if f != "home":
+                    continue
+                homes += 1
+                self.assertEqual(classify(trs[i].final, tol=1e-3), "asis", (p, lam, st, m))
+                part = reach[i]
+                if all(st[j][0] > 0 for j in part):
+                    low = simulate(p, (min(st[j][0] for j in part), 1.0, 0.0), lam, 4000.0)
+                    for j in part:
+                        self.assertGreaterEqual(trs[j].final[0], low.final[0] - 1e-6)
+        self.assertGreater(homes, 10)
+
+    @proves("NetFates.three_fates", "NetFates.three_fates_above", "NetFates.three_fates_at_lc",
+            "NetFates.two_fates_above", "NetFates.two_fates_at_lc", "NetFates.all_reached_above",
+            "NetFates.all_reached_at_lc")
+    def test_fates(self):
+        """Every cell ends as net_fates says: lost at 0, home at Asis, held alive below 1; with
+        shares both ways only lost and home; with every cell reached, the whole network home."""
+        rnd = random.Random(955)
+        count = {"lost": 0, "home": 0, "held": 0}
+        for case in range(24):
+            p, lc = self.params(rnd)
+            lam = lc if case % 3 == 0 else lc * rnd.uniform(1.0, 2.0)
+            k, m, st = self.net(rnd, both_ways=case % 4 == 1)
+            if case % 4 == 3:
+                st[0] = (rnd.uniform(0.05, 1), st[0][1], st[0][2])
+                for i in range(1, k):
+                    m[i][0] = max(m[i][0], 0.3)
+            kr = rnd.uniform(0.2, 3)
+            fates = net_fates(st, m)
+            if case % 4 == 1:
+                self.assertNotIn("held", fates)
+            if case % 4 == 3:
+                self.assertEqual(fates, ["home"] * k)
+            trs = simulate_restored(p, st, lam, 4000.0, m, kr)
+            for f, tr in zip(fates, trs):
+                count[f] += 1
+                C = tr.final[0]
+                if f == "lost":
+                    self.assertEqual(C, 0.0)
+                elif f == "home":
+                    self.assertEqual(classify(tr.final, tol=1e-3), "asis")
+                else:
+                    self.assertLess(C, 1 - 1e-7)
+                    self.assertTrue(all(s[0] > 0 for s in tr.states[1:len(tr.states) // 10]))
+        self.assertTrue(all(v > 0 for v in count.values()), count)
+
+    @proves("NetFates.no_restore", "NetFates.no_restore_above", "NetFates.no_restore_at_lc")
+    def test_no_restore(self):
+        """With kappa_r = 0 the shares do nothing: a cell that holds something comes home, one
+        at 0 stays at 0."""
+        rnd = random.Random(956)
+        for case in range(10):
+            p, lc = self.params(rnd)
+            lam = lc if case % 2 else lc * rnd.uniform(1.0, 2.0)
+            k, m, st = self.net(rnd)
+            a = rhs_restored(p, st, lam, m, 0.0)
+            b = rhs_restored(p, st, lam, [[0.0] * k for _ in range(k)], 1.0)
+            self.assertEqual(a, b)
+            fates = net_fates(st, m, kappa_r=0.0)
+            trs = simulate_restored(p, st, lam, 4000.0, m, 0.0)
+            for s, f, tr in zip(st, fates, trs):
+                self.assertEqual(f, "home" if s[0] > 0 else "lost")
+                if s[0] > 0:
+                    self.assertEqual(classify(tr.final, tol=1e-3), "asis")
+                else:
+                    self.assertEqual(tr.final[0], 0.0)
 
 
 class Objective(unittest.TestCase):
