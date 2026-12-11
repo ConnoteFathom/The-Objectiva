@@ -156,11 +156,11 @@ After the thinking time it replies by fixed rules from where each self-descripti
 
 ## Terms
 
-**Terms** (under **More**) is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a coloured end anywhere opens its entry.
+**Terms** (under **More**) is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a colored end anywhere opens its entry.
 
 ## Read speech
 
-**Read speech** (under **More**) puts a reading beside each line of what its words are doing, from the appendix of *An Existential Theory of What We Are*. Paste words (or one `Name: text` per turn) and press **Read** (or Ctrl+Enter). Each word is underlined in the colour of its axiom: Vanature ("It cannot"), Omniture ("It will"), Candature ("I will be what this is"), Exature ("I am not what that is") and Ambiture ("We will be what we are"). Under the words:
+**Read speech** (under **More**) puts a reading beside each line of what its words are doing, from the appendix of *An Existential Theory of What We Are*. Paste words (or one `Name: text` per turn) and press **Read** (or Ctrl+Enter). Each word is underlined in the color of its axiom: Vanature ("It cannot"), Omniture ("It will"), Candature ("I will be what this is"), Exature ("I am not what that is") and Ambiture ("We will be what we are"). Under the words:
 
 - **Reading**: a short gloss of what the line does, such as *Being, intending itself* for "I will be what I am".
 - **Also possible**: one other way to read it.
@@ -192,7 +192,7 @@ The **verdict** is *It happened* or *It did not happen* when that side reaches k
 2. **An Eclipse keeps both sides.** Each self-description you marked defined by what it is not should start with something held and with an outside "not". When this fails, either the theory is wrong or the reader missed a "not" that you saw.
 3. **Left behind is not let go.** A self the words leave behind ("I am no longer…") keeps a trace, so none should be marked let go. Only a self with nothing left is let go for good.
 
-Your marks were made with the engine's answers in view, so these test whether the theory and your judgement agree, not blind accuracy. The full list of predictions, with what would refute each one, is in [The Objectiva: testable predictions](https://claude.ai/artifact/EWXGCQXAANrbyp3bYnpfF6).
+Your marks were made with the engine's answers in view, so these test whether the theory and your judgment agree, not blind accuracy. The full list of predictions, with what would refute each one, is in [The Objectiva: testable predictions](https://claude.ai/artifact/EWXGCQXAANrbyp3bYnpfF6).
 
 ## Proofs
 
@@ -200,7 +200,7 @@ Your marks were made with the engine's answers in view, so these test whether th
 
 ## Updating
 
-The **dot** in the middle of the logo is the Update button. Its colour says how your copy stands: **blue** (you have the newest), **flashing yellow** (a newer version is ready), **red** (could not check: no connection, or no key yet), **grey** (still asking).
+The **dot** in the middle of the logo is the Update button. Its color says how your copy stands: **blue** (you have the newest), **flashing yellow** (a newer version is ready), **red** (could not check: no connection, or no key yet), **gray** (still asking).
 
 The app checks quietly when it opens and then every two minutes, and downloads a newer version ahead of time. It does this even when its window is behind other windows or not clicked into, so the dot turns yellow within about two minutes of a new version, without you touching the window (clicking into it also checks straight away). Nothing pops up and nothing installs until you press the dot and then **Update now** (or **Not now**, or **More…** for the full window). Pressing the dot also asks GitHub again on the spot, so the window always shows the real newest version. It gives the dates of the newest version and of your copy, then **What is new**: every change since your copy, newest first, with how many there are (the list scrolls when it is long). The app restarts on the new version; your pieces, talks and files are kept, and the box starts empty.
 
@@ -223,7 +223,7 @@ Phone access stays on until you untick the box; **Forget** makes a phone pair ag
 
 **Advanced** (under **More**) opens the full instrument under the three steps, on the same words and with your marks. You can ignore it day to day.
 
-- **Force** (left): how the outside force acts over the conversation, as Steady, Ramp, Fade or rise, Pulse, Wave or Steps, with labelled boxes. A chart shows it against the threshold λ꜀, with a mark for each line.
+- **Force** (left): how the outside force acts over the conversation, as Steady, Ramp, Fade or rise, Pulse, Wave or Steps, with labeled boxes. A chart shows it against the threshold λ꜀, with a mark for each line.
 - **Rivals and settings**: the rival words (`kind, calm`, groups separated by `;`), the timing, the constants α to η, rivalry κ, rehearsal ρ, the “we” coupling ω, and the **Shared “not” lets go** switch (see *Extensions*). **God and Demon** explains those two lines.
 - **Speakers**, **Table** and **Lines** (right): a card per speaker with C, E and A bars, every cell in one table (where you can also mark the observed end, with every end the engine gives), and what each line did.
 - **▶ Play** runs the conversation in time; **❚❚ Pause** holds it, **■ End** jumps to the end, and the slider moves to any moment. During playback most cells read *unresolved*, because they have not settled yet.
@@ -360,7 +360,7 @@ Calibration of the paper's equations was settled on 2026-10-25, on the language 
 | ρ | how fast holding itself wears the rating down | 0 (off) | measured about 0.01 |
 | λ | the force | 0.01 | your choice per run |
 
-The experiments confirmed that the knot clause holds (saying "you are kind" while "you are not kind" stays in force does not cancel it), that erosion holds, and that withdrawal works as the paper says. The model also did two things the paper's equations cannot, which the rivals and rehearsal extensions now cover: a rival word sometimes won the place, and rehearsal alone lowered E (levelling off around 0.6, which a steady term cannot copy). A rating aimed at another speaker reached the model with or without a "we" link; that is recorded, not built in.
+The experiments confirmed that the knot clause holds (saying "you are kind" while "you are not kind" stays in force does not cancel it), that erosion holds, and that withdrawal works as the paper says. The model also did two things the paper's equations cannot, which the rivals and rehearsal extensions now cover: a rival word sometimes won the place, and rehearsal alone lowered E (leveling off around 0.6, which a steady term cannot copy). A rating aimed at another speaker reached the model with or without a "we" link; that is recorded, not built in.
 
 The language-model experiments need a GPU, so they run on Google Colab (pick an A100 or L4 GPU under **Runtime → Change runtime type**) with the cell in [experiments/README.md](../experiments/README.md#on-google-colab). Everything else runs on your laptop.
 

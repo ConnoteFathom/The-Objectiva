@@ -36,7 +36,7 @@ Every attribute becomes one cell of the multi-cell realization (Step 1, Section 
 with its own scalar triple. A clause with no attribute of its own ("they say I am
 not") takes the attribute of the clause before it.
 
-These are modelling choices, not rules from the source texts; each is recorded in
+These are modeling choices, not rules from the source texts; each is recorded in
 the trace so the reading of a sentence can be checked.
 """
 

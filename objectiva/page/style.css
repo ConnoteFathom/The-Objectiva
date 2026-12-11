@@ -341,7 +341,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #bt .addform { display: grid; gap: 8px; }
 #bt .addform textarea { min-height: 200px; }
 
-/* the logo: its outer ring switches dark and light, its centre dot is the Update button, coloured by how this copy stands */
+/* the logo: its outer ring switches dark and light, its center dot is the Update button, colored by how this copy stands */
 .logobox { position: relative; width: 26px; height: 26px; flex: none; }
 #themeBtn { border: 0; background: none; padding: 0; width: 26px; height: 26px; line-height: 0; border-radius: 50%; }
 #themeBtn .logo { width: 26px; height: 26px; transition: color .2s; }
@@ -443,7 +443,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 #welcome .row { margin-top: 16px; gap: 10px; flex-wrap: wrap; align-items: center; }
 #welcome .row button { font-size: 14px; padding: 6px 14px; }
 
-/* Read speech (captions.js): each word underlined in its axiom's colour, a reading beside each line */
+/* Read speech (captions.js): each word underlined in its axiom's color, a reading beside each line */
 .caplegend { font-size: 11px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
 .capline { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: var(--panel); }
 .capline.rejected { opacity: .55; }

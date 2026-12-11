@@ -3,7 +3,7 @@
 From the appendix of "An Existential Theory of What We Are" (owner, 2026-12-07): a caption
 layer that reads speech and shows, beside each clause, what it does. Five rules shape it:
 
-    A reading, never a verdict   every caption is labelled a reading, never a fact about the speaker
+    A reading, never a verdict   every caption is labeled a reading, never a fact about the speaker
     Intent is surmisable         each reading carries a confidence and one other way to read it
     The speaker has the last word  the speaker can confirm, correct or reject it (the page keeps that)
     What, not who               captions describe what words do, never who the speaker is at root
@@ -19,7 +19,7 @@ Each clause passes through six stages, built on the reader the engine already us
     function  conveys, binds, confirms, refuses, invites or overwrites
     caption   a short gloss, one other reading, and a confidence (high, moderate, low)
 
-These are modelling choices, recorded here so a reading can be checked, like text.py's.
+These are modeling choices, recorded here so a reading can be checked, like text.py's.
 """
 
 from __future__ import annotations
@@ -214,7 +214,7 @@ def captions(text: str) -> list[Caption]:
 
 
 def caption_request(body: dict) -> dict:
-    """POST /caption: {"text": ...} -> every clause's caption, labelled as readings."""
+    """POST /caption: {"text": ...} -> every clause's caption, labeled as readings."""
     text = body.get("text")
     if not isinstance(text, str) or not text.strip():
         raise ValueError("paste some words to read")

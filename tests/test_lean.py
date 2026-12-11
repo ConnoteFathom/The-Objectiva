@@ -1909,7 +1909,7 @@ class Rates(unittest.TestCase):
 
     @proves("Rates.d_exp", "Rates.d_bump")
     def test_rates_of_the_comparisons(self):
-        """The two rates the comparisons use, against a centred difference."""
+        """The two rates the comparisons use, against a centered difference."""
         h = 1e-6
         for c, k, s, u in product((-2.0, -0.3, 0.7), (0.5, 3.0), (0.4, 2.0), (0.0, 1.3, 4.0)):
             g = lambda x: math.exp(c * x)
@@ -2031,7 +2031,7 @@ class Timescales(unittest.TestCase):
             lo_t, hi_t = bottleneck_passage_bounds(p, lam, w, 0.5 - w, 0.5 + w)
             self.assertLessEqual(lo_t, T * (1 + 1e-6))
             self.assertLessEqual(T, hi_t * (1 + 1e-6))
-            # the phase rate, by a centred difference at a point on the way
+            # the phase rate, by a centered difference at a point on the way
             E = 0.5 + w / 3
             dE = -p.delta * E * ((E - 0.5) ** 2 + sig ** 2)
             hh = 1e-7
@@ -2064,7 +2064,7 @@ class Timescales(unittest.TestCase):
                 self.assertGreater(1 - A, E - d)                                   # strip
                 dE = rhs(p, (C, E, A), lam)[1]
                 self.assertGreaterEqual(dE, -p.delta * E * ((E - 0.5) ** 2 + sig ** 2 + d) - 1e-12)
-            # the phase rate, against a centred difference along the path
+            # the phase rate, against a centered difference along the path
             s = math.sqrt(sig ** 2 + d)
             C, E, A = seg[len(seg) // 2]
             dE = rhs(p, (C, E, A), lam)[1]
@@ -2749,7 +2749,7 @@ class Physics(unittest.TestCase):
                 self.assertAlmostEqual(self.lap_apply(m, C, i), sum(m[i][j] * (C[i] - C[j]) for j in range(k)),
                                        places=12)
                 self.assertAlmostEqual(restore(ss, m, kr, i), -kr * self.lap_apply(m, C, i), places=12)
-            # a graph: links of strength 1; L is degree minus neighbours
+            # a graph: links of strength 1; L is degree minus neighbors
             g = [[1.0 if m[a][b] > 0 else 0.0 for b in range(k)] for a in range(k)]
             for i in range(k):
                 deg = sum(g[i])

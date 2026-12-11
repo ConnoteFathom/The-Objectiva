@@ -230,7 +230,7 @@ const KINDS = {
   lines: { hint: "<code>Ana: I am kind.</code> Ana says it to everyone · <code>Ben&gt;Ana: You are not kind.</code> Ben says it to Ana",
     ph: "Ana: I am kind.\nBen>Ana: You are not kind." },
   chat: { hint: "One turn per line, as <code>Name: what they said</code>. Only what someone says they are or are not is kept, and “I used to be …” becomes “I am no longer …”.",
-    ph: "Sam: Honestly I think I'm a decent writer.\nRiley: No offence, but you're not a good writer.\nSam: Ok... I used to be good." },
+    ph: "Sam: Honestly I think I'm a decent writer.\nRiley: No offense, but you're not a good writer.\nSam: Ok... I used to be good." },
   song: { hint: "One voice. Verses are separated by a blank line, and “you” is the listener.",
     ph: "[Verse 1]\nI used to be afraid\nYou are the light\n\n[Chorus]\nI am free" },
   script: { hint: "Each speech starts with its speaker: <code>HAMLET: …</code>, <code>HAMLET. …</code> or a name in capitals on its own line. Stage directions are left out.",
