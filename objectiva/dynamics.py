@@ -236,6 +236,44 @@ def eclipse_equilibria(p: Params, lam: float, samples: int = 4000) -> list[State
     return out
 
 
+def lasting_window(p: Params) -> tuple[float, float] | None:
+    """The forces with a lasting resting Eclipse (LastingAny.lasting_window): the open window
+    lo < lam < hi, or None when 8 alpha^2 <= 18 alpha gamma + 27 gamma^2 (no lasting Eclipse at
+    any force). Along the branch u = E - C the rest is lasting exactly when the cubic
+    P(u) = 2a^2u^3 - (4a^2 + 3ag)u^2 + (2a^2 + 2ag)u - ag - g^2 is above 0; the ends are the folds
+    (roots of P), or 0 where the outside word reaches 1 first."""
+    a, g = p.alpha, p.gamma
+    if 8 * a * a <= 18 * a * g + 27 * g * g:
+        return None
+
+    def P(u: float) -> float:
+        return 2 * a * a * u ** 3 - (4 * a * a + 3 * a * g) * u ** 2 + (2 * a * a + 2 * a * g) * u - a * g - g * g
+
+    def G(u: float) -> float:  # beta lam / delta along the branch
+        return u * (g - a * u * (1 - u)) / (g + a * (1 - u))
+
+    def root(lo: float, hi: float) -> float:
+        for _ in range(200):
+            mid = (lo + hi) / 2
+            if (P(lo) > 0) == (P(mid) > 0):
+                lo = mid
+            else:
+                hi = mid
+        return (lo + hi) / 2
+
+    n = 20000
+    us = [k / n for k in range(n + 1)]
+    flips = [i for i in range(n) if (P(us[i]) > 0) != (P(us[i + 1]) > 0)]
+    if len(flips) < 2:
+        return None
+    u1, u2 = root(us[flips[0]], us[flips[0] + 1]), root(us[flips[1]], us[flips[1] + 1])
+    hi = p.delta * G(u1)
+    disc = 1 - 4 * g / a
+    u_e = (1 - math.sqrt(disc)) / 2 if disc > 0 else None  # where the outside word reaches 1
+    lo = 0.0 if u_e is not None and u_e < u2 else p.delta * G(u2)
+    return lo / p.beta, hi / p.beta
+
+
 def equilibria(p: Params, lam: float) -> list[Equilibrium]:
     """All equilibria in the cube for a constant force lam > 0, with local stability."""
     res = [Equilibrium("asis", ASIS, True, tuple(eigenvalues3(jacobian(p, (1 - 1e-9, 0.0, 1.0), lam))))]

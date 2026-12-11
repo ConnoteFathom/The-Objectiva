@@ -26,7 +26,7 @@ from objectiva.dynamics import (
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
     bottleneck_delay_bound, bottleneck_passage_bounds, bottleneck_sigma, bottleneck_upper_bound, growth_delay,
     smallest_strip, vanature_rate, vanature_slope, restore, rhs_restored, simulate_restored,
-    comes_home, home_threshold,
+    comes_home, home_threshold, lasting_window,
 )
 from objectiva.paper import certified_relapse_kick, smallest_relapse_kick, time_to_box
 from objectiva.bath import Bath, agreed
@@ -4492,6 +4492,164 @@ class Threshold(unittest.TestCase):
         lam = 0.04 / 27
         for e, a in ((0.965, 0.74), (0.97, 0.78), (0.979, 0.82)):
             self.assertGreaterEqual(home_threshold(self.P, lam, e, a, iters=14), 0.77)
+
+
+class LastingAny(unittest.TestCase):
+    """lean/LastingAny.lean against equilibria, eigenvalues3, simulate, rhs and lasting_window."""
+
+    @staticmethod
+    def _consts(rnd):
+        """Random constants above the line 8a^2 > 18ag + 27g^2."""
+        g = rnd.uniform(0.2, 2)
+        a = g * rnd.uniform(3.4, 30)
+        return Params(a, rnd.uniform(1, 40), g, rnd.uniform(0.5, 12), rnd.uniform(0.1, 5))
+
+    @staticmethod
+    def _P(p, u):
+        a, g = p.alpha, p.gamma
+        return 2 * a * a * u ** 3 - (4 * a * a + 3 * a * g) * u ** 2 + (2 * a * a + 2 * a * g) * u - a * g - g * g
+
+    @staticmethod
+    def _lU(p, u):
+        a, g = p.alpha, p.gamma
+        return p.delta * u * (g - a * u * (1 - u)) / (a * (1 - u) + g)
+
+    @staticmethod
+    def _v(p, C, E):
+        """The weight of push_vec (and Lasting.eclipse_stable_of_neg)."""
+        a, g, d, h = p.alpha, p.gamma, p.delta, p.eta
+        P_ = a * (1 - E + C) * C
+        q = d * (E - C) * E
+        k = d * E * (1 - E)
+        gC, aC1 = g * C, a * C * (1 - C)
+        return (aC1 * h + aC1 * q + h * gC + h * (q - k) + gC * k, h * (k + (P_ - aC1)) + k * P_,
+                h * gC + h * P_ + h * q + P_ * q)
+
+    def _lasting_rests(self, n, seed):
+        rnd = random.Random(seed)
+        out = []
+        while len(out) < n:
+            p = self._consts(rnd)
+            lo, hi = lasting_window(p)
+            lam = lo + (hi - lo) * rnd.uniform(0.1, 0.9)
+            for e in equilibria(p, lam):
+                if e.kind == "eclipse" and e.stable:
+                    out.append((p, lam, e.state))
+        return out
+
+    @proves("LastingAny.push_vec", "LastingAny.lasting_faces", "LastingAny.lasting_rest_R")
+    def test_push_and_faces(self):
+        """At lasting rests of random constants: R < 0, the weight v is positive with all three
+        rows below 0, and each face of the box rest +- eps v is pushed inward."""
+        for p, lam, (C, E, A) in self._lasting_rests(40, 1101):
+            a, g = p.alpha, p.gamma
+            self.assertLess(Lasting._detR(p, C, E), 0)
+            v1, v2, v3 = self._v(p, C, E)
+            self.assertTrue(min(v1, v2, v3) > 0)
+            self.assertLess(-(a * (1 - E + C)) * v1 + g * v2 + a * (1 - C) * v3, 0)
+            self.assertLess((1 - E) * v3, (E - C) * v2)
+            self.assertLess(v1 + v2, v3)
+            eps = 1e-4 / max(v1, v2, v3)
+            for sC, sE, sA in product((-1, 0, 1), repeat=3):
+                x = (C + sC * eps * v1, E + sE * eps * v2, A + sA * eps * v3)
+                f = rhs(p, x, lam)
+                if sC:
+                    self.assertLess(sC * f[0], 0, (p, lam, x))
+                if sE:
+                    self.assertLess(sE * f[1], 0, (p, lam, x))
+                if sA:
+                    self.assertLess(sA * f[2], 0, (p, lam, x))
+
+    @proves("LastingAny.box_shrinks", "LastingAny.lasting_attracts", "LastingAny.tendsto_of_exp_bound",
+            "LastingAny.third_ending_any")
+    def test_attracts(self):
+        """Paths from a small box around a lasting rest keep C > c/2 and C < E and settle at it."""
+        rnd = random.Random(1102)
+        for p, lam, (C, E, A) in self._lasting_rests(12, 1103):
+            r = 0.2 * min(C, E - C, 1 - E)
+            for _ in range(3):
+                s0 = tuple(x + rnd.uniform(-r, r) * 0.05 for x in (C, E, A))
+                for T in (5.0, 50.0):
+                    x = simulate(p, s0, lam, T).final
+                    self.assertGreater(x[0], C / 2)
+                    self.assertLess(x[0], x[1])
+                x = simulate(p, s0, lam, 3000.0).final
+                self.assertLess(max(abs(x[0] - C), abs(x[1] - E), abs(x[2] - A)), 1e-4, (p, lam, s0, x))
+
+    @proves("LastingAny.on_branch", "LastingAny.from_branch", "LastingAny.lastingAt_iff")
+    def test_branch(self):
+        """Every resting Eclipse is on the branch u = E - C (self cU, force lU, R den = -P), and it
+        is lasting exactly when P(u) > 0."""
+        rnd = random.Random(1104)
+        seen = {True: 0, False: 0}
+        for _ in range(150):
+            p = Params(rnd.uniform(0.5, 30), rnd.uniform(1, 40), rnd.uniform(0.2, 2),
+                       rnd.uniform(0.5, 12), rnd.uniform(0.1, 5))
+            lam = lambda_c(p) * rnd.uniform(0.001, 0.999)
+            for C, E, A in eclipse_equilibria(p, lam):
+                u = E - C
+                a, g = p.alpha, p.gamma
+                den = a * (1 - u) + g
+                self.assertAlmostEqual(C, (a * (1 - u) - g * u) / den, places=9)
+                self.assertAlmostEqual(p.beta * lam, self._lU(p, u), delta=1e-9 * (1 + p.delta))
+                self.assertAlmostEqual(Lasting._detR(p, C, E) * den, -self._P(p, u),
+                                       delta=1e-8 * (1 + a * a))
+                if abs(self._P(p, u)) > 1e-6 * a * a:
+                    st = all(z.real < 0 for z in eigenvalues3(jacobian(p, (C, E, A), lam)))
+                    self.assertEqual(st, self._P(p, u) > 0, (p, lam, u))
+                    seen[st] += 1
+        self.assertTrue(seen[True] > 0 and seen[False] > 0, seen)
+
+    @proves("LastingAny.cubic_mid", "LastingAny.lU_deriv", "LastingAny.lU_anti", "LastingAny.good_between",
+            "LastingAny.good_open", "LastingAny.good_Icc", "LastingAny.eq_ioo")
+    def test_branch_shape(self):
+        """lU' = -delta P / den^2; P > 0 between two good points; lU falls along the good stretch,
+        which is one open interval."""
+        rnd = random.Random(1105)
+        for _ in range(60):
+            p = self._consts(rnd)
+            a, g = p.alpha, p.gamma
+            for _ in range(5):
+                u = rnd.uniform(0.01, 0.95)
+                h = 1e-6
+                num = (self._lU(p, u + h) - self._lU(p, u - h)) / (2 * h)
+                den = a * (1 - u) + g
+                self.assertAlmostEqual(num, -p.delta * self._P(p, u) / den ** 2,
+                                       delta=1e-4 * (1 + abs(num)))
+
+            def good(u):
+                return 0 < u and g * u < a * (1 - u) and a * u * (1 - u) < g and self._P(p, u) > 0
+            grid = [k / 4000 for k in range(1, 4000)]
+            gs = [u for u in grid if good(u)]
+            self.assertTrue(gs)
+            # one stretch, no gaps
+            self.assertTrue(all(good(u) for u in grid if gs[0] <= u <= gs[-1]))
+            vals = [self._lU(p, u) for u in gs]
+            self.assertTrue(all(x > y for x, y in zip(vals, vals[1:])))
+            self.assertLess(self._P(p, 1.0), 0)
+            self.assertGreater(self._P(p, 3.0), 0)
+
+    @proves("LastingAny.lasting_window")
+    def test_window(self):
+        """A lasting resting Eclipse exists exactly for forces inside the engine's window, and the
+        window lies below lambda_c; none exists at any force below the line."""
+        rnd = random.Random(1106)
+        for _ in range(60):
+            p = self._consts(rnd)
+            lo, hi = lasting_window(p)
+            self.assertTrue(0 <= lo < hi <= lambda_c(p))
+            tests = [lo + (hi - lo) * t for t in (0.01, 0.5, 0.99)] + [hi * 1.01, hi * 1.3]
+            if lo > 0:
+                tests += [lo * 0.99, lo * 0.5]
+            for lam in tests:
+                st = any(e.kind == "eclipse" and e.stable for e in equilibria(p, lam))
+                self.assertEqual(st, lo < lam < hi, (p, lo, hi, lam))
+        for _ in range(30):
+            g = rnd.uniform(0.2, 2)
+            p = Params(g * rnd.uniform(0.3, 3.2), rnd.uniform(1, 40), g, rnd.uniform(0.5, 12), rnd.uniform(0.1, 5))
+            self.assertIsNone(lasting_window(p))
+            for t in (0.01, 0.1, 0.5, 0.9):
+                self.assertFalse(any(e.kind == "eclipse" and e.stable for e in equilibria(p, t * lambda_c(p))))
 
 
 class LeanCoverage(unittest.TestCase):
