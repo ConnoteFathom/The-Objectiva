@@ -197,7 +197,7 @@ theorem netF_norm_le (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ
     ‖netF α β γ δ η lam κr m p‖ ≤ α + γ + β * lam + δ + η + κr * Ms m := by
   have hM := Ms_nonneg m hm0
   refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_
-  show ‖PathExists.flowF α β γ δ η lam (p i) + (rcl κr m p i, 0, 0)‖ ≤ _
+  change ‖PathExists.flowF α β γ δ η lam (p i) + (rcl κr m p i, 0, 0)‖ ≤ _
   refine (norm_add_le _ _).trans ?_
   rw [norm_fst_only]
   have h1 := PathExists.flowF_norm_le α β γ δ η lam hα hγ hδ hη hβlam (p i)
@@ -214,7 +214,7 @@ theorem netF_dist_le (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ
   have hd0 : 0 ≤ dist p q := dist_nonneg
   have hK0 : 0 ≤ netK α β γ δ η lam κr m := by unfold netK; positivity
   refine (dist_pi_le_iff (mul_nonneg hK0 hd0)).2 fun i => ?_
-  show dist (PathExists.flowF α β γ δ η lam (p i) + (rcl κr m p i, 0, 0))
+  change dist (PathExists.flowF α β γ δ η lam (p i) + (rcl κr m p i, 0, 0))
     (PathExists.flowF α β γ δ η lam (q i) + (rcl κr m q i, 0, 0)) ≤ _
   refine (dist_add_add_le _ _ _ _).trans ?_
   rw [dist_fst_only]
@@ -259,7 +259,8 @@ theorem net_path_exists (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → 
   have hPi : ∀ i t, 0 ≤ t → HasDerivAt (fun s => P s i) (netF α β γ δ η lam κr m (P t) i) t :=
     fun i t ht => hasDerivAt_pi.1 (hP t ht) i
   have hdC : ∀ i t, 0 ≤ t → HasDerivAt (C i)
-      (PathExists.exoC α γ (PathExists.cl (C i t)) (PathExists.cl (E i t)) (PathExists.cl (A i t)) + rcl κr m (P t) i) t := by
+      (PathExists.exoC α γ (PathExists.cl (C i t)) (PathExists.cl (E i t)) (PathExists.cl (A i t))
+        + rcl κr m (P t) i) t := by
     intro i t ht
     have h := PathExists.deriv_fst (hPi i t ht)
     simp only [netF, PathExists.flowF, Prod.fst_add] at h
@@ -271,7 +272,8 @@ theorem net_path_exists (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → 
     simp only [netF, PathExists.flowF, Prod.fst_add, Prod.snd_add, add_zero] at h
     exact h
   have hdA : ∀ i t, 0 ≤ t → HasDerivAt (A i)
-      (PathExists.exoA η (PathExists.cl (C i t)) (PathExists.cl (E i t)) (PathExists.cl (A i t))) t := by
+      (PathExists.exoA η (PathExists.cl (C i t)) (PathExists.cl (E i t))
+        (PathExists.cl (A i t))) t := by
     intro i t ht
     have h := PathExists.deriv_snd_snd (hPi i t ht)
     simp only [netF, PathExists.flowF, Prod.snd_add, add_zero] at h
@@ -279,7 +281,8 @@ theorem net_path_exists (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → 
   have hC00 : ∀ i, C i 0 = c i := fun i => by simp only [C, hP0]
   have hE00 : ∀ i, E i 0 = e i := fun i => by simp only [E, hP0]
   have hA00 : ∀ i, A i 0 = a i := fun i => by simp only [A, hP0]
-  have hrcl : ∀ t i, rcl κr m (P t) i = κr * ∑ j, m i j * (PathExists.cl (C j t) - PathExists.cl (C i t)) :=
+  have hrcl : ∀ t i,
+      rcl κr m (P t) i = κr * ∑ j, m i j * (PathExists.cl (C j t) - PathExists.cl (C i t)) :=
     fun t i => rfl
   -- the six faces of each respective: the clamped field never pushes out
   have wC0 : ∀ i t, 0 ≤ t → 0 ≤ C i t := by
@@ -304,7 +307,8 @@ theorem net_path_exists (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → 
     intro t _ h
     have h2 : 1 - C i t < 0 := h
     have h' : 1 < C i t := by linarith
-    show 0 ≤ 0 - (PathExists.exoC α γ (PathExists.cl (C i t)) (PathExists.cl (E i t)) (PathExists.cl (A i t))
+    change 0 ≤ 0 - (PathExists.exoC α γ (PathExists.cl (C i t)) (PathExists.cl (E i t))
+      (PathExists.cl (A i t))
       + rcl κr m (P t) i)
     rw [hrcl, PathExists.cl_of_gt _ h']
     have hs : κr * ∑ j, m i j * (PathExists.cl (C j t) - 1) ≤ 0 :=
@@ -331,7 +335,7 @@ theorem net_path_exists (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → 
     intro t _ h
     have h2 : 1 - E i t < 0 := h
     have h' : 1 < E i t := by linarith
-    show 0 ≤ 0 - PathExists.exoE β δ lam (PathExists.cl (E i t)) (PathExists.cl (A i t))
+    change 0 ≤ 0 - PathExists.exoE β δ lam (PathExists.cl (E i t)) (PathExists.cl (A i t))
     rw [PathExists.cl_of_gt _ h']
     unfold PathExists.exoE
     nlinarith
@@ -350,18 +354,21 @@ theorem net_path_exists (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → 
   have wA1 : ∀ i t, 0 ≤ t → 0 ≤ 1 - A i t := by
     intro i
     refine PathExists.floor_stays (fun s => 1 - A i s)
-      (fun s => 0 - PathExists.exoA η (PathExists.cl (C i s)) (PathExists.cl (E i s)) (PathExists.cl (A i s)))
+      (fun s => 0 - PathExists.exoA η (PathExists.cl (C i s)) (PathExists.cl (E i s))
+        (PathExists.cl (A i s)))
       (fun t ht => (hasDerivAt_const t (1 : ℝ)).sub (hdA i t ht))
       (by show 0 ≤ 1 - A i 0; rw [hA00]; linarith [ha1 i]) ?_
     intro t _ h
     have h2 : 1 - A i t < 0 := h
     have h' : 1 < A i t := by linarith
-    show 0 ≤ 0 - PathExists.exoA η (PathExists.cl (C i t)) (PathExists.cl (E i t)) (PathExists.cl (A i t))
+    change 0 ≤ 0 - PathExists.exoA η (PathExists.cl (C i t)) (PathExists.cl (E i t))
+      (PathExists.cl (A i t))
     rw [PathExists.cl_of_gt _ h']
     unfold PathExists.exoA
     nlinarith [mul_nonneg hη (le_max_right (PathExists.cl (E i t) - PathExists.cl (C i t)) 0)]
   -- in the cube the clamp does nothing
-  have hin : ∀ i t, 0 ≤ t → PathExists.cl (C i t) = C i t ∧ PathExists.cl (E i t) = E i t ∧ PathExists.cl (A i t) = A i t := by
+  have hin : ∀ i t, 0 ≤ t → PathExists.cl (C i t) = C i t ∧ PathExists.cl (E i t) = E i t ∧
+      PathExists.cl (A i t) = A i t := by
     intro i t ht
     exact ⟨PathExists.cl_of_mem _ (wC0 i t ht) (by linarith [wC1 i t ht]),
       PathExists.cl_of_mem _ (wE0 i t ht) (by linarith [wE1 i t ht]),
