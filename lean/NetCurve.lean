@@ -110,7 +110,8 @@ theorem n_stays (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (c 
 theorem n_order (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (c e a c' e' a' : Fin n → ℝ)
     (C E A C' E' A' : Fin n → ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η)
     (hL : 0 ≤ β * lam) (hκ : 0 ≤ κr) (hm0 : ∀ i j, 0 ≤ m i j)
-    (hp : NIsPath α β γ δ η lam κr m c e a C E A) (hp' : NIsPath α β γ δ η lam κr m c' e' a' C' E' A')
+    (hp : NIsPath α β γ δ η lam κr m c e a C E A)
+    (hp' : NIsPath α β γ δ η lam κr m c' e' a' C' E' A')
     (hx : NCube c e a) (hy : NCube c' e' a')
     (hc : ∀ i, c i ≤ c' i) (he : ∀ i, e' i ≤ e i) (ha : ∀ i, a i ≤ a' i) :
     ∀ t, 0 ≤ t → ∀ i, C i t ≤ C' i t ∧ E' i t ≤ E i t ∧ A i t ≤ A' i t := by
@@ -331,7 +332,8 @@ theorem n_shift (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (c 
 theorem n_close_at (α β γ δ η lam κr : ℝ) (m : Fin n → Fin n → ℝ) (c e a c' e' a' : Fin n → ℝ)
     (C E A C' E' A' : Fin n → ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ) (hη : 0 < η)
     (hL : 0 ≤ β * lam) (hκ : 0 ≤ κr) (hm0 : ∀ i j, 0 ≤ m i j)
-    (hp : NIsPath α β γ δ η lam κr m c e a C E A) (hp' : NIsPath α β γ δ η lam κr m c' e' a' C' E' A')
+    (hp : NIsPath α β γ δ η lam κr m c e a C E A)
+    (hp' : NIsPath α β γ δ η lam κr m c' e' a' C' E' A')
     (hx : NCube c e a) (hy : NCube c' e' a') (T u : ℝ) (hT : 0 ≤ T) (hu : 0 < u)
     (hnear : ∀ i, |c' i - c i| < u * exp (-(netK α β γ δ η lam κr m * T)) ∧
       |e' i - e i| < u * exp (-(netK α β γ δ η lam κr m * T)) ∧
@@ -949,3 +951,5 @@ theorem n_not_letgo_of_lg (α β γ δ η lam κr v : ℝ) (m : Fin n → Fin n 
     hm0 hs hx hle hl
   have := (letgo_iff α β γ δ η lam v c₀ e₀ a₀ hα hγ hδ hη hv1 hv2 hvL hμ hs hc1).1 h
   linarith
+
+end NetCurve
