@@ -5691,6 +5691,213 @@ class Kicks(unittest.TestCase):
             self.assertTrue(float(lo) < k <= float(hi) + 1e-3, (lam, k))
 
 
+class SharedRivals(unittest.TestCase):
+    """lean/SharedRivals.lean against rhs_rivals and simulate_rivals with the shared hold
+    kappa_r on together with rivals, rehearsal and the "we" coupling (the app's path)."""
+
+    def nets(self, n=60, seed=211):
+        """Random cells with rivals and links (both ways), and every strength on."""
+        rnd = random.Random(seed)
+        for _ in range(n):
+            k = rnd.randint(2, 5)
+            rivals = [[] for _ in range(k)]
+            links = [[] for _ in range(k)]
+            for i in range(k):
+                for j in range(i + 1, k):
+                    if rnd.random() < 0.4:
+                        rivals[i].append(j)
+                        rivals[j].append(i)
+                    if rnd.random() < 0.5:
+                        links[i].append(j)
+                        links[j].append(i)
+            yield rnd, k, rivals, links, rnd.uniform(0, 3), rnd.uniform(0, 2), rnd.uniform(0, 2), rnd.uniform(0.01, 3)
+
+    def states(self, rnd, k):
+        return [(rnd.uniform(0, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)) for _ in range(k)]
+
+    @staticmethod
+    def srC(p, ss, rivals, links, kappa, kr, i):
+        C, E, A = ss[i]
+        crowd = kappa * sum(ss[j][0] for j in rivals[i])
+        return (C * (p.alpha * A * (1 - C - kappa * sum(ss[j][0] for j in rivals[i])) - p.gamma * E)
+                + kr * sum(ss[j][0] for j in links[i]) - kr * len(links[i]) * C)
+
+    @proves("SharedRivals.sum_split", "SharedRivals.srC_eq", "SharedRivals.rivE_eq", "SharedRivals.rivA_eq",
+            "SharedRivals.shared_off", "SharedRivals.rivals_off", "SharedRivals.path_off",
+            "SharedRivals.clamp_inside")
+    def test_same_equations(self):
+        p = DEFAULTS
+        for rnd, k, rivals, links, kappa, rho, omega, kr in self.nets():
+            ss = self.states(rnd, k)
+            d = rhs_rivals(p, ss, 0.3, rivals, kappa, rho, links, omega, kr)
+            for i, (C, E, A) in enumerate(ss):
+                self.assertAlmostEqual(d[i][0], self.srC(p, ss, rivals, links, kappa, kr, i), places=12)
+                self.assertAlmostEqual(d[i][1], E * (-(p.beta * 0.3 + rho * C) + p.delta * (1 - A) * (1 - E)),
+                                       places=10)
+                share = omega * (sum(ss[j][2] for j in links[i]) - len(links[i]) * A)
+                self.assertAlmostEqual(d[i][2], p.eta * (1 - max(E - C, 0) - A) + share, places=12)
+            # shared hold off: Rivals.lean's system; no rivals, rho = omega = 0: Confinite's network
+            self.assertEqual(rhs_rivals(p, ss, 0.3, rivals, kappa, rho, links, omega, 0.0),
+                             rhs_rivals(p, ss, 0.3, rivals, kappa, rho, links, omega))
+            m = [[1.0 if j in links[i] else 0.0 for j in range(k)] for i in range(k)]
+            free = rhs_rivals(p, ss, 0.3, [[] for _ in range(k)], kappa, 0.0, links, 0.0, kr)
+            for a, b in zip(free, rhs_restored(p, ss, 0.3, m, kr)):
+                for x, y in zip(a, b):
+                    self.assertAlmostEqual(x, y, places=12)
+            for x in (0.0, 0.3, 1.0):
+                self.assertEqual(min(max(x, 0.0), 1.0), x)
+
+    @proves("SharedRivals.asis_rate", "SharedRivals.asis_rest_iff", "SharedRivals.link_revives",
+            "SharedRivals.pair_rest", "SharedRivals.pair_expand", "SharedRivals.pair_charpoly",
+            "SharedRivals.pair_rates", "SharedRivals.pair_stable_iff", "SharedRivals.pair_app")
+    def test_rests(self):
+        p = DEFAULTS
+        for rnd, k, rivals, links, kappa, rho, omega, kr in self.nets():
+            asis = [(1.0, 0.0, 1.0)] * k
+            d = rhs_rivals(p, asis, 0.3, rivals, kappa, rho, links, omega, kr)
+            for i in range(k):
+                self.assertAlmostEqual(d[i][0], -p.alpha * kappa * len(rivals[i]), places=12)
+                self.assertEqual(d[i][0] == 0, not rivals[i] or kappa == 0)
+            # a gone cell linked to a living one is pushed up at once
+            if any(links[0]):
+                ss = self.states(rnd, k)
+                ss[0] = (0.0, ss[0][1], ss[0][2])
+                ss[links[0][0]] = (0.5, ss[links[0][0]][1], ss[links[0][0]][2])
+                self.assertGreater(rhs_rivals(p, ss, 0.3, rivals, kappa, rho, links, omega, kr)[0][0], 0.0)
+        # two linked rivals rest together at 1/(1 + kappa) each
+        for kappa in (0.5, 1.0, 2.0, 3.0):
+            c = 1 / (1 + kappa)
+            for kr in (0.1, 0.5, 1.0, 2.0):
+                d = rhs_rivals(p, [(c, 0.0, 1.0)] * 2, 0.3, [[1], [0]], kappa, 0.7, [[1], [0]], 0.4, kr)
+                for x in d[0] + d[1]:
+                    self.assertAlmostEqual(x, 0.0, places=12)
+                a, b = -p.alpha * c - kr, -p.alpha * kappa * c + kr
+                self.assertAlmostEqual(a + b, -p.alpha, places=12)
+                self.assertAlmostEqual(a - b, p.alpha * c * (kappa - 1) - 2 * kr, places=12)
+                u, v = 1e-3, -2e-3
+                got = rhs_rivals(p, [(c + u, 0.0, 1.0), (c + v, 0.0, 1.0)], 0.3, [[1], [0]], kappa, 0.0,
+                                 [[1], [0]], 0.0, kr)[0][0]
+                self.assertAlmostEqual(got, a * u + b * v - p.alpha * u * (u + kappa * v), places=12)
+                self.assertEqual(a - b < 0, p.alpha * (kappa - 1) < 2 * kr * (1 + kappa))
+        # at the app's alpha 5 and kappa 2: equal above kappa_r = 5/6, one leads below, none lost
+        for kr, equal in ((0.5, False), (0.8, False), (0.9, True), (2.0, True)):
+            trs = simulate_rivals(p, [(0.6, 0.3, 0.8), (0.3, 0.3, 0.8)], 1.0, 300.0, [[1], [0]], kappa=2.0,
+                                  links=[[1], [0]], kappa_r=kr)
+            c0, c1 = trs[0].final[0], trs[1].final[0]
+            self.assertEqual(abs(c0 - c1) < 1e-4, equal, (kr, c0, c1))
+            self.assertGreater(min(c0, c1), 0.05)
+            if equal:
+                self.assertAlmostEqual(c0, 1 / 3, places=4)
+
+    @proves("SharedRivals.order_free", "SharedRivals.rival_step", "SharedRivals.order_broken")
+    def test_order(self):
+        p = DEFAULTS
+        for rnd, k, rivals, links, kappa, rho, omega, kr in self.nets():
+            ss = self.states(rnd, k)
+            i, j = 0, rnd.randrange(1, k)
+            h = rnd.uniform(0.01, 0.3)
+            up = list(ss)
+            up[j] = (ss[j][0] + h, ss[j][1], ss[j][2])
+            d0 = rhs_rivals(p, ss, 0.3, rivals, kappa, rho, links, omega, kr)[i][0]
+            d1 = rhs_rivals(p, up, 0.3, rivals, kappa, rho, links, omega, kr)[i][0]
+            mij, rij = (1.0 if j in links[i] else 0.0), (1.0 if j in rivals[i] else 0.0)
+            C, _, A = ss[i]
+            self.assertAlmostEqual(d1 - d0, (kr * mij - p.alpha * kappa * rij * A * C) * h, places=12)
+            if not rivals[i]:
+                self.assertGreaterEqual(d1, d0 - 1e-12)
+            if kr * mij < p.alpha * kappa * rij * A * C:
+                self.assertLess(d1, d0)
+
+    def runs(self, n=25, seed=223, above=True):
+        rnd = random.Random(seed)
+        for rnd2, k, rivals, links, kappa, rho, omega, kr in self.nets(n, seed):
+            p = Params(*(rnd.uniform(0.2, 10) for _ in range(5)))
+            lam = p.delta / (4 * p.beta) * (rnd.uniform(1.05, 3) if above else rnd.uniform(0.01, 0.9))
+            ss = self.states(rnd, k)
+            yield p, lam, k, rivals, links, kappa, rho, omega, kr, ss, simulate_rivals(
+                p, ss, lam, 60.0, rivals, kappa, rho, links=links, omega=omega, kappa_r=kr)
+
+    @proves("SharedRivals.lin_nonneg", "SharedRivals.sr_walls")
+    def test_cube(self):
+        for above in (True, False):
+            for *_, trs in self.runs(above=above):
+                for tr in trs:
+                    for C, E, A in tr.states:
+                        self.assertTrue(0 <= C <= 1 and 0 <= E <= 1 and 0 <= A <= 1)
+
+    @proves("SharedRivals.sr_alive_after", "SharedRivals.sr_link_pos", "SharedRivals.sr_reach_pos",
+            "SharedRivals.sr_lost_group")
+    def test_living_lost_revived(self):
+        rnd = random.Random(227)
+        for _ in range(25):
+            p = Params(*(rnd.uniform(0.2, 10) for _ in range(5)))
+            lam = p.delta / (4 * p.beta) * rnd.uniform(0.05, 3)
+            # cells 0-2 a chain of links with one living member, all three rivals of each other;
+            # cells 3-4 linked to each other only, both at 0
+            links = [[1], [0, 2], [1], [4], [3]]
+            rivals = [[1, 2], [0, 2], [0, 1], [], []]
+            ss = [(0.0, rnd.uniform(0, 1), rnd.uniform(0, 1)) for _ in range(5)]
+            ss[2] = (rnd.uniform(0.05, 1), ss[2][1], ss[2][2])
+            trs = simulate_rivals(p, ss, lam, 40.0, rivals, kappa=rnd.uniform(0.5, 3), rho=rnd.uniform(0, 1),
+                                  links=links, omega=rnd.uniform(0, 1), kappa_r=rnd.uniform(0.2, 3))
+            for i, tr in enumerate(trs):
+                for t, (C, _, _) in zip(tr.t, tr.states):
+                    if i < 3 and 0 < t <= 2:  # later a falling hold can be below the run's precision
+                        self.assertGreater(C, 0.0)
+                    if i >= 3:
+                        self.assertEqual(C, 0.0)
+
+    @proves("SharedRivals.sr_fade")
+    def test_fade(self):
+        for p, lam, k, rivals, links, kappa, rho, omega, kr, ss, trs in self.runs():
+            bl, d = p.beta * lam, p.delta
+            kap = (4 * bl - d) / (2 * d + 2)
+            x = p.eta * kap / (1 + kap)
+            s = min(x / 2, (bl - d * (1 + kap) / 4) / 2)
+            M = 2 + kap
+            for tr in trs:
+                for t, (C, E, A) in zip(tr.t, tr.states):
+                    bound = M * math.exp(-s * t) + 1e-7
+                    self.assertLess(1 - A, bound)
+                    self.assertLess(E, bound)
+
+    @proves("SharedRivals.rival_rate", "SharedRivals.rivals_not_both_home",
+            "SharedRivals.rivals_never_both_asis", "SharedRivals.rivals_not_both_home_above")
+    def test_rivals_never_both_home(self):
+        for p, lam, k, rivals, links, kappa, rho, omega, kr, ss, trs in self.runs(n=40, seed=229):
+            if kappa < 0.05:
+                continue
+            for i in range(k):
+                for j in rivals[i]:
+                    self.assertFalse(trs[i].final[0] > 0.999 and trs[j].final[0] > 0.999)
+
+    @proves("SharedRivals.emb_mem", "SharedRivals.emb_inj", "SharedRivals.emb_surj", "SharedRivals.sum_emb",
+            "SharedRivals.free_path", "SharedRivals.chain_to", "SharedRivals.chain_closed",
+            "SharedRivals.chain_from", "SharedRivals.reached_iff", "SharedRivals.fates_back",
+            "SharedRivals.free_three_fates_above", "SharedRivals.free_three_fates_at_lc")
+    def test_free_groups(self):
+        rnd = random.Random(233)
+        for _ in range(20):
+            p = Params(*(rnd.uniform(0.2, 10) for _ in range(5)))
+            lam = lambda_c(p) * rnd.uniform(1.05, 3) if p.alpha > p.gamma else p.delta / (4 * p.beta) * 1.5
+            # a free group (cells 0-2, links inside only, no rivals) next to two linked rivals (3, 4)
+            links = [[1], [0, 2], [1], [4], [3]]
+            rivals = [[], [], [], [4], [3]]
+            ss = self.states(rnd, 5)
+            kr = rnd.uniform(0.2, 3)
+            trs = simulate_rivals(p, ss, lam, 60.0, rivals, kappa=2.0, links=links, kappa_r=kr)
+            m3 = [[0, 1, 0], [1, 0, 1], [0, 1, 0]]
+            alone = simulate_restored(p, ss[:3], lam, 60.0, m3, kr)
+            fates = net_fates(ss[:3], m3, kr)
+            for i in range(3):
+                for x, y in zip(trs[i].final, alone[i].final):
+                    self.assertAlmostEqual(x, y, places=5)
+                if fates[i] == "home":
+                    self.assertGreater(trs[i].final[0], 0.99)
+                if fates[i] == "lost":
+                    self.assertEqual(trs[i].final[0], 0.0)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
