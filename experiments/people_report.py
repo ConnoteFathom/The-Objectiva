@@ -61,22 +61,37 @@ def main():
     ap.add_argument("fades", nargs="+", help="people-fades.csv (one per engine time unit, if more than one)")
     ap.add_argument("--out", default="people-report.md")
     ap.add_argument("--json", default=None)
+    ap.add_argument("--roles", action="store_true",
+                    help='only fades of things one is ("I am a sailor"), not states ("I am tired")')
+    ap.add_argument("--title", default="Prediction 4 on people's writing")
     a = ap.parse_args()
     rng = np.random.default_rng(0)
     md, js = [], {}
     for path in a.fades:
         df = pd.read_csv(path)
+        if a.roles:
+            df = df[df.role == 1].reset_index(drop=True) if "role" in df else df.iloc[0:0]
         counts_path = os.path.splitext(path)[0] + "-counts.json"
         counts = json.load(open(counts_path)) if os.path.exists(counts_path) else {}
         unit = counts.get("unit_days", "?")
         res = {"counts": counts, "fades": len(df)}
-        md.append(f"# Prediction 4 on people's writing ({os.path.basename(path)}, 1 engine unit = {unit} days)\n")
+        only = " — only things one is (\"I am a ...\")" if a.roles else ""
+        md.append(f"# {a.title} ({os.path.basename(path)}{only}, 1 engine unit = {unit} days)\n")
+        if len(df) == 0:
+            md.append("No fades.\n")
+            continue
         if counts:
             md.append(f"Posts {counts['posts']:,} by {counts['writers']:,} writers; {counts['posts_with_statement']:,} "
                       f"posts hold {counts['statements']:,} identity statements; {counts['pairs']:,} (writer, word) "
                       f"pairs have a fade after an \"I am\"; {len(df):,} fades in all.\n")
         md.append(f"Engine verdict at the fade: {pct(df.home.mean())} come home (margin > 0). "
                   f"Kinds: {', '.join(f'{k} {v:,}' for k, v in df.kind.value_counts().items())}.\n")
+        near_gone, near_thr = int((df.C <= 0.3).sum()), int((df.margin.abs() <= 0.1).sum())
+        res.update({"near_gone": near_gone, "near_threshold": near_thr})
+        js[f"{path}|counts"] = res
+        md.append(f"Where prediction 4 applies: {near_gone:,} fades left the self near-gone (C at most 0.3); "
+                  f"{near_thr:,} landed within 0.1 of the threshold. Smallest margin above it: "
+                  f"{df[df.margin > 0].margin.min() if (df.margin > 0).any() else float('nan'):.2f}.\n")
         for W in (30, 90):
             d = window(df, W)
             if len(d) < 20:
