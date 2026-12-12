@@ -139,10 +139,6 @@ def is_eclipse(C: Iterable[Hashable], E: Iterable[Hashable]) -> bool:
     return set(C) <= set(E)
 
 
-def is_vanature(C: Iterable[Hashable]) -> bool:
-    return not set(C)
-
-
 def exonegalysis_limit(C: Iterable[Hashable], E: Iterable[Hashable]) -> tuple[set, set, Valuation]:
     """Set-level limit of Phi_Exo when E(t) -> empty: the state (C, {}) with verdict [C]."""
     C = set(C)

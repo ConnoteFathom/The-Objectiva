@@ -234,13 +234,12 @@ class Server(unittest.TestCase):
 
     def test_proof_map(self):
         page = urllib.request.urlopen(self.url + "/proofs").read().decode()
-        self.assertIn('src="/d3.min.js"', page)
+        self.assertNotIn('d3.min.js', page)  # no drawing library since the card redesign (PR 186)
         self.assertIn('fetch("/proofs.json")', page)
         self.assertIn('frameElement', page)  # Back closes the map's window inside the app
         main = urllib.request.urlopen(self.url + "/").read().decode()
         self.assertIn('<iframe id="proofsFrame"', main)
         self.assertNotIn('window.open("/proofs"', main)  # opens inside the app, not in a browser tab
-        self.assertGreater(len(urllib.request.urlopen(self.url + "/d3.min.js").read()), 100_000)
         out = json.load(urllib.request.urlopen(self.url + "/proofs.json"))
         self.assertEqual(out["sorry"], 0)
         self.assertIn("Join", [f["id"] for f in out["files"]])

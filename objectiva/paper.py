@@ -277,13 +277,6 @@ def check_survey(scale: Scale, seed: int, jobs: int) -> list[Check]:
 
 # --- Late-time decay rates (Hypothesis 1 (b), (c)) -------------------------------
 
-def _late_rate(ts: list[float], xs: list[float], hi: float, lo: float) -> float | None:
-    pts = [(t, math.log(x)) for t, x in zip(ts, xs) if lo < x < hi]
-    if len(pts) < 5:
-        return None
-    return -_slope([t for t, _ in pts], [y for _, y in pts])
-
-
 def _tail_log(p: Params, s0: State, lam: float, t_end: float, h: float = 2e-3) -> tuple[list[float], list[float], list[float]]:
     """RK4 in (ln(1 - C), ln E, A), so both tails stay exact far below double-precision spacing near 1."""
     def f(y: list[float]) -> list[float]:
