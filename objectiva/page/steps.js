@@ -219,6 +219,7 @@ function renderSteps() {
   $("meta").innerHTML = `${fl}, critical λ꜀ = ${f(result.lam_c)} · α=${p.alpha} β=${p.beta} γ=${p.gamma} δ=${p.delta} η=${p.eta}`
     + (result.rho ? `<br>Rehearsal ρ = ${result.rho}` : "")
     + (result.omega ? `<br>“We” coupling ω = ${result.omega}` : "")
+    + (result.kappa_r ? `<br>Shared hold κᵣ = ${result.kappa_r}` : "")
     + (result.shared_not ? "<br>Shared “not” lets go: on" : "")
     + (result.rivals.length ? "<br>Rivals (κ = " + result.kappa + "): " + result.rivals.map(g => g.map(esc).join(" & ")).join("; ") : "")
     + (links.length ? "<br>Linked by “we”: " + links.map(([a, ps]) => `${esc(a)} (${ps.map(x => x.map(esc).join(" & ")).join(", ")})`).join("; ") : "");
@@ -405,9 +406,9 @@ function requestBody() {
   const body = { lines: engineLines(), force: forceBody(), gap: parseFloat($("gap").value),
                  t_end: parseFloat($("tend").value), params, rivals: $("rivals").value,
                  kappa: parseFloat($("kappa").value), rho: parseFloat($("rho").value), omega: parseFloat($("omega").value),
-                 shared_not: $("sharedNot").checked };
+                 kappa_r: parseFloat($("kappaR").value), shared_not: $("sharedNot").checked };
   if (obsCount()) body.observed = JSON.parse(JSON.stringify(observed));
-  if ([body.gap, body.t_end, body.kappa, body.rho, body.omega, ...params].some(Number.isNaN)) throw new Error("Every setting needs a number.");
+  if ([body.gap, body.t_end, body.kappa, body.rho, body.omega, body.kappa_r, ...params].some(Number.isNaN)) throw new Error("Every setting needs a number.");
   return body;
 }
 

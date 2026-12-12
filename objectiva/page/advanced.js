@@ -64,7 +64,7 @@ $("dlRun").onclick = async () => {
 
 // Sweeps: the same conversation run once per value of one setting (see objectiva/sweep.py).
 const SWEEP_RANGE = { lam: [0.001, 2, true], alpha: [0.5, 10], beta: [0.1, 5], gamma: [0.1, 5], delta: [0.5, 14], eta: [0.1, 5],
-  kappa: [0, 4], rho: [0, 0.1], omega: [0, 5], gap: [0, 10], t_end: [10, 1000, true] };
+  kappa: [0, 4], rho: [0, 0.1], omega: [0, 5], kappa_r: [0, 5], gap: [0, 10], t_end: [10, 1000, true] };
 const ENDS = ["asis", "vanature", "eclipse", "unresolved", "displaced"];
 let sweepOut = null, sweepSig = null;
 
@@ -85,7 +85,7 @@ $("swVary").onchange = sweepRange;
 
 // The value a setting has on the page now, to mark on the map (null for a changing force).
 function currentValue(vary) {
-  const id = { alpha: "p0", beta: "p1", gamma: "p2", delta: "p3", eta: "p4", kappa: "kappa", rho: "rho", omega: "omega", gap: "gap", t_end: "tend" }[vary];
+  const id = { alpha: "p0", beta: "p1", gamma: "p2", delta: "p3", eta: "p4", kappa: "kappa", rho: "rho", omega: "omega", kappa_r: "kappaR", gap: "gap", t_end: "tend" }[vary];
   if (id) return parseFloat($(id).value);
   return force.shape === "constant" ? parseFloat(force.lam) : null;
 }

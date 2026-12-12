@@ -16,7 +16,7 @@ function pieceNow(name) {
   const sn = snapshot(name);
   return { name, kind, text: $("lines").value, lines: sn.lines, observed: sn.observed || {}, force: sn.force, rivals: sn.rivals,
     song: { speaker: $("songBy").value.trim(), listener: $("songYou").value.trim(), repeats: $("songRepeats").checked },
-    settings: { gap: sn.gap, t_end: sn.t_end, params: sn.params, kappa: sn.kappa, rho: sn.rho, omega: sn.omega, shared_not: sn.shared_not }, ...(auto ? { auto } : {}) };
+    settings: { gap: sn.gap, t_end: sn.t_end, params: sn.params, kappa: sn.kappa, rho: sn.rho, omega: sn.omega, kappa_r: sn.kappa_r, shared_not: sn.shared_not }, ...(auto ? { auto } : {}) };
 }
 async function savePiece(asNew) {
   let name = currentPiece;
