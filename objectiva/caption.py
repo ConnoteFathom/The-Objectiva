@@ -87,7 +87,7 @@ def loci(text: str) -> list[tuple[str, str | None]]:
 def _whose(r: ClauseReading, quoted: bool) -> str:
     toks = expand(tokenize(r.text))
     # a declaration after "what" ("what I say to be") is the Eclipse's own verb, not a report
-    head = toks[:toks.index("what")] if r.pattern == "imposed" and "what" in toks else toks
+    head = toks[:toks.index("what")] if r.pattern in ("imposed", "shared") and "what" in toks else toks
     if quoted or any(t in REPORTING for t in head):
         return "quoting"
     if any(t in INTERNAL or t in ("we", "us", "our") for t in toks):
@@ -130,14 +130,14 @@ def _read(r: ClauseReading, question: bool, quoted: bool) -> Caption:
             function = "overwrites"
             gloss, also = "One self's description replacing another's", "Playful exaggeration, if the tone is light"
             conf = "high"
-        elif r.record == "imposed_modal":
-            function = "conveys"
-            gloss, also = "Points to a shared form beneath both", "A demand that the other give up being themselves"
-            conf = "moderate"
         else:
             function = "conveys"
             gloss, also = "Names a likeness between two selves", "One self measured by another"
             conf = "moderate"
+    elif r.pattern == "shared":
+        verdict, function = ("f" if r.negated else "t"), "conveys"
+        gloss, also = "Points to a shared form beneath both", "A demand that the other give up being themselves"
+        conf = "moderate"
     elif r.pattern == "subjected":
         verdict, function = "f", "refuses"
         gloss, also = f"{about} held subject, its own hold let go", "Devotion, chosen freely"

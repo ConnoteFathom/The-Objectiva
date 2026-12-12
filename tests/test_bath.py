@@ -15,7 +15,7 @@ class Routing(unittest.TestCase):
     def test_who_a_clause_is_about(self):
         texts = {"I am kind": "i", "they say I am not": "i", "you are not kind": "you",
                  "I think you are kind": "you", "you say I am cruel": "i", "we are kind": "we",
-                 "nothing is certain": "all", "you must be what I am": "you", "I will be what I am": "i"}
+                 "nothing is certain": "all", "you are what I say to be": "you", "I will be what I am": "i"}
         for text, who in texts.items():
             self.assertEqual(about(read_clauses(text)[0]), who, text)
 
@@ -40,7 +40,7 @@ class Routing(unittest.TestCase):
 
     def test_imposed_identity_lands_on_the_one_addressed(self):
         bath = Bath()
-        bath.say("a", "You must be what I am.", to="b")
+        bath.say("a", "You are what I say to be.", to="b")
         C, E, _ = bath.speakers["b"].cells["self"].state
         self.assertLess(C, E)
         self.assertNotIn("self", bath.speakers["a"].cells)

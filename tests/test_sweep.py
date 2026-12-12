@@ -26,7 +26,7 @@ class Sweep(unittest.TestCase):
         self.assertAlmostEqual(g[1], 0.1)
 
     def test_the_eclipse_lets_go_near_lam_0_03(self):
-        # "You must be what I am" holds as an eclipse only under a weak force (lam below about 0.03)
+        # "You are what I say to be" holds as an eclipse only under a weak force (lam below about 0.03)
         out = sweep(lambda b: _run_request(b, playback=False), scenario("anchors"), "lam", 0.001, 2, 21, log=True)
         dee = next(c for c in out["cells"] if c["speaker"] == "Dee")
         self.assertEqual(dee["ends"][0], "eclipse")

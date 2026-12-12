@@ -60,7 +60,7 @@ class IdentityPatterns(unittest.TestCase):
             self.assertEqual(ts.valuation["self"], T)
 
     def test_imposed_starts_in_strict_eclipse(self):
-        ts = text_to_state("You must be what I am.")
+        ts = text_to_state("You are what I say to be.")
         self.assertEqual(ts.trace[0].pattern, "imposed")
         C, E, _ = ts.cells["self"]
         self.assertLess(C, E)
@@ -79,12 +79,12 @@ class Anchors(unittest.TestCase):
         for text, want in (("I will be what I am.", "asis"),
                            ("God Object, Man Subject", "vanature"),
                            ("You are what I say to be.", "eclipse"),
-                           ("You must be what I am.", "eclipse")):
+                           ("You must be what I am.", "asis")):
             _, outs = run_text(text)
             self.assertEqual([o.end_state for o in outs], [want], text)
 
     def test_eclipse_resolves_under_strong_force(self):
-        for text in ("You are what I say to be.", "You must be what I am."):
+        for text in ("You are what I say to be.", "You are what they call me."):
             _, outs = run_text(text, lam=0.2)
             self.assertEqual(outs[0].end_state, "asis", text)
 
@@ -94,6 +94,16 @@ class Anchors(unittest.TestCase):
         self.assertEqual((said.pattern, said.record), ("imposed", "imposed_modal"))
         plain = text_to_state("You are what I am.").trace[0]
         self.assertEqual(plain.record, "imposed")
+
+    def test_a_modal_passes_on_a_shared_form(self):
+        # "You must be what I am" (owner's reading, 2026-12-12): a form passed on and shared, not an Eclipse
+        for text in ("You must be what I am.", "You should be what we are.", "I must be what you are."):
+            r = text_to_state(text).trace[0]
+            self.assertEqual((r.pattern, r.record, r.source, r.axiom), ("shared", "told_true", "collective", "ambiture"), text)
+            self.assertEqual(text_to_state(text).valuation["self"], T)
+        # a declaration still overwrites, even with a modal
+        r = text_to_state("You must be what I say to be.").trace[0]
+        self.assertEqual((r.pattern, r.record), ("imposed", "imposed_modal"))
 
 
 class Pipeline(unittest.TestCase):

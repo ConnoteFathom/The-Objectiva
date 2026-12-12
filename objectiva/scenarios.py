@@ -21,9 +21,9 @@ SCENARIOS = [
     {
         "id": "anchors", "name": "The three anchor sentences",
         "about": "Each anchor sentence on its own speaker. Ana's \"I will be what I am\" settles as asis, "
-                 "Ben's \"God Object, Man Subject\" ends in vanature, and Cy's \"You must be what I am\" "
+                 "Ben's \"God Object, Man Subject\" ends in vanature, and Cy's \"You are what I say to be\" "
                  "holds Dee in an eclipse.",
-        "lines": ["Ana: I will be what I am.", "Ben: God Object, Man Subject.", "Cy>Dee: You must be what I am."],
+        "lines": ["Ana: I will be what I am.", "Ben: God Object, Man Subject.", "Cy>Dee: You are what I say to be."],
         "expect": {"Ana": {"self": "asis"}, "Ben": {"man": "vanature"}, "Dee": {"self": "eclipse"}},
     },
     {

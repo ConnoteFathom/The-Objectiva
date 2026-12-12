@@ -42,12 +42,12 @@ class Talk(unittest.TestCase):
         self.assertEqual(o["lines"][-1], "You>Engine: You are not kind.")
 
     def test_a_saved_talk_predicts_where_the_talk_left_it(self):
-        o = go(self.SETUP, ["You are not kind.", "You must be what I am."])[-1]
+        o = go(self.SETUP, ["You are not kind.", "You are what I say to be."])[-1]
         same = run({"lines": o["lines"], "gap": 40, "t_end": 40})
         self.assertEqual([c["state"] for c in same["final"]["Engine"]], [c["state"] for c in o["cells"]])
 
     def test_eclipse_and_lines_about_you(self):
-        turns = go(self.SETUP, ["I am tired.", "...", "You must be what I am."])
+        turns = go(self.SETUP, ["I am tired.", "...", "You are what I say to be."])
         self.assertEqual(turns[1]["reply"]["text"], "So you are tired.")
         self.assertEqual(turns[1]["about_you"], ["tired"])
         self.assertEqual(turns[2]["reply"]["text"], "I heard nothing about me in that.")

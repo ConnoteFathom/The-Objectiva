@@ -74,7 +74,7 @@ class Rehearsal(unittest.TestCase):
 
     def test_eclipse_anchor_holds_at_the_fitted_rho(self):
         lx = Lexomorph("x", rho=0.01)
-        lx.say("You must be what I am.")
+        lx.say("You are what I say to be.")
         lx.live(400.0)
         self.assertEqual(lx.outcomes(), {"self": "eclipse"})
 

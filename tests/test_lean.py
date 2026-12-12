@@ -665,7 +665,7 @@ class Words(unittest.TestCase):
 
         C, E, _ = cells("I will be what I am")["self"]
         self.assertEqual((C, E), (0.5, 0.0))
-        for eclipse in ("You are what I say to be", "You must be what I am"):
+        for eclipse in ("You are what I say to be", "You are what they call me"):
             C, E, _ = cells(eclipse)["self"]
             self.assertLess(C, E)
         self.assertEqual(cells("God Object, Man Subject")["man"][0], 0.0)

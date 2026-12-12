@@ -143,8 +143,8 @@ class ConversationForce(unittest.TestCase):
 
     def test_rising_force_resolves_an_imposed_eclipse(self):
         from objectiva.text import run_text
-        # a steady weak force keeps "You must be what I am" in an Eclipse; one that rises past lam_c resolves it
-        _, weak = run_text("You must be what I am.", lam=0.01)
-        _, rising = run_text("You must be what I am.", lam=F.ramp(0.01, 2.0, 0, 20))
+        # a steady weak force keeps "You are what I say to be" in an Eclipse; one that rises past lam_c resolves it
+        _, weak = run_text("You are what I say to be.", lam=0.01)
+        _, rising = run_text("You are what I say to be.", lam=F.ramp(0.01, 2.0, 0, 20))
         self.assertTrue(all(o.end_state == "eclipse" for o in weak))
         self.assertTrue(all(o.end_state == "asis" and o.certified == "Asis" for o in rising))

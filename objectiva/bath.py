@@ -12,7 +12,7 @@ in the speaker's context, and goes to whoever it is about:
 
 A clause is about the first person named after its last reporting verb ("they say
 I ...", "I think you ..."), or the first person named when it has none. Identity
-patterns are about their subject ("you must be what I am" is about you).
+patterns are about their subject ("you are what I say to be" is about you).
 
 What one speaker says about another reaches that other as an outside word, so it is
 Exature there, exactly as the text bridge reads "you" clauses for a single speaker.
@@ -67,7 +67,7 @@ def about(r: ClauseReading) -> str:
         return "all"
     toks = tokenize(r.text)
     persons = INTERNAL | YOU | COLLECTIVE
-    if r.pattern in ("reflexive", "imposed"):
+    if r.pattern in ("reflexive", "imposed", "shared"):
         start = 0
     else:
         start = max((i + 1 for i, t in enumerate(toks) if t in REPORTING), default=0)
@@ -126,7 +126,8 @@ class Bath:
                 hearers = set(self.speakers)
             elif who == "you" and to is not None:
                 hearers = {to}
-                r = replace(r, source="external")  # another's word, however it is framed
+                if r.pattern != "shared":  # a shared form passed on stays a "we"
+                    r = replace(r, source="external")  # another's word, however it is framed
             elif who == "we":
                 hearers = {name, to} if to is not None else set(self.speakers)
                 if r.attribute and not r.negated and len(hearers) > 1:

@@ -9,18 +9,22 @@ the record:
     external source, affirmed        -> told true  (a contradiction, Hypothesis 1 (a))
     "we" clause, affirmed            -> told true, and counts toward Ambiture
 
-Two identity patterns are read before any attribute, both about the self as a whole
+Three identity patterns are read before any attribute, all about the self as a whole
 (attribute "self"):
 
     reflexive, "X be what X is"      -> told true: Asis, A(x, x) = x
                                         ("I will be what I am", "it is what it is")
     imposed, "X be what Y is", X != Y -> told true and told false, with one more
-                                        told-false record for a modal ("must",
-                                        "should", ...) or a declaration ("say",
+                                        told-false record for a declaration ("say",
                                         "call", ...): the self is bounded by what
-                                        another says or is, the Eclipse C <= E
+                                        another says it is, the Eclipse C <= E
                                         ("You are what I say to be", the Eclipse
-                                        anchor; "You must be what I am")
+                                        anchor)
+    shared, "X must be what Y is"    -> a modal ("must", "should", ...) with no
+                                        declaration passes on a shared form: told
+                                        true, as a "we" (Ambiture), so it holds
+                                        ("You must be what I am", owner's reading,
+                                        2026-12-12)
 
 A clause whose subject is everything ("all is ...", "nothing is real") names no
 attribute of its own: Omniture. Its record goes to every attribute talked about so far.
@@ -97,8 +101,8 @@ class ClauseReading:
     source: str  # internal, external or collective
     negated: bool
     attribute: str | None
-    record: str  # told_true, told_false, left_behind, imposed, imposed_modal (a modal or a declaration), or none
-    pattern: str = "attribute"  # attribute, reflexive, imposed, subjected, object or universal
+    record: str  # told_true, told_false, left_behind, imposed, imposed_modal (a declaration), or none
+    pattern: str = "attribute"  # attribute, reflexive, imposed, shared, subjected, object or universal
 
     @property
     def fold(self) -> int:
@@ -179,8 +183,12 @@ def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
             src = "collective" if subject == "we" else "external" if subject in {"you", "they"} else "internal"
             return ClauseReading(clause.strip(), src, negated, SELF, "told_false" if negated else "told_true", pattern)
         after = toks[toks.index("what") + 1:]
-        modal = any(t in MODALS for t in toks) or any(t in DECLARES for t in after)
-        return ClauseReading(clause.strip(), "external", negated, SELF, "imposed_modal" if modal else "imposed", pattern)
+        if any(t in DECLARES for t in after):  # one self's description replaces another's: the Eclipse
+            return ClauseReading(clause.strip(), "external", negated, SELF, "imposed_modal", pattern)
+        if any(t in MODALS for t in toks):  # a form passed on and shared: told true, as a "we"
+            return ClauseReading(clause.strip(), "collective", negated, SELF,
+                                 "told_false" if negated else "told_true", "shared")
+        return ClauseReading(clause.strip(), "external", negated, SELF, "imposed", pattern)
     if toks[0] in UNIVERSAL and not any(t in INTERNAL | EXTERNAL | COLLECTIVE for t in toks):
         return ClauseReading(clause.strip(), "internal", negated, None, "told_false" if negated else "told_true",
                              "universal")
@@ -259,7 +267,7 @@ def state_from(trace: list[ClauseReading]) -> TextState:
             told_false[r.attribute] += 2 if r.record == "imposed_modal" else 1
         elif r.record == "left_behind":
             # Defined by what it is not (the owner's Eclipse, 2026-10-26): the self is still held,
-            # through the "not", and the "not" outweighs it, as in "you must be what I am"
+            # through the "not", and the "not" outweighs it, as in "you are what I say to be"
             told_true[r.attribute] += 1
             told_false[r.attribute] += 2
         if r.source == "collective" and not r.negated:
