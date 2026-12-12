@@ -335,3 +335,13 @@ script's opening comment, written before any result was seen.
   and `shadow-rephrasings-7b.jsonl` (L4, full precision). Recovered (Reddit 95%, books 87% at nine rewrites, against
   36% and 38%), but more rewrites did not help: one rewrite was already nearly as good (93%, 86%); the misses are
   shared reader errors. The `-4bit` files are the same run on a T4 with the model in 4 bits (within 3 points).
+
+## Prediction 4 on people's writing (people.ipynb)
+
+`people_fades.py` reads dated first-person writing (the Blog Authorship Corpus: 681,284 posts by 19,320 bloggers, 2004) with the built-in readers, finds every fade (a writer says "I am X", then "I'm not X" or "I'm no longer X") and whether "I am X" comes back, and runs the engine (app constants, real time between posts, 1 unit = 1 day) to read the state right after each fade and its margin above the threshold curve (`thr-grid.json`, from `objectiva.dynamics.home_threshold`). `people_report.py` compares the engine's margin with what happened, with shuffle controls within strata (kind of fade, number of earlier "I am"s). Only derived numbers are written out, never anyone's text.
+
+The corpus is on Hugging Face, which the cloud machines here cannot reach, so it runs on Colab: open `people.ipynb` (built by `make_people_notebook.py`) and Run all on the free CPU runtime. It downloads `people-results.zip`.
+
+### Result (owner's Colab run, 2026-12-11)
+
+Files: `blogs-people-fades.csv`, `blogs-people-fades-counts.json`, `blogs-people-report.md`, `blogs-people-report.json`. 681,009 posts by 19,316 writers gave 209,613 identity statements but only 2,220 fades. Prediction 4 could not be tested where it applies: only 18 fades left the self near-gone (C at most 0.3), and no fade landed near the threshold (the smallest margin above it was 0.24). What could be checked did not support the engine. Its margin did not tell which fades came back better than a shuffle within strata (AUC 0.58 at 30 days, p = 0.30; 0.59 at 90 days, p = 0.07). A plain count of earlier "I am"s minus "not"s did better (0.66 and 0.67). Among fades the engine sends home, return time was not longer near the threshold; the sign was the other way (Spearman +0.13 and +0.06). Prediction 7 had too few "no longer" fades to test (28). Most faded words are passing states such as happy, afraid, tired and ready, not lasting identities.

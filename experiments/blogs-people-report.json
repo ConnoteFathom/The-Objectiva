@@ -1,0 +1,112 @@
+{
+ "people-fades.csv|30": {
+  "n": 1376,
+  "back": 0.21875,
+  "bins": [
+   {
+    "bin": "below the threshold (engine: does not come home)",
+    "n": 92,
+    "back": 0.2608695652173913,
+    "median_days": 4.0
+   },
+   {
+    "bin": "just above (margin 0-0.1)",
+    "n": 0,
+    "back": null,
+    "median_days": null
+   },
+   {
+    "bin": "margin 0.1-0.3",
+    "n": 0,
+    "back": null,
+    "median_days": null
+   },
+   {
+    "bin": "margin 0.3-0.6",
+    "n": 386,
+    "back": 0.11398963730569948,
+    "median_days": 7.0
+   },
+   {
+    "bin": "far above (margin over 0.6)",
+    "n": 898,
+    "back": 0.2594654788418708,
+    "median_days": 8.0
+   }
+  ],
+  "auc_margin": 0.5765139457621881,
+  "auc_counts": 0.6636714826547169,
+  "auc_null_mean": 0.5692737271111799,
+  "p_auc": 0.30434782608695654,
+  "home_back": 0.21573208722741433,
+  "not_home_back": 0.2608695652173913,
+  "p_home": 0.8730634682658671,
+  "rho_margin_days": 0.13069943175601118,
+  "p_slowing": 0.9615192403798101,
+  "n_slowing": 277,
+  "rho_enginetime_days": -0.12386247679138004,
+  "left_n": 18,
+  "left_back": 0.1111111111111111,
+  "not_n": 1358,
+  "not_back": 0.22017673048600883,
+  "p_left": 0.25787106446776614
+ },
+ "people-fades.csv|90": {
+  "n": 854,
+  "back": 0.34894613583138173,
+  "bins": [
+   {
+    "bin": "below the threshold (engine: does not come home)",
+    "n": 64,
+    "back": 0.34375,
+    "median_days": 16.5
+   },
+   {
+    "bin": "just above (margin 0-0.1)",
+    "n": 0,
+    "back": null,
+    "median_days": null
+   },
+   {
+    "bin": "margin 0.1-0.3",
+    "n": 0,
+    "back": null,
+    "median_days": null
+   },
+   {
+    "bin": "margin 0.3-0.6",
+    "n": 209,
+    "back": 0.16267942583732056,
+    "median_days": 11.0
+   },
+   {
+    "bin": "far above (margin over 0.6)",
+    "n": 581,
+    "back": 0.4165232358003442,
+    "median_days": 21.0
+   }
+  ],
+  "auc_margin": 0.5882471874849114,
+  "auc_counts": 0.6709960890348124,
+  "auc_null_mean": 0.5648937324972237,
+  "p_auc": 0.07396301849075462,
+  "home_back": 0.3493670886075949,
+  "not_home_back": 0.34375,
+  "p_home": 0.5217391304347826,
+  "rho_margin_days": 0.056055010745800785,
+  "p_slowing": 0.9440279860069966,
+  "n_slowing": 276,
+  "rho_enginetime_days": -0.03487303135582763,
+  "left_n": 13,
+  "left_back": 0.3076923076923077,
+  "not_n": 841,
+  "not_back": 0.34958382877526756,
+  "p_left": 0.5212393803098451
+ },
+ "people-fades.csv|before_loss": {
+  "lost_n": 0,
+  "kept_n": 11,
+  "lost_tau": null,
+  "kept_tau": 0.34125415795376274
+ }
+}
