@@ -36,13 +36,18 @@ and "you are not kind", or both "we are not kind"), that person lets go of the w
 hold (C) drops to 0 at once, so it ends Let go (Vanature) however firmly it was held. Said
 again afterwards, the word can be taken up anew. "No longer" lines are not a plain "not"
 and keep their Eclipse.
+
+Shared hold (an optional extension, off by default): the Confinite Theory's restoration. Speakers
+linked by "we" on a word also share their hold on it: each one's C is drawn toward the others' at
+rate kappa_r, so a linked speaker who has let go is revived by a living one, and a linked group
+where nobody holds the word any more stays let go (lean/Confinite.lean, NetHome.lean, NetFates.lean).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .dynamics import KAPPA, OMEGA, RHO, Params, simulate_rivals
+from .dynamics import KAPPA, KAPPA_R, OMEGA, RHO, Params, simulate_rivals
 from .force import Schedule, from_clock
 from .lexicon import tokenize
 from .lexomorph import Lexomorph, _at
@@ -89,6 +94,7 @@ class Bath:
     nots: dict[tuple[str, str], set[str]] = field(default_factory=dict)  # (who, word) -> who said "not"
     let_go: list[tuple[str, str]] = field(default_factory=list)  # (who, word), each time a shared not let go
     omega: float = OMEGA  # "we" coupling: linked speakers share wholeness on the linked word (0 = paper)
+    kappa_r: float = KAPPA_R  # shared hold: linked speakers share their hold on the linked word (0 = paper)
 
     def speaker(self, name: str) -> Lexomorph:
         if name not in self.speakers:
@@ -181,7 +187,7 @@ class Bath:
 
     def live(self, duration: float, at: list[float] | None = None) -> dict[str, dict[str, list]]:
         """Let the room run on; with `at`, also every cell's state at those times (see Lexomorph.live)."""
-        if self.omega > 0 and self._we_pairs():
+        if (self.omega > 0 or self.kappa_r > 0) and self._we_pairs():
             seen = self._live_linked(duration, at)
         else:
             seen = {n: sp.live(duration, at) for n, sp in self.speakers.items()}
@@ -199,7 +205,7 @@ class Bath:
         return out
 
     def _live_linked(self, duration: float, at: list[float] | None) -> dict[str, dict[str, list]]:
-        """The whole room as one system, so linked cells can share wholeness."""
+        """The whole room as one system, so linked cells can share wholeness and hold."""
         keys = [(n, a) for n, sp in self.speakers.items() for a in sp.cells]
         index = {k: i for i, k in enumerate(keys)}
         rivals = [[index[(n, b)] for b in self.speakers[n].rivals_of(a)] for n, a in keys]
@@ -209,7 +215,7 @@ class Bath:
             links[index[y]].append(index[x])
         lam = from_clock(self.lam, self.clock)
         trs = simulate_rivals(self.params, [self.speakers[n].cells[a].state for n, a in keys], lam, duration,
-                              rivals, self.kappa, self.rho, links=links, omega=self.omega)
+                              rivals, self.kappa, self.rho, links=links, omega=self.omega, kappa_r=self.kappa_r)
         seen: dict[str, dict[str, list]] = {n: {} for n in self.speakers}
         for (n, a), traj in zip(keys, trs):
             self.speakers[n].cells[a].state = traj.final

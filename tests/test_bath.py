@@ -71,6 +71,34 @@ class Ambiture(unittest.TestCase):
         self.assertEqual(bath.linked("kind"), [])
 
 
+class SharedHold(unittest.TestCase):
+    """Restoration on "we" links (the Confinite Theory, lean/Confinite.lean, NetFates.lean)."""
+
+    def room(self, kappa_r):
+        bath = Bath(kappa_r=kappa_r)
+        bath.say("a", "We are kind.", to="b")
+        bath.speakers["a"].cells["kind"].state = (0.0, 0.9, 0.1)  # a has let go
+        bath.speakers["b"].cells["kind"].state = (0.9, 0.1, 0.9)  # b still holds
+        return bath
+
+    def test_off_changes_nothing(self):
+        bath = self.room(0.0)
+        bath.live(200)
+        self.assertEqual(bath.speakers["a"].cells["kind"].state[0], 0.0)
+
+    def test_a_living_link_revives(self):
+        bath = self.room(1.0)
+        bath.live(200)
+        self.assertGreater(bath.speakers["a"].cells["kind"].state[0], 0.5)
+
+    def test_nobody_holding_stays_let_go(self):
+        bath = self.room(1.0)
+        bath.speakers["b"].cells["kind"].state = (0.0, 0.5, 0.5)
+        bath.live(200)
+        self.assertEqual(bath.speakers["a"].cells["kind"].state[0], 0.0)
+        self.assertEqual(bath.speakers["b"].cells["kind"].state[0], 0.0)
+
+
 class Omniture(unittest.TestCase):
     def test_everyone_in_the_bath_hears_it(self):
         bath = Bath()

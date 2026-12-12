@@ -172,6 +172,17 @@ class Server(unittest.TestCase):
             self.post({"lines": lines, "rivals": "kind"})
         self.assertIn("two different words", json.load(e.exception)["error"])
 
+    def test_run_with_shared_hold(self):
+        """Ben lets go by a shared "not"; a linked Ana who still holds brings him home (Confinite)."""
+        lines = ["Ana>Ben: We are kind.", "Cy>Ben: You are not kind.", "Ben: I am not kind."]
+        body = {"lines": lines, "lam": 1.5, "shared_not": True}
+        self.assertEqual(self.post(body)["final"]["Ben"][0]["end"], "vanature")
+        out = self.post({**body, "kappa_r": 1})
+        self.assertEqual(out["final"]["Ben"][0]["end"], "asis")
+        self.assertEqual(out["kappa_r"], 1)
+        with self.assertRaises(urllib.error.HTTPError):
+            self.post({**body, "kappa_r": -1})
+
     def test_run_with_shared_not(self):
         lines = ["Ana>Ben: I am kind.", "Ana>Ben: We are not kind.", "Ben>Ana: We are not kind."]
         out = self.post({"lines": lines, "shared_not": True})

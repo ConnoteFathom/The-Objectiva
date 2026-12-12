@@ -464,6 +464,7 @@ def simulate(p: Params, s0: State, lam: Force, t_end: float, rtol: float = 1e-10
 KAPPA = 2.0  # rivalry strength; any value above 1 is winner-take-all
 RHO = 0.0  # rehearsal strength; 0 is the paper
 OMEGA = 0.0  # "we" coupling strength: linked speakers share wholeness A; 0 is the paper
+KAPPA_R = 0.0  # restoration strength: linked speakers share their hold C (Confinite); 0 is the paper
 
 
 def we_share(states: list[State], links: list[list[int]], omega: float, i: int) -> float:
@@ -502,7 +503,7 @@ def rhs_rivals(p: Params, states: list[State], lam: float, rivals: list[list[int
 def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, rivals: list[list[int]],
                     kappa: float = KAPPA, rho: float = RHO, rtol: float = 1e-10, atol: float = 1e-12,
                     max_steps: int = 2_000_000, links: list[list[int]] | None = None,
-                    omega: float = OMEGA) -> list[Trajectory]:
+                    omega: float = OMEGA, kappa_r: float = KAPPA_R) -> list[Trajectory]:
     """Run cells that compete as rivals together, with rehearsal at strength rho; one
     trajectory per cell, on shared times.
 
@@ -513,9 +514,15 @@ def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, ri
     "we" (Ambiture). Linked cells share wholeness: each one's A is drawn toward the
     others' at rate omega, dA_i/dt gains omega * sum over linked j of (A_j - A_i).
     With omega = 0 (the default) links change nothing. Proved in lean/WeLink.lean:
-    the coupling leaves Asis a resting point and never slows the return of wholeness."""
-    if kappa < 0 or rho < 0 or omega < 0:
-        raise ValueError("kappa, rho and omega must be 0 or more")
+    the coupling leaves Asis a resting point and never slows the return of wholeness.
+
+    kappa_r (optional, the Confinite Theory's restoration): linked cells also share their
+    hold, dC_i/dt gains kappa_r * sum over linked j of (C_j - C_i) (shares m_ij = 1 along the
+    same links). With kappa_r = 0 (the default) nothing changes. C is then integrated as it
+    is, not in ln C, because a linked hold at 0 is revived by a living one (lean/Confinite.lean,
+    NetFates.lean). Restoration alone keeps Kamke's order; with rivals it is not proved."""
+    if kappa < 0 or rho < 0 or omega < 0 or kappa_r < 0:
+        raise ValueError("kappa, rho, omega and kappa_r must be 0 or more")
     if len(rivals) != len(states) or any(j == i or not 0 <= j < len(states) for i, r in enumerate(rivals) for j in r):
         raise ValueError("rivals must list, for each cell, the other cells it competes with")
     links = links or [[] for _ in states]
@@ -527,6 +534,10 @@ def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, ri
 
     def cells(y: list[float]) -> list[State]:
         return [unpack(y[3 * k:3 * k + 3]) for k, (_, unpack, _, _) in enumerate(packed)]
+
+    if kappa_r > 0 and any(links):
+        return _simulate_shared(p, states, lam, t_end, rivals, kappa, rho, links, omega, kappa_r,
+                                rtol, atol, max_steps)
 
     def f(t: float, y: list[float]) -> list[float]:
         ss = cells(y)
@@ -558,6 +569,36 @@ def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, ri
 # so m_ij = m_ji), and E_i, A_i following the paper. kappa_r is not the rival kappa:
 # restoration helps, rivals compete. With kappa_r = 0 each cell is the paper's.
 # Proved in lean/Confinite.lean.
+
+def _simulate_shared(p: Params, states: list[State], lam: Force, t_end: float, rivals: list[list[int]],
+                     kappa: float, rho: float, links: list[list[int]], omega: float, kappa_r: float,
+                     rtol: float, atol: float, max_steps: int) -> list[Trajectory]:
+    """simulate_rivals with restoration on the links: C as it is (clamped to [0, 1]), E in ln E."""
+    m = [[1.0 if j in links[i] else 0.0 for j in range(len(states))] for i in range(len(states))]
+    zero_e = [s[1] == 0 for s in states]
+    y0 = [x for s, ze in zip(states, zero_e) for x in (s[0], 0.0 if ze else math.log(s[1]), s[2])]
+
+    def cells(y: list[float]) -> list[State]:
+        return [(min(max(y[3 * k], 0.0), 1.0), 0.0 if ze else math.exp(min(y[3 * k + 1], 0.0)),
+                 min(max(y[3 * k + 2], 0.0), 1.0)) for k, ze in enumerate(zero_e)]
+
+    def f(t: float, y: list[float]) -> list[float]:
+        ss = cells(y)
+        lt = _force(lam, t)
+        out: list[float] = []
+        for i, ((C, E, A), ze) in enumerate(zip(ss, zero_e)):
+            crowd = kappa * sum(ss[j][0] for j in rivals[i])
+            out += [
+                p.alpha * A * C * (1 - C - crowd) - p.gamma * E * C + restore(ss, m, kappa_r, i),
+                0.0 if ze else -p.beta * lt - rho * C + p.delta * (1 - A) * (1 - E),
+                p.eta * (1 - pos(E - C) - A) + we_share(ss, links, omega, i),
+            ]
+        return out
+
+    ts, ys = _dopri(f, y0, t_end, rtol, atol, max_steps)
+    per_time = [cells(y) for y in ys]
+    return [Trajectory(ts, [row[k] for row in per_time]) for k in range(len(states))]
+
 
 def restore(states: list[State], m: list[list[float]], kappa_r: float, i: int) -> float:
     """Restoration's pull on cell i's hold: kappa_r * sum over j of m[i][j] * (C_j - C_i)."""

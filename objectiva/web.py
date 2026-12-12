@@ -30,7 +30,7 @@ from pathlib import Path
 
 from .bath import Bath
 from .batch import TEMPLATE, parse_csv, run_batch
-from .dynamics import KAPPA, OMEGA, RHO, Params, lambda_c
+from .dynamics import KAPPA, KAPPA_R, OMEGA, RHO, Params, lambda_c
 from .ingest import parse_transcript, to_lines
 from .threads import read_link, read_saved
 from .works import parse_script, parse_song
@@ -211,7 +211,7 @@ def _watch(bath: Bath, duration: float, at: list[float], t0: float, step: int, f
 def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAMBDA, gap: float = 1.0,
               t_end: float = 400.0, rivals: list[list[str]] | None = None, kappa: float = KAPPA,
               rho: float = RHO, playback: bool = True, shared_not: bool = False,
-              omega: float = OMEGA) -> dict:
+              omega: float = OMEGA, kappa_r: float = KAPPA_R) -> dict:
     """Replay a conversation in a fresh Bath, the way the bath command does, and report every step.
 
     "frames" is the same run as a sequence of moments, for the page's Play button: one right
@@ -234,7 +234,9 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         raise ValueError("the rehearsal strength ρ must be between 0 and 1000")
     if not 0 <= omega <= 1000:
         raise ValueError("the “we” coupling ω must be between 0 and 1000")
-    bath = Bath(p, lam, kappa=kappa, rho=rho, shared_not=shared_not, omega=omega)
+    if not 0 <= kappa_r <= 1000:
+        raise ValueError("the shared hold κᵣ must be between 0 and 1000")
+    bath = Bath(p, lam, kappa=kappa, rho=rho, shared_not=shared_not, omega=omega, kappa_r=kappa_r)
     for group in rivals or []:
         bath.name_rivals(*group)
     steps, frames = [], [] if playback else None
@@ -269,7 +271,7 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
         "final": _cells(bath),
         "frames": frames or [],
         "rivals": [sorted(g) for g in bath.rivals], "kappa": kappa, "rho": rho,
-        "shared_not": shared_not, "omega": omega,
+        "shared_not": shared_not, "omega": omega, "kappa_r": kappa_r,
         "links": {a: [sorted(pair) for pair in sorted(bath.links[a], key=sorted)] for a in bath.links},
     }
 
@@ -294,7 +296,8 @@ def _run_request(body: dict, playback: bool = True) -> dict:
                     float(body.get("gap", 1.0)), float(body.get("t_end", 400.0)),
                     parse_rivals(str(body.get("rivals") or "")), _num(body.get("kappa", KAPPA), "the rivalry strength κ"),
                     _num(body.get("rho", RHO), "the rehearsal strength ρ"), playback, bool(body.get("shared_not")),
-                    _num(body.get("omega", OMEGA), "the “we” coupling ω"))
+                    _num(body.get("omega", OMEGA), "the “we” coupling ω"),
+                    _num(body.get("kappa_r", KAPPA_R), "the shared hold κᵣ"))
     out["force"]["spec"] = spec
     if body.get("observed"):
         out["agreement"] = agreement(out["final"], body["observed"])
@@ -328,7 +331,7 @@ def _batch_request(body: dict) -> dict:
             raise ValueError("a batch needs a spreadsheet or a list of conversations")
         convs = [{"id": str(c.get("id") or f"#{i + 1}"), "lines": [str(x) for x in c.get("lines") or []],
                   "observed": c.get("observed") or {}, "force": c.get("force"), "rivals": c.get("rivals"),
-                  "settings": {k: v for k, v in (c.get("settings") or {}).items() if k in ("gap", "t_end", "params", "kappa", "rho", "omega", "shared_not")},
+                  "settings": {k: v for k, v in (c.get("settings") or {}).items() if k in ("gap", "t_end", "params", "kappa", "rho", "omega", "kappa_r", "shared_not")},
                   "problems": []} for i, c in enumerate(convs[:500])]
     out = run_batch(lambda b: _run_request(b, playback=False), base, convs)
     # what was read, so the page can open any one conversation on its own
@@ -558,7 +561,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/sw.js":  # lets Chrome install the page as an app; it passes every request straight through
             self._send(200, b'self.addEventListener("fetch", () => {});', "text/javascript")
         elif self.path == "/defaults":
-            self._send(200, json.dumps({"build": BUILD, "phone": self.phone, "params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO, "omega": OMEGA, "sweep": VARIABLES,
+            self._send(200, json.dumps({"build": BUILD, "phone": self.phone, "params": DEFAULT_PARAMS, "lam": DEFAULT_LAMBDA, "kappa": KAPPA, "rho": RHO, "omega": OMEGA, "kappa_r": KAPPA_R, "sweep": VARIABLES,
                                                  "version": update.installed() and {k: update.installed().get(k) for k in ("sha", "date", "message")},
                                                  "app": bool(os.environ.get("OBJECTIVA_SUPERVISED"))}).encode(), "application/json")
         elif self.path == "/batch-template.csv":
