@@ -484,16 +484,18 @@ def rhs_linked(p: Params, states: list[State], lam: float, links: list[list[int]
 
 def rhs_rivals(p: Params, states: list[State], lam: float, rivals: list[list[int]],
                kappa: float = KAPPA, rho: float = RHO, links: list[list[int]] | None = None,
-               omega: float = OMEGA) -> list[State]:
+               omega: float = OMEGA, kappa_r: float = KAPPA_R) -> list[State]:
     """Right-hand side of the whole system simulate_rivals runs: rivalry (rivals[i] lists
-    the rivals of cell i), rehearsal, and the "we" coupling. It is rivC, rivE and rivA
-    of lean/Rivals.lean."""
+    the rivals of cell i), rehearsal, the "we" coupling, and the shared hold kappa_r along
+    the same links. It is rivC, rivE and rivA of lean/Rivals.lean, and with kappa_r > 0
+    srC of lean/SharedRivals.lean."""
     links = links or [[] for _ in states]
+    m = [[1.0 if j in links[i] else 0.0 for j in range(len(states))] for i in range(len(states))]
     out = []
     for i, (C, E, A) in enumerate(states):
         crowd = kappa * sum(states[j][0] for j in rivals[i])
         out.append((
-            p.alpha * A * C * (1 - C - crowd) - p.gamma * E * C,
+            p.alpha * A * C * (1 - C - crowd) - p.gamma * E * C + restore(states, m, kappa_r, i),
             -(p.beta * lam + rho * C) * E + p.delta * (1 - A) * (1 - E) * E,
             p.eta * (1 - pos(E - C) - A) + we_share(states, links, omega, i),
         ))
@@ -520,7 +522,8 @@ def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, ri
     hold, dC_i/dt gains kappa_r * sum over linked j of (C_j - C_i) (shares m_ij = 1 along the
     same links). With kappa_r = 0 (the default) nothing changes. C is then integrated as it
     is, not in ln C, because a linked hold at 0 is revived by a living one (lean/Confinite.lean,
-    NetFates.lean). Restoration alone keeps Kamke's order; with rivals it is not proved."""
+    NetFates.lean). Restoration alone keeps Kamke's order; with rivals the combination is
+    proved in lean/SharedRivals.lean."""
     if kappa < 0 or rho < 0 or omega < 0 or kappa_r < 0:
         raise ValueError("kappa, rho, omega and kappa_r must be 0 or more")
     if len(rivals) != len(states) or any(j == i or not 0 <= j < len(states) for i, r in enumerate(rivals) for j in r):
