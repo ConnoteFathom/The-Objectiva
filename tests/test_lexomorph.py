@@ -6,7 +6,7 @@ from objectiva.dynamics import Params
 from objectiva.lexomorph import Lexomorph
 from objectiva.text import run_text, saturate, text_to_state
 
-ANCHORS = ["I will be what I am.", "God Object, Man Subject.", "You must be what I am."]
+ANCHORS = ["I will be what I am.", "God Object, Man Subject.", "You are what I say to be."]
 
 
 class OneUtterance(unittest.TestCase):
@@ -85,7 +85,7 @@ class Axioms(unittest.TestCase):
 
     def test_anchor_sentences_speak_in_their_axioms(self):
         self.assertEqual(text_to_state("I will be what I am.").trace[0].axiom, "candature")
-        self.assertEqual(text_to_state("You must be what I am.").trace[0].axiom, "exature")
+        self.assertEqual(text_to_state("You are what I say to be.").trace[0].axiom, "exature")
         self.assertEqual(text_to_state("We will be what we are.").trace[0].axiom, "ambiture")
 
     def test_omniture_reaches_every_attribute_said_so_far(self):

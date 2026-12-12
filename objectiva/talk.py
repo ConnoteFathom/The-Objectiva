@@ -24,7 +24,7 @@ self-description, so a reply can never say something about the engine it did not
 
 Your line is read the way people talk (owner's first use, 2026-10-27): contractions are written out
 ("I'm" -> "I am"), and only a clause that says what someone is counts as a claim (it has am, are, is
-or be, or is one of the identity patterns such as "You must be what I am"). The rest is small talk
+or be, or is one of the identity patterns such as "You are what I say to be"). The rest is small talk
 ("Hello", "Thanks") and a question is never a claim; the engine answers both in kind ("Hello, Ana.",
 "Are you kind?" -> "Yes. I am kind.") and they leave no record, though the engine still thinks.
 

@@ -100,12 +100,12 @@ class Force(unittest.TestCase):
                 read_force(spec)
 
     def test_changing_force_matches_the_bath_it_replays(self):
-        # "You must be what I am" stays an Eclipse under a steady 0.01 and resolves under a ramp past lam_c
-        lines = ["Cy>Ana: You must be what I am.", "Ben: I am kind."]
+        # "You are what I say to be" stays an Eclipse under a steady 0.01 and resolves under a ramp past lam_c
+        lines = ["Cy>Ana: You are what I say to be.", "Ben: I am kind."]
         lam = read_force("ramp:0.01,2,0,20")
         out = run_lines(lines, lam=lam, gap=2.0, t_end=60.0)
         bath = Bath(lam=lam)
-        bath.say("Cy", "You must be what I am.", "Ana")
+        bath.say("Cy", "You are what I say to be.", "Ana")
         bath.live(2); bath.say("Ben", "I am kind.")
         bath.live(60)
         for n, sp in bath.speakers.items():
@@ -157,7 +157,7 @@ class Server(unittest.TestCase):
         self.assertEqual(out["final"]["Ana"][0]["end"], "asis")
 
     def test_run_with_a_shape(self):
-        out = self.post({"lines": ["Cy>Ana: You must be what I am."], "gap": 1, "t_end": 60,
+        out = self.post({"lines": ["Cy>Ana: You are what I say to be."], "gap": 1, "t_end": 60,
                          "force": {"shape": "ramp", "start": 0.01, "end": 2, "t0": 0, "t1": 20}})
         self.assertEqual(out["final"]["Ana"][0]["end"], "asis")
         self.assertEqual(out["force"]["spec"], "ramp:0.01,2,0,20")
@@ -211,7 +211,7 @@ class Server(unittest.TestCase):
             self.assertIn(el, page)
 
     def test_run_with_observations(self):
-        out = self.post({"lines": ["Cy>Dee: You must be what I am."], "observed": {"Dee": {"self": "asis"}}})
+        out = self.post({"lines": ["Cy>Dee: You are what I say to be."], "observed": {"Dee": {"self": "asis"}}})
         self.assertEqual((out["agreement"]["n"], out["agreement"]["matched"]), (1, 0))
         self.assertNotIn("agreement", self.post({"lines": ["Ana: I am kind."]}))
         with self.assertRaises(urllib.error.HTTPError) as e:
@@ -228,7 +228,7 @@ class Server(unittest.TestCase):
         self.assertIn("conversation", json.load(e.exception)["error"])
 
     def test_sweep(self):
-        body = {"run": {"lines": ["Cy>Dee: You must be what I am."]}, "vary": "lam", "from": 0.001, "to": 2, "steps": 9, "log": True}
+        body = {"run": {"lines": ["Cy>Dee: You are what I say to be."]}, "vary": "lam", "from": 0.001, "to": 2, "steps": 9, "log": True}
         out = self.post(body, "/sweep")
         self.assertEqual(len(out["values"]), 9)
         self.assertEqual([(f["from"], f["to"]) for f in out["flips"]], [("eclipse", "asis")])

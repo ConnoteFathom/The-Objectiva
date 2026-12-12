@@ -139,7 +139,7 @@ Each row shows its mark and a reason. Step 3 adds a second score: the marker aga
 
 **Talk** opens a conversation between you and the engine, in a simulation you set up: its name, what it says about itself at the start (`I am kind. I am calm.`), the outside force (a number or a shape such as `ramp:0,0.05,0,200`), rivals, and how long it thinks between turns. **Its own replies count** (on at first) means each `I am X.` it says is one more thing it has said about itself, for good. Press **Start**.
 
-Type a line and press **Send**, or press **GOD** or **DEMON**. "You" is the engine, "I" is you, "we" is both of you. Only a clause that says what someone is counts as a claim (with am, are, is or be, or an identity pattern such as "You must be what I am"). Small talk is answered in kind and questions are answered but never count: "Who are you?", "How are you?", "Are you kind?", "Who am I?", "What is the Objectiva for?", "How do you work?", and "What is eclipse?" (any word in Terms).
+Type a line and press **Send**, or press **GOD** or **DEMON**. "You" is the engine, "I" is you, "we" is both of you. Only a clause that says what someone is counts as a claim (with am, are, is or be, or an identity pattern such as "You are what I say to be"). Small talk is answered in kind and questions are answered but never count: "Who are you?", "How are you?", "Are you kind?", "Who am I?", "What is the Objectiva for?", "How do you work?", and "What is eclipse?" (any word in Terms).
 
 After the thinking time it replies by fixed rules from where each self-description stands:
 
@@ -292,7 +292,8 @@ You chose one sentence per end, and the defaults were set so all three land ther
 | --- | --- | --- |
 | "I will be what I am" | Asis | The self describes itself by itself. |
 | "God Object, Man Subject" | Vanature | God is a state that is Object to Man; Man is Subject to the next instance of the same God, with no Candature of his own. |
-| "You are what I say to be" | Eclipse | One self's description replaces another's. It persists only under a weak force (λ below about 0.03). "You must be what I am" is read the same way. |
+| "You are what I say to be" | Eclipse | One self's description replaces another's. It persists only under a weak force (λ below about 0.03). |
+| "You must be what I am" | Holds | Passing on a shared form: read as a "we" (Ambiture), not an Eclipse. |
 
 ### Reading clauses
 

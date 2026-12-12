@@ -40,7 +40,7 @@ class Score(unittest.TestCase):
 
     def test_a_sweep_finds_the_force_that_fits_the_observations(self):
         # observed: Dee came out of the eclipse; the engine agrees only once lam is past about 0.028
-        body = {"lines": ["Cy>Dee: You must be what I am."], "observed": {"Dee": {"self": "asis"}}}
+        body = {"lines": ["Cy>Dee: You are what I say to be."], "observed": {"Dee": {"self": "asis"}}}
         out = sweep(lambda b: _run_request(b, playback=False), body, "lam", 0.001, 2, 11, log=True)
         self.assertEqual(out["observed"], 1)
         self.assertEqual(out["best"]["rate"], 1.0)

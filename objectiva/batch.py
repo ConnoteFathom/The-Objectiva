@@ -7,7 +7,7 @@ of conversation, and one row per observation:
     c1,           Ana: I am kind.,
     c1,           Ben>Ana: You are not kind.,
     c1,           ,                            Ana,     kind,      eclipse
-    c2,           Cy>Dee: You must be what I am.,
+    c2,           Cy>Dee: You are what I say to be.,
     c2,           ,                            Dee,     self,      asis
 
 Lines are said in the order they appear. A blank "conversation" carries on the one above.
@@ -44,7 +44,7 @@ TEMPLATE = (
     "c1,Ana: I am kind.,,,,,\r\n"
     "c1,Ben>Ana: You are not kind.,,,,,\r\n"
     "c1,,Ana,kind,unresolved,,\r\n"
-    "c2,Cy>Dee: You must be what I am.,,,,0.3,\r\n"
+    "c2,Cy>Dee: You are what I say to be.,,,,0.3,\r\n"
     "c2,,Dee,self,asis,,\r\n"
     "c3,Ana: I am kind.,,,,,\"kind, calm\"\r\n"
     "c3,Ben>Ana: You are not kind.,,,,,\r\n"
