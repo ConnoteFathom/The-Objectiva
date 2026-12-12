@@ -335,3 +335,9 @@ script's opening comment, written before any result was seen.
   and `shadow-rephrasings-7b.jsonl` (L4, full precision). Recovered (Reddit 95%, books 87% at nine rewrites, against
   36% and 38%), but more rewrites did not help: one rewrite was already nearly as good (93%, 86%); the misses are
   shared reader errors. The `-4bit` files are the same run on a T4 with the model in 4 bits (within 3 points).
+
+## Prediction 4 on people's writing (people.ipynb)
+
+`people_fades.py` reads dated first-person writing (the Blog Authorship Corpus: 681,284 posts by 19,320 bloggers, 2004) with the built-in readers, finds every fade (a writer says "I am X", then "I'm not X" or "I'm no longer X") and whether "I am X" comes back, and runs the engine (app constants, real time between posts, 1 unit = 1 day) to read the state right after each fade and its margin above the threshold curve (`thr-grid.json`, from `objectiva.dynamics.home_threshold`). `people_report.py` compares the engine's margin with what happened, with shuffle controls within strata (kind of fade, number of earlier "I am"s). Only derived numbers are written out, never anyone's text.
+
+The corpus is on Hugging Face, which the cloud machines here cannot reach, so it runs on Colab: open `people.ipynb` (built by `make_people_notebook.py`) and Run all on the free CPU runtime. It downloads `people-results.zip`.
