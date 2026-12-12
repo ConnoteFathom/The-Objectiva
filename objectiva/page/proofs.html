@@ -190,7 +190,6 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
   <main id="view" aria-live="polite"></main>
 </div>
 
-<script src="/d3.min.js"></script>
 <script>
 // Inside the app the map sits in its own window over the page: Back closes that window.
 document.getElementById("back").addEventListener("click", ev => { const d = window.frameElement && window.frameElement.closest("dialog"); if (d) { ev.preventDefault(); d.close(); } });

@@ -1,8 +1,6 @@
 # The Objectiva
 
-Text-to-state generator.
-
-An execution engine for Lexomorphia Objectiva and its formal core, The Exonegalysis. This first part implements The Exonegalysis core, using only the Python standard library (3.10 or newer, including 3.15).
+An app (and execution engine) for Lexomorphia Objectiva and its formal core, The Exonegalysis: it turns words into states, runs them under the paper's equations, and says where each self-description ends. It uses only the Python standard library (3.10 or newer, including 3.15). Its mathematics is proved in Lean 4 in [`lean/`](lean/README.md).
 
 New here? Start with the [plain-language guide](docs/GUIDE.md), which explains what the engine does and how to use it without assuming any Python or terminal experience.
 
@@ -59,7 +57,7 @@ The browser page takes the same shapes from its Force picker.
 python -m objectiva text "I am strong, but they say I am not. I am not real." --lam 0.3
 ```
 
-Each clause is read for who speaks (I, they/you, we) and whether it is negated. Every attribute it names becomes one cell with its own (C, E, A): an affirmation adds told-true mass, a negation adds told-false mass, and a clause with no attribute of its own ("they say I am not") takes the one before it. The output shows how every clause was read, each cell's Belnap verdict (n, t, f, b), and where each cell ends. Three identity patterns are read before attributes: reflexive ("I will be what I am") seeds Asis, imposed ("You must be what I am") seeds an Eclipse with C < E, and Object/Subject roles ("God Object, Man Subject") give the Subject no Candature, so it stays in Vanature.
+Each clause is read for who speaks (I, they/you, we) and whether it is negated. Every attribute it names becomes one cell with its own (C, E, A): an affirmation adds told-true mass, a negation adds told-false mass, and a clause with no attribute of its own ("they say I am not") takes the one before it. The output shows how every clause was read, each cell's Belnap verdict (n, t, f, b), and where each cell ends. Three identity patterns are read before attributes: reflexive ("I will be what I am") seeds Asis, imposed ("You are what I say to be", the Eclipse anchor, or "You must be what I am") seeds an Eclipse with C < E, and Object/Subject roles ("God Object, Man Subject") give the Subject no Candature, so it stays in Vanature.
 
 Defaults are α=5, β=1, γ=1, δ=7, η=1 and λ=0.01, chosen so those three anchor sentences end in Asis, Vanature and a persistent Eclipse respectively. The imposed Eclipse persists only under a weak force (λ below about 0.03, against λ꜀ ≈ 0.97); stronger withdrawal resolves it to Asis.
 
@@ -106,7 +104,7 @@ Each idea of the layer, where it runs and where it is proved, is in the [constru
 | `objectiva/lexomorph.py` | Lexomorphia layer | One speaker with many cells, who hears and can rehearse what it says, with optional rival self-descriptions |
 | `objectiva/bath.py` | Lexomorphia layer | Several speakers in one room, routing each clause to whoever it is about, with permanent "we" links |
 | `objectiva/web.py` | | The browser page's server (`python -m objectiva web`, or double-click `Start Objectiva.bat`) |
-| `objectiva/page/` | | The page itself: `index.html`, `style.css` and one script file per part (`base.js` shared helpers, `steps.js` the three steps, `pieces.js`, `blind.js`, `advanced.js`, `help.js` Help and Terms, `examples.js`, `updates.js` logo dot and dark mode, `phone.js`, `talk.js`, `start.js`), joined into one page when served; `proofs.html` the proof map, `vendor/d3.min.js` its drawing library (ISC licence beside it) |
+| `objectiva/page/` | | The page itself: `index.html`, `style.css` and one script file per part (`base.js` shared helpers, `steps.js` the three steps, `pieces.js`, `blind.js`, `advanced.js`, `help.js` Help and Terms, `examples.js`, `updates.js` logo dot and dark mode, `phone.js`, `talk.js`, `start.js`), joined into one page when served; `proofs.html` the proof map (plain HTML, no drawing library) |
 | `objectiva/app.py` | | The page in its own window, the desktop shortcut, and the restart after an update (`python -m objectiva app`) |
 | `objectiva/taskbar.py` | | The window's own taskbar button (Windows AppUserModelID), so pinning it pins The Objectiva and not Edge |
 | `objectiva/update.py` | | Updating the folder from GitHub with a read-only key (`python -m objectiva update`) |

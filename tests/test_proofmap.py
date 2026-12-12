@@ -58,7 +58,6 @@ class ProofMap(unittest.TestCase):
         self.assertNotIn("/proofs.json", page)
         self.assertNotIn('src="/d3.min.js"', page)
         self.assertNotIn('id="back"', page)
-        self.assertIn(proofmap.D3_CDN, page)
         self.assertIn('"Join.reading_reaches_asis"', page)
         self.assertIn('"RHLink.', page)
 

@@ -569,8 +569,6 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (PAGE_DIR / "proofs.html").read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/proofs.json":
             self._send(200, json.dumps(proofmap.cached(), ensure_ascii=False).encode("utf-8"), "application/json")
-        elif self.path == "/d3.min.js":  # the drawing library, shipped with the app so the map works offline
-            self._send(200, (PAGE_DIR / "vendor" / "d3.min.js").read_bytes(), "text/javascript; charset=utf-8")
         elif self.path == "/concepts":
             self._send(200, json.dumps({"groups": concepts.GROUPS, "entries": concepts.ENTRIES}).encode(), "application/json")
         else:

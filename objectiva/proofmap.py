@@ -116,7 +116,6 @@ def cached() -> dict:
 
 
 PROOFS_PAGE = Path(__file__).resolve().parent / "page" / "proofs.html"
-D3_CDN = "https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"
 FONTS = ('<meta name="claude:viewport-fit-sides" content="cover">\n'
          '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600'
@@ -127,8 +126,8 @@ def web_page(data: dict | None = None, page: Path = PROOFS_PAGE) -> str:
     """The online copy of the Proofs page: the app's own page, with the map's data written into it.
 
     The app and the online map are the same page built from the same lean/ files, so they always
-    show the same counts. Only what needs the app changes: the drawing library comes from a CDN,
-    the data is inlined instead of fetched from /proofs.json, and there is no Back link.
+    show the same counts. Only what needs the app changes: the data is inlined instead of fetched
+    from /proofs.json, and there is no Back link.
     """
     data = build() if data is None else data
     s = page.read_text(encoding="utf-8")
@@ -137,7 +136,6 @@ def web_page(data: dict | None = None, page: Path = PROOFS_PAGE) -> str:
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     swaps = [
         ("</style>\n</head>\n<body>\n", "</style>\n"),
-        ('<script src="/d3.min.js"></script>', f'<script src="{D3_CDN}"></script>'),
         ('data = await (await fetch("/proofs.json")).json();', f"data = {blob};"),
         ('<a href="/" id="back" target="_top">← Back to The Objectiva</a> · built from the Lean files in this version of the app',
          'built from the Lean files in the repository'),
