@@ -5426,6 +5426,163 @@ class NetLasting(unittest.TestCase):
         self.assertLessEqual(group_letgo_threshold(self.P, lam, E, A, m, 1.0, iters=10), 0.73)
 
 
+class NetSmooth(unittest.TestCase):
+    """lean/NetSmooth.lean: no jumps in the group threshold or the group let-go surface,
+    however the respectives start. Against simulate_restored, group_home_threshold and
+    group_letgo_threshold."""
+
+    P = DEFAULTS
+    lamc = lambda_c(DEFAULTS)
+
+    @staticmethod
+    def corner(p: Params, lam: float) -> tuple[float, float]:
+        """The corner NetSmooth.lgN_upper uses: eps2 = min(beta lam / (2 (delta + 1)), 1/2)."""
+        e2 = min(p.beta * lam / (2 * (p.delta + 1)), 0.5)
+        return e2 / 2, e2
+
+    @proves("NetSmooth.pos_below_all")
+    def test_pos_below_all(self):
+        """1 / (1 + sum 1/f_i) is above 0 and below every f_i."""
+        rnd = random.Random(4401)
+        for _ in range(200):
+            f = [rnd.uniform(1e-6, 10) for _ in range(rnd.randint(0, 6))]
+            mu = 1 / (1 + sum(1 / x for x in f))
+            self.assertGreater(mu, 0)
+            for x in f:
+                self.assertLessEqual(mu, x)
+
+    @proves("NetSmooth.n_home_of_path", "NetSmooth.n_letgo_of_path")
+    def test_one_path(self):
+        """One start, one path: two runs from the same group start end at the same place."""
+        rnd = random.Random(4402)
+        lam = self.lamc / 2
+        for _ in range(3):
+            m = [[0.0, rnd.uniform(0, 2)], [rnd.uniform(0, 2), 0.0]]
+            st = [(rnd.random(), rnd.random(), rnd.random()) for _ in range(2)]
+            a_ = simulate_restored(self.P, st, lam, 300.0, m, 1.0)
+            b_ = simulate_restored(self.P, st, lam, 300.0, m, 1.0)
+            for u, w in zip(a_, b_):
+                self.assertEqual(u.final, w.final)
+
+    @proves("NetSmooth.n_C_gap", "NetSmooth.n_strict_after", "NetSmooth.n_split",
+            "NetSmooth.n_ahead")
+    def test_apart(self):
+        """With strictly more self in every respective, the upper path keeps strictly more self;
+        a respective whose outside word passes its self on the lower path comes strictly apart;
+        one whose never does moves on its own, so a little later the upper path is ahead."""
+        rnd = random.Random(4403)
+        lam = self.lamc / 2
+        for _ in range(4):
+            m = [[0.0, rnd.uniform(0.2, 2)], [rnd.uniform(0, 2), 0.0]]
+            # respective 0 never passes its self (small outside word), respective 1 does
+            E = [rnd.uniform(0.01, 0.05), rnd.uniform(0.8, 1)]
+            A = [rnd.uniform(0.5, 0.9), rnd.uniform(0, 0.3)]
+            c, d = 0.3, 0.35
+            # both groups in one run (no shares between them), so the times are shared
+            m4 = [[0.0, m[0][1], 0.0, 0.0], [m[1][0], 0.0, 0.0, 0.0],
+                  [0.0, 0.0, 0.0, m[0][1]], [0.0, 0.0, m[1][0], 0.0]]
+            both = simulate_restored(self.P, [(c, e, a) for e, a in zip(E, A)] +
+                                     [(d, e, a) for e, a in zip(E, A)], lam, 60.0, m4, 1.0)
+            lo, hi = both[:2], both[2:]
+            for k in range(2):
+                for (C, Ee, Aa), (C2, E2, A2) in zip(lo[k].states, hi[k].states):
+                    self.assertLessEqual(C, C2 + 1e-8)
+                    if C2 < 1 - 1e-6:
+                        self.assertLess(C, C2)
+            safe = all(Ee <= C + 1e-12 for C, Ee, _ in lo[0].states)
+            self.assertTrue(safe)
+            self.assertTrue(any(Ee > C for C, Ee, _ in lo[1].states))
+            ts = lo[0].t
+            jm = next(j for j, t in enumerate(ts) if t >= 8)
+            # respective 1: strictly apart from some time on
+            self.assertLess(hi[1].states[jm][1], lo[1].states[jm][1])
+            self.assertLess(lo[1].states[jm][2], hi[1].states[jm][2])
+            # respective 0 moves on its own: wholeness rises, outside word falls late on
+            As = [s_[2] for s_ in lo[0].states]
+            self.assertTrue(all(x <= y + 1e-12 for x, y in zip(As, As[1:])))
+            self.assertLess(lo[0].states[jm + 1][1], lo[0].states[jm][1])
+            self.assertLess(lo[0].states[jm][2], lo[0].states[jm + 1][2])
+            # ahead: the upper path a step later beats the lower one now, in every number
+            for k in range(2):
+                C, Ee, Aa = lo[k].states[jm]
+                C2, E2, A2 = hi[k].states[jm + 1]
+                self.assertLess(C, C2)
+                self.assertTrue(E2 < Ee or E2 == 0)
+                self.assertTrue(Aa < A2 or A2 == 1)
+
+    @proves("NetSmooth.safe_A_up", "NetSmooth.safe_A_one", "NetSmooth.E_zero_stays",
+            "NetSmooth.E_pos_stays", "NetSmooth.safe_E_down", "NetSmooth.safe_corner")
+    def test_moves_on_its_own(self):
+        """A self never below its outside word: wholeness returns at rate η (stays 1 if it
+        starts whole), an outside word at 0 stays 0, one above 0 stays above 0 and falls from
+        some time on, and the respective ends near (E, A) = (0, 1)."""
+        lam = self.lamc / 2
+        for e, a in ((0.05, 0.3), (0.0, 0.5), (0.1, 1.0)):
+            tr = simulate(self.P, (0.9, e, a), lam, 40.0)
+            for t, (C, Ee, Aa) in zip(tr.t, tr.states):
+                self.assertLessEqual(Ee, C + 1e-12)
+                self.assertAlmostEqual(Aa, 1 - (1 - a) * math.exp(-self.P.eta * t), delta=1e-6)
+                if e == 0:
+                    self.assertEqual(Ee, 0.0)
+                else:
+                    self.assertGreater(Ee, 0.0)
+            late = [s[1] for t, s in zip(tr.t, tr.states) if t > 5]
+            self.assertTrue(all(y <= x + 1e-15 for x, y in zip(late, late[1:])))
+            self.assertLess(tr.final[1], 1e-3)
+            self.assertGreater(tr.final[2], 1 - 1e-3)
+
+    @proves("NetSmooth.corner_kept")
+    def test_corner(self):
+        """An outside word below ε₁ next to wholeness above 1 − ε₂ stays so, even in a
+        respective whose self is dragged to 0 by the others."""
+        rnd = random.Random(4405)
+        for lam in (self.lamc / 2, self.lamc / 10):
+            e1, e2 = self.corner(self.P, lam)
+            for _ in range(4):
+                m = [[0.0, rnd.uniform(1, 20)], [0.0, 0.0]]
+                st = [(rnd.uniform(0, 0.2), rnd.uniform(0, e1 * 0.99), rnd.uniform(1 - e2 * 0.99, 1)),
+                      (0.0, 1.0, 0.0)]
+                tr = simulate_restored(self.P, st, lam, 200.0, m, 1.0)[0]
+                for C, Ee, Aa in tr.states:
+                    self.assertLess(Ee, e1)
+                    self.assertGreater(Aa, 1 - e2)
+
+    @proves("NetSmooth.thrN_lower", "NetSmooth.thrN_continuous")
+    def test_threshold_no_jumps(self):
+        """Small changes in where the respectives start move the group threshold only a little,
+        also when one respective never has more outside word than self."""
+        lam = self.lamc / 2
+        m = [[0.0, 2.0], [0.5, 0.0]]
+        base = group_home_threshold(self.P, lam, [0.02, 0.9], [0.6, 0.1], m, 1.0, iters=14)
+        for de, da in ((0.002, 0.0), (-0.002, 0.0), (0.0, 0.002), (0.0, -0.002)):
+            near = group_home_threshold(self.P, lam, [0.02 + de, 0.9 + de], [0.6 + da, 0.1 + da], m, 1.0,
+                                        iters=14)
+            self.assertLess(abs(near - base), 0.01)
+
+    @proves("NetSmooth.lgN_lower", "NetSmooth.lgN_upper", "NetSmooth.lgN_continuous")
+    def test_letgo_no_jumps(self):
+        """Small changes in where the respectives start move the group let-go surface only a
+        little."""
+        lam = self.lamc / 2
+        m = [[0.0, 3.0], [0.0, 0.0]]
+        base = group_letgo_threshold(self.P, lam, [0.3, 1.0], [0.0, 0.0], m, 1.0, iters=14)
+        self.assertGreater(base, 0.1)
+        for de, da in ((0.002, 0.0), (-0.002, 0.0), (0.0, 0.002)):
+            near = group_letgo_threshold(self.P, lam, [0.3 + de, min(1.0, 1.0 + de)], [da, da], m, 1.0,
+                                         iters=14)
+            self.assertLess(abs(near - base), 0.01)
+
+    @proves("NetSmooth.lgN_face")
+    def test_face(self):
+        """A respective with no outside word at all keeps none, so the group never lets go."""
+        lam = self.lamc / 2
+        m = [[0.0, 3.0], [0.0, 0.0]]
+        self.assertEqual(group_letgo_threshold(self.P, lam, [0.0, 1.0], [0.0, 0.0], m, 1.0, iters=10), 0.0)
+        for c in (0.0, 0.2, 0.6):
+            tr = simulate_restored(self.P, [(c, 0.0, 0.0), (c, 1.0, 0.0)], lam, 200.0, m, 1.0)[0]
+            self.assertTrue(all(s[1] == 0.0 for s in tr.states))
+
+
 class Kicks(unittest.TestCase):
     """Kicks.lean: Proposition 3 (c), the relapse kicks for (1, 1, 3, 4, 1). The fraction runs of
     Algorithm 1 in paper.py (exact_kick_run) are the ones Lean's kernel checks, step for step."""
