@@ -1,0 +1,103 @@
+{
+ "diary-fades.csv|counts": {
+  "counts": {
+   "posts": 37091,
+   "bad_dates": 0,
+   "posts_with_statement": 2701,
+   "statements": 4253,
+   "writers": 120,
+   "pairs": 60,
+   "fades": 64,
+   "unit_days": 1.0
+  },
+  "fades": 64,
+  "near_gone": 5,
+  "near_threshold": 0
+ },
+ "diary-fades.csv|30": {
+  "n": 58,
+  "back": 0.017241379310344827,
+  "bins": [
+   {
+    "bin": "below the threshold (engine: does not come home)",
+    "n": 5,
+    "back": 0.0,
+    "median_days": null
+   },
+   {
+    "bin": "just above (margin 0-0.1)",
+    "n": 0,
+    "back": null,
+    "median_days": null
+   },
+   {
+    "bin": "margin 0.1-0.3",
+    "n": 0,
+    "back": null,
+    "median_days": null
+   },
+   {
+    "bin": "margin 0.3-0.6",
+    "n": 15,
+    "back": 0.0,
+    "median_days": null
+   },
+   {
+    "bin": "far above (margin over 0.6)",
+    "n": 38,
+    "back": 0.02631578947368421,
+    "median_days": 19.0
+   }
+  ],
+  "auc_margin": 0.6491228070175439,
+  "auc_counts": 0.9473684210526315,
+  "auc_null_mean": 0.691640350877193,
+  "p_auc": 1.0,
+  "home_back": 0.018867924528301886,
+  "not_home_back": 0.0,
+  "p_home": 1.0
+ },
+ "diary-fades.csv|90": {
+  "n": 58,
+  "back": 0.05172413793103448,
+  "bins": [
+   {
+    "bin": "below the threshold (engine: does not come home)",
+    "n": 5,
+    "back": 0.0,
+    "median_days": null
+   },
+   {
+    "bin": "just above (margin 0-0.1)",
+    "n": 0,
+    "back": null,
+    "median_days": null
+   },
+   {
+    "bin": "margin 0.1-0.3",
+    "n": 0,
+    "back": null,
+    "median_days": null
+   },
+   {
+    "bin": "margin 0.3-0.6",
+    "n": 15,
+    "back": 0.0,
+    "median_days": null
+   },
+   {
+    "bin": "far above (margin over 0.6)",
+    "n": 38,
+    "back": 0.07894736842105263,
+    "median_days": 41.0
+   }
+  ],
+  "auc_margin": 0.6545454545454545,
+  "auc_counts": 0.5454545454545454,
+  "auc_null_mean": 0.48695151515151514,
+  "p_auc": 0.19090454772613694,
+  "home_back": 0.05660377358490566,
+  "not_home_back": 0.0,
+  "p_home": 0.8225887056471765
+ }
+}
