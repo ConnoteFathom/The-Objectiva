@@ -48,7 +48,8 @@ What is not here: that thrN has no downward jumps when the respectives' outside 
 wholeness differ. For one self (`Curve.thr_lower`) this used that two ordered paths come
 strictly apart in all three numbers; in a group, a respective whose outside word never rises
 above its self keeps its wholeness and outside word exactly as on the path above it, so that
-argument does not go through. For alike groups thrN = thr, which is continuous.
+argument does not go through. `NetSmooth.lean` closes this: such a respective moves on its
+own, so the upper path a little later is strictly ahead, and thrN and lgN are continuous.
 
 In the engine: `dynamics.group_comes_home`, `dynamics.group_lets_go`,
 `dynamics.group_home_threshold`, `dynamics.group_letgo_threshold`.
