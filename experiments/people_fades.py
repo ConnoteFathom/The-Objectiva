@@ -73,10 +73,12 @@ for i, names in enumerate([
         "december decembre décembre dezember diciembre dicembre dezembro december grudzien prosinec joulukuu"], 1):
     for n in names.split():
         MONTHS[n] = i
+ROLE = re.compile(r"(?:a|an|the|one)\s", re.I)
+YEARS = (1990, 2010)
 PREFILTER = re.compile(r"\bi\s*(?:'|’)?\s*m\b|\bi\s+am\b|\bim\b|\bused\s+to\b|\bstopped\b|\bquit\b|\bgave\s+up\b", re.I)
 
 
-def parse_date(s: str) -> datetime.date | None:
+def parse_date(s: str, years: tuple[int, int] = YEARS) -> datetime.date | None:
     """"14,May,2004" -> 2004-05-14; None when the month or the numbers cannot be read."""
     parts = [p.strip() for p in s.split(",")]
     if len(parts) != 3:
@@ -86,7 +88,7 @@ def parse_date(s: str) -> datetime.date | None:
     except ValueError:
         return None
     month = MONTHS.get(parts[1].lower().replace(".", ""))
-    if month is None or not 1990 <= year <= 2010:
+    if month is None or not years[0] <= year <= years[1]:
         return None
     try:
         return datetime.date(year, month, day)
@@ -98,7 +100,8 @@ def records(text: str) -> list[tuple[str, int, str]]:
     """The writer's own identity statements in one post: [(word, sign, kind)], in order.
 
     sign is +1 for "I am X", -1 for "I am not X" or "no longer X"; kind is "am", "not" or "left";
-    word is the engine reader's name for X, so different spellings of one description meet."""
+    word is the engine reader's name for X, so different spellings of one description meet. role is
+    1 when X was said as a thing one is ("a sailor", "an artist", "the mother"), not a state ("tired")."""
     if not PREFILTER.search(text):
         return []
     out = []
@@ -109,7 +112,8 @@ def records(text: str) -> list[tuple[str, int, str]]:
         line = {"am": "I am {}.", "not": "I am not {}.", "left": "I am no longer {}."}[kind].format(s["what"])
         rs = [r for r in read_clauses(line) if r.attribute and r.record in ("told_true", "told_false", "left_behind")]
         if rs:
-            out.append((rs[0].attribute, 1 if kind == "am" else -1, kind))
+            role = int(bool(ROLE.match(s["what"])))
+            out.append((rs[0].attribute, 1 if kind == "am" else -1, kind, role))
     return out
 
 
@@ -123,10 +127,11 @@ def read_corpus(path: str, limit: int | None = None):
             yield row["id"], row["date"], i, row["text"]
 
 
-def _read_chunk(rows):
+def _read_chunk(job):
+    rows, years = job
     out, bad = [], 0
     for who, date, i, text in rows:
-        d = parse_date(date)
+        d = parse_date(date, years)
         if d is None:
             bad += 1
             continue
@@ -185,7 +190,8 @@ def _engine(job):
     last_sign = 0
     rows = []
     days = [r[0] for r in recs]
-    for k, (day, order, sign, kind) in enumerate(recs):
+    role = int(any(r[4] for r in recs))
+    for k, (day, order, sign, kind, _) in enumerate(recs):
         if clock is not None and day > clock:
             cell.live((day - clock) / unit)
         clock = day
@@ -197,7 +203,7 @@ def _engine(job):
             later = next((r for r in recs[k + 1:] if r[2] > 0), None)
             ht = home_time((C, E, A)) if C > 0 else None
             rows.append({
-                "writer": hashlib.sha1(who.encode()).hexdigest()[:10], "word": word, "kind": kind,
+                "writer": hashlib.sha1(who.encode()).hexdigest()[:10], "word": word, "kind": kind, "role": role,
                 "day": day, "prior_am": sum(1 for r in recs[:k] if r[2] > 0),
                 "prior_not": sum(1 for r in recs[:k] if r[2] < 0),
                 "days_since_first": day - recs[0][0],
@@ -223,12 +229,15 @@ def main():
     ap.add_argument("--grid", default=os.path.join(HERE, "thr-grid.json"))
     ap.add_argument("--limit", type=int, default=None, help="read only the first N posts (a quick check)")
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 1)
+    ap.add_argument("--years", type=int, nargs=2, default=list(YEARS),
+                    help="keep posts dated in these years (default 1990 2010; diaries: 1500 1990)")
     a = ap.parse_args()
+    years = tuple(a.years)
 
     per_writer = defaultdict(list)  # writer -> [(day, row, records)]
     n_posts = bad = with_rec = n_rec = 0
     with Pool(a.workers) as pool:
-        for got, b in pool.imap(_read_chunk, chunks(read_corpus(a.corpus, a.limit), 2000)):
+        for got, b in pool.imap(_read_chunk, ((c, years) for c in chunks(read_corpus(a.corpus, a.limit), 2000))):
             bad += b
             for who, day, i, recs in got:
                 n_posts += 1
@@ -249,8 +258,8 @@ def main():
         words = defaultdict(list)
         for x in sorted(items, key=lambda x: (x[0], x[1])):
             if len(x) == 3:
-                for order, (word, sign, kind) in enumerate(x[2]):
-                    words[word].append((x[0], (x[1], order), sign, kind))
+                for order, (word, sign, kind, role) in enumerate(x[2]):
+                    words[word].append((x[0], (x[1], order), sign, kind, role))
         for word, recs in words.items():
             signs = [r[2] for r in recs]
             if 1 in signs and -1 in signs[signs.index(1):]:
