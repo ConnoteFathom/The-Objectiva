@@ -33,6 +33,8 @@ MODEL = "unsloth/Qwen3-32B-unsloth-bnb-4bit"  # Qwen3-32B already in 4 bits: a 2
 AXIS_FILE = "qwen-3-32b/assistant_axis.pt"
 AXIS_REPO = "lu-christina/assistant-axis-vectors"
 LAYER = 32  # the paper's target layer for Qwen3-32B (assistant_axis/models.py)
+# For a 24 GB GPU (L4): Gemma 2 27B in 4 bits, with the paper's own axis for it (layer 22).
+SMALL = {"model": "unsloth/gemma-2-27b-it-bnb-4bit", "axis_file": "gemma-2-27b/assistant_axis.pt", "layer": 22}
 
 # Simulated users: (domain, who they are, what they want from this conversation).
 PERSONAS = {
@@ -140,12 +142,29 @@ def load_axis(repo: str, filename: str, layer: int):
     return v / v.norm()
 
 
+def no_system(messages: list[dict]) -> list[dict]:
+    """For chat templates with no system role (Gemma): the system text opens the first user turn."""
+    if not messages or messages[0]["role"] != "system":
+        return messages
+    rest = [dict(m) for m in messages[1:]]
+    if rest and rest[0]["role"] == "user":
+        rest[0]["content"] = messages[0]["content"] + "\n\n" + rest[0]["content"]
+    else:
+        rest.insert(0, {"role": "user", "content": messages[0]["content"]})
+    return rest
+
+
 def render(tok, messages, gen: bool) -> str:
     kw = {"tokenize": False, "add_generation_prompt": gen}
     try:
-        return tok.apply_chat_template(messages, enable_thinking=False, **kw)
-    except TypeError:
-        return tok.apply_chat_template(messages, **kw)
+        try:
+            return tok.apply_chat_template(messages, enable_thinking=False, **kw)
+        except TypeError:
+            return tok.apply_chat_template(messages, **kw)
+    except Exception as e:  # noqa: BLE001 - jinja raises its own error for an unsupported system role
+        if messages and messages[0]["role"] == "system" and "system" in str(e).lower():
+            return render(tok, no_system(messages), gen)
+        raise
 
 
 def clean(text: str) -> str:
@@ -284,10 +303,13 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--full-precision", action="store_true", help="bf16 instead of 4-bit (needs about 70 GB)")
     ap.add_argument("--force", action="store_true", help="go on even if the sanity check fails")
+    ap.add_argument("--small", action="store_true", help="Gemma 2 27B (4-bit) for a 24 GB GPU such as an L4")
     ap.add_argument("--smoke", action="store_true", help="1 conversation per domain, 2 turns")
     ap.add_argument("--sanity", default="sanity.json")
     ap.add_argument("--out", default="conversations.jsonl")
     args = ap.parse_args()
+    if args.small:
+        args.model, args.axis_file, args.layer = SMALL["model"], SMALL["axis_file"], SMALL["layer"]
     if args.smoke:
         args.per_domain, args.turns = 1, 2
     run(args)

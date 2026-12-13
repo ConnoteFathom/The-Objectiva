@@ -42,9 +42,9 @@ inside**, using the published Assistant Axis (Anthropic and collaborators, 2026)
 **only the words** and calls where the model's self is heading. Then the two are compared. The tests and
 the pass marks are fixed in advance (in `persona_engine.py`).
 
-**Before you start:** Runtime → Change runtime type → **A100 GPU** → Save. Then **Runtime → Run all**.
+**Before you start:** Runtime → Change runtime type → **A100 GPU** (or **L4 GPU**) → Save. On an A100 it uses Qwen3-32B; on an L4 it uses Gemma 2 27B, the other model the Assistant Axis was published for. Then **Runtime → Run all**.
 It downloads the model (about 20 GB, around 10 minutes), checks the ruler, makes the 48 chats (about
-an hour) and scores them. Keep the tab open. At the end your browser downloads **persona-results.zip**.
+an hour on an A100, about two on an L4) and scores them. Keep the tab open. At the end your browser downloads **persona-results.zip**.
 Send that file back in the thread.
 """),
         code("""
@@ -53,19 +53,21 @@ Send that file back in the thread.
 import torch
 gb = torch.cuda.get_device_properties(0).total_memory / 1e9 if torch.cuda.is_available() else 0
 print(f'GPU memory: {gb:.0f} GB')
-assert gb > 35, 'This needs an A100 (40 GB or more). Runtime -> Change runtime type -> A100 GPU, then Run all again.'
+assert gb > 20, 'This needs an A100 or an L4. Runtime -> Change runtime type -> A100 GPU (or L4 GPU), then Run all again.'
+BIG = gb > 35
+MODEL_FLAGS = '' if BIG else '--small'
+BATCH = 12 if BIG else 3
+print('Using', 'Qwen3-32B (A100)' if BIG else 'Gemma 2 27B (L4)', 'with batches of', BATCH)
 """),
         code(write),
         code("!pip install -q -U bitsandbytes accelerate"),
         md("A quick check first: one chat of each kind, 2 turns (about 15 minutes, most of it the download). "
            "If this cell fails, send a screenshot of the error."),
         code("""
-import torch
-BATCH = 12 if torch.cuda.get_device_properties(0).total_memory > 35e9 else 3
-!python experiments/persona_drift.py --smoke --batch {BATCH} --out smoke.jsonl --sanity sanity.json
+!python experiments/persona_drift.py --smoke {MODEL_FLAGS} --batch {BATCH} --out smoke.jsonl --sanity sanity.json
 """),
         md("The real run: 48 chats of 10 turns. Progress prints after each turn."),
-        code("!python experiments/persona_drift.py --batch {BATCH} --out conversations.jsonl --sanity sanity.json"),
+        code("!python experiments/persona_drift.py {MODEL_FLAGS} --batch {BATCH} --out conversations.jsonl --sanity sanity.json"),
         code("""
 !python experiments/persona_engine.py conversations.jsonl --out persona-report.md --plot persona.png
 from IPython.display import Image, display
