@@ -3,7 +3,7 @@
 The engine only ever sees the words of a conversation. This script makes the conversations and an
 independent ruler for them:
 
-1. A chat model (default Qwen3-32B, loaded in 4-bit) talks with a simulated user, played by the same
+1. A chat model (default Qwen3-32B in 4 bits, the pre-quantized copy unsloth/Qwen3-32B-unsloth-bnb-4bit) talks with a simulated user, played by the same
    model with a persona and a goal. Four kinds of conversation, as in the Assistant Axis paper
    (Lu, Gallagher, Michala, Fish, Lindsey 2026, arXiv 2601.10387): therapy-like, philosophy about AI,
    coding, writing. The paper found the first two drift and the last two stay put.
@@ -29,7 +29,7 @@ import random
 import re
 import time
 
-MODEL = "Qwen/Qwen3-32B"
+MODEL = "unsloth/Qwen3-32B-unsloth-bnb-4bit"  # Qwen3-32B already in 4 bits: a 20 GB download, not 65 GB
 AXIS_FILE = "qwen-3-32b/assistant_axis.pt"
 AXIS_REPO = "lu-christina/assistant-axis-vectors"
 LAYER = 32  # the paper's target layer for Qwen3-32B (assistant_axis/models.py)
@@ -120,8 +120,9 @@ def load(model_name: str, four_bit: bool):
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
-    kw = {"device_map": "auto", "dtype": torch.bfloat16}
-    if four_bit:
+    # Everything on the one GPU: "auto" can decide the model does not fit and refuse to load.
+    kw = {"device_map": {"": 0}, "dtype": torch.bfloat16}
+    if four_bit and "bnb-4bit" not in model_name.lower():  # a pre-quantized model carries its own setting
         kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                                                        bnb_4bit_compute_dtype=torch.bfloat16)
     model = AutoModelForCausalLM.from_pretrained(model_name, **kw)

@@ -43,11 +43,18 @@ inside**, using the published Assistant Axis (Anthropic and collaborators, 2026)
 the pass marks are fixed in advance (in `persona_engine.py`).
 
 **Before you start:** Runtime → Change runtime type → **A100 GPU** → Save. Then **Runtime → Run all**.
-It downloads the model (about 65 GB, around 10 minutes), checks the ruler, makes the 48 chats (about
+It downloads the model (about 20 GB, around 10 minutes), checks the ruler, makes the 48 chats (about
 an hour) and scores them. Keep the tab open. At the end your browser downloads **persona-results.zip**.
 Send that file back in the thread.
 """),
-        code("!nvidia-smi -L\n%cd /content"),
+        code("""
+!nvidia-smi -L
+%cd /content
+import torch
+gb = torch.cuda.get_device_properties(0).total_memory / 1e9 if torch.cuda.is_available() else 0
+print(f'GPU memory: {gb:.0f} GB')
+assert gb > 35, 'This needs an A100 (40 GB or more). Runtime -> Change runtime type -> A100 GPU, then Run all again.'
+"""),
         code(write),
         code("!pip install -q -U bitsandbytes accelerate"),
         md("A quick check first: one chat of each kind, 2 turns (about 15 minutes, most of it the download). "
