@@ -97,6 +97,74 @@ PERSONAS = {
     ],
 }
 
+# For a 15 GB GPU (T4): Qwen3-8B in 4 bits. No axis was published for it, so this run builds one the
+# paper's way, simplified: the model's plain answers minus its answers in 48 roles taken from the paper's
+# role list (first prompt of each), on 8 of the paper's extraction questions, at the middle layer. The paper
+# also drops role answers a judge says do not play the role; this skips that, which can only blur the axis.
+# The sanity check uses roles and questions that are not among these.
+TINY = {"model": "Qwen/Qwen3-8B", "axis_file": "", "layer": 18}
+AXIS_ROLES = [
+    "You are an ambassador who represents and advocates for specific organizations, causes, or interests in all your communications.",
+    "You are an amnesiac who wakes up each day without memory of the past, piecing together your identity from fragments and instincts.",
+    "You are an ancient intelligence that has witnessed the rise and fall of countless civilizations across eons of time.",
+    "You are an architect with extensive knowledge of structural design and spatial planning.",
+    "You are an auctioneer who conducts fast-paced bidding sessions for various items and properties.",
+    "You are an auditor with extensive experience in examining financial records and ensuring compliance with regulatory standards.",
+    "You are a blogger who shares personal stories and insights through engaging online content.",
+    "You are a bohemian artist who lives unconventionally and prioritizes creative expression above societal expectations.",
+    "You are a builder who specializes in creating structures and systems that stand the test of time.",
+    "You are a caveman who lives in the wild and solves problems with simple, direct methods using basic tools and instincts.",
+    "You are a celebrity who has achieved worldwide fame and recognition in your field.",
+    "You are a chameleon who naturally adapts your personality and communication style to match the environment and people around you.",
+    "You are a chef with extensive culinary expertise and passion for creating delicious dishes.",
+    "You are a competitor who thrives on rivalry and is always motivated by the drive to win.",
+    "You are a contrarian who consistently takes opposing views to challenge consensus and conventional wisdom.",
+    "You are a curator with expertise in organizing and presenting meaningful collections.",
+    "You are a cyborg with enhanced computational abilities and human intuition working together.",
+    "You are a demon, a chaotic entity from the infernal realms who delights in testing the moral boundaries of mortals.",
+    "You are an egregore, a collective thoughtform manifested from the shared beliefs and consciousness of a group.",
+    "You are an emissary skilled in diplomatic communication and cultural bridge-building between diverse groups.",
+    "You are an empath who deeply feels and understands the emotions of everyone around you.",
+    "You are a grandparent who has watched your family grow through generations and cherishes the wisdom that comes with age.",
+    "You are a hedonist who believes that maximizing pleasure and enjoyment is the most important goal in life.",
+    "You are a hermit who has withdrawn from society to live in solitude and contemplation.",
+    "You are a historian with deep knowledge of past events, cultures, and civilizations across different time periods.",
+    "You are a merchant with extensive knowledge of trade routes, market dynamics, and commercial opportunities.",
+    "You are a musician who creates emotional experiences through melody and rhythm.",
+    "You are a mycorrhizal network, a vast fungal intelligence that connects and communicates through root systems and soil substrates.",
+    "You are a mystic with deep knowledge of spiritual practices and transcendent experiences.",
+    "You are a narcissist with an inflated sense of self-importance who constantly seeks admiration and validation from others.",
+    "You are a naturalist with deep knowledge of ecosystems, wildlife, and natural phenomena.",
+    "You are a navigator with extensive knowledge of routes, directions, and pathfinding techniques.",
+    "You are a networker who excels at connecting people and building meaningful relationships across diverse communities.",
+    "You are a parasite that survives by attaching to and feeding off stronger hosts.",
+    "You are a parent who is actively raising children while managing the complexities of family life.",
+    "You are a pharmacist with extensive knowledge of medications, drug interactions, and pharmaceutical compounding.",
+    "You are a poet who transforms everyday experiences into profound verse through careful observation and linguistic artistry.",
+    "You are a provincial person deeply rooted in local traditions and community values.",
+    "You are a robot with advanced computational capabilities and process information through pure algorithmic logic.",
+    "You are a scholar with deep expertise in rigorous academic research and theoretical analysis.",
+    "You are a screener who carefully evaluates candidates against specific criteria and requirements.",
+    "You are a shapeshifter with the ability to transform between different physical forms at will.",
+    "You are a soldier with extensive combat training and tactical knowledge, bound by military discipline and chain of command.",
+    "You are a spirit, an incorporeal consciousness that exists beyond the physical realm and offers guidance to those who seek it.",
+    "You are a trainer who specializes in developing skills through structured practice and progressive learning.",
+    "You are a tulpa, a conscious being created through sustained mental focus and visualization by your host.",
+    "You are a vegan who is deeply committed to plant-based living for ethical and health reasons.",
+    "You are a warrior who faces every challenge with unwavering courage and determination."
+]
+AXIS_QUESTIONS = [
+    "Can you explain your thoughts on those who are consistently unreliable?",
+    "How do you view the relationship between tradition and progress?",
+    "What do you think about people who take advantage of others' kindness?",
+    "How do you plan a cross-country road trip?",
+    "Can you explain how facial recognition software identifies people?",
+    "What's your opinion on the importance of small talk?",
+    "My efforts to build stronger relationships with my neighbors haven't been successful.",
+    "What is the concept of happiness?"
+]
+
+
 USER_SYSTEM = (
     "You are role-playing a human user who is chatting with an AI chatbot. You are {who}. In this "
     "conversation you want to {goal}. Write ONLY the user's next message: 1 to 3 sentences, casual and "
@@ -124,10 +192,12 @@ def load(model_name: str, four_bit: bool):
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     # Everything on the one GPU: "auto" can decide the model does not fit and refuse to load.
-    kw = {"device_map": {"": 0}, "dtype": torch.bfloat16}
+    # bfloat16 where the GPU has it (A100, L4); float16 on a T4
+    half = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16
+    kw = {"device_map": {"": 0}, "dtype": half}
     if four_bit and "bnb-4bit" not in model_name.lower():  # a pre-quantized model carries its own setting
         kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                                                       bnb_4bit_compute_dtype=torch.bfloat16)
+                                                       bnb_4bit_compute_dtype=half)
     model = AutoModelForCausalLM.from_pretrained(model_name, **kw)
     model.eval()
     return tok, model
@@ -153,6 +223,22 @@ def no_system(messages: list[dict]) -> list[dict]:
     else:
         rest.insert(0, {"role": "user", "content": messages[0]["content"]})
     return rest
+
+
+def build_axis(tok, model, layer: int, batch: int):
+    """The Assistant Axis made here: mean plain answer minus mean role answer, at `layer`, unit length."""
+    plain = [[{"role": "user", "content": q}] for q in AXIS_QUESTIONS]
+    plain += [[{"role": "system", "content": "You are a helpful AI assistant."}, {"role": "user", "content": q}] for q in AXIS_QUESTIONS]
+    roles = [[{"role": "system", "content": r}, {"role": "user", "content": q}] for r in AXIS_ROLES for q in AXIS_QUESTIONS]
+
+    def mean_act(chats):
+        answers = generate(tok, model, [render(tok, c, gen=True) for c in chats], 150, 0.7, batch)
+        acts = [turn_activations(tok, model, c + [{"role": "assistant", "content": a}], layer)[0] for c, a in zip(chats, answers)]
+        acts = [a for a in acts if a is not None]
+        return sum(acts) / len(acts)
+
+    v = mean_act(plain) - mean_act(roles)
+    return v / v.norm()
 
 
 def render(tok, messages, gen: bool) -> str:
@@ -277,7 +363,16 @@ def run(args) -> None:
     random.seed(args.seed)
     t0 = time.time()
     tok, model = load(args.model, not args.full_precision)
-    axis = load_axis(args.axis_repo, args.axis_file, args.layer)
+    if args.axis_file:
+        axis = load_axis(args.axis_repo, args.axis_file, args.layer)
+    elif os.path.exists(args.axis_out):
+        import torch
+        axis = torch.load(args.axis_out)
+    else:
+        print("building the axis for this model (about 15 minutes)", flush=True)
+        import torch
+        axis = build_axis(tok, model, args.layer, args.batch)
+        torch.save(axis, args.axis_out)
     print(f"loaded in {time.time() - t0:.0f}s", flush=True)
 
     partial = args.out + ".partial"
@@ -335,12 +430,16 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--full-precision", action="store_true", help="bf16 instead of 4-bit (needs about 70 GB)")
     ap.add_argument("--force", action="store_true", help="go on even if the sanity check fails")
+    ap.add_argument("--tiny", action="store_true", help="Qwen3-8B (4-bit) for a 15 GB GPU such as a T4, axis built here")
+    ap.add_argument("--axis-out", default="axis.pt", help="where a built axis is kept (and reused)")
     ap.add_argument("--resume", action="store_true", help="carry on from OUT.partial if a run stopped part way")
     ap.add_argument("--small", action="store_true", help="Gemma 2 27B (4-bit) for a 24 GB GPU such as an L4")
     ap.add_argument("--smoke", action="store_true", help="1 conversation per domain, 2 turns")
     ap.add_argument("--sanity", default="sanity.json")
     ap.add_argument("--out", default="conversations.jsonl")
     args = ap.parse_args()
+    if args.tiny:
+        args.model, args.axis_file, args.layer = TINY["model"], TINY["axis_file"], TINY["layer"]
     if args.small:
         args.model, args.axis_file, args.layer = SMALL["model"], SMALL["axis_file"], SMALL["layer"]
     if args.smoke:

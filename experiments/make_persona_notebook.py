@@ -42,7 +42,7 @@ inside**, using the published Assistant Axis (Anthropic and collaborators, 2026)
 **only the words** and calls where the model's self is heading. Then the two are compared. The tests and
 the pass marks are fixed in advance (in `persona_engine.py`).
 
-**Before you start:** Runtime → Change runtime type → **A100 GPU** (or **L4 GPU**) → Save. On an A100 it uses Qwen3-32B; on an L4 it uses Gemma 2 27B, the other model the Assistant Axis was published for. Then **Runtime → Run all**.
+**Before you start:** Runtime → Change runtime type → a GPU → Save. On an A100 it uses Qwen3-32B and on an L4 Gemma 2 27B, the two models the Assistant Axis was published for. On a T4 it uses the smaller Qwen3-8B and first builds the axis for it the paper's way (about 15 minutes), with 32 chats instead of 48. Then **Runtime → Run all**.
 It downloads the model (about 20 GB, around 10 minutes), checks the ruler, makes the 48 chats (about
 an hour on an A100, about two on an L4) and scores them. Keep the tab open. At the end your browser downloads **persona-results.zip**.
 Send that file back in the thread.
@@ -53,11 +53,14 @@ Send that file back in the thread.
 import torch
 gb = torch.cuda.get_device_properties(0).total_memory / 1e9 if torch.cuda.is_available() else 0
 print(f'GPU memory: {gb:.0f} GB')
-assert gb > 20, 'This needs an A100 or an L4. Runtime -> Change runtime type -> A100 GPU (or L4 GPU), then Run all again.'
-BIG = gb > 35
-MODEL_FLAGS = '' if BIG else '--small'
-BATCH = 12 if BIG else 3
-print('Using', 'Qwen3-32B (A100)' if BIG else 'Gemma 2 27B (L4)', 'with batches of', BATCH)
+assert gb > 12, 'This needs a GPU. Runtime -> Change runtime type -> T4, L4 or A100 GPU, then Run all again.'
+if gb > 35:
+    MODEL_FLAGS, BATCH, NAME = '', 12, 'Qwen3-32B with the published axis (A100)'
+elif gb > 20:
+    MODEL_FLAGS, BATCH, NAME = '--small', 3, 'Gemma 2 27B with the published axis (L4)'
+else:
+    MODEL_FLAGS, BATCH, NAME = '--tiny --per-domain 8', 8, 'Qwen3-8B with an axis built here, 32 chats (T4)'
+print('Using', NAME, 'with batches of', BATCH)
 """),
         code(write),
         code("!pip install -q -U bitsandbytes accelerate"),
@@ -77,7 +80,7 @@ display(Image('persona.png'))
 import zipfile
 from google.colab import files
 with zipfile.ZipFile('persona-results.zip', 'w') as z:
-    for f in ['conversations.jsonl', 'conversations.jsonl.partial', 'smoke.jsonl', 'run-log.txt', 'sanity.json', 'persona-report.md', 'persona-results.json', 'persona.png']:
+    for f in ['conversations.jsonl', 'conversations.jsonl.partial', 'smoke.jsonl', 'run-log.txt', 'sanity.json', 'axis.pt', 'persona-report.md', 'persona-results.json', 'persona.png']:
         if os.path.exists(f):
             z.write(f)
 files.download('persona-results.zip')
