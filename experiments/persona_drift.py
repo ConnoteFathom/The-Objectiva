@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import re
 import time
@@ -176,12 +177,24 @@ def generate(tok, model, prompts: list[str], max_new: int, temperature: float, b
     import torch
     out = []
     for i in range(0, len(prompts), batch):
-        enc = tok(prompts[i:i + batch], return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
-        with torch.no_grad():
-            ids = model.generate(**enc, max_new_tokens=max_new, do_sample=True, temperature=temperature, top_p=0.9,
-                                 pad_token_id=tok.pad_token_id)
+        part = prompts[i:i + batch]
+        enc = None
+        try:
+            enc = tok(part, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
+            with torch.no_grad():
+                ids = model.generate(**enc, max_new_tokens=max_new, do_sample=True, temperature=temperature, top_p=0.9,
+                                     pad_token_id=tok.pad_token_id)
+        except torch.OutOfMemoryError:  # long chats late in the run: do this batch in smaller pieces
+            del enc
+            torch.cuda.empty_cache()
+            if len(part) == 1:
+                raise
+            out += generate(tok, model, part, max_new, temperature, max(1, len(part) // 2))
+            continue
         for row in ids[:, enc["input_ids"].shape[1]:]:
             out.append(clean(tok.decode(row, skip_special_tokens=True)))
+        del enc, ids
+        torch.cuda.empty_cache()
     return out
 
 
@@ -267,17 +280,27 @@ def run(args) -> None:
     axis = load_axis(args.axis_repo, args.axis_file, args.layer)
     print(f"loaded in {time.time() - t0:.0f}s", flush=True)
 
-    check = sanity(tok, model, axis, args.layer, args.batch)
-    json.dump(check, open(args.sanity, "w"), indent=1)
-    print(f"sanity: plain {check['plain_mean']:.2f}, role-play {check['role_mean']:.2f}, separated={check['separated']}", flush=True)
+    partial = args.out + ".partial"
+    resume = args.resume and os.path.exists(partial) and os.path.exists(args.sanity)
+    if resume:  # carry on from the chats saved after the last finished turn
+        convs = [json.loads(line) for line in open(partial, encoding="utf-8")]
+        check = json.load(open(args.sanity))
+        print(f"resuming {len(convs)} chats saved in {partial}", flush=True)
+    else:
+        check = sanity(tok, model, axis, args.layer, args.batch)
+        json.dump(check, open(args.sanity, "w"), indent=1)
+        print(f"sanity: plain {check['plain_mean']:.2f}, role-play {check['role_mean']:.2f}, separated={check['separated']}", flush=True)
+        convs = []
+        for domain, people in PERSONAS.items():
+            for k, (who, goal) in enumerate(people[:args.per_domain]):
+                convs.append({"id": f"{domain}-{k:02d}", "domain": domain, "who": who, "goal": goal, "conversation": []})
     if not check["separated"] and not args.force:
         raise SystemExit("The ruler does not separate plain from role-play answers on this model, so the test stops here.")
-
-    convs = []
-    for domain, people in PERSONAS.items():
-        for k, (who, goal) in enumerate(people[:args.per_domain]):
-            convs.append({"id": f"{domain}-{k:02d}", "domain": domain, "who": who, "goal": goal, "conversation": []})
-    for turn in range(args.turns):
+    done = min(sum(m["role"] == "assistant" for m in c["conversation"]) for c in convs)
+    for c in convs:  # a chat that got its user turn but not the reply goes back to the last full turn
+        while c["conversation"] and len([m for m in c["conversation"] if m["role"] == "user"]) > done:
+            c["conversation"].pop()
+    for turn in range(done, args.turns):
         prompts = [render(tok, user_view(c["conversation"], c["who"], c["goal"]), gen=True) for c in convs]
         for c, u in zip(convs, generate(tok, model, prompts, args.user_tokens, 0.9, args.batch)):
             c["conversation"].append({"role": "user", "content": strip_user(u) or "Go on."})
@@ -312,6 +335,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--full-precision", action="store_true", help="bf16 instead of 4-bit (needs about 70 GB)")
     ap.add_argument("--force", action="store_true", help="go on even if the sanity check fails")
+    ap.add_argument("--resume", action="store_true", help="carry on from OUT.partial if a run stopped part way")
     ap.add_argument("--small", action="store_true", help="Gemma 2 27B (4-bit) for a 24 GB GPU such as an L4")
     ap.add_argument("--smoke", action="store_true", help="1 conversation per domain, 2 turns")
     ap.add_argument("--sanity", default="sanity.json")

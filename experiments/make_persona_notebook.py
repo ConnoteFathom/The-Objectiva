@@ -66,8 +66,8 @@ print('Using', 'Qwen3-32B (A100)' if BIG else 'Gemma 2 27B (L4)', 'with batches 
         code("""
 !python experiments/persona_drift.py --smoke {MODEL_FLAGS} --batch {BATCH} --out smoke.jsonl --sanity sanity.json 2>&1 | tee -a run-log.txt
 """),
-        md("The real run: 48 chats of 10 turns. Progress prints after each turn."),
-        code("!python experiments/persona_drift.py {MODEL_FLAGS} --batch {BATCH} --out conversations.jsonl --sanity sanity.json 2>&1 | tee -a run-log.txt"),
+        md("The real run: 48 chats of 10 turns. Progress prints after each turn. If it stops part way, just run this cell again: it carries on from the last finished turn."),
+        code("%env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True\n!python experiments/persona_drift.py {MODEL_FLAGS} --resume --batch {BATCH} --out conversations.jsonl --sanity sanity.json 2>&1 | tee -a run-log.txt"),
         code("""
 !python experiments/persona_engine.py conversations.jsonl --out persona-report.md --plot persona.png 2>&1 | tee -a run-log.txt
 from IPython.display import Image, display
