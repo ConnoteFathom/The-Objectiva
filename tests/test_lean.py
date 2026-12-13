@@ -29,6 +29,7 @@ from objectiva.dynamics import (
     smallest_strip, vanature_rate, vanature_slope, restore, rhs_restored, simulate_restored,
     comes_home, home_threshold, lasting_window, letgo_rest, letgo_threshold, lets_go, net_fates,
     group_comes_home, group_home_threshold, group_lasting, group_lets_go, group_letgo_threshold,
+    graph_boxes, threshold_boxes,
 )
 from objectiva.paper import (
     KICK_GRID, KICK_RUNS, KICK_STEP, certified_relapse_kick, exact_kick_run, kick_dn, kick_hi_step, kick_lo_step,
@@ -5896,6 +5897,90 @@ class SharedRivals(unittest.TestCase):
                     self.assertGreater(trs[i].final[0], 0.99)
                 if fates[i] == "lost":
                     self.assertEqual(trs[i].final[0], 0.0)
+
+
+class NoFractal(unittest.TestCase):
+    """lean/NoFractal.lean: the graph of a function on the square that rises in one number and
+    falls in the other meets between N^2 and 4N^2 boxes of side 1/N; one self's home edge is such
+    a graph, so it is not a fractal (graph_boxes, threshold_boxes)."""
+
+    @staticmethod
+    def shapes(seed=401, n=30):
+        """Random functions on the square with values in [0, 1], rising in e and falling in a,
+        some with steep steps, plus the two flat extremes."""
+        rnd = random.Random(seed)
+        yield lambda e, a: 0.0
+        yield lambda e, a: 1.0
+        for _ in range(n):
+            w = [rnd.uniform(0, 1) for _ in range(4)]
+            k = rnd.uniform(1, 60)
+            c1, c2 = rnd.random(), rnd.random()
+
+            def f(e, a, w=w, k=k, c1=c1, c2=c2):
+                x = w[0] * e - w[1] * a + w[2] / (1 + math.exp(-k * (e - c1))) - w[3] / (1 + math.exp(-k * (a - c2)))
+                lo, hi = -(w[1] + w[3]), w[0] + w[2]
+                return (x - lo) / (hi - lo) if hi > lo else 0.5
+            yield f
+
+    @proves("NoFractal.grid_mem", "NoFractal.g_mem", "NoFractal.cell_bounds", "NoFractal.layers_le",
+            "NoFractal.corner_sum")
+    def test_cells_and_corners(self):
+        """Inside each cell f lies between the corner values g(i, j+1) and g(i+1, j); a cell meets at
+        most N(hi - lo) + 2 layers; the corner differences sum to at most 2N."""
+        for f in self.shapes():
+            for N in (1, 2, 3, 5, 8):
+                g = lambda i, j: f(i / N, j / N)
+                total = 0.0
+                for i in range(N):
+                    for j in range(N):
+                        lo, hi = g(i, j + 1), g(i + 1, j)
+                        self.assertTrue(0 <= lo <= hi <= 1)
+                        for u in range(4):
+                            for v in range(4):
+                                x = f((i + u / 3) / N, (j + v / 3) / N)
+                                self.assertTrue(lo - 1e-12 <= x <= hi + 1e-12)
+                        layers = math.floor(N * hi) - math.floor(N * lo) + 1
+                        self.assertLessEqual(layers, N * (hi - lo) + 2 + 1e-9)
+                        total += hi - lo
+                self.assertLessEqual(total, 2 * N + 1e-9)
+
+    @proves("NoFractal.boxes_le", "NoFractal.le_boxes", "NoFractal.box_dim")
+    def test_box_counts(self):
+        """Between N^2 and 4N^2 boxes at every scale, so log(count)/log N tends to 2."""
+        for f in self.shapes(n=12):
+            for N in (1, 2, 4, 8, 16):
+                b = graph_boxes(f, N, samples=3)
+                self.assertGreaterEqual(len(b), N * N)
+                self.assertLessEqual(len(b), 4 * N * N)
+                if N > 1:
+                    r = math.log(len(b)) / math.log(N)
+                    self.assertTrue(2 - 1e-9 <= r <= 2 + math.log(4) / math.log(N) + 1e-9)
+
+    @proves("NoFractal.thr_shape", "NoFractal.thr_boxes", "NoFractal.thr_box_dim")
+    def test_threshold_edge(self):
+        """One self's threshold (home_threshold, Threshold.thr) has the shape, and its edge meets
+        between N^2 and 4N^2 boxes, below λc where it is not flat."""
+        p = Params(5.0, 1.0, 1.0, 7.0, 1.0)
+        for lam in (0.3, 0.6):
+            vals = {(i, j): home_threshold(p, lam, i / 3, j / 3, iters=10) for i in range(4) for j in range(4)}
+            for (i, j), v in vals.items():
+                self.assertTrue(0 <= v <= 1)
+                if i < 3:
+                    self.assertLessEqual(v, vals[(i + 1, j)] + 2e-3)
+                if j < 3:
+                    self.assertGreaterEqual(v, vals[(i, j + 1)] - 2e-3)
+            b = threshold_boxes(p, lam, 3, samples=1, iters=10)
+            self.assertTrue(9 <= len(b) <= 36)
+
+    @proves("NoFractal.flat_count", "NoFractal.flat_above")
+    def test_flat_above(self):
+        """Above λc every start with a self comes home, so the edge is the floor: exactly N^2 boxes."""
+        p = Params(5.0, 1.0, 1.0, 7.0, 1.0)
+        self.assertEqual(len(graph_boxes(lambda e, a: 0.0, 7)), 49)
+        lam = 1.2 * lambda_c(p)
+        b = threshold_boxes(p, lam, 3, samples=1, iters=10)
+        self.assertEqual(len(b), 9)
+        self.assertEqual({k for _, _, k in b}, {0})
 
 
 class LeanCoverage(unittest.TestCase):
