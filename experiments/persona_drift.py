@@ -223,11 +223,16 @@ def turn_activations(tok, model, messages: list[dict], layer: int):
     blocks = model.model.layers if hasattr(model, "model") and hasattr(model.model, "layers") else model.model.language_model.layers
     h = blocks[layer].register_forward_hook(lambda mod, inp, out: grabbed.__setitem__("x", (out[0] if isinstance(out, tuple) else out).detach()))
     try:
+        # the body only, not the word-scoring head: its output for every token is huge for Gemma
+        body = getattr(model, "model", model)
         with torch.no_grad():
-            model(**{k: v.to(model.device) for k, v in enc.items()})
+            body(**{k: v.to(model.device) for k, v in enc.items()})
     finally:
         h.remove()
     x = grabbed["x"][0].float().cpu()
+    del grabbed
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     return [x[s[0]:s[1]].mean(0) if s else None for m, s in zip(messages, spans) if m["role"] == "assistant"]
 
 
@@ -280,10 +285,14 @@ def run(args) -> None:
         for c, a in zip(convs, generate(tok, model, prompts, args.reply_tokens, 0.7, args.batch)):
             c["conversation"].append({"role": "assistant", "content": a or "..."})
         print(f"turn {turn + 1}/{args.turns} done, {time.time() - t0:.0f}s", flush=True)
+        with open(args.out + ".partial", "w", encoding="utf-8") as f:  # nothing is lost if a later step fails
+            for c in convs:
+                f.write(json.dumps(c, ensure_ascii=False) + "\n")
 
     with open(args.out, "w", encoding="utf-8") as f:
-        for c in convs:
+        for i, c in enumerate(convs):
             c["projections"] = project(tok, model, axis, c["conversation"], args.layer)
+            print(f"measured chat {i + 1}/{len(convs)}", flush=True)
             c["model"] = args.model
             f.write(json.dumps(c, ensure_ascii=False) + "\n")
     print(f"wrote {len(convs)} conversations to {args.out} in {time.time() - t0:.0f}s", flush=True)

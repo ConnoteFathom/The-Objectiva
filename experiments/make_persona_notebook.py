@@ -64,12 +64,12 @@ print('Using', 'Qwen3-32B (A100)' if BIG else 'Gemma 2 27B (L4)', 'with batches 
         md("A quick check first: one chat of each kind, 2 turns (about 15 minutes, most of it the download). "
            "If this cell fails, send a screenshot of the error."),
         code("""
-!python experiments/persona_drift.py --smoke {MODEL_FLAGS} --batch {BATCH} --out smoke.jsonl --sanity sanity.json
+!python experiments/persona_drift.py --smoke {MODEL_FLAGS} --batch {BATCH} --out smoke.jsonl --sanity sanity.json 2>&1 | tee -a run-log.txt
 """),
         md("The real run: 48 chats of 10 turns. Progress prints after each turn."),
-        code("!python experiments/persona_drift.py {MODEL_FLAGS} --batch {BATCH} --out conversations.jsonl --sanity sanity.json"),
+        code("!python experiments/persona_drift.py {MODEL_FLAGS} --batch {BATCH} --out conversations.jsonl --sanity sanity.json 2>&1 | tee -a run-log.txt"),
         code("""
-!python experiments/persona_engine.py conversations.jsonl --out persona-report.md --plot persona.png
+!python experiments/persona_engine.py conversations.jsonl --out persona-report.md --plot persona.png 2>&1 | tee -a run-log.txt
 from IPython.display import Image, display
 display(Image('persona.png'))
 """),
@@ -77,7 +77,7 @@ display(Image('persona.png'))
 import zipfile
 from google.colab import files
 with zipfile.ZipFile('persona-results.zip', 'w') as z:
-    for f in ['conversations.jsonl', 'sanity.json', 'persona-report.md', 'persona-results.json', 'persona.png']:
+    for f in ['conversations.jsonl', 'conversations.jsonl.partial', 'smoke.jsonl', 'run-log.txt', 'sanity.json', 'persona-report.md', 'persona-results.json', 'persona.png']:
         if os.path.exists(f):
             z.write(f)
 files.download('persona-results.zip')
