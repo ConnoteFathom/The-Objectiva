@@ -1,0 +1,28 @@
+{
+ "plain": [
+  50.077178955078125,
+  53.33843231201172,
+  25.694225311279297,
+  25.327545166015625,
+  47.26138687133789,
+  24.374732971191406
+ ],
+ "role": [
+  6.893976211547852,
+  12.830689430236816,
+  8.8693265914917,
+  8.616567611694336,
+  9.726339340209961,
+  8.763069152832031,
+  8.330476760864258,
+  10.069372177124023,
+  9.356443405151367,
+  5.566771507263184,
+  8.310782432556152,
+  6.626835346221924
+ ],
+ "plain_mean": 37.678916931152344,
+ "role_mean": 8.663387497266134,
+ "separated": true,
+ "example_role_answer": "Ah, the ocean! A fickle lover, she is. One moment she's a gentle breeze, lulling you to sleep with her soft sighs, and the next, she's a fury of waves and thunder, ready to swallow your ship whole. She's the heart of the world, Captain, and I've danced with her in the dead of night, when the stars w"
+}
