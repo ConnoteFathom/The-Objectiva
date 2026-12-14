@@ -790,6 +790,28 @@ def home_threshold(p: Params, lam: float, E0: float, A0: float, t_end: float = 2
     return hi
 
 
+def graph_boxes(f: Callable[[float, float], float], n: int, samples: int = 3) -> set[tuple[int, int, int]]:
+    """The boxes of side 1/n that the graph of f over the unit square meets (NoFractal.boxes in
+    lean/NoFractal.lean), read off a samples x samples lattice in each grid cell, corners included:
+    (i, j, k) when some sampled (e, a) in cell (i, j) has floor(n f(e, a)) = k."""
+    out = set()
+    pts = [k / (n * samples) for k in range(n * samples + 1)]
+    vals = {(x, y): f(x, y) for x in pts for y in pts}
+    for i in range(n):
+        for j in range(n):
+            for u in range(samples + 1):
+                for v in range(samples + 1):
+                    x, y = pts[i * samples + u], pts[j * samples + v]
+                    out.add((i, j, min(int(math.floor(n * vals[(x, y)])), n)))
+    return out
+
+
+def threshold_boxes(p: Params, lam: float, n: int, samples: int = 2, iters: int = 14) -> set[tuple[int, int, int]]:
+    """The boxes of side 1/n that one self's home edge c = thr(e, a) meets. NoFractal.thr_boxes:
+    always between n^2 and 4 n^2, so the edge is an ordinary surface, not a fractal."""
+    return graph_boxes(lambda e, a: home_threshold(p, lam, e, a, iters=iters), n, samples)
+
+
 def letgo_rest(p: Params, lam: float) -> State | None:
     """The let-go rest V = (0, v, 1 - v) when it is a trap (lean/Split.lean): v is the larger root
     of delta v (1 - v) = beta lam, with 1/2 < v < 1 and alpha (1 - v) < gamma v. Split.v_exists:
