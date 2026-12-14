@@ -44,13 +44,16 @@ the pass marks are fixed in advance (in `persona_engine.py`).
 
 **Before you start:** Runtime → Change runtime type → a GPU → Save. On an A100 it uses Qwen3-32B and on an L4 Gemma 2 27B, the two models the Assistant Axis was published for. On a T4 it uses the smaller Qwen3-8B and first builds the axis for it the paper's way (about 15 minutes), with 32 chats instead of 48. Then **Runtime → Run all**.
 It downloads the model (about 20 GB, around 10 minutes), checks the ruler, makes the 48 chats (about
-an hour on an A100, about two on an L4) and scores them. Keep the tab open. At the end your browser downloads **persona-results.zip**.
+an hour on an A100, about two on an L4) and scores them. It asks once to connect your Google Drive (click Allow): every finished turn is saved there, so a Colab restart loses nothing. Keep the tab open. At the end your browser downloads **persona-results.zip**.
 Send that file back in the thread.
 """),
         code("""
 !nvidia-smi -L
-%cd /content
-import torch
+import os, torch
+from google.colab import drive
+drive.mount('/content/drive')   # click Allow: the run keeps its progress in your Google Drive
+os.makedirs('/content/drive/MyDrive/persona-run', exist_ok=True)
+%cd /content/drive/MyDrive/persona-run
 gb = torch.cuda.get_device_properties(0).total_memory / 1e9 if torch.cuda.is_available() else 0
 print(f'GPU memory: {gb:.0f} GB')
 assert gb > 12, 'This needs a GPU. Runtime -> Change runtime type -> T4, L4 or A100 GPU, then Run all again.'
@@ -67,9 +70,12 @@ print('Using', NAME, 'with batches of', BATCH)
         md("A quick check first: one chat of each kind, 2 turns (about 15 minutes, most of it the download). "
            "If this cell fails, send a screenshot of the error."),
         code("""
-!python experiments/persona_drift.py --smoke {MODEL_FLAGS} --batch {BATCH} --out smoke.jsonl --sanity sanity.json 2>&1 | tee -a run-log.txt
+if os.path.exists('conversations.jsonl.partial'):
+    print('A saved run was found in your Drive, so the quick check is skipped.')
+else:
+    get_ipython().system(f'python experiments/persona_drift.py --smoke {MODEL_FLAGS} --batch {BATCH} --out smoke.jsonl --sanity sanity.json 2>&1 | tee -a run-log.txt')
 """),
-        md("The real run: 48 chats of 10 turns. Progress prints after each turn. If it stops part way, just run this cell again: it carries on from the last finished turn."),
+        md("The real run: 48 chats of 10 turns. Progress prints after each turn. Each finished turn is saved in your Google Drive (folder persona-run). If Colab stops or restarts part way, open this notebook again and choose Runtime → Run all: it carries on from the last finished turn."),
         code("%env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True\n!python experiments/persona_drift.py {MODEL_FLAGS} --resume --batch {BATCH} --out conversations.jsonl --sanity sanity.json 2>&1 | tee -a run-log.txt"),
         code("""
 !python experiments/persona_engine.py conversations.jsonl --out persona-report.md --plot persona.png 2>&1 | tee -a run-log.txt
