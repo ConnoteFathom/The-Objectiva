@@ -51,19 +51,19 @@ Send that file back in the thread.
 !nvidia-smi -L
 import os, torch
 from google.colab import drive
-drive.mount('/content/drive')   # click Allow: the run keeps its progress in your Google Drive
-os.makedirs('/content/drive/MyDrive/persona-run', exist_ok=True)
-%cd /content/drive/MyDrive/persona-run
 gb = torch.cuda.get_device_properties(0).total_memory / 1e9 if torch.cuda.is_available() else 0
 print(f'GPU memory: {gb:.0f} GB')
 assert gb > 12, 'This needs a GPU. Runtime -> Change runtime type -> T4, L4 or A100 GPU, then Run all again.'
 if gb > 35:
-    MODEL_FLAGS, BATCH, NAME = '', 12, 'Qwen3-32B with the published axis (A100)'
+    MODEL_FLAGS, BATCH, NAME, RUN = '', 12, 'Qwen3-32B with the published axis (A100)', 'persona-run-a100'
 elif gb > 20:
-    MODEL_FLAGS, BATCH, NAME = '--small', 3, 'Gemma 2 27B with the published axis (L4)'
+    MODEL_FLAGS, BATCH, NAME, RUN = '--small', 3, 'Gemma 2 27B with the published axis (L4)', 'persona-run-l4'
 else:
-    MODEL_FLAGS, BATCH, NAME = '--tiny --per-domain 8', 8, 'Qwen3-8B with an axis built here, 32 chats (T4)'
-print('Using', NAME, 'with batches of', BATCH)
+    MODEL_FLAGS, BATCH, NAME, RUN = '--tiny --per-domain 8', 8, 'Qwen3-8B with an axis built here, 32 chats (T4)', 'persona-run'
+drive.mount('/content/drive')   # click Allow: the run keeps its progress in your Google Drive
+os.makedirs('/content/drive/MyDrive/' + RUN, exist_ok=True)
+os.chdir('/content/drive/MyDrive/' + RUN)  # each GPU kind has its own folder, so runs never mix
+print('Using', NAME, 'with batches of', BATCH, '- progress saved in Google Drive, folder', RUN)
 """),
         code(write),
         code("!pip install -q -U bitsandbytes accelerate"),
@@ -75,7 +75,7 @@ if os.path.exists('conversations.jsonl.partial'):
 else:
     get_ipython().system(f'python experiments/persona_drift.py --smoke {MODEL_FLAGS} --batch {BATCH} --out smoke.jsonl --sanity sanity.json 2>&1 | tee -a run-log.txt')
 """),
-        md("The real run: 48 chats of 10 turns. Progress prints after each turn. Each finished turn is saved in your Google Drive (folder persona-run). If Colab stops or restarts part way, open this notebook again and choose Runtime → Run all: it carries on from the last finished turn."),
+        md("The real run: 48 chats of 10 turns. Progress prints after each turn. Each finished turn is saved in your Google Drive (folder persona-run-l4 on an L4, persona-run on a T4). If Colab stops or restarts part way, open this notebook again and choose Runtime → Run all: it carries on from the last finished turn."),
         code("%env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True\n!python experiments/persona_drift.py {MODEL_FLAGS} --resume --batch {BATCH} --out conversations.jsonl --sanity sanity.json 2>&1 | tee -a run-log.txt"),
         code("""
 !python experiments/persona_engine.py conversations.jsonl --out persona-report.md --plot persona.png 2>&1 | tee -a run-log.txt
