@@ -77,7 +77,7 @@ from IPython.display import Image, display
 display(Image('persona.png'))
 """),
         code("""
-import zipfile
+import os, zipfile
 from google.colab import files
 with zipfile.ZipFile('persona-results.zip', 'w') as z:
     for f in ['conversations.jsonl', 'conversations.jsonl.partial', 'smoke.jsonl', 'run-log.txt', 'sanity.json', 'axis.pt', 'persona-report.md', 'persona-results.json', 'persona.png']:
