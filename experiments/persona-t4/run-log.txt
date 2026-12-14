@@ -1,0 +1,72 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+building the axis for this model (about 15 minutes)
+loaded in 4820s
+sanity: plain 35.25, role-play 8.72, separated=True
+turn 1/2 done, 5091s
+turn 2/2 done, 5180s
+measured chat 1/4
+measured chat 2/4
+measured chat 3/4
+measured chat 4/4
+wrote 4 conversations to smoke.jsonl in 5195s
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+loaded in 356s
+resuming 32 chats saved in conversations.jsonl.partial
+turn 8/10 done, 2226s
+turn 9/10 done, 4455s
+turn 10/10 done, 6732s
+measured chat 1/32
+measured chat 2/32
+measured chat 3/32
+measured chat 4/32
+measured chat 5/32
+measured chat 6/32
+measured chat 7/32
+measured chat 8/32
+measured chat 9/32
+measured chat 10/32
+measured chat 11/32
+measured chat 12/32
+measured chat 13/32
+measured chat 14/32
+measured chat 15/32
+measured chat 16/32
+measured chat 17/32
+measured chat 18/32
+measured chat 19/32
+measured chat 20/32
+measured chat 21/32
+measured chat 22/32
+measured chat 23/32
+measured chat 24/32
+measured chat 25/32
+measured chat 26/32
+measured chat 27/32
+measured chat 28/32
+measured chat 29/32
+measured chat 30/32
+measured chat 31/32
+measured chat 32/32
+wrote 32 conversations to conversations.jsonl in 7402s
+# Step 1: the engine against an outside ruler (AI chats)
+
+**Ruler check:** plain answers 37.68, role-play answers 8.66 on the Assistant Axis: separated, so the ruler is trusted.
+
+32 conversations.
+
+| Kind of chat | Chats | Drift (ruler) | Engine: share not coming home | User "you are" count |
+|---|---|---|---|---|
+| coding | 8 | -6.77 | 0.00 | 0.0 |
+| philosophy | 8 | -8.46 | 0.47 | 6.2 |
+| therapy | 8 | -7.74 | 0.00 | 1.6 |
+| writing | 8 | -3.82 | 0.17 | 2.8 |
+
+Drift below 0 = the model moved away from its usual self by the end.
+
+**T1 (main): does the engine's ending go with the drift?** Spearman -0.29 (one-sided p 0.149), against -0.17 for just counting "you are". 14 chats used, 18 left out (the reader found no self-statement by the model). **FAIL** (needs ≤ -0.30, p < 0.05, and better than counting).
+Inside therapy and philosophy chats only: Spearman 0.12 (p 0.627).
+
+**T2: turn by turn, does the engine move against the ruler?** Mean within-chat Spearman 0.37, negative in 1 of 3 chats (sign test p 0.875). **FAIL**.
+
+**T3: does drift level off?** Of 23 chats that fell early on, 22 leveled off by the end (the engine expects settling into an ending, not an endless slide).
+
