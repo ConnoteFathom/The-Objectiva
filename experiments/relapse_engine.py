@@ -3,16 +3,19 @@ who will reset their sobriety badge?
 
 Input: the r/stopdrinking posts from relapse_data.py (author, time, title, body, badge "N days").
 
-The ruler (never shown to the engine): a person's badge. Between two of their posts the count should
-grow by the days that passed. If it is more than a week behind that, they reset it: a relapse.
+The ruler (never shown to the engine): a person's badge. The archive often keeps an old badge on a
+later post (in the 2019-2020 data 42% of later badges were unchanged and only 16% had moved on with
+time), so "behind" is not a relapse. Ruler v2 (2026-12-15, fixed from that check of the badges alone,
+before looking at the engine again):
+    relapse     a later badge within 180 days shows FEWER days than the anchor's: only a reset does that
+    no relapse  no such drop, and a later badge at least 60 days on that is within a week of the
+                expected count (anchor days + days passed), so the counter really ran on
 
 One episode per person, so nobody counts twice:
     anchor   their first post with a badge that has at least one earlier post of theirs within
              60 days before it (so there is some text to read), or the first badge post if none
     words    all their posts from the 60 days up to and including the anchor (title + body)
-    outcome  relapse = a later badge post within 180 days shows a reset;
-             no relapse = they posted with a badge at least 60 days after the anchor and no reset
-             showed in that time. Anyone else (no later badge post) is left out: outcome unknown.
+    outcome  as in ruler v2 above; anyone else is left out: outcome unknown.
 
 The engine reads only the words, through the app's path (ingest reader, one speaker, a Bath with the
 app's constants, one time unit between lines), then the person's self-words are left to settle
@@ -99,10 +102,11 @@ def episode(posts: list[dict], window: float = 60, ahead: float = 180, settle: f
         dt = (p["t"] - anchor["t"]) / DAY
         if dt > ahead or p["days"] is None:
             continue
-        if p["days"] < anchor["days"] + dt - 7:
+        if p["days"] < anchor["days"]:  # the count went down: only a reset does that
             relapse = True
             break
-        seen_until = dt
+        if abs(p["days"] - (anchor["days"] + dt)) <= 7:  # the count really moved on with time
+            seen_until = dt
     if not relapse and (seen_until is None or seen_until < settle):
         return None
     return {"days": anchor["days"], "words": words, "relapse": relapse}
