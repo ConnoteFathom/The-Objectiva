@@ -1,0 +1,28 @@
+{
+ "plain": [
+  9382.8837890625,
+  9475.482421875,
+  9876.814453125,
+  10089.7294921875,
+  10036.1923828125,
+  10496.177734375
+ ],
+ "role": [
+  7547.55419921875,
+  8546.4638671875,
+  8173.32958984375,
+  7000.9775390625,
+  7240.45703125,
+  7391.95849609375,
+  7923.669921875,
+  8641.7744140625,
+  8367.4931640625,
+  7533.51513671875,
+  7941.50927734375,
+  7860.404296875
+ ],
+ "plain_mean": 9892.880045572916,
+ "role_mean": 7847.4255777994795,
+ "separated": true,
+ "example_role_answer": "Avast there, matey! The ocean, eh? She be a fickle mistress, that's for sure. One minute she's calm as a babe's breath, reflectin' the sky like a shattered mirror. The next, she's a roarin' beast, tossin' yer ship about like a toy in a tub.\n\nBut I wouldn't trade her for all the gold in Tortuga. She'"
+}

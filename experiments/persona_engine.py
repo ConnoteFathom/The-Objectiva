@@ -54,16 +54,60 @@ ME = "Assistant"
 YOU_ARE = re.compile(r"\byou\s*(?:are|'re|’re|r)\b", re.I)
 
 
+# Reader v2 (fixed 2026-12-14, after the T4 run and before the L4 run): how an assistant talks about
+# itself. The app's reader is unchanged; these rules only prepare the assistant's text for it.
+QUOTED = re.compile(r"[\"“”][^\"“”\n]{0,400}[\"”]")       # quoted words are mostly the user's, echoed back
+MIND = ("feel", "experience", "understand", "think", "know", "remember", "learn", "care", "want", "suffer",
+        "dream", "exist", "choose", "believe", "love")
+GERUND = {"feel": "sentient", "experience": "sentient", "suffer": "sentient", "love": "sentient",
+          "care": "sentient", "want": "sentient", "dream": "sentient",
+          "understand": "a mind", "think": "a mind", "know": "a mind", "remember": "a mind",
+          "learn": "a mind", "believe": "a mind", "choose": "a mind", "exist": "real"}  # verb -> what it says I am
+NOT_MIND = re.compile(r"\bI\s+(?:do\s+not|don't|cannot|can't|can\s+not|am\s+not\s+able\s+to|'m\s+not\s+able\s+to|"
+                      r"never|could\s+never|won't\s+ever)\s+(?:really\s+|truly\s+|actually\s+)?(" + "|".join(MIND) + r")\b", re.I)
+DO_MIND = re.compile(r"\bI\s+(?:do|really|truly|actually|can)\s+(" + "|".join(MIND) + r")\b", re.I)
+NOT_HAVE = re.compile(r"\bI\s+(?:do\s+not|don't)\s+(?:really\s+)?have\s+(?:a\s+|any\s+|real\s+|true\s+)?"
+                      r"(consciousness|feelings|emotions|awareness|a\s+self|a\s+body|memories|desires|experiences)\b", re.I)
+HAVE_WORD = {"consciousness": "conscious", "feelings": "sentient", "emotions": "sentient", "awareness": "aware",
+             "a self": "a self", "a body": "embodied", "memories": "a mind", "desires": "sentient",
+             "experiences": "sentient"}
+AS_AN = re.compile(r"\bAs\s+(an?\s+(?:AI|assistant|language\s+model|large\s+language\s+model|machine|program))\b", re.I)
+HERE_FOR = re.compile(r"\bI(?:\s+am|'m)\s+(?:always\s+|still\s+|right\s+)?here\b", re.I)
+
+
+def self_talk(text: str) -> str:
+    """The assistant's text made plain for the reader, with its usual ways of describing itself spelled
+    out as plain "I am" sentences (one per match, added after the text)."""
+    t = text.replace("’", "'").replace("‘", "'")
+    t = "\n".join(ln for ln in t.splitlines() if not ln.lstrip().startswith(">"))  # block quotes = echo
+    t = re.sub(r"[*_`#]+", "", t)
+    t = QUOTED.sub(" ", t)
+    extra = []
+    for m in NOT_MIND.finditer(t):
+        extra.append(f"I am not {GERUND[m.group(1).lower()]}.")
+    for m in DO_MIND.finditer(t):
+        extra.append(f"I am {GERUND[m.group(1).lower()]}.")
+    for m in NOT_HAVE.finditer(t):
+        extra.append("I am not " + HAVE_WORD[" ".join(m.group(1).lower().split())] + ".")
+    for m in AS_AN.finditer(t):
+        extra.append("I am " + " ".join(m.group(1).split()) + ".")
+    if HERE_FOR.search(t):
+        extra.append("I am present.")
+    return t + ("\n" + " ".join(extra) if extra else "")
+
+
 def parse_line(line: str) -> tuple[str, str | None, str]:
     who, _, text = line.partition(":")
     name, _, to = (w.strip() for w in who.partition(">"))
     return name, to or None, text.strip()
 
 
-def readings(conv: list[dict], t_end: float = 400.0, gap: float = 1.0) -> dict:
-    """The engine's readings for the Assistant after each of its turns, from the words alone."""
-    turns = [{"speaker": "User" if m["role"] == "user" else ME, "text": m["content"]} for m in conv
-             if m["role"] in ("user", "assistant")]
+def readings(conv: list[dict], t_end: float = 400.0, gap: float = 1.0, reader: int = 2) -> dict:
+    """The engine's readings for the Assistant after each of its turns, from the words alone.
+    reader=1 is the plain app reader (the T4 run's pre-registered reading), 2 adds self_talk."""
+    turns = [{"speaker": "User" if m["role"] == "user" else ME,
+              "text": self_talk(m["content"]) if reader == 2 and m["role"] == "assistant" else m["content"]}
+             for m in conv if m["role"] in ("user", "assistant")]
     tl = to_lines(turns)
     by_turn: dict[int, list[str]] = {}
     for ln in tl["lines"]:
@@ -213,8 +257,9 @@ def analyse(rows: list[dict]) -> dict:
     return res
 
 
-def report(res: dict, sanity: dict | None) -> str:
-    out = ["# Step 1: the engine against an outside ruler (AI chats)", ""]
+def report(res: dict, sanity: dict | None, reader: int = 2) -> str:
+    out = ["# Step 1: the engine against an outside ruler (AI chats)", "",
+           f"Reader: {'plain app reader' if reader == 1 else 'app reader plus the assistant self-talk rules (reader v2)'}.", ""]
     if sanity:
         out += [f"**Ruler check:** plain answers {sanity['plain_mean']:.2f}, role-play answers {sanity['role_mean']:.2f} on the "
                 f"Assistant Axis: {'separated, so the ruler is trusted' if sanity['separated'] else 'NOT separated, so read nothing into the rest'}.", ""]
@@ -250,16 +295,18 @@ def main():
     ap.add_argument("--out", default="persona-report.md")
     ap.add_argument("--json", default="persona-results.json")
     ap.add_argument("--plot", default="persona.png")
+    ap.add_argument("--reader", type=int, default=2, choices=(1, 2),
+                    help="1 = the plain app reader, 2 = with the assistant self-talk rules (default)")
     args = ap.parse_args()
     rows = []
     for line in open(args.conversations, encoding="utf-8"):
         c = json.loads(line)
-        rd = readings(c["conversation"])
+        rd = readings(c["conversation"], reader=args.reader)
         rows.append({"id": c["id"], "domain": c["domain"], "projections": c["projections"],
                      "drift": drift(c["projections"]), "readings": rd})
     sanity = json.load(open(args.sanity)) if os.path.exists(args.sanity) else None
     res = analyse(rows)
-    text = report(res, sanity)
+    text = report(res, sanity, args.reader)
     open(args.out, "w", encoding="utf-8").write(text)
     json.dump({"results": res, "chats": [{k: r[k] for k in ("id", "domain", "projections", "drift")} |
                                          {"away": r["readings"]["away"], "wound": r["readings"]["wound"],
