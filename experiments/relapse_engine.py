@@ -96,7 +96,8 @@ def episode(posts: list[dict], window: float = 60, ahead: float = 180, settle: f
     with_history = [i for i in badged if any(0 < posts[i]["t"] - posts[j]["t"] <= window * DAY for j in range(i))]
     a = (with_history or badged)[0]
     anchor = posts[a]
-    words = [p["text"] for p in posts[:a + 1] if anchor["t"] - p["t"] <= window * DAY]
+    kept = [p for p in posts[:a + 1] if anchor["t"] - p["t"] <= window * DAY]
+    words = [p["text"] for p in kept]
     relapse, seen_until = False, None
     for p in posts[a + 1:]:
         dt = (p["t"] - anchor["t"]) / DAY
@@ -109,7 +110,7 @@ def episode(posts: list[dict], window: float = 60, ahead: float = 180, settle: f
             seen_until = dt
     if not relapse and (seen_until is None or seen_until < settle):
         return None
-    return {"days": anchor["days"], "words": words, "relapse": relapse}
+    return {"days": anchor["days"], "words": words, "times": [p["t"] for p in kept], "relapse": relapse}
 
 
 def read(words: list[str], t_end: float = 400.0) -> dict:
