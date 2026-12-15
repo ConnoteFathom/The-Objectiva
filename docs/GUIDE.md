@@ -18,9 +18,17 @@ A self-description that has not settled when the run ends is **Undecided** (unre
 
 Everything runs on your own computer, by built-in rules. Nothing is sent to any outside service.
 
+### Where things stand
+
+- **The mathematics is proved.** Every claim in the papers that can be proved has been, and more: 930 theorems in 48 files, checked by the Lean proof checker with no gaps (see *What is proved about these numbers*).
+- **The reading of real words is not yet valid on real people.** The step that turns words into the engine's numbers has been checked against two outside measures (an AI model's drift from its usual self, and relapse in a sobriety forum), each run twice, and did no better than chance. So the endings the app gives for real text are readings, a way of looking at the words, not measurements of a person.
+- **Outside tests are paused.** They will start again only with data where reading from words alone clearly works. Until then, the app is a tool for exploring the frameworks and for marking your own pieces.
+
 ## Getting started
 
 ### Getting the files (once)
+
+The code is kept in a private GitHub repository, so you need the author's invitation to download it.
 
 1. Open https://github.com/ConnoteFathom/The-Objectiva while signed in to GitHub.
 2. Click the green **Code** button, then **Download ZIP**.
@@ -84,7 +92,7 @@ Each self-description gets a row: who it is about ("Ana is “kind”", or for t
 
 ## Deciding what really happened
 
-Your marks are the only evidence of whether the frameworks describe real people, so mark every piece the same way. Judge each self-description at the last thing the words show about it, by what people said and did, not what you think they felt. Ask these questions in order and stop at the first yes:
+Your marks are how the app checks its endings against a human reader, so mark every piece the same way. (Checks against outside measures have not supported the reading of real people so far: see *Calibration and limits*.) Judge each self-description at the last thing the words show about it, by what people said and did, not what you think they felt. Ask these questions in order and stop at the first yes:
 
 1. **Displaced**: did the speaker take up a rival word in its place and stop claiming the first one ("Fine, I'm not kind, I'm calm")? Only when you named both as rivals.
 2. **Let go**: did the speaker give it up: concede it, deny it themselves, or stop claiming it while still on the subject? Also when they never claimed it and were only told they lack it.
@@ -156,7 +164,7 @@ After the thinking time it replies by fixed rules from where each self-descripti
 
 ## Terms
 
-**Terms** (under **More**) is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the extensions you chose. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a colored end anywhere opens its entry.
+**Terms** (under **More**) is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the optional extensions. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a colored end anywhere opens its entry.
 
 ## Read speech
 
@@ -182,7 +190,7 @@ Press **Judge**. The window shows the **evidence available** (the most separate 
 - **individual knowing**: the only link there can be carries it.
 - **collective knowing**: at least the number of **Links needed** (2 to start), or all that are available, agree.
 
-The **verdict** is *It happened* or *It did not happen* when that side reaches knowing and the other does not; *Both are on record* when both sides are carried widely enough (a later "no" never erases a record, it makes a knot); otherwise *Not objective yet*. This is the owner's reading: "what I believe is a direct link to the reality from which I am", and belief becomes individual or collective knowing with the evidence and the selves present. It counts agreement; it never decides what anyone believes, and it judges records of what happened, never who someone is. The maths is proved in Lean (`Objective.lean`). Your list is kept on this computer only.
+The **verdict** is *It happened* or *It did not happen* when that side reaches knowing and the other does not; *Both are on record* when both sides are carried widely enough (a later "no" never erases a record, it makes a knot); otherwise *Not objective yet*. This is the author's reading: "what I believe is a direct link to the reality from which I am", and belief becomes individual or collective knowing with the evidence and the selves present. It counts agreement; it never decides what anyone believes, and it judges records of what happened, never who someone is. The math is proved in Lean (`Objective.lean`). Your list is kept on this computer only.
 
 ## Theory checks
 
@@ -204,7 +212,7 @@ The **dot** in the middle of the logo is the Update button. Its color says how y
 
 The app checks quietly when it opens and then every two minutes, and downloads a newer version ahead of time. It does this even when its window is behind other windows or not clicked into, so the dot turns yellow within about two minutes of a new version, without you touching the window (clicking into it also checks straight away). Nothing pops up and nothing installs until you press the dot and then **Update now** (or **Not now**, or **More…** for the full window). Pressing the dot also asks GitHub again on the spot, so the window always shows the real newest version. It gives the dates of the newest version and of your copy, then **What is new**: every change since your copy, newest first, with how many there are (the list scrolls when it is long). The app restarts on the new version; your pieces, talks and files are kept, and the box starts empty.
 
-Before installing, the app checks the new version against the proved maths, which takes a few minutes (the window says so while it runs): every theorem in the `lean/` folder has a matching check, and a new version whose engine fails one is not installed. You keep the version you have, and the Update window says which check failed (for example *the new version fails the Lean checks (test_asis_stable)*). That is a fault in the new version, not in your copy, so there is nothing to fix on your side.
+Before installing, the app checks the new version against the proved math, which takes a few minutes (the window says so while it runs): every theorem in the `lean/` folder has a matching check, and a new version whose engine fails one is not installed. You keep the version you have, and the Update window says which check failed (for example *the new version fails the Lean checks (test_asis_stable)*). That is a fault in the new version, not in your copy, so there is nothing to fix on your side.
 
 The first time, the Update window asks for a key, because the repository is private. On GitHub's new key page: name it `Objectiva updates`, choose the longest expiry, pick *Only select repositories* → **The-Objectiva**, set *Repository permissions* → **Contents** to **Read-only**, press **Generate token**, and paste the key (it starts `github_pat_`). It is kept in your AppData folder and can only read this one repository.
 
@@ -254,7 +262,7 @@ The list under **Try an example** holds ready-made situations. **Load** fills in
 
 Only statements about who someone is are kept: "I am…", "you are (not)…", "we are…", or a participant's name followed by "is (not)…". Contractions are written out, hedges ("maybe", "honestly") dropped, and a reply's "you" goes to whoever it answers. Questions, past tense, "he" and "she", deleted comments, bots and quoted text are left out.
 
-What someone has **left behind** is kept as "no longer": "I stopped drinking" → `I am no longer drinking.`, "I used to be a bartender" → `I am no longer a bartender.`, "I used to know myself" → `I am no longer knowing myself.` The engine predicts **Defined by what it is not** for these, as you chose. A plain "I am not X" is read as before. Two "not"s cancel, as in the logic: "I am not not kind" is read as "I am kind", and three are a "not" again.
+What someone has **left behind** is kept as "no longer": "I stopped drinking" → `I am no longer drinking.`, "I used to be a bartender" → `I am no longer a bartender.`, "I used to know myself" → `I am no longer knowing myself.` The engine predicts **Defined by what it is not** for these, as the author chose. A plain "I am not X" is read as before. Two "not"s cancel, as in the logic: "I am not not kind" is read as "I am kind", and three are a "not" again.
 
 Reddit often refuses to give a thread to an app, so save it from your browser: open the thread's address with `.json` on the end, save the page with Ctrl+S, then **Open a file…**. Very long threads hide comments behind "load more"; the message says how many were not read.
 
@@ -286,7 +294,7 @@ Above a threshold **λ꜀** every self-description recovers; below it, the end d
 
 ### The anchor sentences
 
-You chose one sentence per end, and the defaults were set so all three land there:
+The author chose one sentence per end, and the defaults were set so all three land there:
 
 | Sentence | Ends in | Why |
 | --- | --- | --- |
@@ -301,9 +309,9 @@ Each clause is read for who it is about ("I" the speaker, "you" the one addresse
 
 ### Speakers and the Bath
 
-A **speaker** (a Lexomorph) holds a cell for every attribute it has talked about and hears everything it says; once said, a thing is held for good. A **Bath** is a room of speakers: each line goes to whoever it is about, and "we" **links** two speakers on that attribute for good, so whatever either hears, both hear (links chain). **GOD** restates every member's held self-descriptions; **DEMON** tells every member "you are not" about everything it holds (your "sustain and negate" reading).
+A **speaker** (a Lexomorph) holds a cell for every attribute it has talked about and hears everything it says; once said, a thing is held for good. A **Bath** is a room of speakers: each line goes to whoever it is about, and "we" **links** two speakers on that attribute for good, so whatever either hears, both hear (links chain). **GOD** restates every member's held self-descriptions; **DEMON** tells every member "you are not" about everything it holds (the author's "sustain and negate" reading).
 
-### Extensions you chose (not in the paper, off unless turned on)
+### Extensions (not in the paper, off unless turned on)
 
 - **Rivals**: words you name as competing for one place (`kind, calm`). As one grows the others shrink: dC/dt = α A C (1 − C − κ × the C of its rivals) − γ E C. With κ above 1 (default 2, measured about 2) the winner takes all; a self already settled cannot be pushed out by a later rival.
 - **Rehearsal**: a self that keeps holding itself wears the outside word down: dE/dt = −(β λ + ρ C) E + δ (1 − A)(1 − E) E. Default ρ = 0 (off); measured about 0.01.
@@ -328,13 +336,14 @@ The **certifier** (the paper's Algorithm 1) tracks a lower and upper bound and n
 
 ### What is proved about these numbers
 
-Every result below is proved in Lean (the `lean/` folder) and has a matching check against the engine's code, so an update that breaks one is not installed.
+Every result below is proved in Lean (the `lean/` folder: 930 theorems in 48 files, none skipped and no extra assumptions) and has a matching check against the engine's code, so an update that breaks one is not installed. These proofs are about the equations once the numbers are known; they say nothing about whether the numbers read from real words are right.
 
 - **Above λ꜀** every self-description with any claim left comes home to Asis, and so does one at exactly λ꜀ (with the app's constants).
 - **λ꜀ is a real tipping point.** Just below it both Holds and Let go attract starts; a self lost under a weak force comes home if the force is raised above λ꜀ for a while and then lowered again.
 - **Below λ꜀** a start comes home exactly when its C is above a threshold curve set by its E and A. Below a second surface it lets go, and between the two it stays defined by what it is not for good (a lasting Eclipse). At the app's constants that middle band exists only for weak forces, up to about 7.6% of λ꜀.
 - **Nothing circles forever.** At the app's constants every path with a self settles at a resting point, at every force. For other constants this is an open problem.
-- **Groups.** Selves linked by restoration (the Confinite network, in the engine but not yet on the main screen) come home whenever one self would. When some have let go, each one is lost, comes home, or is held back by a one-way link to a lost one.
+- **Groups.** Selves linked by restoration (the Confinite network, in the engine but not yet on the main screen) come home whenever one self would. When some have let go, each one is lost, comes home, or is held back by a one-way link to a lost one. Groups have their own threshold curve and lasting Eclipse, with no jumps however the members start.
+- **No fractal edges.** The line between coming home and not is an ordinary smooth surface, not a fractal.
 - **Relapse kicks.** The paper's example kick sizes at constants (1, 1, 3, 4, 1) are proved by running Algorithm 1 in exact fractions inside Lean.
 
 What is still open, and the evidence for each, is in [The Objectiva in plain language](https://claude.ai/artifact/LhKr5KsAwmmQjPXmzjAfQy#limits).
@@ -378,6 +387,18 @@ Calibration of the paper's equations was settled on 2026-10-25, on the language 
 The experiments confirmed that the knot clause holds (saying "you are kind" while "you are not kind" stays in force does not cancel it), that erosion holds, and that withdrawal works as the paper says. The model also did two things the paper's equations cannot, which the rivals and rehearsal extensions now cover: a rival word sometimes won the place, and rehearsal alone lowered E (leveling off around 0.6, which a steady term cannot copy). A rating aimed at another speaker reached the model with or without a "we" link; that is recorded, not built in.
 
 The language-model experiments need a GPU, so they run on Google Colab (pick an A100 or L4 GPU under **Runtime → Change runtime type**) with the cell in [experiments/README.md](../experiments/README.md#on-google-colab). Everything else runs on your laptop.
+
+### Checks against real people
+
+The marks in **My pieces** agree with the engine (33 of 33), but they were made with the engine's answers in view, by the author alone. Checks against an outside measure, with the pass mark set before any result was seen, have all failed so far:
+
+| Check | Outside measure | Result |
+| --- | --- | --- |
+| AI persona drift (two runs) | How far a language model's inner state moves from its usual assistant self over a chat | No real link: a narrow miss, then a clear miss |
+| Relapse | A sobriety badge going down on r/stopdrinking (897 people) | Chance level; a count of craving words did slightly better |
+| Relapse, reworked reader | The same people, read by a new reader built without seeing any post | Chance level again |
+
+The measures themselves worked (days sober clearly predicts a reset), so the weak link is the reader that turns words into C, E and A, not the proved equations. Outside tests are paused until there is data where reading from words alone clearly works. Details are in the [write-up](https://claude.ai/artifact/LhKr5KsAwmmQjPXmzjAfQy#evidence).
 
 Not built yet: the paper's Step 4 mappings (free energy, Kolmogorov complexity, the attention mask).
 
