@@ -201,7 +201,7 @@ The **verdict** is *It happened* or *It did not happen* when that side reaches k
 2. **An Eclipse keeps both sides.** Each self-description you marked defined by what it is not should start with something held and with an outside "not". When this fails, either the theory is wrong or the reader missed a "not" that you saw.
 3. **Left behind is not let go.** A self the words leave behind ("I am no longer…") keeps a trace, so none should be marked let go. Only a self with nothing left is let go for good.
 
-Your marks were made with the engine's answers in view, so these test whether the theory and your judgment agree, not blind accuracy. The full list of predictions, with what would refute each one, is in [The Objectiva: testable predictions](https://claude.ai/artifact/EWXGCQXAANrbyp3bYnpfF6).
+Your marks were made with the engine's answers in view, so these test whether the theory and your judgment agree, not blind accuracy.
 
 ## Proofs
 
