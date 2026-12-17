@@ -6188,6 +6188,99 @@ class Play(unittest.TestCase):
         self.assertGreater(alone + restore(states, m, 0.5, 0), 0.0)
 
 
+class Game(unittest.TestCase):
+    """lean/Game.lean: a game holds the "not" at g for a while, then stops. The game never takes
+    the self; with the "not" dropped afterwards every game heals at every force; with it kept,
+    every game heals above λc and short games heal below it."""
+
+    PAPER = Params(1.0, 1.0, 3.0, 4.0, 1.0)
+
+    @staticmethod
+    def play(p: Params, s0: tuple, lam: float, g: float, T: float, h: float = 0.01):
+        """RK4 run of the game: E held at g, C and A follow the engine's rates. Returns the
+        times and the (C, A) pairs."""
+        C, _, A = s0
+        ts, out = [0.0], [(C, A)]
+        f = lambda C, A: (rhs(p, (C, g, A), lam)[0], rhs(p, (C, g, A), lam)[2])
+        for k in range(int(round(T / h))):
+            k1 = f(C, A)
+            k2 = f(C + h / 2 * k1[0], A + h / 2 * k1[1])
+            k3 = f(C + h / 2 * k2[0], A + h / 2 * k2[1])
+            k4 = f(C + h * k3[0], A + h * k3[1])
+            C += h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
+            A += h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+            ts.append((k + 1) * h)
+            out.append((C, A))
+        return ts, out
+
+    @proves("Game.clear_stays_clear", "Game.clear_heals", "Game.thr_clear")
+    def test_clear(self):
+        """From E = 0 the outside word stays exactly 0 and every start with a self comes home,
+        at forces well below λc too, so the threshold on the floor E = 0 is 0."""
+        for p in (DEFAULTS, self.PAPER):
+            for f in (0.05, 0.5, 2.0):
+                lam = f * lambda_c(p)
+                for c, a in ((0.02, 0.0), (0.3, 0.5), (0.9, 1.0)):
+                    tr = simulate(p, (c, 0.0, a), lam, 400.0)
+                    self.assertTrue(all(s[1] == 0.0 for s in tr.states))
+                    self.assertEqual(classify(tr.final), "asis")
+        self.assertLess(home_threshold(self.PAPER, 0.2, 0.0, 0.5, iters=10), 0.01)
+
+    @proves("Game.game_floor", "Game.game_keeps_self", "Game.game_whole_floor")
+    def test_during(self):
+        """During a game C(t) ≥ C(0)e^(−γgt) and A(t) ≥ min(A(0), 1 − g)."""
+        for p in (DEFAULTS, self.PAPER):
+            for g in (0.3, 0.9, 1.0):
+                for s0 in ((0.8, 0.0, 1.0), (0.2, 0.0, 0.1), (0.5, 0.0, 0.6)):
+                    ts, out = self.play(p, s0, 0.3 * lambda_c(p), g, 6.0)
+                    for t, (C, A) in zip(ts, out):
+                        self.assertGreaterEqual(C, s0[0] * math.exp(-p.gamma * g * t) - 1e-9)
+                        self.assertGreater(C, 0.0)
+                        self.assertGreaterEqual(A, min(s0[2], 1 - g) - 1e-9)
+
+    @proves("Game.game_heals_clear", "Game.game_heals_above", "Game.game_heals_at_lc")
+    def test_after(self):
+        """A game whose "not" is dropped heals at any force; one whose "not" is kept heals
+        above λc and at λc (α > γ)."""
+        for p in (DEFAULTS, self.PAPER):
+            lc = lambda_c(p)
+            for g, T in ((0.5, 1.0), (0.9, 5.0)):
+                _, out = self.play(p, (0.8, 0.0, 1.0), 0.2 * lc, g, T)
+                C, A = out[-1]
+                self.assertTrue(comes_home(p, (C, 0.0, A), 0.2 * lc))
+                for f in (1.2, 3.0):
+                    _, out = self.play(p, (0.8, 0.0, 1.0), f * lc, g, T)
+                    C, A = out[-1]
+                    self.assertTrue(comes_home(p, (C, g, A), f * lc))
+        _, out = self.play(DEFAULTS, (0.5, 0.0, 0.5), lambda_c(DEFAULTS), 1.0, 5.0)
+        C, A = out[-1]
+        self.assertTrue(comes_home(DEFAULTS, (C, 1.0, A), lambda_c(DEFAULTS), 4000.0))
+
+    @proves("Game.short_game_heals")
+    def test_short(self):
+        """Below λc with the "not" kept: when C(0)e^(−γgT) is above thr(g, min(A(0), 1 − g)), the
+        game's end state comes home."""
+        p, g = self.PAPER, 0.3
+        lam = 0.5 * lambda_c(p)
+        bar = home_threshold(p, lam, g, min(1.0, 1 - g), iters=14)
+        self.assertGreater(bar, 0.2)
+        T = 0.5
+        self.assertGreater(0.8 * math.exp(-p.gamma * g * T), bar + 0.05)
+        _, out = self.play(p, (0.8, 0.0, 1.0), lam, g, T)
+        C, A = out[-1]
+        self.assertTrue(comes_home(p, (C, g, A), lam))
+
+    def test_kept_not_can_wound(self):
+        """Not a theorem: at the paper's constants a one-unit game at g = 0.5 wounds for good if
+        its "not" is kept, and heals if it is dropped."""
+        p = self.PAPER
+        lam = 0.2 * lambda_c(p)
+        _, out = self.play(p, (0.8, 0.0, 1.0), lam, 0.5, 1.0)
+        C, A = out[-1]
+        self.assertFalse(comes_home(p, (C, 0.5, A), lam))
+        self.assertTrue(comes_home(p, (C, 0.0, A), lam))
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
