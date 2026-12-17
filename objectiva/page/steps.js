@@ -61,7 +61,7 @@ function marksHtml(n, a, end) {
   let verdict = "";
   if (o) verdict = o === end ? '<span class="ok">✓ agrees</span>' : '<span class="miss">✗ differs</span>';
   const other = o && !MARKS.includes(o) ? ` <span>(marked ${esc(PLAIN[o] || o).toLowerCase()} under Advanced)</span>` : "";
-  return `<div class="marks" data-n="${esc(n)}" data-a="${esc(a)}">What really happened?
+  return `<div class="marks" role="group" aria-label="What really happened to ${esc(n)}: ${esc(a)}" data-n="${esc(n)}" data-a="${esc(a)}">What really happened?
     ${MARKS.map(e => btn(e, PLAIN[e])).join("")}${btn("", "Not sure")} ${verdict}${other}</div>`;
 }
 

@@ -179,7 +179,7 @@ function finishSet() {
   $("btDone").innerHTML = `<h3 style="margin:0 0 8px">Set finished</h3>`
     + (all.n ? `<div class="verdictbox"><span class="big">${all.matched} of ${all.n}</span><span>of your marks in this set agree with the engine (${Math.round(100 * all.matched / all.n)}%).</span></div>` : '<p class="caption">Nothing was marked in this set.</p>')
     + (done.length && counted.length < done.length ? `<p class="caption">${plural(done.length - counted.length, "retake")} did not change your blind score.</p>` : "")
-    + `<table class="data"><thead><tr><th>#</th><th>piece</th><th class="n">agree</th><th></th></tr></thead><tbody>`
+    + `<table class="data"><thead><tr><th>#</th><th>piece</th><th class="n">agree</th><th><span class="sr-only">how it was taken</span></th></tr></thead><tbody>`
     + btSet.map((x, i) => `<tr><td>${i + 1}</td><td style="white-space:normal">${esc(x.name)}</td><td class="n">${x.skipped ? "skipped" : `${x.sc.matched} of ${x.sc.n}`}</td>
         <td>${x.skipped ? "" : x.retake ? '<span class="tag retake">retake</span>' : x.fresh ? '<span class="tag fresh">fresh</span>' : '<span class="tag">answers seen before</span>'}</td></tr>`).join("")
     + "</tbody></table>";

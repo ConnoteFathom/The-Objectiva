@@ -47,6 +47,7 @@ Along the top: the **logo** and the name with one line on what the app does, the
 - The **dot** in the middle of the logo is the Update button (see *Updating*).
 - The **outer ring** of the logo switches between dark and light. The app remembers your choice; until you press it, it follows Windows. The phone keeps its own choice.
 - **? Help** has an **About The Objectiva** button next to its Close button: what the engine is for, and its author, [@connotefathom](https://www.instagram.com/connotefathom/) on Instagram.
+- **Keyboard:** everything works without a mouse. **Tab** moves from control to control (the one in focus has a blue outline), **Enter** or **Space** presses it, the **arrow keys** move between choices in a row (Conversation, Song or poem, and the tabs), **Esc** closes a window, and **Ctrl+Enter** predicts. The ending badges (Holds, Let go, and so on) open their meaning with Enter too. Text can be made bigger with **Ctrl +** (and smaller with **Ctrl −**).
 
 When you are done, close the app's window, then the black window.
 
@@ -208,7 +209,7 @@ Your marks were made with the engine's answers in view, so these test whether th
 
 ## Updating
 
-The **dot** in the middle of the logo is the Update button. Its color says how your copy stands: **blue** (you have the newest), **flashing yellow** (a newer version is ready), **red** (could not check: no connection, or no key yet), **gray** (still asking).
+The **dot** in the middle of the logo is the Update button. Its color says how your copy stands: **blue** (you have the newest), **flashing yellow** (a newer version is ready; steady yellow if Windows is set to show fewer animations), **red** (could not check: no connection, or no key yet), **gray** (still asking).
 
 The app checks quietly when it opens and then every two minutes, and downloads a newer version ahead of time. It does this even when its window is behind other windows or not clicked into, so the dot turns yellow within about two minutes of a new version, without you touching the window (clicking into it also checks straight away). Nothing pops up and nothing installs until you press the dot and then **Update now** (or **Not now**, or **More…** for the full window). Pressing the dot also asks GitHub again on the spot, so the window always shows the real newest version. It gives the dates of the newest version and of your copy, then **What is new**: every change since your copy, newest first, with how many there are (the list scrolls when it is long). The app restarts on the new version; your pieces, talks and files are kept, and the box starts empty.
 

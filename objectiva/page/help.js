@@ -61,6 +61,8 @@ $("termFind").addEventListener("input", termList);
 $("termList").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) termShow(b.dataset.id); });
 $("termEntry").addEventListener("click", e => { const a = e.target.closest("[data-see]"); if (a) { e.preventDefault(); termShow(a.dataset.see); } });
 document.addEventListener("click", e => { const t = e.target.closest("[data-term]"); if (t) { e.preventDefault(); openTerm(t.dataset.term); } });
+// the ending badges are reachable with Tab: Enter or Space opens the term, like a click
+document.addEventListener("keydown", e => { const t = (e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("[data-term][tabindex]"); if (t) { e.preventDefault(); openTerm(t.dataset.term); } });
 $("help").addEventListener("click", e => { if (e.target === $("help")) $("help").close(); });
 $("shape").onchange = () => { force = { shape: $("shape").value }; renderForce(); };
 $("fields").addEventListener("input", () => { readForce(); schedulePreview(); });

@@ -61,7 +61,7 @@ function renderForce() {
     levels.forEach((r, i) => {
       html += `<input type="number" step="any" min="0" data-row="${i}" data-col="0" value="${esc(r[0])}" aria-label="from time">`
         + `<input type="number" step="any" min="0" data-row="${i}" data-col="1" value="${esc(r[1])}" aria-label="force level">`
-        + `<button data-del="${i}" title="Remove this row" ${levels.length < 2 ? "disabled" : ""}>×</button>`;
+        + `<button data-del="${i}" title="Remove this row" aria-label="Remove this row" ${levels.length < 2 ? "disabled" : ""}>×</button>`;
     });
     html += '</div><div class="row" style="margin-top:8px"><button id="addRow">Add a row</button></div>';
     $("levelsBox").innerHTML = html;
@@ -270,7 +270,7 @@ function renderCards() {
   for (const [n, cs] of Object.entries(observed)) for (const a of Object.keys(cs))
     if (!(cells[n] || []).some(c => c.attribute === a) && !(n + "\u0000" + a in finalEnd))
       rows.push(`<tr class="gone"><td>${esc(n)}</td><td>${esc(a)}</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td></td><td>not held</td><td>${pick(n, a)}</td>${mark(n, a)}</tr>`);
-  $("table").innerHTML = '<thead><tr><th>speaker</th><th>attribute</th><th class="n">C</th><th class="n">E</th><th class="n">A</th><th>verdict</th><th>end</th><th>observed</th><th></th></tr></thead><tbody>'
+  $("table").innerHTML = '<thead><tr><th>speaker</th><th>attribute</th><th class="n">C</th><th class="n">E</th><th class="n">A</th><th>verdict</th><th>end</th><th>observed</th><th><span class="sr-only">agrees</span></th></tr></thead><tbody>'
     + rows.join("") + "</tbody>";
   $("tableTitle").textContent = "Every cell " + title + (atEnd || !obsCount() ? "" : ". Matches are judged at the end.");
   renderAgree();
@@ -286,3 +286,20 @@ document.addEventListener("click", e => {
   if (!confirm("Clear every mark of what really happened?")) return;
   observed = {}; store("observed", "{}"); renderCards();
 });
+
+// Arrow keys move between the choices of a radio group or tab list (Conversation / Song / Script, tabs), as
+// screen-reader users expect; Tab still reaches every button too.
+document.addEventListener("keydown", e => {
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+  const me = e.target.closest && e.target.closest('[role="radio"], [role="tab"]'); if (!me) return;
+  const box = me.closest('[role="radiogroup"], [role="tablist"]'); if (!box) return;
+  const all = [...box.querySelectorAll('[role="radio"], [role="tab"]')].filter(b => !b.hidden && !b.disabled);
+  const i = all.indexOf(me), n = all.length;
+  const to = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : (i + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1) + n) % n;
+  e.preventDefault(); all[to].focus(); all[to].click();
+});
+// A window opened from the More menu can't hand focus back to its button (the menu has closed by then), so
+// keyboard users would land at the top of the page; send them back to More instead.
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => setTimeout(() => {
+  if (document.activeElement === document.body && !document.querySelector("dialog[open]")) document.querySelector("#moreMenu summary").focus();
+})));
