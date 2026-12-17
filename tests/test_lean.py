@@ -6055,6 +6055,139 @@ class Ones(unittest.TestCase):
         self.assertEqual(sorted(units, key=lambda z: (z.real, z.imag)), [-1, -1j, 1j, 1])
 
 
+class Play(unittest.TestCase):
+    """lean/Play.lean: "I", "we" and the play. The self's own term αAC(1 − C) is its voice; a
+    silent self never grows, keeps its hold with no "not" and loses it under one; rehearsal ρ is
+    extra force ρC/β; "we" shares, "you" moves; one shared form shows one state; an audience holds
+    a silent self up."""
+
+    @proves("Play.voice_vs_not", "Play.voiced_renews")
+    def test_voice(self):
+        """With a hold, dC/dt > 0 exactly when αA(1 − C) > γE; with E = 0 and 0 < C < 1 it is > 0."""
+        rnd = random.Random(5)
+        for p, lam in draws(80):
+            for _ in range(20):
+                C, E, A = rnd.uniform(0.01, 1), rnd.uniform(0, 1), rnd.uniform(0.01, 1)
+                dC = rhs(p, (C, E, A), lam)[0]
+                gap = p.alpha * A * (1 - C) - p.gamma * E
+                if abs(gap) > 1e-9:
+                    self.assertEqual(dC > 0, gap > 0)
+                self.assertGreater(rhs(p, (C, 0.0, A), lam)[0], 0.0)
+
+    @staticmethod
+    def silent_rhs(p: Params, s: tuple, lam: float) -> tuple:
+        """The engine's rates with the self's voice (the α term) taken out, i.e. α = 0."""
+        C, E, A = s
+        dC, dE, dA = rhs(p, s, lam)
+        return (dC - p.alpha * A * C * (1 - C), dE, dA)
+
+    def silent_path(self, p: Params, s0: tuple, lam: float, t_end: float, h: float = 0.01):
+        """RK4 run of the silent system; returns times and states."""
+        ts, ss, s = [0.0], [s0], s0
+        for k in range(int(round(t_end / h))):
+            f = lambda x: self.silent_rhs(p, x, lam)
+            k1 = f(s)
+            k2 = f(tuple(a + h / 2 * b for a, b in zip(s, k1)))
+            k3 = f(tuple(a + h / 2 * b for a, b in zip(s, k2)))
+            k4 = f(tuple(a + h * b for a, b in zip(s, k3)))
+            s = tuple(a + h / 6 * (b1 + 2 * b2 + 2 * b3 + b4) for a, b1, b2, b3, b4 in zip(s, k1, k2, k3, k4))
+            ts.append((k + 1) * h)
+            ss.append(s)
+        return ts, ss
+
+    @proves("Play.silent_never_grows", "Play.silent_unopposed_keeps")
+    def test_silent(self):
+        """With α = 0 the hold's rate is −γEC ≤ 0, and exactly 0 when E = 0, so the hold stays put."""
+        rnd = random.Random(6)
+        for p, lam in draws(80):
+            for _ in range(20):
+                C, E, A = rnd.uniform(0, 1), rnd.uniform(0, 1), rnd.uniform(0, 1)
+                self.assertLessEqual(self.silent_rhs(p, (C, E, A), lam)[0], 1e-12)
+                self.assertAlmostEqual(self.silent_rhs(p, (C, 0.0, A), lam)[0], 0.0, places=12)
+        _, ss = self.silent_path(DEFAULTS, (0.6, 0.0, 0.3), 0.05, 40.0)
+        self.assertAlmostEqual(ss[-1][0], 0.6, places=9)
+
+    @proves("Play.silent_fades", "Play.silent_lost")
+    def test_silent_fades(self):
+        """A silent self's path stays under C(0)e^(−γet) with e the lowest "not" along it, and its
+        hold heads to 0 while the "not" lasts (weak force, so E stays up)."""
+        for g, lam, E0 in ((1.0, 0.001, 0.9), (2.0, 0.01, 0.6), (0.5, 0.0005, 0.95)):
+            p = Params(5.0, 27.0, g, 7.0, 1.0)
+            ts, ss = self.silent_path(p, (0.8, E0, 0.2), lam, 30.0)
+            e = min(s[1] for s in ss)
+            self.assertGreater(e, 0.0)
+            for t, (C, _, _) in zip(ts, ss):
+                self.assertLessEqual(C, 0.8 * math.exp(-g * e * t) + 1e-9)
+        _, ss = self.silent_path(DEFAULTS, (0.8, 0.9, 0.2), 0.001, 60.0)
+        self.assertLess(ss[-1][0], 1e-6)
+
+    @proves("Play.rehearsal_as_force")
+    def test_rehearsal_as_force(self):
+        """The engine's dE/dt with rehearsal ρ equals the paper's dE/dt at force λ + ρC/β."""
+        rnd = random.Random(7)
+        for p, lam in draws(60):
+            rho = rnd.uniform(0, 3)
+            for _ in range(10):
+                s = (rnd.uniform(0, 1), rnd.uniform(0, 1), rnd.uniform(0, 1))
+                got = rhs_rivals(p, [s], lam, [[]], kappa=0.0, rho=rho)[0][1]
+                want = rhs(p, s, lam + rho * s[0] / p.beta)[1]
+                self.assertAlmostEqual(got, want, places=9)
+
+    @proves("Play.we_sums_to_zero", "Play.we_no_center")
+    def test_we(self):
+        """Two-way links: the "we" pulls add to 0. Everyone linked: each pull is ω(Σx − n x_i)."""
+        rnd = random.Random(8)
+        for n in range(1, 7):
+            links = [[j for j in range(n) if j != i and rnd.random() < 0.5] for i in range(n)]
+            links = [[j for j in range(n) if j in links[i] or i in links[j]] for i in range(n)]
+            st = [(0.0, 0.0, rnd.random()) for _ in range(n)]
+            om = rnd.uniform(0, 3)
+            self.assertAlmostEqual(sum(we_share(st, links, om, i) for i in range(n)), 0.0, places=12)
+            full = [[j for j in range(n) if j != i] for i in range(n)]
+            tot = sum(a for _, _, a in st)
+            for i in range(n):
+                self.assertAlmostEqual(we_share(st, full, om, i), om * (tot - n * st[i][2]), places=12)
+
+    @proves("Play.you_unmoved", "Play.you_not_shared", "Play.not_both")
+    def test_you(self):
+        """One-way links into a speaker above everyone: the speaker does not move, the group's
+        total rises; a speaker with links both ways and none of its own has no links at all."""
+        rnd = random.Random(9)
+        for n in range(2, 7):
+            s = 0
+            st = [(1.0, 0.0, 0.0)] + [(rnd.uniform(0, 0.9), 0.0, 0.0) for _ in range(n - 1)]
+            m = [[0.0] * n for _ in range(n)]
+            for i in range(1, n):
+                m[i][s] = rnd.uniform(0.1, 1)
+            self.assertEqual(restore(st, m, 1.0, s), 0.0)
+            self.assertGreater(sum(restore(st, m, 1.0, i) for i in range(n)), 0.0)
+            sym = [[m[i][j] + m[j][i] for j in range(n)] for i in range(n)]
+            self.assertNotEqual(restore(st, sym, 1.0, s), 0.0)
+            self.assertAlmostEqual(sum(restore(st, sym, 1.0, i) for i in range(n)), 0.0, places=12)
+
+    @proves("Play.one_form")
+    def test_one_form(self):
+        """A group all in one state shows one state, and no pull moves it."""
+        for n in range(1, 6):
+            st = [(0.7, 0.1, 0.4)] * n
+            self.assertEqual(len(set(st)), 1)
+            full = [[j for j in range(n) if j != i] for i in range(n)]
+            m = [[1.0] * n for _ in range(n)]
+            for i in range(n):
+                self.assertEqual(we_share(st, full, 2.0, i), 0.0)
+                self.assertEqual(restore(st, m, 2.0, i), 0.0)
+
+    @proves("Play.kept_by_audience")
+    def test_audience(self):
+        """A silent self with no "not", linked to selves that hold more, has its hold rise; alone,
+        it stays put."""
+        states = [(0.3, 0.0, 0.5), (0.8, 0.0, 1.0), (0.3, 0.0, 1.0)]
+        m = [[0, 1, 1], [1, 0, 0], [1, 0, 0]]
+        alone = self.silent_rhs(DEFAULTS, states[0], 0.05)[0]
+        self.assertAlmostEqual(alone, 0.0, places=12)
+        self.assertGreater(alone + restore(states, m, 0.5, 0), 0.0)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
