@@ -20,7 +20,7 @@ Everything runs on your own computer, by built-in rules. Nothing is sent to any 
 
 ### Where things stand
 
-- **The mathematics is proved.** Every claim in the papers that can be proved has been, and more: 953 theorems in 50 files, checked by the Lean proof checker with no gaps (see *What is proved about these numbers*).
+- **The mathematics is proved.** Every claim in the papers that can be proved has been, and more: 963 theorems in 51 files, checked by the Lean proof checker with no gaps (see *What is proved about these numbers*).
 - **The reading of real words is not yet valid on real people.** The step that turns words into the engine's numbers has been checked against two outside measures (an AI model's drift from its usual self, and relapse in a sobriety forum), each run twice, and did no better than chance. So the endings the app gives for real text are readings, a way of looking at the words, not measurements of a person.
 - **Outside tests are paused.** They will start again only with data where reading from words alone clearly works. Until then, the app is a tool for exploring the frameworks and for marking your own pieces.
 
@@ -337,7 +337,7 @@ The **certifier** (the paper's Algorithm 1) tracks a lower and upper bound and n
 
 ### What is proved about these numbers
 
-Every result below is proved in Lean (the `lean/` folder: 953 theorems in 50 files, none skipped and no extra assumptions) and has a matching check against the engine's code, so an update that breaks one is not installed. These proofs are about the equations once the numbers are known; they say nothing about whether the numbers read from real words are right.
+Every result below is proved in Lean (the `lean/` folder: 963 theorems in 51 files, none skipped and no extra assumptions) and has a matching check against the engine's code, so an update that breaks one is not installed. These proofs are about the equations once the numbers are known; they say nothing about whether the numbers read from real words are right.
 
 - **Above λ꜀** every self-description with any claim left comes home to Asis, and so does one at exactly λ꜀ (with the app's constants).
 - **λ꜀ is a real tipping point.** Just below it both Holds and Let go attract starts; a self lost under a weak force comes home if the force is raised above λ꜀ for a while and then lowered again.
