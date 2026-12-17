@@ -13,7 +13,7 @@
 <body>
 <div class="phonebar" id="phoneBar" role="status" hidden><span id="phoneBarText"></span><button id="phoneBarGo" class="primary"></button><button id="phoneBarLater">Later</button></div>
 <header class="topbar">
-  <div class="brand"><span class="logobox"><button id="themeBtn" title="Switch to dark mode" aria-label="Switch to dark mode"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/></svg></button><button id="updBtn" title="Updates: checking…" aria-label="Updates: checking…"><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="core" cx="14" cy="14" r="10"/></svg></button></span><button id="welcomeBtn" class="name" title="What The Objectiva is, and how to start"><b>The Objectiva</b></button><span class="tagline">predicts how what people say about themselves ends</span></div>
+  <div class="brand"><span class="logobox"><button id="themeBtn" title="Switch to dark mode" aria-label="Switch to dark mode"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="8"/></svg></button><button id="updBtn" title="Updates: checking…" aria-label="Updates: checking…"><svg viewBox="0 0 28 28" aria-hidden="true"><circle class="core" cx="14" cy="14" r="10"/></svg></button></span><h1><button id="welcomeBtn" class="name" title="What The Objectiva is, and how to start"><b>The Objectiva</b></button></h1><span class="tagline">predicts how what people say about themselves ends</span></div>
   <span class="grow"></span>
   <button id="piecesBtn" title="Everything you have saved, and how well the engine agrees across all of it">My pieces</button>
   <button id="talkBtn" title="Talk with the engine in a simulation you set up">Talk</button>
@@ -67,10 +67,10 @@
     <div class="stephead"><span class="num">2</span><h2>What the engine thinks will happen</h2></div>
     <p class="sub">Each time someone says what they are, or are not, the engine predicts one of three endings. Click an ending to read more.</p>
     <div class="ends">
-      <span class="badge asis" data-term="asis">Holds</span><span>it stays true for them. <i>“I will be what I am.”</i></span>
-      <span class="badge vanature" data-term="vanature">Let go</span><span>they drop it, or hand it on. <i>“God Object, Man Subject.”</i></span>
-      <span class="badge eclipse" data-term="eclipse">Defined by what it is not</span><span>it lives on only as what they are not: “I used to be…”, “no longer…”. <i>“You are what I say to be.”</i></span>
-      <span class="badge unresolved" data-term="unresolved">Undecided</span><span>still in the balance when the words run out.</span>
+      <span class="badge asis" role="button" tabindex="0" data-term="asis">Holds</span><span>it stays true for them. <i>“I will be what I am.”</i></span>
+      <span class="badge vanature" role="button" tabindex="0" data-term="vanature">Let go</span><span>they drop it, or hand it on. <i>“God Object, Man Subject.”</i></span>
+      <span class="badge eclipse" role="button" tabindex="0" data-term="eclipse">Defined by what it is not</span><span>it lives on only as what they are not: “I used to be…”, “no longer…”. <i>“You are what I say to be.”</i></span>
+      <span class="badge unresolved" role="button" tabindex="0" data-term="unresolved">Undecided</span><span>still in the balance when the words run out.</span>
     </div>
     <div id="preds"><p class="empty">Paste some words and press <b>Predict</b>, or try an example.</p></div>
     <div class="stephead" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><span class="num">3</span><h2>Was it right? <span class="opt">optional</span></h2></div>
@@ -87,9 +87,9 @@
 </main>
 <section id="advanced" hidden aria-label="Advanced">
 <div class="advhead"><h2>Advanced</h2><span>The same words, with every setting and tool. Changes here count in steps 2 and 3 too.</span></div>
-<main class="grid">
+<div class="grid">
   <section class="panel" aria-label="Inputs">
-    <nav class="seg" role="tablist" data-group="in">
+    <nav class="seg" role="tablist" aria-label="Inputs" data-group="in">
       <button role="tab" data-show="force" aria-selected="true">Force</button>
       <button role="tab" data-show="model" aria-selected="false">Rivals and settings</button>
       <button role="tab" data-show="special" aria-selected="false">God and Demon</button>
@@ -164,7 +164,7 @@
       </select>
       <div class="now" id="now">Press Predict to see where everything ends, or Play to watch it unfold.</div>
     </div>
-    <nav class="seg" role="tablist" data-group="out">
+    <nav class="seg" role="tablist" aria-label="Results" data-group="out">
       <button role="tab" data-show="cards" aria-selected="true">Speakers</button>
       <button role="tab" data-show="table" aria-selected="false">Table</button>
       <button role="tab" data-show="lines" aria-selected="false">Lines</button>
@@ -232,7 +232,7 @@
         verdict <b>t</b> true <b>f</b> false <b>b</b> both <b>n</b> neither</div>
     </div>
   </section>
-</main>
+</div>
 </section>
 <dialog id="pcs" aria-labelledby="pcsTitle">
   <div class="dhead"><h2 id="pcsTitle" style="margin:0">My pieces</h2><button id="pcsClose">Close</button></div>
@@ -440,7 +440,7 @@
   <div class="body">
     <p class="caption">A judgment is objective when many separate links say the same thing. List the selves who might know about an event. A self counts only if they <b>saw it</b> directly, and two selves who <b>talk with</b> each other count once, because either could have copied the other. One link is a <b>belief</b>; enough separate links agreeing is <b>knowing</b>, individual when only one link is possible, collective when there are more.</p>
     <input type="text" id="judgeEvent" placeholder="The event (for your own notes), e.g. The window broke on Monday" aria-label="The event">
-    <table class="judgetable"><thead><tr><th>Self</th><th>Saw it</th><th>Holds</th><th>Talks with</th><th></th></tr></thead><tbody id="judgeRows"></tbody></table>
+    <table class="judgetable"><thead><tr><th>Self</th><th>Saw it</th><th>Holds</th><th>Talks with</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody id="judgeRows"></tbody></table>
     <div class="row" style="margin:8px 0"><button id="judgeAdd">Add a self</button><span class="grow"></span><label>Links needed <input type="number" id="judgeK" min="1" value="2" style="width:4em"></label><button class="primary" id="judgeGo">Judge</button></div>
     <div id="judgeOut"></div>
   </div>
@@ -486,7 +486,7 @@
 </dialog>
 <dialog id="help" aria-labelledby="helpTitle">
   <div class="dhead"><h2 id="helpTitle" style="margin:0">How to use The Objectiva</h2><span class="row" style="margin:0;gap:8px"><button id="aboutBtn">About The Objectiva</button><button id="helpClose" aria-label="Close help">Close</button></span></div>
-  <div class="tabs" role="tablist">
+  <div class="tabs" role="tablist" aria-label="Help topics">
     <button role="tab" data-tab="start" aria-selected="true">The three steps</button>
     <button role="tab" data-tab="keep" aria-selected="false">Keeping and testing</button>
     <button role="tab" data-tab="words" aria-selected="false">Bringing words in</button>
@@ -494,14 +494,14 @@
     <button role="tab" data-tab="advanced" aria-selected="false">Advanced</button>
     <button role="tab" data-tab="app" aria-selected="false">Updates, phone, dark mode</button>
   </div>
-  <div class="tabpage" data-page="start">
+  <div class="tabpage" tabindex="0" data-page="start">
     <h3>What it is for</h3>
     <p>When someone says who they are (“I am brave”), and others push on it (“you are not”), The Objectiva says that self-description ends one of three ways. You give the engine real words, it predicts each ending, and if you like you mark what really happened and the app counts how often it was right.</p>
     <table>
-      <tr><td><span class="badge asis" data-term="asis">Holds</span></td><td>It stays true for them. In the theory it is called <b>asis</b>: “I will be what I am.”</td></tr>
-      <tr><td><span class="badge vanature" data-term="vanature">Let go</span></td><td>They drop it, or hand it on. Called <b>vanature</b>: “God Object, Man Subject.”</td></tr>
-      <tr><td><span class="badge eclipse" data-term="eclipse">Defined by what it is not</span></td><td>It lives on only as what they are not: “I used to be…”, “no longer…”. Called <b>eclipse</b>: “You are what I say to be.”</td></tr>
-      <tr><td><span class="badge unresolved" data-term="unresolved">Undecided</span></td><td>Still in the balance when the words run out.</td></tr>
+      <tr><td><span class="badge asis" role="button" tabindex="0" data-term="asis">Holds</span></td><td>It stays true for them. In the theory it is called <b>asis</b>: “I will be what I am.”</td></tr>
+      <tr><td><span class="badge vanature" role="button" tabindex="0" data-term="vanature">Let go</span></td><td>They drop it, or hand it on. Called <b>vanature</b>: “God Object, Man Subject.”</td></tr>
+      <tr><td><span class="badge eclipse" role="button" tabindex="0" data-term="eclipse">Defined by what it is not</span></td><td>It lives on only as what they are not: “I used to be…”, “no longer…”. Called <b>eclipse</b>: “You are what I say to be.”</td></tr>
+      <tr><td><span class="badge unresolved" role="button" tabindex="0" data-term="unresolved">Undecided</span></td><td>Still in the balance when the words run out.</td></tr>
     </table>
     <p>Click any colored ending, here or on the page, to read more about it in <b>Terms</b> (under <b>More</b>). Click the name <b>The Objectiva</b> at the top to see the welcome again.</p>
     <h3>1. Paste some words</h3>
@@ -513,7 +513,7 @@
     <h3>The other buttons</h3>
     <p><b>My pieces</b>: everything you have saved. <b>Talk</b>: talk with the engine yourself. <b>More</b> holds <b>Blind test</b>, <b>Advanced</b> (every setting and tool), <b>Phone</b>, <b>Terms</b>, <b>Read speech</b> (a reading beside each line of what its words are doing), <b>Who knows?</b> (when a judgment about an event is objective), <b>Theory checks</b> (three of the theory's predictions, checked against your marks) and <b>Proofs</b>. The tabs above explain each one.</p>
   </div>
-  <div class="tabpage" data-page="keep" hidden>
+  <div class="tabpage" tabindex="0" data-page="keep" hidden>
     <h3>My pieces</h3>
     <p><b>Save to My pieces</b> keeps the words, how they were read, the settings and your marks, under a name you choose. Once a piece is open, the button saves changes to it, until you empty the box, paste or type over all of it, or open other words: then it saves a new piece. <b>My pieces</b> at the top lists them all with one total and each piece's score, always worked out by the engine as it is now. <b>Open</b>, <b>Delete</b> and <b>Download every mark</b> are there too. The pieces are kept in a file on this computer, so updates do not touch them.</p>
     <h3>Blind test</h3>
@@ -522,7 +522,7 @@
     <h3>Mark for me</h3>
     <p>The engine cannot mark itself, or it would always agree. <b>Mark for me</b> asks a built-in second coder that never sees the engine's answers. Each row gets its mark and a reason, and step 3 shows how often it agrees with the engine and with you. Its marks never count as yours. They show only after you press it, and <b>Undo</b> takes a run back. <b>How it marks</b> lists its rules; it reads words, not meaning.</p>
   </div>
-  <div class="tabpage" data-page="words" hidden>
+  <div class="tabpage" tabindex="0" data-page="words" hidden>
     <h3>Ready lines</h3>
     <table>
       <tr><td><code>Ana: I am kind.</code></td><td>Ana says it to everyone.</td></tr>
@@ -541,7 +541,7 @@
     <h3>Seeing what was read</h3>
     <p><b>What the engine read</b>, under the box, shows each line and where it came from. <b>Edit these lines by hand</b> lets you change them; <b>Back to the original words</b> undoes that. Lines about I, you or we that gave nothing are listed with an <b>Add</b> button.</p>
   </div>
-  <div class="tabpage" data-page="talk" hidden>
+  <div class="tabpage" tabindex="0" data-page="talk" hidden>
     <h3>Setting it up</h3>
     <p><b>Talk</b> opens a conversation between you and the engine, in a simulation you set up: its name, what it says about itself at the start (<i>I am kind. I am calm.</i>), the outside force, rivals, and how long it thinks between turns. <b>Its own replies count</b> means each <i>I am X.</i> it says is held for good. Press <b>Start</b>.</p>
     <h3>Each turn</h3>
@@ -558,7 +558,7 @@
     <h3>Keeping a talk</h3>
     <p><b>Take back the last turn</b> undoes a turn. <b>Save to folder</b> saves it as a file in <b>Documents\Objectiva talks</b> (<b>Change…</b> picks another folder, on the laptop). <b>Open a saved talk…</b> lists them, newest first, with <b>Delete</b> beside each.</p>
   </div>
-  <div class="tabpage" data-page="advanced" hidden>
+  <div class="tabpage" tabindex="0" data-page="advanced" hidden>
     <p><b>Advanced</b> (under <b>More</b>) opens the full instrument under the three steps, on the same words and with your marks. You can ignore it day to day.</p>
     <h3>Force</h3>
     <p>λ is how strongly the outside “you are not” is let go: small keeps it in force, large lets it go. Pick <b>Steady</b>, <b>Ramp</b>, <b>Fade or rise</b>, <b>Pulse</b>, <b>Wave</b> or <b>Steps</b>. The dashed line on the chart is λ꜀: above it, an eclipse cannot hold.</p>
@@ -572,7 +572,7 @@
       <tr><td>Shared “not” lets go</td><td>Off by default. On: two different people agreeing on a “not” about someone make that person let go of the word at once.</td></tr>
     </table>
     <h3>The numbers</h3>
-    <p><b>Speakers</b>, <b>Table</b> and <b>Lines</b> show C (how much the speaker holds it), E (how much an outside “you are not” holds against it) and A (how well the self holds together), the verdict (<b>t</b> told true, <b>f</b> told false, <b>b</b> both, <b>n</b> neither) and what each line did. A word pushed out by a rival ends <span class="badge displaced" data-term="displaced">displaced</span>. You can also mark the observed end in the Table, with every end the engine gives.</p>
+    <p><b>Speakers</b>, <b>Table</b> and <b>Lines</b> show C (how much the speaker holds it), E (how much an outside “you are not” holds against it) and A (how well the self holds together), the verdict (<b>t</b> told true, <b>f</b> told false, <b>b</b> both, <b>n</b> neither) and what each line did. A word pushed out by a rival ends <span class="badge displaced" role="button" tabindex="0" data-term="displaced">displaced</span>. You can also mark the observed end in the Table, with every end the engine gives.</p>
     <h3>Play and Download</h3>
     <p><b>▶ Play</b> runs the conversation in time (Space also plays and pauses), <b>■ End</b> jumps to the end, and the slider picks any moment. During playback most cells read unresolved until they settle. <b>Download ▾</b> saves a results table, a time series, or the full run (which <b>Open a file…</b> in step 1 opens again).</p>
     <h3>Sweep</h3>
@@ -582,11 +582,13 @@
     <h3>Examples</h3>
     <p>The ready-made examples under <b>Try an example</b> each set up a whole situation (lines, force, rivals, settings): the three anchor sentences, a rating before speaking, rising pressure, relief, speaking first, rehearsal, a “we” link, a rival taking over or pushed out, and God and Demon. The line under the list says what to look for.</p>
   </div>
-  <div class="tabpage" data-page="app" hidden>
+  <div class="tabpage" tabindex="0" data-page="app" hidden>
     <h3>Updating</h3>
-    <p>The <b>dot</b> in the middle of the logo is the Update button. <b>Blue</b>: you have the newest version. <b>Flashing yellow</b>: a newer one is ready. <b>Red</b>: it could not check (no connection, or no key yet). Gray: still asking. It checks quietly on its own and downloads ahead; nothing installs until you press the dot and <b>Update now</b>. The first time, it asks for a read-only GitHub key and shows how to make one. Your pieces, talks and files are kept.</p>
+    <p>The <b>dot</b> in the middle of the logo is the Update button. <b>Blue</b>: you have the newest version. <b>Flashing yellow</b>: a newer one is ready (steady yellow if Windows is set to show fewer animations). <b>Red</b>: it could not check (no connection, or no key yet). Gray: still asking. It checks quietly on its own and downloads ahead; nothing installs until you press the dot and <b>Update now</b>. The first time, it asks for a read-only GitHub key and shows how to make one. Your pieces, talks and files are kept.</p>
     <h3>Dark mode</h3>
     <p>Press the <b>outer ring</b> of the logo to switch between dark and light. The choice is kept; until you press it, the page follows Windows.</p>
+    <h3>Keyboard</h3>
+    <p>Everything works without a mouse. <b>Tab</b> moves from control to control, <b>Enter</b> or <b>Space</b> presses it, the <b>arrow keys</b> move between choices in a row, <b>Esc</b> closes a window and <b>Ctrl+Enter</b> predicts. <b>Ctrl +</b> makes the text bigger.</p>
     <h3>On your phone</h3>
     <p>Press <b>More</b> → <b>Phone</b> and tick <b>Let my phone open The Objectiva</b>. On your Android phone, on the same Wi-Fi, scan the square code and type the six-digit pairing code (once per phone), then in Chrome tap <b>⋮</b> → <b>Add to Home screen</b>. The phone uses this laptop's engine and pieces, so keep the app open here. Its dot shows the laptop's version, and it asks <i>Load it now?</i> after the laptop updates. <b>Forget</b> makes a phone pair again. <b>Paired phones</b> lists the phones connected in the last five minutes. One away longer drops off the list but stays paired, so it comes back without the code; <b>Forget them</b> unpairs those. Pairing again under the same name replaces the old pair, and a phone not used for 30 days is unpaired.</p>
     <p>Everything runs on your own computer and home network. Nothing is sent to any outside service.</p>

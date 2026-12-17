@@ -18,13 +18,13 @@
   --ink: #18202b;
   --muted: #5d6877;
   --line: #d9dee6;
-  --g-exo: #1f7a8c;
-  --g-alg: #b5731a;
+  --g-exo: #1b6e7f;
+  --g-alg: #9c5f12;
   --g-lex: #7a4fb0;
   --g-rh: #c0392b;
-  --g-join: #3d8b3d;
-  --uses: #1f6fd1;
-  --usedby: #d1531f;
+  --g-join: #2f7d2f;
+  --uses: #1a62bd;
+  --usedby: #c24a17;
   --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -109,7 +109,7 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
 .section.off { display: none; }
 .side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 12px; }
 .box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
-.box h3, .col h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+.box h3, .col h3, .col h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
 .box p { margin: 0; color: var(--muted); font-size: 13px; }
 .key { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; margin-top: 8px; }
 .key span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -2px; border: 2px solid var(--k); }
@@ -140,9 +140,9 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
 .stmt .d { grid-column: 1; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .stmt .c { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-size: 12px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tag { font-family: var(--font-body); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 6px; border-radius: 4px; margin-left: 8px; vertical-align: 1px; }
-.tag.thm { background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
+.tag.thm { background: color-mix(in srgb, var(--c) 18%, transparent); color: color-mix(in srgb, var(--c) 65%, var(--ink)); }
 .tag.def { border: 1px solid var(--line); color: var(--muted); }
-.tag.star { background: color-mix(in srgb, var(--g-join) 20%, transparent); color: var(--g-join); }
+.tag.star { background: color-mix(in srgb, var(--g-join) 20%, transparent); color: color-mix(in srgb, var(--g-join) 65%, var(--ink)); }
 .u { color: var(--uses); } .ub { color: var(--usedby); }
 
 /* 3. One statement */
@@ -179,7 +179,7 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
     </div>
     <div class="counts" id="counts"></div>
   </header>
-  <div class="tools">
+  <div class="tools" role="search">
     <div class="search">
       <input id="q" type="search" placeholder="Find a theorem, e.g. global_between" list="names" autocomplete="off" aria-label="Find a theorem">
       <datalist id="names"></datalist>
@@ -193,6 +193,8 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
 <script>
 // Inside the app the map sits in its own window over the page: Back closes that window.
 document.getElementById("back").addEventListener("click", ev => { const d = window.frameElement && window.frameElement.closest("dialog"); if (d) { ev.preventDefault(); d.close(); } });
+// inside the app the map sits in a window: Esc closes it from here too (the page in the frame gets the key, not the window)
+document.addEventListener("keydown", ev => { if (ev.key !== "Escape" || ev.target.id === "q" && ev.target.value) return; const d = window.frameElement && window.frameElement.closest("dialog"); if (d) d.close(); });
 (async function () {
   const REPO = "https://github.com/ConnoteFathom/The-Objectiva/blob/main/lean/";
   const GROUPS = { "Exonegalysis": "--g-exo", "Algorithm 1": "--g-alg", "Lexomorphia": "--g-lex", "Riemann bridge": "--g-rh", "Joining": "--g-join" };
@@ -384,14 +386,14 @@ document.getElementById("back").addEventListener("click", ev => { const d = wind
     };
     view.innerHTML = `<div class="focus" id="focus">
       <svg class="wires" id="wires" aria-hidden="true"></svg>
-      <div class="col"><h3 class="u">Uses · ${n.uses.length}</h3>${side(n.uses, "u", "uses")}</div>
+      <div class="col"><h2 class="u">Uses · ${n.uses.length}</h2>${side(n.uses, "u", "uses")}</div>
       <div class="centre" id="centre" style="--c:${color(n.group)}">
         <div class="meta"><span style="color:${color(n.group)};font-weight:600">${esc(n.group)}</span><span>${n.kind === "theorem" ? "theorem" : "definition"} in <button class="fchip" type="button" data-file="${esc(n.file)}">${esc(n.file)}.lean</button></span>${headline.has(n.id) ? `<span class="tag star" style="margin:0">headline</span>` : ""}</div>
         <h2>${esc(n.name)}</h2>
         ${n.doc ? `<p class="doc">${tidy(n.doc)}</p>` : `<p class="doc muted">No note in the file for this one; the Lean file has the exact statement.</p>`}
         <p class="muted" style="margin:0;font-size:12.5px">${esc(titleOf(n.file))}. <a href="${REPO}${esc(n.file)}.lean#L${n.line}" target="_blank" rel="noopener">Read it in Lean (line ${n.line})</a></p>
       </div>
-      <div class="col"><h3 class="ub">Used by · ${n.usedBy.length}</h3>${side(n.usedBy, "ub", "used by")}</div></div>`;
+      <div class="col"><h2 class="ub">Used by · ${n.usedBy.length}</h2>${side(n.usedBy, "ub", "used by")}</div></div>`;
     requestAnimationFrame(wire);
   }
   // Lines from the statement in the middle to each file group on either side.

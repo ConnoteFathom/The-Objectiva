@@ -16,7 +16,7 @@ function judgeRow(r = {}) {
     <td style="text-align:center"><input type="checkbox" data-f="saw"${r.saw === false ? "" : " checked"} aria-label="Saw it directly"></td>
     <td><select data-f="says" aria-label="What they hold">${opts}</select></td>
     <td><input type="text" data-f="talks" placeholder="names, with commas" value="${esc((r.talks || []).join(", "))}" aria-label="Talks with"></td>
-    <td><button data-act="drop" title="Take this self out">✕</button></td>
+    <td><button data-act="drop" title="Take this self out" aria-label="Take this self out">✕</button></td>
   </tr>`;
 }
 
