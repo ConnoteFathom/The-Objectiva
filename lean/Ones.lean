@@ -104,6 +104,6 @@ theorem asis_is_one (α β γ δ η lam : ℝ) (hη : η ≠ 0) :
     rcases mul_eq_zero.1 h with h | h
     · exact absurd h hη
     · linarith
-  rw [key _ x.2.2.2, key _ y.2.2.2]
+  rw [key _ x.property.2.2, key _ y.property.2.2]
 
 end Ones
