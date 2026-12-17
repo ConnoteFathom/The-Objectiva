@@ -5983,6 +5983,78 @@ class NoFractal(unittest.TestCase):
         self.assertEqual({k for _, _, k in b}, {0})
 
 
+class Ones(unittest.TestCase):
+    """lean/Ones.lean: "I" as the number one. A thing counts as one when it is something with no
+    two different parts; any two ones match in exactly one way; no set holds every one-element
+    set; nothing is its own one-element set; the first prime is 2, and 1 and i are units."""
+
+    @proves("Ones.one_iff")
+    def test_one_iff(self):
+        """Small collections: size 1 exactly when not empty and any two members are equal."""
+        for n in range(6):
+            for items in itertools.product(range(3), repeat=n):
+                counts_one = len(set(items)) == 1
+                something = len(items) > 0
+                no_two_parts = all(a == b for a in items for b in items)
+                self.assertEqual(counts_one, something and no_two_parts)
+
+    @proves("Ones.ones_match", "Ones.match_unique", "Ones.ones_same")
+    def test_ones_match_once(self):
+        """Count the one-to-one matchings between two sets of the same size n: n! of them, so
+        exactly one when n = 1 (and two for pairs)."""
+        for n in range(1, 6):
+            a, b = list(range(n)), [f"b{i}" for i in range(n)]
+            maps = {tuple(zip(a, perm)) for perm in itertools.permutations(b)}
+            self.assertEqual(len(maps), math.factorial(n))
+        self.assertEqual(len(list(itertools.permutations(["me"]))), 1)
+
+    @proves("Ones.no_set_of_ones")
+    def test_no_set_of_ones(self):
+        """Russell's argument on finite sets: for any set S of sets, the sets in the union of S that
+        are not members of themselves form a set R that S's union cannot hold together with {R}."""
+        rnd = random.Random(17)
+        base = [frozenset()]
+        for _ in range(40):
+            base.append(frozenset(rnd.sample(base, rnd.randint(0, min(3, len(base))))))
+        for _ in range(50):
+            S = frozenset(rnd.sample(base, rnd.randint(1, 8)))
+            union = frozenset().union(*S)
+            R = frozenset(y for y in union if y not in y)
+            self.assertNotIn(frozenset([R]), S)
+
+    @proves("Ones.no_self_one")
+    def test_no_self_one(self):
+        """No finite set equals the set holding only itself."""
+        x = frozenset()
+        for _ in range(10):
+            self.assertNotEqual(x, frozenset([x]))
+            x = frozenset([x])
+
+    @proves("Ones.asis_is_one")
+    def test_asis_is_one(self):
+        """The engine's equations with the self whole (C = 1) and no "not" (E = 0): all three
+        rates are zero at A = 1 (Asis) and at no other wholeness."""
+        for p, lam in draws(60):
+            self.assertEqual(rhs(p, (1.0, 0.0, 1.0), lam), (0.0, 0.0, 0.0))
+            for A in (0.0, 0.25, 0.5, 0.99, 1.01, 1.5):
+                self.assertNotAlmostEqual(rhs(p, (1.0, 0.0, A), lam)[2], 0.0, places=6)
+
+    @proves("Ones.first_prime")
+    def test_first_prime(self):
+        """The first prime is 2; 1 is not a prime."""
+        primes = [n for n in range(2, 50) if all(n % d for d in range(2, n))]
+        self.assertEqual(primes[0], 2)
+        self.assertNotIn(1, primes)
+
+    @proves("Ones.i_unit")
+    def test_i_unit(self):
+        """In the Gaussian integers i * (-i) = 1, so i is a unit (norm 1), like 1, -1 and -i."""
+        self.assertEqual(1j * -1j, 1)
+        units = [z for z in (complex(a, b) for a in range(-2, 3) for b in range(-2, 3))
+                 if z.real ** 2 + z.imag ** 2 == 1]
+        self.assertEqual(sorted(units, key=lambda z: (z.real, z.imag)), [-1, -1j, 1j, 1])
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
