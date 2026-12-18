@@ -10,6 +10,8 @@ Read it online: [start here](https://claude.ai/artifact/4UwvVguwKRUyiDCNN637Mx),
 
 ## Download
 
+**Before you download:** this is a research tool for exploring two frameworks. It is not a diagnostic, clinical or therapeutic tool, and it must not be used to judge, label or make decisions about real people. It is provided as-is under the Apache 2.0 license, with no warranty of any kind, and the author is not responsible for how it is used.
+
 **[Download The Objectiva (ZIP)](https://github.com/ConnoteFathom/The-Objectiva/archive/refs/heads/main.zip)**: free, for Windows and Mac, no account needed. It runs on your own computer and sends nothing anywhere.
 
 - **Windows:** unzip it (right-click, **Extract All**), open the folder and double-click **Start Objectiva**. If Windows says *Windows protected your PC*, click **More info**, then **Run anyway**. If Python is missing, it offers to install it for you (press **Y**).
