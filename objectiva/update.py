@@ -22,10 +22,14 @@ last found (seen), which costs nothing. Nothing is written over the folder
 until Update now is pressed; apply then uses that download instead of fetching it again.
 
 The Lean checks take minutes, so they are not left until Update now either: as soon as a version is
-downloaded ahead, the watch checks it in the background (prepare), on every core but one and at low
-priority, and keeps the verdict beside the download, tied to that download's exact bytes. Update now
+downloaded ahead, the watch checks it in the background (prepare), as one process at the lowest
+priority so the computer stays quick, and keeps the verdict beside the download, tied to that download's exact bytes. Update now
 then reuses a pass and installs in seconds. A version is still never written over the folder unless
 its own checks passed with this Python; if the download changed in any way they are run again.
+
+A version that changes no engine code (nothing under objectiva/, tests/ or lean/, for example a docs
+or README change) is not checked again: its engine is byte for byte the one already installed, which
+passed when it was installed, so it is installed without running the checks.
 """
 
 from __future__ import annotations
@@ -83,8 +87,39 @@ def _python() -> str:
 
 
 def workers() -> int:
-    """How many pieces the checks are split into: every core but one (so the computer stays usable), at most 8."""
-    return max(1, min(8, (os.cpu_count() or 2) - 1))
+    """How many pieces the checks are split into: half the cores, at most four, so the computer stays usable."""
+    return max(1, min(4, (os.cpu_count() or 2) // 2))
+
+
+ENGINE = ("objectiva/", "tests/", "lean/")
+
+
+def engine_unchanged(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo], root: Path | None = None) -> bool:
+    """True when the new version's engine (everything under objectiva/, tests/ and lean/) is byte for byte
+    the installed one: same files, same contents, none added or removed. Then the checks it would run are
+    the ones the installed version already passed, so they are skipped."""
+    root = ROOT if root is None else root
+    if LEAN_CHECKS.replace(".", "/") + ".py" not in members or not installed(root).get("files"):
+        return False
+    new = {rel for rel in members if rel.startswith(ENGINE)}
+    old = {rel for rel in installed(root)["files"] if rel.startswith(ENGINE)}
+    if new != old:
+        return False
+    try:
+        return all((root / rel).read_bytes() == zf.read(members[rel]) for rel in sorted(new))
+    except OSError:
+        return False
+
+
+def check_version(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo], root: Path | None = None,
+                  background: bool = False) -> None:
+    """Run the new version's Lean checks unless its engine is the installed one. Raises FailsChecks."""
+    if engine_unchanged(zf, members, root):
+        return
+    if background:
+        run_checks(zf, members, background=True)
+    else:
+        run_checks(zf, members)  # looked up when called, so tests can stand in for it
 
 
 # Run inside the new version's folder: one share of its Lean checks (every n-th check from k on), so
@@ -103,14 +138,16 @@ sys.exit(0 if ok and every else 1)
 
 # Windows: the checks run below normal priority and without a black window, so the laptop stays quick.
 _QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+# In the background (nobody is waiting) they run as one process at the lowest priority instead.
+_IDLE = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
 
 
-def run_checks(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo]) -> None:
+def run_checks(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo], background: bool = False) -> None:
     """Unpack the new version on the side and run all of its Lean checks with this Python, split over
     several processes at once. Raises FailsChecks."""
     if LEAN_CHECKS.replace(".", "/") + ".py" not in members:
         raise FailsChecks("the new version has no Lean checks (tests/test_lean.py), so it was not installed", True)
-    n = workers()
+    n = 1 if background else workers()
     with tempfile.TemporaryDirectory(prefix="objectiva-check-") as tmp:
         for rel, info in members.items():
             target = Path(tmp, *rel.split("/"))
@@ -122,8 +159,9 @@ def run_checks(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo]) -> None
             for k in range(n):
                 runs.append(subprocess.Popen([_python(), "-B", "-c", SHARE, str(k), str(n), LEAN_CHECKS], cwd=tmp,
                                              env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
-                                             creationflags=_QUIET))
-            ends = time.monotonic() + CHECKS_TIMEOUT
+                                             creationflags=_IDLE if background else _QUIET))
+            # one slow process at the lowest priority gets longer; nobody is waiting on it
+            ends = time.monotonic() + CHECKS_TIMEOUT * (4 if background else 1)
             outs = [r.communicate(timeout=max(1.0, ends - time.monotonic()))[1] for r in runs]
         except subprocess.TimeoutExpired:
             raise FailsChecks("the new version's Lean checks took over half an hour, so it was not installed; "
@@ -241,7 +279,7 @@ def checked(sha: str) -> str | None:
     return "checking" if _checking.locked() else None
 
 
-def prepare(sha: str) -> bytes:
+def prepare(sha: str, background: bool = False) -> bytes:
     """Run the Lean checks on the version downloaded ahead and keep the verdict. Returns the exact bytes
     that passed, for apply to install. Raises FailsChecks when they fail (now, or the last time these
     same bytes were checked). Waits for a run under way."""
@@ -255,7 +293,7 @@ def prepare(sha: str) -> bytes:
             raise FailsChecks(found.get("error") or "the new version fails the Lean checks", True)
         zf, members = _zip(data)
         try:
-            run_checks(zf, members)  # looked up when called, so tests can stand in for it
+            check_version(zf, members, background=background)
         except FailsChecks as e:
             if e.certain:  # a check really failed; a slow or busy computer is not kept as a verdict
                 _keep_verdict(sha, {**mark, "passed": False, "error": str(e)})
@@ -284,7 +322,7 @@ def prepare_soon(sha: str) -> None:
 
     def run():
         try:
-            prepare(sha)
+            prepare(sha, background=True)
         except Exception:
             pass  # kept as a verdict (or not); Update now runs the checks again if needed
 
@@ -460,7 +498,7 @@ def apply(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) -> 
         _zip(early.read_bytes())
     except (OSError, ValueError):  # not downloaded ahead of time, or that download is broken
         zf, members = _zip(get(f"{API}/repos/{REPO}/zipball/{latest['sha']}", read_key()))
-        run_checks(zf, members)  # looked up when called, so tests can stand in for it
+        check_version(zf, members, root)
     else:
         # reuses the background checks' pass for these exact bytes, else runs them; only bytes that passed come back
         zf, members = _zip(prepare(latest["sha"]))

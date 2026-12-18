@@ -451,6 +451,59 @@ class LeanGate(unittest.TestCase):
         self.assertEqual(json.load(e.exception)["error"], why)
 
 
+class LighterChecks(unittest.TestCase):
+    """The checks stay out of the way: skipped when the engine did not change, gentle in the background."""
+
+    TESTS = "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        env = mock.patch.dict(os.environ, {"APPDATA": home.name}, clear=False)
+        env.start()
+        self.addCleanup(env.stop)
+
+    def files(self, **changed):
+        files = {"README.md": "first", "objectiva/__init__.py": "", "objectiva/logic.py": "x = 1\n",
+                 "tests/__init__.py": "", "tests/test_lean.py": self.TESTS}
+        files.update(changed)
+        return files
+
+    def test_a_docs_only_version_is_installed_without_running_the_checks(self):
+        update.apply(GitHub("s1", self.files()), self.root)
+        with mock.patch.object(update, "run_checks") as checks:
+            out = update.apply(GitHub("s2", self.files(**{"README.md": "second", "docs/GUIDE.md": "new"})), self.root)
+            checks.assert_not_called()
+        self.assertIn("README.md", out["written"])
+
+    def test_any_engine_change_is_checked(self):
+        update.apply(GitHub("s1", self.files()), self.root)
+        for changed in ({"objectiva/logic.py": "x = 2\n"}, {"lean/New.lean": "theorem t : True := trivial"},
+                        {"tests/test_lean.py": self.TESTS + "# more\n"}):
+            with self.subTest(changed=list(changed)), mock.patch.object(update, "run_checks") as checks:
+                update.apply(GitHub("s2", self.files(**changed)), self.root)
+                checks.assert_called_once()
+            update.apply(GitHub("s1", self.files()), self.root)
+
+    def test_a_fresh_folder_is_always_checked(self):
+        with mock.patch.object(update, "run_checks") as checks:
+            update.apply(GitHub("s1", self.files()), self.root)
+            checks.assert_called_once()
+
+    def test_background_checks_use_one_process(self):
+        zf, members = update._zip(zipball(self.files()))
+        with mock.patch.object(update, "workers", side_effect=AssertionError("background asked for workers")):
+            update.run_checks(zf, members, background=True)
+
+    def test_update_now_uses_at_most_half_the_cores(self):
+        for cores, n in ((1, 1), (2, 1), (8, 4), (16, 4)):
+            with mock.patch.object(update.os, "cpu_count", return_value=cores):
+                self.assertEqual(update.workers(), n)
+
+
 class Endpoints(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
