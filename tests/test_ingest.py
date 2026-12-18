@@ -21,6 +21,15 @@ def lines(text):
 
 
 class Statements(unittest.TestCase):
+    def test_not_unlike_reads_as_like(self):
+        for text, (subject, what) in {"You are not unlike me.": ("you", "like me"),
+                                      "I'm not unlike my father.": ("i", "like my father"),
+                                      "We are not unlike them.": ("we", "like them")}.items():
+            (st,) = statements(text, [])
+            self.assertEqual((st["subject"], st["what"], st["negated"]), (subject, what, False), text)
+        (st,) = statements("I am not not unlike you.", [])
+        self.assertEqual((st["what"], st["negated"]), ("like you", True))
+
     def test_contractions(self):
         self.assertEqual(expand("I'm not, you’re not, he isn't, we can't, it's"), "I am not, you are not, he is not, we cannot, it is")
 
@@ -140,6 +149,7 @@ REDDIT = [
         t1("c4", "AutoModerator", "You are a bot.", 130, "t3_abc"),
         {"kind": "more", "data": {"count": 7, "children": ["c9"]}}]}},
 ]
+
 
 HN = {"id": 1, "author": "pg", "title": "Ask HN: Am I a good founder?", "text": None, "created_at_i": 10, "children": [
     {"id": 2, "author": "tptacek", "text": "<p>You&#x27;re not a good founder.</p>", "created_at_i": 20, "children": [

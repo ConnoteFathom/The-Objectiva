@@ -157,7 +157,27 @@ def negations(toks: list[str]) -> int:
     n = sum(1 for t in toks if t in NEGATIONS or t.endswith("n't"))
     if "neither" in toks and "nor" in toks:
         n -= toks.count("nor")
-    return n
+    return n + (_litotes(toks) is not None)
+
+
+# "It's not unlike you": the "un" of "unlike" is a second "not", so the two cancel and the line
+# says "like you", a likeness (Ambiture's "like"), not a "not" (found on Tool's 7empest, 2026-12-17).
+_DETERMINERS = {"a", "an", "the", "my", "your", "his", "her", "their", "our", "its", "this", "that"}
+
+
+def _litotes(toks: list[str]) -> int | None:
+    """Where "unlike" stands right after a "not" ("not unlike", "isn't unlike"), its index; else None."""
+    for i in range(1, len(toks)):
+        if toks[i] == "unlike" and (toks[i - 1] in NEGATIONS or toks[i - 1].endswith("n't")):
+            return i
+    return None
+
+
+def _likeness(toks: list[str], i: int) -> str | None:
+    """What "not unlike" (at index i) compares to, kept with its "like": "like you", "like a storm"."""
+    rest = toks[i + 1:]
+    k = 1 if rest[:1] and rest[0] in _DETERMINERS and len(rest) > 1 else 0
+    return " ".join(["like", *rest[:k + 1]]) if rest else None
 
 
 def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
@@ -202,6 +222,9 @@ def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
     if left:
         content = [t for t in content if t != "longer"]
     attribute = " ".join(content) if content else prev_attr
+    litotes = _litotes(toks)
+    if litotes is not None and not left:
+        attribute = _likeness(toks, litotes) or attribute
     if attribute is None:
         return ClauseReading(clause.strip(), source, negated, None, "none")
     if left:
