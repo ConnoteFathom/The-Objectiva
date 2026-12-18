@@ -191,7 +191,7 @@ private lemma wt_tendsto (s : Fin n → ℝ) (W : Finset (Fin n)) (hK : Wᶜ.Non
     split_ifs
     · exact tendsto_exp_neg_atTop_nhds_zero.mul_const _
     · exact tendsto_const_nhds
-  have := hm.div hden (by simp; exact hSK.ne')
+  have := hm.div hden (by simp only [zero_mul, zero_add, ne_eq]; exact hSK.ne')
   simp_rw [wt_eq]
   convert this using 2
   unfold lim; split_ifs <;> simp
