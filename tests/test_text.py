@@ -31,6 +31,15 @@ class Reading(unittest.TestCase):
             r = read_clauses(text)[0]
             self.assertEqual((r.source, r.attribute, r.record), (source, attr, record), text)
 
+    def test_a_modal_is_never_part_of_the_attribute(self):
+        from objectiva.text import read_clauses
+        cases = {"A tempest must be just that.": "tempest",
+                 "I have to be kind.": "kind",
+                 "We need hope.": "hope",
+                 "You should not be cruel.": "cruel"}
+        for text, attr in cases.items():
+            self.assertEqual(read_clauses(text)[0].attribute, attr, text)
+
     def test_reported_negation_inherits_attribute_and_knots(self):
         ts = text_to_state("I am strong, but they say I am not.")
         self.assertEqual([r.source for r in ts.trace], ["internal", "external"])

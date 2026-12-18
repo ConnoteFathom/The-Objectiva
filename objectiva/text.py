@@ -192,8 +192,10 @@ def _read_clause(clause: str, prev_attr: str | None) -> ClauseReading | None:
     if toks[0] in UNIVERSAL and not any(t in INTERNAL | EXTERNAL | COLLECTIVE for t in toks):
         return ClauseReading(clause.strip(), "internal", negated, None, "told_false" if negated else "told_true",
                              "universal")
+    # a modal says how a form is held, never what it is ("a tempest must be just that" is about
+    # "tempest", not "tempest must"; found on Tool's 7empest, 2026-12-17)
     content = [t for t in toks if t not in _LEXICON | INTERNAL | EXTERNAL | COLLECTIVE | NEGATIONS
-               | REPORTING | FUNCTION and not t.endswith("n't")]
+               | REPORTING | FUNCTION | MODALS and not t.endswith("n't")]
     # "I am no longer empty" (from "I used to be empty"): a self left behind, which still marks the speaker
     # ("we are no longer stronger" marks the speaker and the one spoken to)
     left = source in ("internal", "collective") and any(a == "no" and b == "longer" for a, b in zip(toks, toks[1:]))
