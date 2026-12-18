@@ -40,6 +40,20 @@ class Reading(unittest.TestCase):
         for text, attr in cases.items():
             self.assertEqual(read_clauses(text)[0].attribute, attr, text)
 
+    def test_not_unlike_is_a_likeness_not_a_not(self):
+        from objectiva.text import read_clauses, text_to_state
+        cases = {"It's not unlike you.": ("like you", "external"),
+                 "You are not unlike me.": ("like me", "external"),
+                 "I am not unlike my father.": ("like my father", "internal"),
+                 "It isn't unlike a storm.": ("like a storm", "internal")}
+        for text, (attr, source) in cases.items():
+            (r,) = read_clauses(text)
+            self.assertEqual((r.attribute, r.record, r.negated, r.source), (attr, "told_true", False, source), text)
+        self.assertEqual(read_clauses("I am unlike you.")[0].record, "told_true")  # a plain "unlike" is no "not"
+        self.assertEqual(read_clauses("I am not unkind.")[0].record, "told_false")  # only "unlike" for now
+        C, E, _ = text_to_state("We know better. It's not unlike you. We know your nature.").cells["like you"]
+        self.assertEqual((C, E), (0.5, 0.0))
+
     def test_reported_negation_inherits_attribute_and_knots(self):
         ts = text_to_state("I am strong, but they say I am not.")
         self.assertEqual([r.source for r in ts.trace], ["internal", "external"])

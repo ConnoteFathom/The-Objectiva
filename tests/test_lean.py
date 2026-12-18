@@ -687,6 +687,13 @@ class Words(unittest.TestCase):
             self.assertEqual(st["negated"], k % 2 == 1, text)
         self.assertEqual(read_clauses("I can't not be kind")[0].record, "told_true")
         self.assertEqual(read_clauses("I am neither kind nor calm")[0].record, "told_false")
+        # "not unlike" (litotes): the "un" is a second "not", so k "not"s before "unlike" read as k + 1
+        for k in range(1, 5):
+            text = "I am " + "not " * k + "unlike you"
+            (r,) = read_clauses(text)
+            self.assertEqual((r.attribute, r.record), ("like you", "told_false" if (k + 1) % 2 else "told_true"), text)
+            (st,) = statements(text + ".", [])
+            self.assertEqual((st["what"], st["negated"]), ("like you", (k + 1) % 2 == 1), text)
 
 
 class Rivals(unittest.TestCase):

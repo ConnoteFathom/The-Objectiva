@@ -314,7 +314,12 @@ def statements(text: str, names: list[str], prev: str | None = None, loose: bool
             if "longer" not in (m.group(3) or "").lower():
                 while (more := re.match(r"(?i)\s+(?:not|never)\b", rest)):  # "I am not not kind": two "not"s cancel
                     rest, nots = rest[more.end():], nots + 1
-            what = _description(rest, loose)
+            like = re.match(r"(?i)\s+unlike\b", rest) if nots else None
+            if like:  # "you are not unlike me": the "un" is a second "not", so it says "like me"
+                compared = _description(rest[like.end():], loose)
+                what, nots = (f"like {compared}" if compared else None), nots + 1
+            else:
+                what = _description(rest, loose)
             if what == "" and m.group(3):  # "maybe I am not": about whatever was just being said
                 what = last
             if what:
