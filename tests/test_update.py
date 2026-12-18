@@ -154,6 +154,54 @@ class Updates(unittest.TestCase):
         self.assertEqual([u for u, _ in hub.asked], [update.API + "/repos/" + update.REPO + "/commits/main"])
         self.assertEqual(update.seen()["changes"], ["Keep words across a restart", "Ask before installing updates"])
 
+    def test_the_watch_checks_a_download_ahead_so_update_now_does_not_wait(self):
+        update.apply(GitHub("s1", V1), self.root)
+        update.run_checks.reset_mock()
+        hub = GitHub("s2", V2)
+        self.assertEqual(update.look(hub, self.root, ahead=True)["checked"], "checking")
+        update._preparing.join(30)
+        self.assertEqual(update.run_checks.call_count, 1)
+        self.assertEqual(update.check(hub, self.root)["checked"], "passed")
+        update.look(hub, self.root, ahead=True)  # a pass is not checked again
+        self.assertEqual(update.run_checks.call_count, 1)
+        update.apply(hub, self.root)
+        self.assertEqual(update.run_checks.call_count, 1)  # Update now reused the pass
+        self.assertEqual((self.root / "objectiva/web.py").read_text(), "two")
+        self.assertFalse(update.verdict_file("s2").exists())  # used up with the download
+
+    def test_a_pass_counts_only_for_the_exact_bytes_that_were_checked(self):
+        update.apply(GitHub("s1", V1), self.root)
+        hub = GitHub("s2", V2)
+        update.download(hub, self.root)
+        update.prepare("s2")
+        update.download_file("s2").write_bytes(zipball({**V2, "objectiva/web.py": "changed after the checks"}))
+        self.assertIsNone(update.check(hub, self.root)["checked"])
+        update.run_checks.reset_mock()
+        update.apply(hub, self.root)
+        self.assertEqual(update.run_checks.call_count, 1)  # checked again before anything was written
+        self.assertEqual((self.root / "objectiva/web.py").read_text(), "changed after the checks")
+
+    def test_a_failed_check_is_kept_but_a_slow_computer_is_not(self):
+        update.apply(GitHub("s1", V1), self.root)
+        hub = GitHub("s2", V2)
+        update.download(hub, self.root)
+        update.run_checks.side_effect = update.FailsChecks("took over half an hour")
+        with self.assertRaises(update.FailsChecks):
+            update.prepare("s2")
+        self.assertIsNone(update.checked("s2"))  # tried again next time
+        update.run_checks.side_effect = update.FailsChecks("fails the Lean checks (test_x)", True)
+        with self.assertRaises(update.FailsChecks):
+            update.prepare("s2")
+        self.assertEqual(update.checked("s2"), "failed")
+        update.run_checks.reset_mock()
+        with self.assertRaises(update.FailsChecks) as e:
+            update.apply(hub, self.root)
+        self.assertIn("test_x", str(e.exception))
+        update.run_checks.assert_not_called()  # the same bytes are not checked again only to fail again
+        self.assertEqual((self.root / "objectiva/web.py").read_text(), "one")
+        update.download(GitHub("s3", V2), self.root)
+        self.assertFalse(update.verdict_file("s2").exists())  # a newer download clears the old verdict
+
     def test_the_quiet_look_remembers_a_failure_too(self):
         def down(url, key):
             raise ValueError("could not reach GitHub")
@@ -175,7 +223,7 @@ class Updates(unittest.TestCase):
         stop = threading.Event()
         calls = []
 
-        def look(get, root):
+        def look(get, root, ahead=False):
             calls.append(root)
             if len(calls) == 3:
                 stop.set()
@@ -192,7 +240,7 @@ class Updates(unittest.TestCase):
         stop = threading.Event()
         calls = []
 
-        def look(get, root):
+        def look(get, root, ahead=False):
             calls.append(root)
             if len(calls) == 2:
                 looked.set()
@@ -373,6 +421,21 @@ class LeanGate(unittest.TestCase):
         del files["tests/test_lean.py"]
         with self.assertRaises(update.FailsChecks):
             update.apply(GitHub("s4", files), self.root)
+
+    def test_the_checks_are_split_over_several_processes_and_none_is_lost(self):
+        def version(*bodies):
+            tests = "import unittest\nclass T(unittest.TestCase):\n" + "".join(
+                f"    def test_{i}(self):\n        {b}\n" for i, b in enumerate(bodies))
+            data = zipball({"objectiva/__init__.py": "", "tests/__init__.py": "", "tests/test_lean.py": tests})
+            return update._zip(data)
+        with mock.patch.object(update, "workers", return_value=3):
+            update.run_checks(*version(*["pass"] * 7))
+            with self.assertRaises(update.FailsChecks) as e:
+                update.run_checks(*version(*["pass"] * 5, "self.fail()", "pass"))
+            self.assertIn("test_5", str(e.exception))
+            self.assertTrue(e.exception.certain)
+            with self.assertRaises(update.FailsChecks):
+                update.run_checks(*version())  # no checks at all is no pass
 
     def test_the_page_shows_why(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
