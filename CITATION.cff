@@ -12,6 +12,7 @@ authors:
   - given-names: Connor M.
     family-names: Craven
     alias: ConnoteFathom
+    orcid: "https://orcid.org/0009-0005-8948-4105"
 type: software
 identifiers:
   - type: doi
