@@ -26,19 +26,33 @@ Everything runs on your own computer, by built-in rules. Nothing is sent to any 
 
 ## Getting started
 
-### Getting the files (once)
+### Download and open it (Windows)
 
-The code is public on GitHub, so anyone can download it; no account is needed.
+The app is free, and no account is needed. It needs Python, which is also free; the first start offers to install it for you.
 
-1. Open https://github.com/ConnoteFathom/The-Objectiva.
-2. Click the green **Code** button, then **Download ZIP**.
-3. In Downloads, right-click the ZIP and choose **Extract All**. You get a folder called `The-Objectiva-main`.
+1. Click this link to download the app: [The-Objectiva-main.zip](https://github.com/ConnoteFathom/The-Objectiva/archive/refs/heads/main.zip).
+2. Open your **Downloads** folder, right-click **The-Objectiva-main.zip** and choose **Extract All**, then **Extract**. A folder called **The-Objectiva-main** opens. You can move it anywhere you like, such as Documents.
+3. In that folder, double-click **Start Objectiva** (the one whose type is *Windows Batch File*).
+4. If a blue box says *Windows protected your PC*, click **More info**, then **Run anyway**. Windows asks this once, for any file downloaded from the internet.
+5. If the computer has no Python yet, a black window says so and asks *Install Python now?* Press **Y**. When it is done, the app opens. (If it cannot install it, it opens python.org instead and lists the four clicks: download, tick **Add python.exe to PATH**, **Install Now**, then double-click **Start Objectiva** again.)
 
-After that, the app updates itself (see *Updating*).
+The first time it starts, it also puts a **The Objectiva** shortcut (a blue ring) on your desktop and in the Start menu, so you can start it from there afterwards. The app opens in a window of its own. To stop it, close that window.
 
-### Starting it
+### Download and open it (Mac)
 
-Double-click **Start Objectiva.bat** in that folder. The first time, it also puts a **The Objectiva** shortcut (a blue ring) on your desktop and in the Start menu, so you can start it from there afterwards. A black window opens (minimized when you use the shortcut): leave it open. The app opens in a window of its own.
+1. Click this link to download the app: [The-Objectiva-main.zip](https://github.com/ConnoteFathom/The-Objectiva/archive/refs/heads/main.zip). Safari unzips it for you into a folder called **The-Objectiva-main** in **Downloads** (in another browser, double-click the ZIP to unzip it).
+2. Install Python once, if the Mac does not have it: go to [python.org/downloads/macos](https://www.python.org/downloads/macos/), click the newest **macOS 64-bit universal2 installer**, open it, and click **Continue** and **Install** until it says the installation was successful. (If you skip this, the next step opens that page and says the same.)
+3. In the **The-Objectiva-main** folder, double-click **Start Objectiva.command**.
+4. The first time, the Mac says it *could not verify* the file, because it comes from the internet and not from the App Store. Click **Done**, open **System Settings**, click **Privacy & Security**, scroll down to the message about *Start Objectiva.command* and click **Open Anyway**, then enter your password. From then on it opens straight away.
+5. A Terminal window opens and the app opens in your browser (in a window of its own if Chrome is installed). Leave the Terminal window open while you use it. To stop, close the Terminal window and click **Terminate**.
+
+To keep it in the Dock, open the folder, then drag **Start Objectiva.command** to the right-hand side of the Dock (beside the Trash).
+
+### After the first time
+
+The app updates itself (see *Updating*), so you never have to download it again. Your pieces and talks are kept outside the folder, in your own user folder, so updates never touch them.
+
+On Linux it works the same way: download and unzip as above, then run `./Start\ Objectiva.command` in a terminal from that folder.
 
 The very first time, a **welcome window** says in two sentences what the app does and shows the three endings. **Show me an example** loads the three anchor sentences and predicts them; **Start with my own words** takes you to the empty box. It shows only once; click the name **The Objectiva** at the top to see it again.
 
@@ -49,7 +63,7 @@ Along the top: the **logo** and the name with one line on what the app does, the
 - **? Help** has an **About The Objectiva** button next to its Close button: what the engine is for, and its author, [@connotefathom](https://www.instagram.com/connotefathom/) on Instagram.
 - **Keyboard:** everything works without a mouse. **Tab** moves from control to control (the one in focus has a blue outline), **Enter** or **Space** presses it, the **arrow keys** move between choices in a row (Conversation, Song or poem, and the tabs), **Esc** closes a window, and **Ctrl+Enter** predicts. The ending badges (Holds, Let go, and so on) open their meaning with Enter too. Text can be made bigger with **Ctrl +** (and smaller with **Ctrl −**).
 
-When you are done, close the app's window, then the black window.
+When you are done, close the app's window.
 
 ### Pinning it to the taskbar
 
