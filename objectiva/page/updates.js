@@ -28,7 +28,9 @@ function updDot(state, text) {
 }
 function updDotFrom(d) {
   if (d.error || d.needs_key) updDot("bad", "Updates: could not check" + (d.needs_key ? " (GitHub needs a key)" : d.error ? ` (${d.error})` : "") + ". Press to open Update.");
-  else if (d.available && !d.git) updDot("new", d.downloaded ? "Updates: a newer version is downloaded and ready. Press to see what is new." : "Updates: a newer version is out. Press to see what is new.");
+  else if (d.available && !d.git) updDot("new", d.checked === "passed" ? "Updates: a newer version is downloaded, checked against the Lean proofs and ready to install. Press to see what is new."
+    : d.checked === "checking" ? "Updates: a newer version is downloaded and being checked against the Lean proofs in the background. Press to see what is new."
+    : d.downloaded ? "Updates: a newer version is downloaded and ready. Press to see what is new." : "Updates: a newer version is out. Press to see what is new.");
   else if (d.latest) updDot("ok", "Updates: you have the newest version.");
 }
 function updShow(d) {
@@ -57,7 +59,10 @@ async function updCheck() {
 // msg: where to say how it went (the Update window's line, or the "new version" window's)
 async function updApply(msg = $("updMsg"), btn = $("updGo")) {
   btn.disabled = true; msg.classList.remove("bad");
-  msg.textContent = "Checking the new version against the Lean proofs, then installing. This takes a few minutes; you can leave this window open.";
+  const d0 = updLast || {};
+  msg.textContent = d0.checked === "passed" ? "Installing the new version (it already passed the Lean checks)…" :
+    d0.checked === "checking" ? "The new version is already being checked against the Lean proofs; it installs as soon as that ends. You can leave this window open." :
+    "Checking the new version against the Lean proofs, then installing. This takes a few minutes; you can leave this window open.";
   try {
     const d = await updAsk("apply");
     if (d.error) { msg.classList.add("bad"); msg.textContent = d.error + "."; return; }
@@ -79,6 +84,10 @@ function updReady(d) { return !!(d && d.available && !d.git && !d.needs_key && !
 // The newest version's own title is the first line of "What is new", so the dates line gives dates only.
 function updFill(d) {
   $("updNewTitle").textContent = d.downloaded ? "A new version is ready" : "A new version is out";
+  $("updNewMsg").textContent = d.checked === "passed" ? "Already checked against the Lean proofs: Update now takes seconds." :
+    d.checked === "checking" ? "Being checked against the Lean proofs in the background. You can press Update now at any time." :
+    d.checked === "failed" ? "This version failed the Lean checks, so it will not be installed; you keep the one you have." : "";
+  $("updNewMsg").classList.toggle("bad", d.checked === "failed");
   $("updNewWhen").textContent = "Newest: " + dateOf(d.latest) + (d.installed ? ". This copy: " + dateOf(d.installed) + "." : ".");
   const list = $("updNewList"); list.replaceChildren();
   const all = (d.changes || []).length ? d.changes : (d.latest && d.latest.message ? [d.latest.message] : []);
@@ -106,7 +115,6 @@ async function updLook() {
 // The window opens at once with what is known, then asks GitHub afresh, so it never shows an old newest.
 async function updOpenNew() {
   updFill(updLast);
-  $("updNewMsg").textContent = ""; $("updNewMsg").classList.remove("bad");
   $("updNew").showModal();
   updLookedAt = Date.now();
   try {
@@ -140,7 +148,7 @@ let updLookedAt = 0;
 function updLookSoon(gap) { if (!defaults.phone && Date.now() - updLookedAt >= gap) { updLookedAt = Date.now(); updLook(); } }
 // only what changes the dot counts as news, so the same answer is not acted on twice
 function updSame(a, b) {
-  const k = d => d ? [d.latest && d.latest.sha, !!d.available, !!d.downloaded, d.error || "", !!d.needs_key].join("|") : "";
+  const k = d => d ? [d.latest && d.latest.sha, !!d.available, !!d.downloaded, d.checked || "", d.error || "", !!d.needs_key].join("|") : "";
   return k(a) === k(b);
 }
 // An answer older than ten minutes means the server's own look has stalled, so the page asks GitHub itself.

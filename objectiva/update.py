@@ -19,10 +19,17 @@ the window is in front, behind or minimized) and, when a newer version is out, d
 of time (download) into the same AppData folder as the key. The page only asks the server what it
 last found (seen), which costs nothing. Nothing is written over the folder
 until Update now is pressed; apply then uses that download instead of fetching it again.
+
+The Lean checks take minutes, so they are not left until Update now either: as soon as a version is
+downloaded ahead, the watch checks it in the background (prepare), on every core but one and at low
+priority, and keeps the verdict beside the download, tied to that download's exact bytes. Update now
+then reuses a pass and installs in seconds. A version is still never written over the folder unless
+its own checks passed with this Python; if the download changed in any way they are run again.
 """
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -51,14 +58,20 @@ class NeedsKey(Exception):
     """GitHub refused: there is no key, or the key cannot read the repository."""
 
 
-class FailsChecks(ValueError):
-    """The new version's engine fails a check that mirrors a Lean proof, so it is not installed."""
-
-
 LEAN_CHECKS = "tests.test_lean"
-# The checks take about a minute and a half on a fast computer and grow with every proof, so a slow
-# laptop gets plenty of time; a version is never refused only because the checks were slow.
+# The checks take a few minutes on a fast computer and grow with every proof, so a slow laptop gets
+# plenty of time; a version is never refused only because the checks were slow.
 CHECKS_TIMEOUT = 1800
+
+
+class FailsChecks(ValueError):
+    """The new version's engine fails a check that mirrors a Lean proof, so it is not installed.
+    certain: the checks ran and a check failed (so running them again would only fail again), rather
+    than the checks being unable to run or finish on this computer."""
+
+    def __init__(self, message: str, certain: bool = False):
+        super().__init__(message)
+        self.certain = certain
 
 
 def _python() -> str:
@@ -68,31 +81,65 @@ def _python() -> str:
     return str(console) if exe.name.lower() == "pythonw.exe" and console.is_file() else str(exe)
 
 
+def workers() -> int:
+    """How many pieces the checks are split into: every core but one (so the computer stays usable), at most 8."""
+    return max(1, min(8, (os.cpu_count() or 2) - 1))
+
+
+# Run inside the new version's folder: one share of its Lean checks (every n-th check from k on), so
+# the slow checks of one kind are spread over all the pieces. Exits 1 if a check failed or none ran.
+SHARE = """
+import sys, unittest
+k, n, name = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+def each(s):
+    for t in s:
+        yield from (each(t) if isinstance(t, unittest.TestSuite) else [t])
+every = list(each(unittest.defaultTestLoader.loadTestsFromName(name)))
+mine = unittest.TestSuite(t for i, t in enumerate(every) if i % n == k)
+ok = unittest.TextTestRunner(verbosity=0).run(mine).wasSuccessful()
+sys.exit(0 if ok and every else 1)
+"""
+
+# Windows: the checks run below normal priority and without a black window, so the laptop stays quick.
+_QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+
+
 def run_checks(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo]) -> None:
-    """Unpack the new version on the side and run its Lean checks with this Python. Raises FailsChecks."""
+    """Unpack the new version on the side and run all of its Lean checks with this Python, split over
+    several processes at once. Raises FailsChecks."""
     if LEAN_CHECKS.replace(".", "/") + ".py" not in members:
-        raise FailsChecks("the new version has no Lean checks (tests/test_lean.py), so it was not installed")
+        raise FailsChecks("the new version has no Lean checks (tests/test_lean.py), so it was not installed", True)
+    n = workers()
     with tempfile.TemporaryDirectory(prefix="objectiva-check-") as tmp:
         for rel, info in members.items():
             target = Path(tmp, *rel.split("/"))
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(zf.read(info))
         env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+        runs: list[subprocess.Popen] = []
         try:
-            run = subprocess.run([_python(), "-B", "-m", "unittest", LEAN_CHECKS], cwd=tmp, env=env,
-                                 capture_output=True, text=True, timeout=CHECKS_TIMEOUT,
-                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            for k in range(n):
+                runs.append(subprocess.Popen([_python(), "-B", "-c", SHARE, str(k), str(n), LEAN_CHECKS], cwd=tmp,
+                                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+                                             creationflags=_QUIET))
+            ends = time.monotonic() + CHECKS_TIMEOUT
+            outs = [r.communicate(timeout=max(1.0, ends - time.monotonic()))[1] for r in runs]
         except subprocess.TimeoutExpired:
             raise FailsChecks("the new version's Lean checks took over half an hour, so it was not installed; "
                               "press Update now again with fewer windows open") from None
         except OSError as e:
             raise FailsChecks(f"the new version's Lean checks could not be run ({e}), so it was not installed") from None
-    if run.returncode != 0:
-        failed = [line.split("(")[0].split(":", 1)[1].strip() for line in run.stderr.splitlines()
+        finally:
+            for r in runs:
+                if r.poll() is None:
+                    r.kill()
+                    r.wait()
+    if any(r.returncode != 0 for r in runs):
+        failed = [line.split("(")[0].split(":", 1)[1].strip() for out in outs for line in out.splitlines()
                   if line.startswith(("FAIL:", "ERROR:"))]
         raise FailsChecks("the new version fails the Lean checks"
                           + (f" ({', '.join(failed)})" if failed else "")
-                          + ", so it was not installed and you keep this version")
+                          + ", so it was not installed and you keep this version", True)
 
 
 def key_file() -> Path:
@@ -159,6 +206,91 @@ def download_file(sha: str) -> Path:
     return key_file().parent / "updates" / f"{sha}.zip"
 
 
+def verdict_file(sha: str) -> Path:
+    """What the background checks found for a version downloaded ahead, kept beside the download."""
+    return download_file(sha).with_suffix(".checked")
+
+
+_checking = threading.Lock()  # one run of the checks at a time; Update now waits for one under way
+
+
+def _fingerprint(data: bytes) -> dict:
+    """What a verdict is tied to: the download's exact bytes and the Python that ran its checks."""
+    return {"zip": hashlib.sha256(data).hexdigest(), "python": sys.version, "exe": _python()}
+
+
+def _kept_verdict(sha: str, mark: dict) -> dict | None:
+    try:
+        found = json.loads(verdict_file(sha).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return found if isinstance(found, dict) and all(found.get(k) == v for k, v in mark.items()) else None
+
+
+def checked(sha: str) -> str | None:
+    """"passed" or "failed" when the version downloaded ahead has been checked, "checking" while the
+    checks run, else None."""
+    try:
+        mark = _fingerprint(download_file(sha).read_bytes())
+    except OSError:
+        return None
+    found = _kept_verdict(sha, mark)
+    if found:
+        return "passed" if found.get("passed") else "failed"
+    return "checking" if _checking.locked() else None
+
+
+def prepare(sha: str) -> bytes:
+    """Run the Lean checks on the version downloaded ahead and keep the verdict. Returns the exact bytes
+    that passed, for apply to install. Raises FailsChecks when they fail (now, or the last time these
+    same bytes were checked). Waits for a run under way."""
+    with _checking:
+        data = download_file(sha).read_bytes()
+        mark = _fingerprint(data)
+        found = _kept_verdict(sha, mark)
+        if found:
+            if found.get("passed"):
+                return data
+            raise FailsChecks(found.get("error") or "the new version fails the Lean checks", True)
+        zf, members = _zip(data)
+        try:
+            run_checks(zf, members)  # looked up when called, so tests can stand in for it
+        except FailsChecks as e:
+            if e.certain:  # a check really failed; a slow or busy computer is not kept as a verdict
+                _keep_verdict(sha, {**mark, "passed": False, "error": str(e)})
+            raise
+        _keep_verdict(sha, {**mark, "passed": True})
+        return data
+
+
+def _keep_verdict(sha: str, found: dict) -> None:
+    path = verdict_file(sha)
+    if not download_file(sha).is_file():  # the download was replaced by a newer one meanwhile
+        return
+    tmp = path.with_name(path.name + ".part")
+    tmp.write_text(json.dumps(found), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+_preparing: threading.Thread | None = None
+
+
+def prepare_soon(sha: str) -> None:
+    """Start the checks of a version downloaded ahead in the background, unless they are running already."""
+    global _preparing
+    if _preparing and _preparing.is_alive():
+        return
+
+    def run():
+        try:
+            prepare(sha)
+        except Exception:
+            pass  # kept as a verdict (or not); Update now runs the checks again if needed
+
+    _preparing = threading.Thread(target=run, name="objectiva-prepare", daemon=True)
+    _preparing.start()
+
+
 def _zip(data: bytes) -> tuple[zipfile.ZipFile, dict[str, zipfile.ZipInfo]]:
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
@@ -182,8 +314,8 @@ def download(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) 
         tmp = path.with_name(path.name + ".part")
         tmp.write_bytes(data)
         os.replace(tmp, path)
-    for old in path.parent.glob("*.zip"):
-        if old != path:
+    for old in [*path.parent.glob("*.zip"), *path.parent.glob("*.checked")]:
+        if old.stem != path.stem:
             old.unlink(missing_ok=True)
     return {"downloaded": True, "latest": latest}
 
@@ -213,6 +345,7 @@ def check(get: Fetch = fetch, root: Path = ROOT, known: dict | None = None) -> d
                        "message": _title(commit.get("message") or "")},
             "available": here.get("sha") != sha, "git": _git(root),
             "downloaded": here.get("sha") != sha and download_file(sha).is_file(),
+            "checked": checked(sha) if here.get("sha") != sha else None,
             "changes": _changes(get, here.get("sha"), sha, known)}
 
 
@@ -243,9 +376,10 @@ def seen() -> dict:
         return dict(_seen)
 
 
-def look(get: Fetch = fetch, root: Path = ROOT) -> dict:
+def look(get: Fetch = fetch, root: Path = ROOT, ahead: bool = False) -> dict:
     """One quiet look: ask GitHub, download a newer version ahead of time, and remember what was found,
-    with the time of the look, so the page can tell an old answer from a fresh one."""
+    with the time of the look, so the page can tell an old answer from a fresh one.
+    ahead: also start the Lean checks of that download in the background (the watch does)."""
     try:
         found = check(get, root, seen())
     except NeedsKey as e:
@@ -258,6 +392,9 @@ def look(get: Fetch = fetch, root: Path = ROOT) -> dict:
             found["downloaded"] = True
         except Exception:
             pass  # it downloads again when Update now is pressed
+    if ahead and found.get("downloaded") and not found.get("checked"):
+        prepare_soon(found["latest"]["sha"])
+        found["checked"] = "checking"
     found["looked"] = time.time()
     remember(found)
     return found
@@ -269,7 +406,7 @@ def watch(stop: threading.Event, every: float = WATCH_EVERY, get: Fetch = fetch,
     while not stop.is_set():
         started = time.monotonic()
         try:
-            look(get, root)
+            look(get, root, ahead=True)
         except Exception:
             pass  # look already catches everything; this only guards the loop, so it keeps going
         stop.wait(max(5.0, every - (time.monotonic() - started)))
@@ -319,10 +456,13 @@ def apply(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) -> 
     latest = latest or check(get, root)["latest"]
     early = download_file(latest["sha"])
     try:
-        zf, members = _zip(early.read_bytes())
+        _zip(early.read_bytes())
     except (OSError, ValueError):  # not downloaded ahead of time, or that download is broken
         zf, members = _zip(get(f"{API}/repos/{REPO}/zipball/{latest['sha']}", read_key()))
-    run_checks(zf, members)  # looked up when called, so tests can stand in for it
+        run_checks(zf, members)  # looked up when called, so tests can stand in for it
+    else:
+        # reuses the background checks' pass for these exact bytes, else runs them; only bytes that passed come back
+        zf, members = _zip(prepare(latest["sha"]))
     root_r = root.resolve()
     written, same = [], 0
     for rel, info in members.items():
@@ -346,4 +486,5 @@ def apply(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) -> 
     record = {**latest, "files": sorted(members)}
     (root / RECORD).write_text(json.dumps(record, indent=1), encoding="utf-8")
     early.unlink(missing_ok=True)
+    verdict_file(latest["sha"]).unlink(missing_ok=True)
     return {"version": latest, "written": written, "removed": removed, "unchanged": same}
