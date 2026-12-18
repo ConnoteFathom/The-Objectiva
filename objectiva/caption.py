@@ -27,6 +27,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass
 
+from .ingest import statements
 from .lexicon import AXIOMS, tokenize
 from .text import DECLARES, INTERNAL, MODALS, REPORTING, ClauseReading, expand, read_clauses
 
@@ -204,12 +205,39 @@ def captions(text: str) -> list[Caption]:
                 continue
             question = sentence.rstrip().endswith("?")
             quoted = bool(_QUOTED.search(sentence))
+            plain = None if question else _plain(sentence, speaker, prev)
+            if plain:  # read the way a Conversation is read in step 1, shown on the words as they were said
+                for line, source in plain:
+                    for r in read_clauses(line, prev):
+                        if r.attribute:
+                            prev = r.attribute
+                        c = _read(r, question, quoted)
+                        c.text, c.loci, c.speaker = source, loci(source), speaker
+                        out.append(c)
+                continue
             for r in read_clauses(sentence, prev):
                 if r.attribute:
                     prev = r.attribute
                 c = _read(r, question, quoted)
                 c.speaker = speaker
                 out.append(c)
+    return out
+
+
+def _plain(sentence: str, speaker: str | None, prev: str | None) -> list[tuple[str, str]] | None:
+    """The sentence's self-descriptions as plain clauses, the way step 1 reads a Conversation: lead-ins
+    and hedges dropped ("Honestly I think I am ..."), "I used to be X" read as "I am no longer X", and
+    words around a claim that claim nothing ("No offense, but ...") left out. Returns (clause, words
+    as said) pairs, or None when the sentence holds an anchor, a line about everything or no plain
+    claim, which are read as written."""
+    found = statements(sentence, [speaker] if speaker else [], prev)
+    if not found or any(s["subject"] not in ("i", "you", "we") for s in found):
+        return None
+    out = []
+    for s in found:
+        neg = " no longer" if s.get("left") else " not" if s["negated"] else ""
+        head = {"i": "I am", "you": "You are", "we": "We are"}[s["subject"]]
+        out.append((f"{head}{neg} {s['what']}.", s["source"]))
     return out
 
 

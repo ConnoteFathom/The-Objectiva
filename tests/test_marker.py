@@ -34,6 +34,11 @@ class Home(unittest.TestCase):
 
 
 class WordMarker(unittest.TestCase):
+    def test_the_let_go_anchor_is_marked_let_go(self):
+        # "God Object, Man Subject": the Subject is named under an Object, so nothing of the speaker's own claims it
+        out = words(["Ben: God Object, Man Subject."])
+        self.assertEqual(out["marks"], {"Ben": {"man": "vanature"}})
+
     def test_coding_guide_worked_example(self):
         # the guide's own answers: Sam conceded "good writer", and Riley agreed Sam is a hard worker
         self.assertEqual(words(WORKED)["marks"], {"Sam": {"good writer": "vanature", "hard worker": "asis"}})
@@ -93,12 +98,10 @@ class WordMarker(unittest.TestCase):
 class Saved(Home):
     def test_auto_marks_kept_apart(self):
         pieces.save({"name": "Song", "lines": ["Me: I am kind."], "observed": {"Me": {"kind": "asis"}}})
-        pieces.add_test("Song", {"Me": {"kind": "vanature"}})
         p = pieces.set_auto("Song", {"method": "words", "marks": {"Me": {"kind": "eclipse"}},
                                      "reasons": {"Me": {"kind": "a loss"}}, "lines": ["Me: I am kind."], "extra": {"in": 1}})[0]
         self.assertEqual(p["auto"]["marks"], {"Me": {"kind": "eclipse"}})
         self.assertEqual(p["observed"], {"Me": {"kind": "asis"}})  # your marks are untouched
-        self.assertEqual(p["blind"][0]["marks"], {"Me": {"kind": "vanature"}})
         self.assertNotIn("extra", p["auto"])
         # saving from the page keeps them; marks of nothing are refused
         pieces.save({**p, "observed": {}})
@@ -118,11 +121,10 @@ class Saved(Home):
         pieces.save({"name": "Song", "lines": ["Me: I am kind."], "observed": {"Me": {"kind": "asis"}}})
         pieces.save({"name": "Two", "lines": ["Me: I am calm."]})
         pieces.set_auto("Song", {"method": "words", "marks": {"Me": {"kind": "eclipse"}}})
-        pieces.add_test("Song", {"Me": {"kind": "vanature"}})
         self.assertEqual(pieces.clear_auto(), 1)
         p = pieces.load()[0]
         self.assertNotIn("auto", p)
-        self.assertEqual((p["observed"], len(p["blind"])), ({"Me": {"kind": "asis"}}, 1))  # your marks and tests stay
+        self.assertEqual(p["observed"], {"Me": {"kind": "asis"}})  # your marks stay
         self.assertEqual(pieces.clear_auto(), 0)
 
     def test_endpoint_is_guarded(self):

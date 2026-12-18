@@ -167,14 +167,14 @@ function drawChart() {
   $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The force over time">
     <line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${T + h}"/><line class="axis" x1="${L}" x2="${L + w}" y1="${T + h}" y2="${T + h}"/>
     <line class="crit" x1="${L}" x2="${L + w}" y1="${yc}" y2="${yc}"/>
-    <text x="${L + w}" y="${yc - 3}" text-anchor="end">critical λ꜀ ${f(d.lam_c)}</text>
+    <text x="${L + w}" y="${yc - 3}" text-anchor="end">critical λc ${f(d.lam_c)}</text>
     <path class="curve" d="${path}"/>${ticks}${now}
     <text x="${L - 4}" y="${T + 4}" text-anchor="end">${+top.toPrecision(2)}</text>
     <text x="${L - 4}" y="${T + h}" text-anchor="end">0</text>
     <text x="${L}" y="${H - 4}">t = 0</text>
     <text x="${L + w}" y="${H - 4}" text-anchor="end">t = ${+d.horizon.toPrecision(3)}</text>
   </svg>`;
-  $("spec").innerHTML = `The marks under the line are your lines. The dashed line is the critical level λ꜀: above it, an Eclipse cannot hold.`
+  $("spec").innerHTML = `The marks under the line are your lines. The dashed line is the critical level λ<sub>c</sub>: above it, an Eclipse cannot hold.`
     + `<br>Same as <code>--lam ${esc(d.spec)}</code> on the command line.`;
 }
 

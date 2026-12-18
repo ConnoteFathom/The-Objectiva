@@ -121,7 +121,7 @@ function drawPieces() {
     : '<p class="caption">None of your pieces has a mark yet, so there is nothing to score.</p>';
   const ap = piecesAuto && piecesAuto.pooled, yv = youVsMarker();
   if (ap && ap.n) $("pcsTotal").innerHTML += `<div class="total" style="margin-top:10px"><span class="big" style="font-size:20px">${ap.matched} of ${ap.n}</span><span>of the marker's marks agree with the engine (kappa ${ap.kappa === null ? "n/a" : ap.kappa.toFixed(2)})</span></div>`
-    + `<div class="caption">${yv ? `You and the marker agree on ${yv.matched} of ${yv.n} (kappa ${yv.kappa === null ? "n/a" : yv.kappa.toFixed(2)}). ` : ""}The marker's marks are kept apart from yours and from the blind test.</div>`;
+    + `<div class="caption">${yv ? `You and the marker agree on ${yv.matched} of ${yv.n} (kappa ${yv.kappa === null ? "n/a" : yv.kappa.toFixed(2)}). ` : ""}The marker's marks are kept apart from yours.</div>`;
   const autoById = {};
   for (const c of piecesAuto ? piecesAuto.conversations : []) autoById[c.id] = c;
   $("pcsList").innerHTML = `<table class="data"><thead><tr><th>piece</th><th>kind</th><th>saved</th><th class="n">marked</th><th class="n">agree</th><th class="n" title="the marker's marks that agree with the engine">marker</th><th></th></tr></thead><tbody>`
@@ -181,7 +181,7 @@ async function showChecks() {
   else {
     const ok = o.chance === null ? o.broken === 0 : o.share < o.chance && o.p < 0.05;
     h.push(verdictLine(ok, `${o.broken} of ${o.pairs} pairs break it (${pct(o.share)}).` +
-      (o.chance === null ? "" : ` With your marks shuffled at random, ${pct(o.chance)} would; chance did as well ${o.p === 0 ? "in none" : "in " + pct(o.p)} of ${1000} shuffles.`)));
+      (o.chance === null ? "" : ` With your marks shuffled at random, ${pct(o.chance)} would; chance did as well ${o.p === 0 ? "in none" : "in " + pct(o.p)} of 1,000 shuffles.`)));
     if (o.starts < 4) h.push(`<p class="caption">Your pieces give only ${o.starts} different starting points, so this is a weak test.</p>`);
     if (o.bad.length) h.push("<p class='caption'>Pairs that break it:</p><ul>" + o.bad.slice(0, 5).map(b => `<li>${cellName(b.ahead)} started ahead of ${cellName(b.behind)}</li>`).join("") + "</ul>");
   }

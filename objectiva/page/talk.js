@@ -40,7 +40,7 @@ function tkHeard(t) {
 function tkCells(cells) {
   return cells.map(c => { const [cls, label] = TK_BADGE[c.standing] || ["unresolved", c.standing];
     return `<div class="cellrow"><b>${esc(c.attribute)}</b><div class="track" title="its own hold"><div class="fill" style="width:${Math.max(0, Math.min(1, c.state[0])) * 100}%;background:${TK_COLOR[c.standing] || "var(--accent)"}"></div></div>`
-      + `<span class="num">self ${c.state[0].toFixed(2)} · rating ${c.state[1].toFixed(2)}</span><span class="badge ${cls}">${label}</span></div>`; }).join("");
+      + `<span class="num">self ${c.state[0].toFixed(2)} · outside rating ${c.state[1].toFixed(2)}</span><span class="badge ${cls}">${label}</span></div>`; }).join("");
 }
 function tkDraw() {
   const log = $("tkLog");
@@ -70,7 +70,7 @@ async function tkAsk(say) {
     tk.setup = d.setup; tk.lines = d.lines; tk.prev = d.reply.standings;
     if (say) tk.turns.push({ by: "you", text: say, force: d.force, heard: d.heard, mine: d.about_you, small: d.small, questions: d.questions });
     tk.turns.push({ by: "engine", text: d.reply.text, why: d.reply.why, claims: d.reply.claims, cells: d.cells });
-    tkNote(`Time ${+d.clock.toPrecision(4)} · force ${+Number(d.lam).toPrecision(3)} (lets go above ${+Number(d.lam_c).toPrecision(3)})`);
+    tkNote(`Time ${+d.clock.toPrecision(4)} · force ${+Number(d.lam).toPrecision(3)} (critical λc ${+Number(d.lam_c).toPrecision(3)})`);
     $("tkSay").value = "";
   } catch (e) { if (tk === mine) tkNote(problem(e), true); }
   finally { if (tk === mine) { tk.busy = false; tkLock(!!tk.setup); tkDraw(); if (tk.setup) $("tkSay").focus(); } }

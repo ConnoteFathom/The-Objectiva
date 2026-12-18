@@ -1,5 +1,6 @@
 """Updating from GitHub, the app window's icon, and the page's update endpoints, without the network."""
 
+import base64
 import io
 import json
 import os
@@ -9,6 +10,7 @@ import threading
 import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 import zlib
@@ -48,6 +50,30 @@ class GitHub:
         if "/compare/" in url:
             return json.dumps({"commits": [{"commit": {"message": m}} for m in self.since]}).encode()
         raise AssertionError(url)
+
+
+class GitHubTree(GitHub):
+    """The same, also listing each file with its fingerprint and serving files one by one, as GitHub does."""
+
+    def __init__(self, sha: str, files: dict[str, str], key: str | None = None, spoil: str | None = None):
+        super().__init__(sha, files, key)
+        self.files, self.spoil = {k: v.encode() for k, v in files.items()}, spoil
+
+    def __call__(self, url: str, key: str | None) -> bytes:
+        if f"/git/trees/{self.sha}" in url or "/git/blobs/" in url or url.startswith("https://raw.githubusercontent.com/"):
+            self.asked.append((url, key))
+            if self.key and key != self.key and "raw.githubusercontent" not in url:
+                raise update.NeedsKey("GitHub needs a key that can read the repository")
+            if "/git/trees/" in url:
+                return json.dumps({"truncated": False, "tree": [{"path": k, "type": "blob", "mode": "100644", "sha": update.blob_hash(v)}
+                                                                 for k, v in self.files.items()]}).encode()
+            if "/git/blobs/" in url:
+                h = url.rsplit("/", 1)[1]
+                body = next(v for v in self.files.values() if update.blob_hash(v) == h)
+                return json.dumps({"encoding": "base64", "content": base64.b64encode(body).decode()}).encode()
+            rel = urllib.parse.unquote(url.split(f"/{self.sha}/", 1)[1])
+            return b"spoiled" if rel == self.spoil else self.files[rel]
+        return super().__call__(url, key)
 
 
 V1 = {"objectiva/__init__.py": "", "objectiva/web.py": "one", "Start Objectiva.bat": "bat", "old.txt": "gone soon"}
@@ -350,6 +376,72 @@ class Updates(unittest.TestCase):
         self.assertEqual(got, {"auth": 'Bearer github_pat_"x\\'})
 
 
+class OnlyWhatChanged(Updates):
+    """An update fetches only the files that changed, and is the same as fetching the whole version."""
+
+    def zips(self, gh):
+        return [u for u, _ in gh.asked if "/zipball/" in u]
+
+    def raws(self, gh):
+        return sorted(u.rsplit("/", 1)[1] for u, _ in gh.asked if "raw.githubusercontent" in u or "/git/blobs/" in u)
+
+    def test_the_blob_fingerprint_is_gits(self):
+        self.assertEqual(update.blob_hash(b"hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
+
+    def test_only_changed_files_are_downloaded(self):
+        update.apply(GitHub("s1", V1), self.root)  # first install: the whole ZIP
+        gh = GitHubTree("s2", {**V2, "my folder/a b.txt": "spaced"})
+        out = update.apply(gh, self.root)
+        self.assertEqual(self.zips(gh), [])
+        self.assertEqual(self.raws(gh), ["a%20b.txt", "new.txt", "web.py"])
+        self.assertEqual((self.root / "objectiva" / "web.py").read_text(), "two")
+        self.assertEqual((self.root / "my folder" / "a b.txt").read_text(), "spaced")
+        self.assertFalse((self.root / "old.txt").exists())
+        self.assertEqual(out["removed"], ["old.txt"])
+        self.assertEqual(sorted(update.installed(self.root)["files"]), sorted([*V2, "my folder/a b.txt"]))
+
+    def test_a_file_that_arrives_wrong_means_the_whole_zip(self):
+        update.apply(GitHub("s1", V1), self.root)
+        gh = GitHubTree("s2", V2, spoil="objectiva/web.py")
+        update.apply(gh, self.root)
+        self.assertEqual(len(self.zips(gh)), 1)
+        self.assertEqual((self.root / "objectiva" / "web.py").read_text(), "two")
+
+    def test_a_file_changed_here_by_hand_is_fetched_again(self):
+        update.apply(GitHub("s1", V1), self.root)
+        (self.root / "Start Objectiva.bat").write_text("edited")
+        gh = GitHubTree("s2", V2)
+        update.apply(gh, self.root)
+        self.assertIn("Start%20Objectiva.bat", self.raws(gh))
+        self.assertEqual((self.root / "Start Objectiva.bat").read_text(), "bat")
+
+    def test_a_fresh_folder_and_a_big_change_take_the_whole_zip(self):
+        gh = GitHubTree("s1", V1)
+        update.apply(gh, self.root)
+        self.assertEqual(len(self.zips(gh)), 1)
+        many = {**V2, **{f"docs/{i}.md": str(i) for i in range(update.DELTA_MOST + 1)}}
+        gh = GitHubTree("s2", many)
+        update.apply(gh, self.root)
+        self.assertEqual(len(self.zips(gh)), 1)
+
+    def test_a_private_repository_fetches_files_through_github_with_the_key(self):
+        update.save_key("k")
+        update.apply(GitHub("s1", V1, key="k"), self.root)
+        gh = GitHubTree("s2", V2, key="k")
+        update.apply(gh, self.root)
+        self.assertEqual(self.zips(gh), [])
+        self.assertTrue(all("/git/blobs/" in u and k == "k" for u, k in gh.asked if "/git/blobs/" in u or "raw." in u))
+        self.assertEqual((self.root / "new.txt").read_text(), "hello")
+
+    def test_downloaded_ahead_the_same_way(self):
+        update.apply(GitHub("s1", V1), self.root)
+        gh = GitHubTree("s2", V2)
+        update.download(gh, self.root)
+        self.assertEqual(self.zips(gh), [])
+        update.apply(gh, self.root)
+        self.assertEqual((self.root / "objectiva" / "web.py").read_text(), "two")
+
+
 class Icon(unittest.TestCase):
     def test_icon_is_a_valid_png_inside_an_ico(self):
         png = app.icon_png(32)
@@ -487,6 +579,12 @@ class LighterChecks(unittest.TestCase):
                 update.apply(GitHub("s2", self.files(**changed)), self.root)
                 checks.assert_called_once()
             update.apply(GitHub("s1", self.files()), self.root)
+
+    def test_a_change_to_the_page_only_is_not_checked(self):
+        update.apply(GitHub("s1", self.files()), self.root)
+        with mock.patch.object(update, "run_checks") as checks:
+            update.apply(GitHub("s2", self.files(**{"objectiva/page/style.css": "b { }"})), self.root)
+            checks.assert_not_called()
 
     def test_a_fresh_folder_is_always_checked(self):
         with mock.patch.object(update, "run_checks") as checks:

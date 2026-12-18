@@ -71,3 +71,20 @@ class Readings(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReadLikeAConversation(unittest.TestCase):
+    """Read speech reads a turn the way step 1 reads a Conversation, so the two never disagree."""
+
+    def test_used_to_be_is_a_past_self(self):
+        c = one("Sam: I used to be good.")
+        self.assertEqual((c.verdict, c.gloss, c.speaker), ("f", "A past self, “good”, still marked", "Sam"))
+
+    def test_hedges_and_lead_ins_are_not_part_of_the_word(self):
+        c = one("Honestly I think I am a decent writer.")
+        self.assertIn("“decent writer”", c.gloss)
+        self.assertEqual(c.whose_i, "asserting")
+
+    def test_words_around_a_claim_claim_nothing(self):
+        c = one("Riley: No offense, but you are not a good writer.")
+        self.assertEqual((c.verdict, c.text), ("f", "you are not a good writer"))

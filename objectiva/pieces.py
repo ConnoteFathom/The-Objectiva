@@ -6,17 +6,15 @@ engine ran on, the settings from Advanced, and the observations (your marks, as 
 They are kept in one file, pieces.json, next to the GitHub key (update.key_file), so they outlast
 the browser and every update. Saving a piece under a name that is already there replaces it.
 
-A piece also keeps its blind tests: marks made before the engine's answers were shown (the Blind
-test window on the page). They are kept apart from the ordinary marks and are never replaced by a
-save. "seen" says whether the engine's answers for the piece have ever been shown; a test of a piece
-nobody had seen predicted is "fresh", the strongest evidence there is. Blind tests can be taken
-back (undo_tests, for the set just done) or cleared (reset_tests); either puts "seen" back to what it
-was before the piece's first test, so its next test counts again.
+"seen" says whether the engine's answers for the piece have ever been shown. A piece may also hold
+blind tests ("blind"), marks made before the answers were shown, from the Blind test window that
+earlier versions had (removed in v1.2, owner's choice: not in use). They are kept as they were and
+never replaced by a save, so nothing saved is lost.
 
 Talks with the engine are not pieces: each is a file in the talk folder (talks.py).
 
 "auto" holds the marks of the second coder (marker.py), with its reasons.
-They are kept apart from your own marks and never count in a blind test, and they last only until
+They are kept apart from your own marks, and they last only until
 the app closes: each start clears them (clear_auto), so the app always begins in base mode.
 """
 
@@ -24,7 +22,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 from . import update
 from .observe import clean as clean_observed
@@ -145,64 +143,6 @@ def save(piece) -> list[dict]:
 
 def delete(name: str) -> list[dict]:
     pieces = [p for p in load() if p["name"].lower() != str(name).lower()]
-    _write(pieces)
-    return pieces
-
-
-def add_test(name: str, marks) -> list[dict]:
-    """Keep one blind test of a piece. Its answers have now been shown, so the piece counts as seen."""
-    marks = clean_observed(marks)
-    if not marks:
-        raise ValueError("a blind test needs at least one mark")
-    pieces = load()
-    p = _find(pieces, name)
-    tests = p.setdefault("blind", [])
-    at = datetime.now()
-    while any(t.get("at") == at.isoformat(timespec="milliseconds") for t in tests):  # two tests in one millisecond
-        at += timedelta(milliseconds=1)
-    tests.append({"at": at.isoformat(timespec="milliseconds"), "marks": marks,  # to the millisecond, so undo can name it
-                  "fresh": p.get("seen") is False and not tests})
-    del tests[:-MAX_TESTS]
-    p["seen"] = True
-    _write(pieces)
-    return pieces
-
-
-def _take_back(p: dict, keep: list[dict]) -> None:
-    """Leave only `keep` of a piece's blind tests. With none left, "seen" goes back to what it was
-    before its first test: a first test was fresh only if the answers had never been shown."""
-    old = p.get("blind") or []
-    if len(keep) == len(old):
-        return
-    p["blind"] = keep
-    if not keep:
-        p["seen"] = not old[0].get("fresh")
-
-
-def undo_tests(tests) -> list[dict]:
-    """Take back blind tests, given as [{"name", "at"}], as if they had never been taken."""
-    if not isinstance(tests, list) or not tests:
-        raise ValueError("say which blind tests to take back")
-    pieces = load()
-    ats: dict[int, set] = {}
-    for t in tests:
-        if isinstance(t, dict):
-            p = _find(pieces, t.get("name") or "")
-            ats.setdefault(id(p), set()).add(str(t.get("at") or ""))
-    for p in pieces:
-        if id(p) in ats:
-            _take_back(p, [x for x in p.get("blind") or [] if x.get("at") not in ats[id(p)]])
-    _write(pieces)
-    return pieces
-
-
-def reset_tests(names=None) -> list[dict]:
-    """Clear every blind test of the named pieces (all pieces when no names are given)."""
-    pieces = load()
-    if names is not None and not isinstance(names, list):
-        raise ValueError("names must be a list")
-    for p in pieces if names is None else [_find(pieces, n) for n in names]:
-        _take_back(p, [])
     _write(pieces)
     return pieces
 

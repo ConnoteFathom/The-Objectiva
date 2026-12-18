@@ -9,7 +9,7 @@ $("helpBtn").onclick = () => {
   showTab(t && document.querySelector(`[data-page="${t}"]`) ? t : "start"); $("help").showModal();
 };
 $("helpClose").onclick = () => $("help").close();
-$("aboutBtn").onclick = () => $("about").showModal();
+$("aboutBtn").onclick = () => { $("help").close(); $("about").showModal(); };  // one window at a time, not one on top of another
 $("aboutClose").onclick = () => $("about").close();
 let concepts = null, termCur = "asis";
 async function loadTerms() {
