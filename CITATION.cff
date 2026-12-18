@@ -13,6 +13,10 @@ authors:
     family-names: Craven
     alias: ConnoteFathom
 type: software
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25363902
+    description: "Zenodo record: the write-up and both frameworks"
 license: Apache-2.0
 repository-code: "https://github.com/ConnoteFathom/The-Objectiva"
 url: "https://claude.ai/artifact/4UwvVguwKRUyiDCNN637Mx"
