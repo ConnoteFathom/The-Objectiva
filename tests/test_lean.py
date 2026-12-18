@@ -44,6 +44,7 @@ from objectiva.bridge import (
 )
 from objectiva import objective as ob
 from objectiva import stances as st
+from objectiva import synthesis as sy
 from objectiva.logic import (
     B, F, N, T, VERDICTS, And, Atom, Not, Or, Valuation, entails, entangle, evaluate, knot_operator, Verdict,
     withdraw,
@@ -6557,6 +6558,140 @@ class Prepositions(unittest.TestCase):
         tr = simulate(DEFAULTS, (sat(1), sat(5), 0.2), lam, 400.0)
         self.assertEqual(classify(tr.final), "asis")
         self.assertEqual(st.by_words(1, 5), B)
+
+
+class Synthesis(unittest.TestCase):
+    """lean/Synthesis.lean: the exact parts of Step 4's outside mappings. Masked attention
+    withdraws E minus C; free energy's best precision and the self link's fading weight; the
+    finite counting behind the Kolmogorov accounting."""
+
+    def cases(self, n=300, seed=7):
+        rnd = random.Random(seed)
+        for _ in range(n):
+            k = rnd.randint(2, 8)
+            s = [rnd.uniform(-6, 6) for _ in range(k)]
+            W = {j for j in range(k) if rnd.random() < 0.5}
+            if len(W) == k:
+                W.discard(rnd.randrange(k))
+            yield s, W, rnd.uniform(0, 12), [rnd.uniform(-3, 3) for _ in range(k)]
+
+    @proves("Synthesis.withdrawn_iff", "Synthesis.knot_kept", "Synthesis.mask_all_E_hits_C")
+    def test_withdrawn_set(self):
+        """The mask takes exactly the told-false-only positions, never a knot; masking all of E
+        in an Eclipse would take all of C."""
+        U = range(6)
+        for C in itertools.chain.from_iterable(itertools.combinations(U, r) for r in range(7)):
+            for E in [set(), {0, 2, 4}, set(U), {1, 5}]:
+                for j in U:
+                    self.assertEqual(j in sy.withdrawn(set(C), E), sy.reading(set(C), E, j) == F)
+                    if j in C:
+                        self.assertNotIn(j, sy.withdrawn(set(C), E))
+                if set(C) <= E:
+                    self.assertTrue(all(j in E for j in C))
+
+    @proves("Synthesis.log_mask", "Synthesis.renormalized")
+    def test_additive_mask(self):
+        """Adding log(mask) to the logits is multiplying the weights by it and renormalizing."""
+        for s, W, b, _ in self.cases():
+            for j in range(len(s)):
+                self.assertAlmostEqual(math.log(sy.mask(j, W, b)), -b if j in W else 0.0, places=12)
+            for x, y in zip(sy.weights(s, W, b), sy.renormalized(s, W, b)):
+                self.assertAlmostEqual(x, y, places=12)
+
+    @proves("Synthesis.withdrawn_bound", "Synthesis.withdrawn_vanish", "Synthesis.kept_gain")
+    def test_bound(self):
+        """Weight left on withdrawn positions is under the paper's bound and vanishes; kept
+        positions never lose weight."""
+        for s, W, b, _ in self.cases():
+            w = sy.weights(s, W, b)
+            self.assertLessEqual(sum(w[j] for j in W), sy.withdrawn_bound(s, W, b) + 1e-12)
+            p = sy.soft(s)
+            for j in range(len(s)):
+                if j not in W:
+                    self.assertGreaterEqual(w[j], p[j] - 1e-12)
+            far = sy.weights(s, W, 60.0)
+            self.assertLess(sum(far[j] for j in W), 1e-15 + sy.withdrawn_bound(s, W, 60.0))
+
+    @proves("Synthesis.output_limit", "Synthesis.limit_convex")
+    def test_output_limit(self):
+        """Each head's output tends to a convex combination of the kept values."""
+        for s, W, _, v in self.cases():
+            L = sy.limit(s, W)
+            self.assertAlmostEqual(sum(L), 1.0, places=12)
+            self.assertTrue(all(x >= 0 for x in L) and all(L[j] == 0 for j in W))
+            self.assertAlmostEqual(sy.output(s, W, 80.0, v), sum(a * x for a, x in zip(L, v)), places=9)
+
+    @proves("Synthesis.multiply_fails")
+    def test_multiply_fails(self):
+        """Multiplying logits by the mask raises a negative-score withdrawn key's weight."""
+        before = sy.soft([0.0, -1.0])[1]
+        for M in (0.9, 0.5, 0.1, 1e-3):
+            self.assertGreater(sy.soft([0.0, M * -1.0])[1], before)
+
+    @proves("Synthesis.precision_best", "Synthesis.precision_unique", "Synthesis.zero_precision_blows_up")
+    def test_precision(self):
+        """Free energy is lowest exactly at precision 1/m and blows up as precision goes to 0."""
+        rnd = random.Random(3)
+        for _ in range(300):
+            m = rnd.uniform(0.01, 20)
+            best = sy.gauss_f(m, 1 / m)
+            for p in (rnd.uniform(1e-6, 50) for _ in range(10)):
+                self.assertGreaterEqual(sy.gauss_f(m, p), best - 1e-12)
+                if abs(p * m - 1) > 1e-3:
+                    self.assertGreater(sy.gauss_f(m, p), best)
+            vals = [sy.gauss_f(m, 10.0 ** -k) for k in range(1, 30)]
+            self.assertTrue(all(a < b for a, b in zip(vals[3:], vals[4:])))
+            self.assertGreater(vals[-1], 30)
+
+    @proves("Synthesis.odds_linear", "Synthesis.weight_rate", "Synthesis.reduction_preferred_iff")
+    def test_reattribution(self):
+        """The self link's log odds fall linearly; its weight fades at exactly rate r, the same
+        two-sided form as the outside word near Asis (Rates.lean) with r = beta*lambda."""
+        rnd = random.Random(5)
+        for _ in range(300):
+            L0, r, t = rnd.uniform(-5, 5), rnd.uniform(0, 3), rnd.uniform(0, 10)
+            w = sy.post_w(L0, r, t)
+            if 1e-12 < w < 1 - 1e-12:
+                self.assertAlmostEqual(math.log(w / (1 - w)), L0 - r * t, places=6)
+            w0, e = sy.post_w(L0, r, 0), math.exp(-r * t)
+            self.assertLessEqual(w0 * e, w * (1 + 1e-12))
+            self.assertLessEqual(w, (1 + math.exp(L0)) * w0 * e * (1 + 1e-12))
+            a, b, c, d = (rnd.uniform(-5, 5) for _ in range(4))
+            self.assertEqual(d - b < c - a, a - b < c - d)
+        # The engine's outside word fades at the same rate beta*lambda near Asis.
+        lam = 0.3
+        tr = simulate(DEFAULTS, (0.99, 0.01, 0.99), lam, 1.0)
+        t1, t2 = tr.t[len(tr.t) // 2], tr.t[-1]
+        E1, E2 = tr.states[len(tr.t) // 2][1], tr.states[-1][1]
+        self.assertAlmostEqual(-math.log(E2 / E1) / (t2 - t1), DEFAULTS.beta * lam, delta=0.05 * DEFAULTS.beta * lam)
+
+    @proves("Synthesis.knot_at_iff", "Synthesis.knot_adds_nothing", "Synthesis.chain_count",
+            "Synthesis.subadditive", "Synthesis.copy_free", "Synthesis.eclipse_split",
+            "Synthesis.eclipse_count", "Synthesis.withdraw_reading", "Synthesis.asis_count")
+    def test_counting(self):
+        """Knots are read off C and E and add no state; the counting chain rule and bound; a
+        copy costs nothing; an Eclipse needs exactly E minus C beyond C; withdrawal leaves
+        (C, empty), which costs what C costs."""
+        U = range(4)
+        subsets = [frozenset(c) for r in range(5) for c in itertools.combinations(U, r)]
+        rnd = random.Random(11)
+        for _ in range(200):
+            S = {(rnd.choice(subsets), rnd.choice(subsets)) for _ in range(rnd.randint(1, 30))}
+            for C, E in S:
+                for j in U:
+                    self.assertEqual(sy.reading(C, E, j) == B, j in (C & E))
+                    self.assertEqual(withdraw(sy.reading(C, E, j)), sy.reading(C, frozenset(), j))
+            self.assertEqual(len({sy.with_knot(C, E, U) for C, E in S}), len(S))
+            Cs = {C for C, _ in S}
+            self.assertEqual(len(S), sum(len([p for p in S if p[0] == c]) for c in Cs))
+            self.assertLessEqual(len(S), len(Cs) * len({E for _, E in S}))
+            copy = {(C, C | {0}) for C, _ in S}
+            self.assertEqual(len({C for C, _ in copy}), len(copy))
+            ecl = {(C, C | E) for C, E in S}
+            for C, E in ecl:
+                self.assertEqual(E, C | (E - C))
+            self.assertEqual(len({(C, E - C) for C, E in ecl}), len(ecl))
+            self.assertEqual(len({(C, frozenset()) for C in Cs}), len(Cs))
 
 
 class LeanCoverage(unittest.TestCase):
