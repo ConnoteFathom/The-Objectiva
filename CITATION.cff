@@ -19,8 +19,8 @@ identifiers:
     value: 10.5281/zenodo.25364336
     description: "Zenodo record: the write-up and both framework papers"
   - type: doi
-    value: 10.5281/zenodo.25363902
-    description: "Zenodo archive of release v1.0"
+    value: 10.5281/zenodo.25363901
+    description: "Zenodo archive of the code, all versions (resolves to the newest release)"
 license: Apache-2.0
 repository-code: "https://github.com/ConnoteFathom/The-Objectiva"
 url: "https://claude.ai/artifact/4UwvVguwKRUyiDCNN637Mx"
