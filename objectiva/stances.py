@@ -58,3 +58,41 @@ def reading(c: float, e: float) -> Verdict:
     """A state reads told true when the self has a hold (C > 0), told false when there is a
     "not" (E > 0): the reader's rule for words (text.py)."""
     return Verdict(int(c > 0), int(e > 0))
+
+
+# With, as, from, by (lean/Prepositions.lean): each word its own relation.
+# As = reading(c, e) above. From = which side told it. With = a group heard together.
+# By = the reader's rule on the words said.
+
+
+def from_self(c: float) -> Verdict:
+    """The part of a state told by the self: its hold."""
+    return Verdict(int(c > 0), 0)
+
+
+def from_other(e: float) -> Verdict:
+    """The part told by others: the outside "not"."""
+    return Verdict(0, int(e > 0))
+
+
+def with_verdict(verdicts) -> Verdict:
+    """The verdict of a "we": every member's verdict heard together (entangled)."""
+    out = N
+    for v in reversed(list(verdicts)):
+        out = entangle(v, out)
+    return out
+
+
+def by_words(told_true: int, told_false: int) -> Verdict:
+    """The words' verdict by the reader's rule: any told-true record, any told-false record."""
+    return Verdict(int(told_true > 0), int(told_false > 0))
+
+
+def from_self_home(S: Stance) -> bool:
+    """Lives a wounded way from the self (true) and takes home from the self (true)."""
+    return S.t
+
+
+def from_other_home(S: Stance) -> bool:
+    """Lives a wounded way from others (false) and takes home, which others tell as neither."""
+    return S.f and S.n
