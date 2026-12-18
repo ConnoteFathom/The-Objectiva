@@ -286,7 +286,7 @@ document.addEventListener("keydown", ev => { if (ev.key !== "Escape" || ev.targe
   const count = f => { const t = f.stmts.filter(n => n.kind === "theorem").length; return `${plural(t, "theorem")}${f.stmts.length > t ? ` · ${plural(f.stmts.length - t, "definition")}` : ""}`; };
 
   document.getElementById("counts").innerHTML = [
-    [thms, "theorems"], [nodes.length - thms, "definitions"], [data.files.length, "files"],
+    [thms, "theorems"], [nodes.length - thms, "definitions"], [data.files.length, "files"], [(data.lines || 0).toLocaleString("en-US"), "lines of Lean"],
     [edges.length, "uses"], [cross, "across files"], [data.sorry || 0, "taken on trust", "zero"]
   ].map(([v, l, c]) => `<div class="${c || ""}"><b>${v}</b><span>${l}</span></div>`).join("");
   document.getElementById("names").innerHTML = nodes.map(n => `<option value="${esc(n.id)}">`).join("");

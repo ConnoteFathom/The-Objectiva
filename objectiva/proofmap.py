@@ -63,8 +63,10 @@ def build(lean_dir: Path = LEAN_DIR) -> dict:
     bodies: dict[str, str] = {}
     imports: dict[str, list[str]] = {}
     sorry = 0
+    lines: dict[str, int] = {}
     for p in paths:
         mod, src = p.stem, p.read_text(encoding="utf-8")
+        lines[mod] = src.count("\n")
         imports[mod] = [i for i in re.findall(r"^(?:public\s+)?import\s+(\w+)\s*$", src, re.M) if i in mods]
         clean = re.sub(r"--.*", " ", re.sub(r"/-.*?-/", " ", src, flags=re.S))
         sorry += len(re.findall(r"\bsorry\b|^\s*axiom\s", clean, re.M))
@@ -104,9 +106,11 @@ def build(lean_dir: Path = LEAN_DIR) -> dict:
             for c in cands:
                 if c != n["id"] and c.split(".")[0] in seen:
                     edges.add((n["id"], c))
-    files = [{"id": m, "group": GROUPS.get(m, "Exonegalysis"), "desc": file_desc.get(m, ""), "imports": imports[m]}
+    files = [{"id": m, "group": GROUPS.get(m, "Exonegalysis"), "desc": file_desc.get(m, ""), "imports": imports[m],
+              "lines": lines[m]}
              for m in mods]
-    return {"files": files, "nodes": nodes, "edges": [list(e) for e in sorted(edges)], "sorry": sorry}
+    return {"files": files, "nodes": nodes, "edges": [list(e) for e in sorted(edges)], "sorry": sorry,
+            "lines": sum(lines.values())}
 
 
 @lru_cache(maxsize=1)
