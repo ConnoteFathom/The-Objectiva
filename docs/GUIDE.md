@@ -20,7 +20,7 @@ Everything runs on your own computer, by built-in rules. Nothing is sent to any 
 
 ### Where things stand
 
-- **The mathematics is proved.** Every claim in the papers that can be proved has been, and more: 1,036 theorems in 53 files, checked by the Lean proof checker with no gaps (see *What is proved about these numbers*).
+- **The mathematics is proved.** Every claim in the papers that can be proved has been, and more: 1,068 theorems in 54 files, checked by the Lean proof checker with no gaps (see *What is proved about these numbers*).
 - **The reading of real words is not yet valid on real people.** The step that turns words into the engine's numbers has been checked against two outside measures (an AI model's drift from its usual self, and relapse in a sobriety forum), each run twice, and did no better than chance. So the endings the app gives for real text are readings, a way of looking at the words, not measurements of a person.
 - **Outside tests are paused.** They will start again only with data where reading from words alone clearly works. Until then, the app is a tool for exploring the frameworks and for marking your own pieces.
 
@@ -339,7 +339,7 @@ The **certifier** (the paper's Algorithm 1) tracks a lower and upper bound and n
 
 ### What is proved about these numbers
 
-Every result below is proved in Lean (the `lean/` folder: 1,036 theorems in 53 files, none skipped and no extra assumptions) and has a matching check against the engine's code, so an update that breaks one is not installed. These proofs are about the equations once the numbers are known; they say nothing about whether the numbers read from real words are right.
+Every result below is proved in Lean (the `lean/` folder: 1,068 theorems in 54 files, none skipped and no extra assumptions) and has a matching check against the engine's code, so an update that breaks one is not installed. These proofs are about the equations once the numbers are known; they say nothing about whether the numbers read from real words are right.
 
 - **Above λ꜀** every self-description with any claim left comes home to Asis, and so does one at exactly λ꜀ (with the app's constants).
 - **λ꜀ is a real tipping point.** Just below it both Holds and Let go attract starts; a self lost under a weak force comes home if the force is raised above λ꜀ for a while and then lowered again.
@@ -347,6 +347,7 @@ Every result below is proved in Lean (the `lean/` folder: 1,036 theorems in 53 f
 - **Nothing circles forever.** At the app's constants every path with a self settles at a resting point, at every force. For other constants this is an open problem.
 - **Groups.** Selves linked by restoration (the Confinite network, in the engine but not yet on the main screen) come home whenever one self would. When some have let go, each one is lost, comes home, or is held back by a one-way link to a lost one. Groups have their own threshold curve and lasting Eclipse, with no jumps however the members start.
 - **No fractal edges.** The line between coming home and not is an ordinary smooth surface, not a fractal.
+- **The paper's Step 4 links.** The attention mask withdraws exactly the positions told false and not told true, and the weight it leaves on them shrinks like e^(−βλ). Free energy is lowest at precision 1 over the mean square error and rises without bound as precision goes to 0, so withdrawal is not switching the outside word off; under steady evidence against the self link, its weight fades at exactly the rate βλ at which the outside word fades. The knot adds no information beyond C and E, and in an Eclipse what has to be told beyond C is exactly the withdrawn part. Kolmogorov complexity itself cannot be computed, and the mapping onto brain layers is interpretation, so neither is proved.
 - **Relapse kicks.** The paper's example kick sizes at constants (1, 1, 3, 4, 1) are proved by running Algorithm 1 in exact fractions inside Lean.
 
 What is still open, and the evidence for each, is in [The Objectiva in plain language](https://claude.ai/artifact/LhKr5KsAwmmQjPXmzjAfQy#limits).
@@ -403,7 +404,7 @@ The marks in **My pieces** agree with the engine (33 of 33), but they were made 
 
 The measures themselves worked (days sober clearly predicts a reset), so the weak link is the reader that turns words into C, E and A, not the proved equations. Outside tests are paused until there is data where reading from words alone clearly works. Details are in the [write-up](https://claude.ai/artifact/LhKr5KsAwmmQjPXmzjAfQy#evidence).
 
-Not built yet: the paper's Step 4 mappings (free energy, Kolmogorov complexity, the attention mask).
+The paper's Step 4 links to outside ideas (free energy, Kolmogorov complexity, the attention mask) are not part of the app, which has no attention heads and no generative model. What is exact in them is proved (see *What is proved about these numbers*); the rest is interpretation.
 
 ## How it was made
 

@@ -156,4 +156,4 @@ The report lists, for each check, what the paper reports and what the engine get
 
 ## Not yet built
 
-The Step 4 mappings (free energy, Kolmogorov complexity, the attention mask). Coupling between speakers is built as options: "we" links with the coupling ω, rivals κ, rehearsal ρ and a shared "not".
+The paper's Step 4 links to outside ideas are not app features, because the app has no attention heads and no generative model. Their exact parts are proved in `lean/Synthesis.lean`: the attention mask on E ∖ C and its bound, free energy's best precision and the self link's fading weight (the same rate βλ as the outside word), and the counting behind the Kolmogorov accounting. Kolmogorov complexity itself cannot be computed, and the mapping onto brain layers is interpretation. Coupling between speakers is built as options: "we" links with the coupling ω, rivals κ, rehearsal ρ and a shared "not".
