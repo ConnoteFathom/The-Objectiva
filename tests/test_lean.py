@@ -6413,6 +6413,152 @@ class Stances(unittest.TestCase):
         self.assertNotIn(st.KLEENE, homes)
 
 
+class Prepositions(unittest.TestCase):
+    """lean/Prepositions.lean: with, as, from, by each get their own meaning. As = the state's
+    reading; from = which side told it (self's hold, others' "not"); with = a group heard
+    together; by = the reader's rule on the words."""
+
+    WOUNDED = ((0.9, 0.1, 1.0), (0.05, 0.95, 0.1), (0.5, 0.5, 0.5))
+
+    @proves("Prepositions.as_from_both", "Prepositions.from_self_withdraw", "Prepositions.from_sides",
+            "Prepositions.from_asis", "Prepositions.reading_both_iff", "Prepositions.wounded_moment_apart",
+            "Prepositions.eclipse_from")
+    def test_from_parts(self):
+        """As is from-self and from-other heard together; from-self is as with the "not" withdrawn;
+        at Asis self true, others neither; at a wounded moment the three differ; at an Eclipse
+        others tell false while the self still tells true."""
+        for c in (0.0, 1e-9, 0.4, 1.0):
+            for e in (0.0, 1e-9, 0.6, 1.0):
+                self.assertEqual(st.reading(c, e), entangle(st.from_self(c), st.from_other(e)))
+                self.assertEqual(st.from_self(c), withdraw(st.reading(c, e)))
+                self.assertEqual(st.from_self(c).d, 0)
+                self.assertEqual(st.from_other(e).a, 0)
+                self.assertEqual(st.reading(c, e) == B, c > 0 and e > 0)
+                if c > 0 and e > 0:
+                    self.assertEqual((st.reading(c, e), st.from_self(c), st.from_other(e)), (B, T, F))
+        self.assertEqual((st.from_self(1.0), st.from_other(0.0)), (T, N))
+        eclipses = [eq for eq in eclipse_equilibria(DEFAULTS, 0.5 * lambda_c(DEFAULTS)) if 0 < eq[0] <= eq[1]]
+        self.assertTrue(eclipses)
+        for C, E, _ in eclipses:
+            self.assertEqual((st.from_other(E), st.from_self(C), st.reading(C, E)), (F, T, B))
+
+    @proves("Prepositions.wounded_from", "Prepositions.from_self_lives_iff", "Prepositions.from_other_lives_iff")
+    def test_from_way(self):
+        """On a wounded way, from the self reads true and from others false at every moment."""
+        for p, lam in list(draws(30))[:20]:
+            for s0 in self.WOUNDED:
+                for C, E, A in simulate(p, s0, lam, 1.0).states:
+                    self.assertEqual((st.from_self(C), st.from_other(E)), (T, F))
+        for S in st.ALL:
+            self.assertEqual(S.admits(T), S.t)
+            self.assertEqual(S.admits(F), S.f)
+
+    @proves("Prepositions.from_self_home_count", "Prepositions.from_other_home_count",
+            "Prepositions.classical_from_self_not_as", "Prepositions.kleene_from_other")
+    def test_from_home(self):
+        """8 stances come home from the self (classical too, which can't as); 4 from others
+        (Kleene and FDE, not classical or LP)."""
+        self.assertEqual(sum(st.from_self_home(S) for S in st.ALL), 8)
+        self.assertEqual(sum(st.from_other_home(S) for S in st.ALL), 4)
+        self.assertTrue(st.from_self_home(st.CLASSICAL))
+        self.assertFalse(st.CLASSICAL.homecoming())
+        self.assertEqual([st.from_other_home(S) for S in (st.KLEENE, st.CLASSICAL, st.LP, st.FDE)],
+                         [True, False, False, True])
+
+    @proves("Prepositions.lost_from_self")
+    def test_lost_from(self):
+        """A lost self reads neither from itself for good."""
+        for p, lam in list(draws(30))[:20]:
+            for C, E, A in simulate(p, (0.0, 0.6, 0.4), lam, 50.0).states:
+                self.assertEqual(st.from_self(C), N)
+
+    @proves("Prepositions.with_nil", "Prepositions.with_cons", "Prepositions.with_single",
+            "Prepositions.with_pair", "Prepositions.le_chain", "Prepositions.with_member_le",
+            "Prepositions.le_vB_eq", "Prepositions.with_wounded", "Prepositions.with_true_false")
+    def test_with_group(self):
+        """A group heard together keeps everything any member holds; one wounded member, or one
+        told true and one told false, makes the group read both; with oneself is as."""
+        self.assertEqual(st.with_verdict([]), N)
+        for u, v, w in product(VERDICTS, repeat=3):
+            self.assertTrue(u <= v <= w if (u <= v and v <= w) else True)
+            if u <= v and v <= w:
+                self.assertTrue(u <= w)
+        for n in range(1, 5):
+            for group in product(VERDICTS, repeat=n):
+                g = st.with_verdict(group)
+                self.assertEqual(g, entangle(group[0], st.with_verdict(group[1:])))
+                for v in group:
+                    self.assertTrue(v <= g)
+                if B in group or (T in group and F in group):
+                    self.assertEqual(g, B)
+        for v in VERDICTS:
+            self.assertEqual(st.with_verdict([v]), v)
+            self.assertEqual(B <= v, v == B)
+            for w in VERDICTS:
+                self.assertEqual(st.with_verdict([v, w]), entangle(v, w))
+
+    @proves("Prepositions.with_iff_ent_closed", "Prepositions.ent_closed_with", "Prepositions.with_count",
+            "Prepositions.classical_not_with")
+    def test_with_stances(self):
+        """A stance can identify with every group of its own verdicts exactly when it keeps
+        entangling (14 of 16); classical holds t and f but not the pair together."""
+        for S in st.ALL:
+            held = [v for v in VERDICTS if S.admits(v)]
+            pairs = all(S.admits(st.with_verdict([u, w])) for u in held for w in held)
+            self.assertEqual(pairs, S.ent_closed())
+            if S.ent_closed():
+                for n in range(1, 4):
+                    for group in product(held, repeat=n):
+                        self.assertTrue(S.admits(st.with_verdict(group)))
+        self.assertEqual(sum(S.ent_closed() for S in st.ALL), 14)
+        self.assertTrue(st.CLASSICAL.admits(T) and st.CLASSICAL.admits(F))
+        self.assertFalse(st.CLASSICAL.admits(st.with_verdict([T, F])))
+
+    @proves("Prepositions.with_group_wounded", "Prepositions.with_group_lives_iff")
+    def test_with_paths(self):
+        """Selves on their own paths: while one starts wounded the group reads both throughout."""
+        for p, lam in list(draws(30))[:10]:
+            runs = [simulate(p, s0, lam, 1.0).states for s0 in ((0.6, 0.0, 1.0), (0.0, 0.5, 0.5), (0.3, 0.4, 0.6))]
+            for moment in zip(*runs):
+                self.assertEqual(st.with_verdict(st.reading(C, E) for C, E, A in moment), B)
+
+    @proves("Prepositions.sat_pos_iff", "Prepositions.by_is_as_at_start", "Prepositions.sat_le_one'",
+            "Prepositions.sat_zero'")
+    def test_by_start(self):
+        """At the start the words' verdict and the state's verdict agree (n/(n+1) > 0 iff n > 0)."""
+        sat = lambda n: n / (n + 1)
+        for tt in range(5):
+            for tf in range(5):
+                self.assertEqual(sat(tt) > 0, tt > 0)
+                self.assertLessEqual(sat(tt), 1)
+                self.assertEqual(st.reading(sat(tt), sat(tf)), st.by_words(tt, tf))
+        self.assertEqual(sat(0), 0)
+
+    @proves("Prepositions.by_grows", "Prepositions.by_knot_stays", "Prepositions.by_never_true",
+            "Prepositions.by_withdraw")
+    def test_by_words(self):
+        """More words never take a verdict back; a knot stays a knot; only withdrawal unties it."""
+        for a, b, c, d in product(range(3), repeat=4):
+            self.assertTrue(st.by_words(a, b) <= st.by_words(a + c, b + d))
+            if st.by_words(a, b) == B:
+                self.assertEqual(st.by_words(a + c, b + d), B)
+            self.assertEqual(withdraw(st.by_words(a, b)), st.by_words(a, 0))
+
+    @proves("Prepositions.by_agrees_on_way", "Prepositions.by_parts_at_home")
+    def test_by_way(self):
+        """Along the path from the words, as and by agree at every moment; above λc the state comes
+        home (true) while the words stay both."""
+        sat = lambda n: n / (n + 1)
+        for p, lam in list(draws(30))[:10]:
+            for tt, tf in ((1, 0), (2, 3), (1, 5)):
+                for C, E, A in simulate(p, (sat(tt), sat(tf), 0.5), lam, 1.0).states:
+                    self.assertEqual(st.reading(C, E), st.by_words(tt, tf))
+        lam = 1.5 * lambda_c(DEFAULTS)
+        tr = simulate(DEFAULTS, (sat(1), sat(5), 0.2), lam, 400.0)
+        self.assertEqual(classify(tr.final), "asis")
+        self.assertEqual(st.by_words(1, 5), B)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
