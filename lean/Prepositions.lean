@@ -145,7 +145,8 @@ theorem from_self_home_count : (all.filter fromSelfHome).length = 8 := by decide
 theorem from_other_home_count : (all.filter fromOtherHome).length = 4 := by decide
 
 /-- The classical stance comes home from the self, though not as. -/
-theorem classical_from_self_not_as : fromSelfHome classical = true ∧ homecoming classical = false := by
+theorem classical_from_self_not_as :
+    fromSelfHome classical = true ∧ homecoming classical = false := by
   decide
 
 /-- Kleene's stance comes home from others; the classical one and LP do not. -/
