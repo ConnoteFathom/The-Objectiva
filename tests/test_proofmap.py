@@ -22,6 +22,12 @@ class ProofMap(unittest.TestCase):
             self.assertEqual(sum(n["file"] == p.stem for n in self.map["nodes"]), count, p.stem)
         self.assertEqual(len(self.ids), len(self.map["nodes"]))
 
+    def test_line_count(self):
+        lean = sorted(proofmap.LEAN_DIR.glob("*.lean"))
+        each = {p.stem: p.read_text(encoding="utf-8").count("\n") for p in lean}
+        self.assertEqual({f["id"]: f["lines"] for f in self.map["files"]}, each)
+        self.assertEqual(self.map["lines"], sum(each.values()))
+
     def test_nothing_assumed(self):
         self.assertEqual(self.map["sorry"], 0)
 
