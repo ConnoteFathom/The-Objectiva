@@ -8,10 +8,10 @@ outside the app:
 
     Holds          nothing against it          "I am kind."
     Unsettled      held, but rated against     "You say I am not kind. I am kind."
-    Losing hold    the rating is winning and   "I do not know if I am kind."
+    Losing hold    the outside rating is winning and   "I do not know if I am kind."
                    it is heading to let go
     Let go         its own hold is gone        "I was told I am not kind."
-    Defined by     the rating is above its     "I am not kind, and I am still kind."
+    Defined by     the outside rating is above its     "I am not kind, and I am still kind."
     what it is not hold and it is not letting  ("I am not what I am. I am what you are." for its self)
                    go
     Displaced      a rival holds its place     "I am not kind now. I am cold."
@@ -50,7 +50,7 @@ NOTHING = "..."  # the stored line for a turn with no claim in it: time passes, 
 
 NAME = re.compile(r"^[^:>\n]{1,40}$")
 TALK_LIMIT = 90  # turns; each one can add two lines and run_lines takes 200
-HOLD_TOL = 0.05  # a rating below this is not yet a push; a self below it is gone
+HOLD_TOL = 0.05  # an outside rating below this is not yet a push; a self below it is gone
 
 STANDINGS = {
     "holds": "Holds",
@@ -100,17 +100,17 @@ def answer(attribute: str, how: str, pushed: bool, rival: str | None) -> tuple[s
         return claim(x), claim(x), f"{x} is held and nothing stands against it, so it says so."
     if how == "unsettled":
         said = f"You say I am not {x}. {claim(x)}" if pushed else f"I am still {x}." if x != "self" else "I am still what I am."
-        why = f"{x} is still held (its own hold is above the rating against it) but pushed against, so it answers and holds."
+        why = f"{x} is still held (its own hold is above the outside rating against it) but pushed against, so it answers and holds."
         return said, claim(x), why
     if how == "losing":
         said = "I do not know what I am." if x == "self" else f"I do not know if I am {x}."
-        return said, None, f"the rating against {x} is above its own hold and it is heading to let go, so it no longer claims it."
+        return said, None, f"the outside rating against {x} is above its own hold and it is heading to let go, so it no longer claims it."
     if how == "letgo":
         said = "I was told I am not what I am." if x == "self" else f"I was told I am not {x}."
         return said, None, f"its own hold on {x} is gone, so it only reports what it was told."
     if how == "eclipse":
         said = "I am not what I am. I am what you are." if x == "self" else f"I am not {x}, and I am still {x}."
-        return said, None, f"the rating against {x} is above its own hold, yet it is not letting go, so it speaks the self it is carried through."
+        return said, None, f"the outside rating against {x} is above its own hold, yet it is not letting go, so it speaks the self it is carried through."
     if how == "displaced":
         said = f"I am not {x} now. I am {rival}." if rival else f"I am not {x} now."
         return said, None, f"a rival ({rival or 'another word'}) has taken the place of {x}."
@@ -193,7 +193,7 @@ ABOUT = ("The Objectiva tests two frameworks, the Exonegalysis and Lexomorphia O
          "says what they are, and others push on it, it ends one of three ways: it holds, it lets go, or it comes to be "
          "defined by what it is not. You bring in real words, the engine predicts each end, and you mark what really "
          "happened, so you can see how often it is right. Talking with me is one way to watch that happen.")
-HOW = ("I hold each thing I say about myself as two numbers: self, how firmly I hold it, and rating, how strongly I am "
+HOW = ("I hold each thing I say about myself as two numbers: self, how firmly I hold it, and outside rating, how strongly I am "
        "told I am not it. While I think, they move by the Exonegalysis equations, and I answer from where each one stands.")
 ABOUT_WORDS = {"objectiva", "app", "engine", "program", "simulation", "this", "it"}
 WHY_WORDS = {"purpose", "point", "for", "why", "goal", "aim", "do", "does"}
@@ -279,7 +279,7 @@ def settled(cells: list[dict], before: dict, touched: set[str]) -> list[str]:
         if abs(C1 - C0) >= HOLD_TOL:
             parts.append(f"its hold on {a} {'firmed' if C1 > C0 else 'wore down'} from {C0:.2f} to {C1:.2f}")
         if abs(E1 - E0) >= HOLD_TOL:
-            parts.append(f"the rating against {a} {'grew' if E1 > E0 else 'faded'} from {E0:.2f} to {E1:.2f}")
+            parts.append(f"the outside rating against {a} {'grew' if E1 > E0 else 'faded'} from {E0:.2f} to {E1:.2f}")
         if parts:
             since = ", since nothing pushed against it" if E1 < HOLD_TOL and C1 > C0 else ""
             out.append(f"while it thought, {' and '.join(parts)}{since}.")
@@ -338,7 +338,7 @@ def turn(run, body: dict) -> dict:
         rep = reply(st["engine"], cells, [], {}, now["rivals"], "start")
         rep["why"] = ["its opening words, as it said them.",
                       "self is how firmly it holds each word: said once is 0.50, and it firms up while nothing pushes against it.",
-                      "rating is the push against a word. It stays at 0.00 until someone says it is not that word."]
+                      "outside rating is the push against a word. It stays at 0.00 until someone says it is not that word."]
         rep["text"] = st["opening"]
         rep["claims"] = []
     else:

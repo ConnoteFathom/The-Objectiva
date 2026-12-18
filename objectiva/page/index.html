@@ -18,16 +18,16 @@
   <button id="piecesBtn" title="Everything you have saved, and how well the engine agrees across all of it">My pieces</button>
   <button id="talkBtn" title="Talk with the engine in a simulation you set up">Talk</button>
   <details class="menu" id="moreMenu">
-    <summary title="Blind test, Advanced, Phone, Terms, Read speech, Who knows?, Theory checks and Proofs">More ▾</summary>
+    <summary title="Advanced, Phone, Terms, Proofs, and the research tools: Read speech, Who knows? and Theory checks">More ▾</summary>
     <div class="pop">
-      <button id="blindBtn">Blind test<span class="sub">mark your pieces before the engine's answers show</span></button>
       <button id="advBtn" aria-pressed="false">Advanced<span class="sub">force, rivals, constants, sweeps, tables, downloads</span></button>
       <button id="phoneBtn">Phone<span class="sub">open the app on your phone over home Wi-Fi</span></button>
       <button id="termsBtn">Terms<span class="sub">every word the app uses, and where it comes from</span></button>
+      <button id="proofsBtn">Proofs<span class="sub">a map of every result proved in Lean, and what each one uses</span></button>
+      <hr><span class="group" id="researchHead">Research</span>
       <button id="capBtn">Read speech<span class="sub">captions beside the words: what each line is doing</span></button>
       <button id="judgeBtn">Who knows?<span class="sub">when a judgment is objective: how many separate links agree</span></button>
       <button id="checksBtn">Theory checks<span class="sub">three of the theory's predictions, checked against your marks</span></button>
-      <button id="proofsBtn">Proofs<span class="sub">a map of every result proved in Lean, and what each one uses</span></button>
     </div>
   </details>
   <button id="helpBtn" title="How to use this page" style="white-space:nowrap">? Help</button>
@@ -228,7 +228,7 @@
     </div>
     <div class="foot">
       <div id="meta"></div>
-      <div><b>C</b> held true of itself · <b>E</b> held false from outside · <b>A</b> holding together ·
+      <div><b>C</b> held true of itself · <b>E</b> outside rating (the “not” held against it) · <b>A</b> holding together ·
         verdict <b>t</b> true <b>f</b> false <b>b</b> both <b>n</b> neither</div>
     </div>
   </section>
@@ -271,75 +271,7 @@
         <button class="primary" id="tkSend" disabled>Send</button>
       </div>
       <div class="row" style="margin-top:6px"><button id="tkUndo" disabled>Take back the last turn</button><span class="note" id="tkNote" role="status"></span></div>
-      <p class="caption" style="margin:4px 0 0"><b>self</b> is how firmly it holds a word (said once is 0.50, and it firms up while nothing pushes against it). <b>rating</b> is the push against it, and stays at 0.00 until someone says it is not that word.</p>
-    </div>
-  </div>
-</dialog>
-<dialog id="bt" aria-labelledby="btTitle">
-  <div class="dhead"><h2 id="btTitle" style="margin:0">Blind test</h2><button id="btClose">Close</button></div>
-  <div class="body">
-    <div data-view="pick">
-      <div class="scorebox" id="btScore"></div>
-      <p class="caption" style="margin:0 0 8px">Pick the pieces to test. Each one is a test of its own: you mark every self-description first, and only then are the engine's answers shown. Your earlier marks stay hidden.</p>
-      <div class="row">
-        <span class="pills" role="radiogroup" aria-label="Order">
-          <button role="radio" data-order="sequence" aria-checked="true">In order</button>
-          <button role="radio" data-order="shuffle" aria-checked="false">Shuffled</button>
-        </span>
-        <button id="btAll">Select all</button><button id="btNone">Select none</button><button id="btUntested">Only untested</button>
-        <span class="grow"></span>
-        <button class="primary" id="btStart" disabled>Start</button>
-      </div>
-      <ul class="setlist" id="btList"></ul>
-      <div class="row" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
-        <button id="btAddBtn">Add new words for a blind test…</button>
-        <span class="caption" style="margin:0">Saves a piece without ever showing a prediction, so its test is completely blind.</span>
-      </div>
-      <div class="row" style="margin-top:8px">
-        <button id="btReset" disabled>Reset blind tests…</button>
-        <span class="caption" style="margin:0" id="btResetNote">Clears the blind tests of the ticked pieces (or of every piece when none are ticked), so their next test counts again.</span>
-      </div>
-    </div>
-    <div data-view="add" hidden>
-      <p style="margin-top:0">Bring in words you have <b>not</b> run through the engine yet. They go into My pieces without a prediction being shown.</p>
-      <div class="addform">
-        <label>Name, such as the song's title<input id="btAddName"></label>
-        <div class="kinds" role="radiogroup" aria-label="What the words are" id="btAddKinds">
-          <button role="radio" data-kind="song" aria-checked="true">Song or poem</button>
-          <button role="radio" data-kind="chat" aria-checked="false">Conversation</button>
-          <button role="radio" data-kind="script" aria-checked="false">Script</button>
-          <button role="radio" data-kind="lines" aria-checked="false">Ready lines</button>
-        </div>
-        <div class="songopts" id="btAddSong">
-          <label>Who sings it<input id="btAddBy" placeholder="Singer"></label>
-          <label>Who “you” is<input id="btAddYou" placeholder="Listener"></label>
-          <label class="check"><input type="checkbox" id="btAddRepeats"> Count a repeated chorus every time</label>
-        </div>
-        <textarea id="btAddText" spellcheck="false" aria-label="The words"></textarea>
-        <div class="row"><button id="btAddFile">Open a file…</button><input type="file" id="btAddIn" accept=".txt,.text,.md,text/plain" hidden>
-          <span class="grow"></span><button id="btAddBack">Back</button><button class="primary" id="btAddSave">Save without predicting</button></div>
-        <p class="caption" id="btAddMsg" style="margin:0"></p>
-      </div>
-    </div>
-    <div data-view="test" hidden>
-      <div class="testhead"><span class="k" id="btWhere"></span><span class="t" id="btName"></span><span class="k" id="btKind"></span></div>
-      <div class="progress"><div id="btBar"></div></div>
-      <details id="btWordsBox"><summary>The words</summary><pre id="btWords"></pre></details>
-      <div id="btVerdict"></div>
-      <div id="btRows"></div>
-      <div class="row" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
-        <span class="caption" id="btCount" style="margin:0"></span>
-        <span class="grow"></span>
-        <button id="btSkip">Skip this piece</button>
-        <button class="primary" id="btReveal" disabled>Reveal the engine's answers</button>
-        <button class="primary" id="btNext" hidden>Next piece</button>
-      </div>
-    </div>
-    <div data-view="done" hidden>
-      <div id="btDone"></div>
-      <div class="row" style="margin-top:12px"><button class="primary" id="btBack">Back to the setlist</button>
-        <button id="btUndo">Undo this blind test</button>
-        <span class="caption" style="margin:0" id="btUndoNote">Takes back every test in this set, as if it was never run.</span></div>
+      <p class="caption" style="margin:4px 0 0"><b>self</b> is how firmly it holds a word (said once is 0.50, and it firms up while nothing pushes against it). <b>outside rating</b> is the push against it, and stays at 0.00 until someone says it is not that word.</p>
     </div>
   </div>
 </dialog>
@@ -356,7 +288,7 @@
       <li><b>Holds</b>: the speaker's claim is the last word, or others agreed, or a kind word went unargued.</li>
       <li><b>Undecided</b>: the speaker and someone else went back and forth with neither giving way.</li>
     </ol>
-    <p>It reads words, not meaning, so it misses anything said indirectly, sarcasm and jokes. When the speaker simply left with the last word unanswered, it leaves the mark out. Its marks sit beside yours, never count as your marks and never count in the blind test. The score “You and the marker agree on …” shows how far to trust it.</p>
+    <p>It reads words, not meaning, so it misses anything said indirectly, sarcasm and jokes. When the speaker simply left with the last word unanswered, it leaves the mark out. Its marks sit beside yours and never count as your marks. The score “You and the marker agree on …” shows how far to trust it.</p>
   </div>
 </dialog>
 
@@ -512,14 +444,11 @@
     <h3>3. Was it right? (optional)</h3>
     <p>Under each row, press what really happened: <b>Holds</b>, <b>Let go</b> or <b>Defined by what it is not</b> (<b>Not sure</b> takes a mark away). A ✓ or ✗ shows at once whether the engine agrees. The bottom counts how many agree (<b>2 of 3</b>), with the percentage and <b>Cohen's kappa</b>, a score that takes lucky guesses out (0 is chance, 1 is perfect). <b>Save to My pieces</b> keeps the words and your marks.</p>
     <h3>The other buttons</h3>
-    <p><b>My pieces</b>: everything you have saved. <b>Talk</b>: talk with the engine yourself. <b>More</b> holds <b>Blind test</b>, <b>Advanced</b> (every setting and tool), <b>Phone</b>, <b>Terms</b>, <b>Read speech</b> (a reading beside each line of what its words are doing), <b>Who knows?</b> (when a judgment about an event is objective), <b>Theory checks</b> (three of the theory's predictions, checked against your marks) and <b>Proofs</b>. The tabs above explain each one.</p>
+    <p><b>My pieces</b>: everything you have saved. <b>Talk</b>: talk with the engine yourself. <b>More</b> holds <b>Advanced</b> (every setting and tool), <b>Phone</b>, <b>Terms</b> and <b>Proofs</b>, then the research tools: <b>Read speech</b> (a reading beside each line of what its words are doing), <b>Who knows?</b> (when a judgment about an event is objective), and <b>Theory checks</b> (three of the theory's predictions, checked against your marks). The tabs above explain each one.</p>
   </div>
   <div class="tabpage" tabindex="0" data-page="keep" hidden>
     <h3>My pieces</h3>
     <p><b>Save to My pieces</b> keeps the words, how they were read, the settings and your marks, under a name you choose. Once a piece is open, the button saves changes to it, until you empty the box, paste or type over all of it, or open other words: then it saves a new piece. <b>My pieces</b> at the top lists them all with one total and each piece's score, always worked out by the engine as it is now. <b>Open</b>, <b>Delete</b> and <b>Download every mark</b> are there too. The pieces are kept in a file on this computer, so updates do not touch them.</p>
-    <h3>Blind test</h3>
-    <p>On the main screen the engine's answer sits beside your mark, which can nudge you. <b>Blind test</b> (under <b>More</b>) hides it: pick pieces, choose <b>In order</b> or <b>Shuffled</b>, press <b>Start</b>, mark each self-description, then press <b>Reveal the engine's answers</b>.</p>
-    <p>Your <b>blind score</b> is kept apart, and only the first test of each piece counts (a <i>retake</i> is kept, not counted). <b>Add new words for a blind test…</b> saves words without ever showing a prediction, so their test is <i>fresh</i>, the strongest evidence. <b>Undo this blind test</b> takes a finished set back; <b>Reset blind tests…</b> clears the ticked pieces' tests.</p>
     <h3>Mark for me</h3>
     <p>The engine cannot mark itself, or it would always agree. <b>Mark for me</b> asks a built-in second coder that never sees the engine's answers. Each row gets its mark and a reason, and step 3 shows how often it agrees with the engine and with you. Its marks never count as yours. They show only after you press it, and <b>Undo</b> takes a run back. <b>How it marks</b> lists its rules; it reads words, not meaning.</p>
   </div>
@@ -573,7 +502,7 @@
       <tr><td>Shared “not” lets go</td><td>Off by default. On: two different people agreeing on a “not” about someone make that person let go of the word at once.</td></tr>
     </table>
     <h3>The numbers</h3>
-    <p><b>Speakers</b>, <b>Table</b> and <b>Lines</b> show C (how much the speaker holds it), E (how much an outside “you are not” holds against it) and A (how well the self holds together), the verdict (<b>t</b> told true, <b>f</b> told false, <b>b</b> both, <b>n</b> neither) and what each line did. A word pushed out by a rival ends <span class="badge displaced" role="button" tabindex="0" data-term="displaced">displaced</span>. You can also mark the observed end in the Table, with every end the engine gives.</p>
+    <p><b>Speakers</b>, <b>Table</b> and <b>Lines</b> show C (how much the speaker holds it), E (the outside rating: how much an outside “you are not” holds against it) and A (how well the self holds together), the verdict (<b>t</b> told true, <b>f</b> told false, <b>b</b> both, <b>n</b> neither) and what each line did. A word pushed out by a rival ends <span class="badge displaced" role="button" tabindex="0" data-term="displaced">displaced</span>. You can also mark the observed end in the Table, with every end the engine gives.</p>
     <h3>Play and Download</h3>
     <p><b>▶ Play</b> runs the conversation in time (Space also plays and pauses), <b>■ End</b> jumps to the end, and the slider picks any moment. During playback most cells read unresolved until they settle. <b>Download ▾</b> saves a results table, a time series, or the full run (which <b>Open a file…</b> in step 1 opens again).</p>
     <h3>Sweep</h3>

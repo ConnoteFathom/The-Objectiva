@@ -11,7 +11,7 @@ the original words for a loss or a "not" that still marks the speaker ("I finall
 
 Marks come back as {speaker: {attribute: end}}, the shape of observe.py, with a reason for each,
 so the page can score them against the engine and against your own marks. They are kept apart
-from your marks and never count in the blind test.
+from your marks.
 """
 
 from __future__ import annotations

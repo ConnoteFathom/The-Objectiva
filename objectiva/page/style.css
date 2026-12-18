@@ -308,44 +308,10 @@ dialog > .body h3 { font-size: 14px; margin: 16px 0 6px; }
 #pcs td button { padding: 1px 8px; font-size: 12px; }
 #pcs tr.cur td { background: var(--accent-soft); }
 
-/* blind test: a setlist of My pieces, then one piece at a time with the answers hidden until Reveal */
-#bt { width: min(900px, calc(100vw - 32px)); }
-#bt::backdrop { background: #15171c; }  /* solid, so no prediction on the page behind shows through */
-#bt .body { padding: 10px 18px 18px; overflow-y: auto; max-height: calc(100vh - 110px); }
-#bt [data-view][hidden] { display: none; }
-#bt .big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
-#bt .total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-#bt .scorebox { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--sunk); margin-bottom: 12px; }
-#bt .scorebox .caption { margin: 4px 0 0; }
-.pills { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; }
-.pills button { border: 0; border-radius: 999px; padding: 3px 12px; background: none; }
-.pills button[aria-checked=true] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.setlist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
-.setlist li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 9px 12px;
-  border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--panel); }
-.setlist li:hover { border-color: var(--faint); }
-.setlist li.on { border-color: var(--accent); background: var(--accent-soft); }
-.setlist input { width: auto; margin: 0; }
-.setlist .no { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--sunk); color: var(--muted); border: 1px solid var(--line); }
-.setlist li.on .no { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.setlist .t { font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.setlist .k { font-size: 12px; color: var(--muted); }
-.setlist .st { font-size: 12.5px; text-align: right; white-space: nowrap; }
-@media (max-width: 560px) { .setlist li { grid-template-columns: auto auto minmax(0, 1fr); } .setlist .st { grid-column: 3; text-align: left; white-space: normal; } }
+/* small labels (Read speech) */
 .tag { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 7px; line-height: 17px; border: 1px solid var(--line); color: var(--muted); }
 .tag.fresh { border-color: var(--asis); color: var(--asis); }
 .tag.retake { border-color: var(--unresolved); color: var(--unresolved-ink); }
-.testhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.testhead .t { font-size: 18px; font-weight: 700; }
-.testhead .k { color: var(--muted); font-size: 12.5px; }
-.progress { height: 6px; border-radius: 3px; background: var(--sunk); border: 1px solid var(--line); overflow: hidden; margin: 8px 0 10px; }
-.progress div { height: 100%; background: var(--accent); }
-#bt pre { font: 12.5px/1.5 var(--mono); white-space: pre-wrap; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; max-height: 240px; overflow-y: auto; margin: 6px 0 0; }
-#bt details summary { cursor: pointer; color: var(--accent); font-size: 12.5px; }
-.verdictbox { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; border-radius: 10px; padding: 10px 14px; margin: 10px 0; background: var(--accent-soft); }
-#bt .kinds { margin: 8px 0; }
-#bt .addform { display: grid; gap: 8px; }
-#bt .addform textarea { min-height: 200px; }
 
 /* the logo: its outer ring switches dark and light, its center dot is the Update button, colored by how this copy stands */
 .logobox { position: relative; width: 26px; height: 26px; flex: none; }
@@ -483,3 +449,4 @@ dialog > .body h3 { font-size: 14px; margin: 16px 0 6px; }
 #judge .body { padding: 10px 18px 18px; overflow-y: auto; max-height: calc(100vh - 110px); }
 .judgetable th:nth-child(1) { width: 24%; } .judgetable th:nth-child(2) { width: 6%; white-space: nowrap; }
 .judgetable th:nth-child(3) { width: 25%; } .judgetable th:nth-child(5) { width: 40px; }
+#moreMenu .pop .group { margin: 2px 10px 2px; }

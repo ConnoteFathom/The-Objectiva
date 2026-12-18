@@ -103,13 +103,13 @@ function renderSimple() {
       <span>of ${who}'s marks agree with the engine.</span></div>
       <div class="more">${Math.round(am.engine.rate * 100)}% · kappa ${kap(am.engine.kappa)}`
       + (am.you ? ` · You and ${who} agree on <b>${am.you.matched} of ${am.you.n}</b> (kappa ${kap(am.you.kappa)}), which shows how far to trust its marks` : "")
-      + `. Kept apart from your marks and from the blind test · <a href="#" id="autoClear">Clear its marks</a></div>`;
+      + `. Kept apart from your marks · <a href="#" id="autoClear">Clear its marks</a></div>`;
   }
   $("score").innerHTML = html;
   markNoteNow();
 }
 // The second coder (objectiva/marker.py), on this computer only. Its marks are kept apart from yours
-// ("observed") and from blind tests, with the lines it marked so a change of words shows.
+// ("observed"), with the lines it marked so a change of words shows.
 // The page always starts without them (base mode): they show only after Mark for me, and Undo takes a run back.
 let auto = null, markUndo = null;
 function setAuto(a) { auto = a && a.marks ? a : null; if (!auto) markUndo = null; }

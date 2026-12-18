@@ -45,7 +45,7 @@ from . import caption, marker, objective, phone, pieces, predict, proofmap, talk
 
 PAGE_DIR = Path(__file__).with_name("page")
 # The page's script, in the order it runs: each file is one part of the page, joined into one script when served.
-SCRIPTS = ("base.js", "steps.js", "pieces.js", "blind.js", "advanced.js", "help.js", "examples.js", "updates.js",
+SCRIPTS = ("base.js", "steps.js", "pieces.js", "advanced.js", "help.js", "examples.js", "updates.js",
            "phone.js", "talk.js", "captions.js", "judge.js", "start.js")
 # this version of the code, so a phone that loaded an older page can tell the laptop has updated
 BUILD = hashlib.sha256(b"".join(f.read_bytes() for f in sorted(Path(__file__).parent.glob("*.py")) + sorted(f for f in PAGE_DIR.iterdir() if f.is_file()))).hexdigest()[:12]
@@ -403,16 +403,8 @@ def _update_request(handler, action: str, body: dict) -> dict:
 
 
 def _pieces_request(action: str, body: dict) -> dict:
-    """My pieces (pieces.py): "list", "save" ({"piece"}), "delete" ({"name"}), "blind" ({"name", "marks"}: one
-    blind test), "blind_undo" ({"tests": [{"name", "at"}]}: take tests back), "blind_reset" ({"names"?}: clear
-    tests, of every piece when no names), "seen" ({"name"}: its answers were shown) or "auto" ({"name", "auto"}: the second coder's marks)."""
-    if action == "blind":
-        out = pieces.add_test(str(body.get("name") or ""), body.get("marks"))
-    elif action == "blind_undo":
-        out = pieces.undo_tests(body.get("tests"))
-    elif action == "blind_reset":
-        out = pieces.reset_tests(body.get("names"))
-    elif action == "seen":
+    """My pieces (pieces.py): "list", "save" ({"piece"}), "delete" ({"name"}), "seen" ({"name"}: its answers were shown) or "auto" ({"name", "auto"}: the second coder's marks)."""
+    if action == "seen":
         out = pieces.mark_seen(str(body.get("name") or ""))
     elif action == "auto":
         out = pieces.set_auto(str(body.get("name") or ""), body.get("auto"))

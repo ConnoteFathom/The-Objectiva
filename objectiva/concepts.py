@@ -141,7 +141,7 @@ _E = [
     # --- The paper's terms ------------------------------------------------------------
     dict(id="c-e-a", term="C, E and A", group="The paper's terms", source=PAPER,
          meaning="The three numbers in each cell. C: how much the speaker holds it true of itself (Candature). "
-                 "E: how much an outside “you are not” holds against it (Exature). A: how well the self holds "
+                 "E: the outside rating, how much an outside “you are not” holds against it (Exature). A: how well the self holds "
                  "together; “we” raises it.",
          in_app="Shown in the Table tab under Advanced. They move by the paper's three equations: "
                 "dC = αAC(1−C) − γEC, dE = −βλE + δ(1−A)(1−E)E, dA = η[1 − (E−C)⁺ − A].",
@@ -201,8 +201,8 @@ _E = [
          see=["asis", "vanature", "eclipse"]),
     dict(id="marker", term="The marker", group="Your rules", source=YOURS,
          meaning="A second coder built from word rules, apart from the engine, that marks what really happened.",
-         in_app="Mark for me and Mark every piece for me. Its marks are kept apart from yours and from blind "
-                "tests, and cleared each time the app starts.",
+         in_app="Mark for me and Mark every piece for me. Its marks are kept apart from yours, and cleared "
+                "each time the app starts.",
          see=["rule-native"]),
 
     # --- Extensions you chose ----------------------------------------------------------

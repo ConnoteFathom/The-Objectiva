@@ -40,7 +40,7 @@ function tkHeard(t) {
 function tkCells(cells) {
   return cells.map(c => { const [cls, label] = TK_BADGE[c.standing] || ["unresolved", c.standing];
     return `<div class="cellrow"><b>${esc(c.attribute)}</b><div class="track" title="its own hold"><div class="fill" style="width:${Math.max(0, Math.min(1, c.state[0])) * 100}%;background:${TK_COLOR[c.standing] || "var(--accent)"}"></div></div>`
-      + `<span class="num">self ${c.state[0].toFixed(2)} · rating ${c.state[1].toFixed(2)}</span><span class="badge ${cls}">${label}</span></div>`; }).join("");
+      + `<span class="num">self ${c.state[0].toFixed(2)} · outside rating ${c.state[1].toFixed(2)}</span><span class="badge ${cls}">${label}</span></div>`; }).join("");
 }
 function tkDraw() {
   const log = $("tkLog");

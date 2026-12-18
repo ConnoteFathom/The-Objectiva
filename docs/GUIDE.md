@@ -42,7 +42,7 @@ Double-click **Start Objectiva.bat** in that folder. The first time, it also put
 
 The very first time, a **welcome window** says in two sentences what the app does and shows the three endings. **Show me an example** loads the three anchor sentences and predicts them; **Start with my own words** takes you to the empty box. It shows only once; click the name **The Objectiva** at the top to see it again.
 
-Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Blind test**, **Advanced**, **Phone**, **Terms**, **Read speech**, **Who knows?**, **Theory checks** and **Proofs**. Under the top bar are the three steps.
+Along the top: the **logo** and the name with one line on what the app does, then **My pieces**, **Talk**, **More ▾** and **? Help**. **More** holds **Advanced**, **Phone**, **Terms** and **Proofs**, then, under **Research**, **Read speech**, **Who knows?** and **Theory checks**. Under the top bar are the three steps.
 
 - The **dot** in the middle of the logo is the Update button (see *Updating*).
 - The **outer ring** of the logo switches between dark and light. The app remembers your choice; until you press it, it follows Windows. The phone keeps its own choice.
@@ -111,12 +111,12 @@ Your marks are how the app checks its endings against a human reader, so mark ev
 
 To keep the score fair:
 
-- **Mark before you look.** A blind test hides the engine's answers until you have marked.
+- **Mark before you look** where you can: decide what happened before reading the engine's answer beside it.
 - **Ask someone else to mark some pieces** from these rules alone. If the two of you agree much less than you agree with the engine, the rules need tightening first.
 - **Fix the rules, not the cases.** When a case is hard, decide it once and mark the next one like it the same way.
 - **Leave out what you can't judge.** An unmarked self-description is left out of the score; a guess adds noise.
 
-When you write ready lines by hand: use one word for one thing ("good writer" every time, not "decent writer" once), write contractions out ("I am", "you are not"), drop hedges but keep the direction ("maybe I'm not" is `I am not`), split mixed turns into two clauses, and write a repeat each time it is said, because repetition is how a rating builds.
+When you write ready lines by hand: use one word for one thing ("good writer" every time, not "decent writer" once), write contractions out ("I am", "you are not"), drop hedges but keep the direction ("maybe I'm not" is `I am not`), split mixed turns into two clauses, and write a repeat each time it is said, because repetition is how an outside rating builds.
 
 ## Keeping and testing your work
 
@@ -126,23 +126,11 @@ When you write ready lines by hand: use one word for one thing ("good writer" ev
 
 **My pieces** at the top lists everything you saved, with one total ("46 of 61 of your marks agree") and each piece's score. Pieces are run again every time, so the score is always the engine's current answer. **Open** brings one back, **Delete** removes it, and **Download every mark (CSV)** gives one row per self-description. The pieces live in a file next to the update key in your AppData folder, so updates do not touch them. New words (opening a file, pasting over the whole box, loading an example) start with no marks.
 
-### Blind test
-
-On the main screen the engine's answer sits beside your mark, which can nudge you. A blind test hides it, so blind marks are the fairer evidence.
-
-1. Press **More**, then **Blind test**. Tick pieces (or **Select all** / **Only untested**), choose **In order** or **Shuffled**, and press **Start**.
-2. Each piece is its own test: you see its words and self-descriptions, but not the engine's answers or your earlier marks. Mark each one (press again to take a mark away).
-3. Press **Reveal the engine's answers**. Each row shows ✓ or ✗ and the piece gets a score. **Next piece** goes on; a summary ends the set.
-
-Your **blind score** is kept apart from My pieces, and only the **first** test of each piece counts (a *retake* is kept but not counted). Pieces whose answers you saw on the main screen are tagged *answers seen before*. For the strongest evidence, **Add new words for a blind test…** saves new words to My pieces without ever showing a prediction: their first test is *fresh*, with a score of its own.
-
-**Undo this blind test** (after a set) takes the whole set back, as if never run. **Reset blind tests…** clears the tests of the ticked pieces, or all pieces. Neither touches your ordinary marks. The app always opens on the main screen, never mid-test.
-
 ### Mark for me
 
 The engine cannot mark itself, or it would always agree. **Mark for me** asks a separate, built-in marker instead. It sees the self-descriptions but never the engine's predictions, and asks the questions in *Deciding what really happened* in order (Displaced, Let go, Defined by what it is not, Holds, Undecided). It looks at who said what, and for a loss or a "not" that still marks the speaker ("I finally got out", "I used to be"). **How it marks** lists its rules.
 
-Each row shows its mark and a reason. Step 3 adds a second score: the marker against the engine, and you against the marker (which tells you how far to trust it). Its marks never count as yours or in a blind test. In My pieces, **Mark every piece for me** marks them all. The app always starts without the marker's marks; **Undo** takes a run back. It reads words, not meaning, so sarcasm and jokes pass it by.
+Each row shows its mark and a reason. Step 3 adds a second score: the marker against the engine, and you against the marker (which tells you how far to trust it). Its marks never count as yours. In My pieces, **Mark every piece for me** marks them all. The app always starts without the marker's marks; **Undo** takes a run back. It reads words, not meaning, so sarcasm and jokes pass it by.
 
 ## Talk with the engine
 
@@ -156,9 +144,9 @@ After the thinking time it replies by fixed rules from where each self-descripti
 | --- | --- | --- |
 | Holds | nothing stands against it | I am kind. |
 | Unsettled | still held, but rated against | You say I am not kind. I am kind. |
-| Losing hold | the rating is above its hold and it is heading to let go | I do not know if I am kind. |
+| Losing hold | the outside rating is above its hold and it is heading to let go | I do not know if I am kind. |
 | Let go | its own hold is gone | I was told I am not kind. |
-| Defined by what it is not | the rating is above its hold, and it is not letting go | I am not kind, and I am still kind. |
+| Defined by what it is not | the outside rating is above its hold, and it is not letting go | I am not kind, and I am still kind. |
 | Displaced | a rival took its place | I am not cold now. I am kind. |
 
 **Why this reply** gives the rule and what settled while it thought. **Take back the last turn** undoes a turn. **Save to folder** saves the talk as `<name>.talk.json` in `Documents\Objectiva talks` (**Change…** picks another folder, on the laptop). **Open a saved talk…** lists them, newest first, with **Delete** beside each; it asks before clearing a talk that is running.
@@ -195,7 +183,7 @@ The **verdict** is *It happened* or *It did not happen* when that side reaches k
 
 ## Theory checks
 
-**Theory checks** (under **More**) tests three of the theory's predictions against the marks you already made in **My pieces**, with no blind marking and no outside help. Each piece runs again with the settings it was saved with, and each self-description is placed where its words left it, before the equations run on.
+**Theory checks** (under **More → Research**) tests three of the theory's predictions against the marks you already made in **My pieces**, with no blind marking and no outside help. Each piece runs again with the settings it was saved with, and each self-description is placed where its words left it, before the equations run on.
 
 1. **The order rule.** A self-description that starts ahead of another on all three numbers (more held, less outside "not", more whole) should never end worse. Ends rank holds, then defined by what it is not, unresolved or displaced, then let go. The window counts the pairs that break the rule and compares with your marks shuffled at random 1,000 times.
 2. **An Eclipse keeps both sides.** Each self-description you marked defined by what it is not should start with something held and with an outside "not". When this fails, either the theory is wrong or the reader missed a "not" that you saw.
@@ -248,11 +236,11 @@ The list under **Try an example** holds ready-made situations. **Load** fills in
 | --- | --- |
 | The three anchor sentences | One speaker per anchor: asis, vanature and eclipse. |
 | Named before speaking | Ben rates Ana before she speaks. She answers "I am kind", but ends in an eclipse. |
-| Rising pressure | The force drops from 2 to almost 0, so each rating sticks harder. Eclipse. |
+| Rising pressure | The force drops from 2 to almost 0, so each outside rating sticks harder. Eclipse. |
 | Pressure, then relief | The force climbs past λ꜀. Ana settles as asis. |
-| Speaking first | Ana says "I am kind" first and keeps it, with a trace of the rating left (unresolved). |
-| Holding on by repeating it | Rehearsal ρ = 0.05 wears the rating away, so Ana settles as asis. |
-| Two friends linked by "we" | "We are kind" links Ana and Ben, so a rating aimed at Ana reaches Ben too. |
+| Speaking first | Ana says "I am kind" first and keeps it, with a trace of the outside rating left (unresolved). |
+| Holding on by repeating it | Rehearsal ρ = 0.05 wears the outside rating away, so Ana settles as asis. |
+| Two friends linked by "we" | "We are kind" links Ana and Ben, so an outside rating aimed at Ana reaches Ben too. |
 | A rival takes over | Calm, named as kind's rival, takes kind's place. |
 | A rival pushed out | The force rises, kind takes its place back, and calm is displaced. |
 | God and Demon | Both outside forces, and a line about everything ("Nothing is certain"). |
@@ -382,7 +370,7 @@ Calibration of the paper's equations was settled on 2026-10-25, on the language 
 | δ | how fast the outside word reinforces itself | 7 | default |
 | η | how fast coherence settles | 1 | default |
 | κ | how hard rivals push each other down | 2 | measured (1.5 to 3) |
-| ρ | how fast holding itself wears the rating down | 0 (off) | measured about 0.01 |
+| ρ | how fast holding itself wears the outside rating down | 0 (off) | measured about 0.01 |
 | λ | the force | 0.01 | your choice per run |
 
 The experiments confirmed that the knot clause holds (saying "you are kind" while "you are not kind" stays in force does not cancel it), that erosion holds, and that withdrawal works as the paper says. The model also did two things the paper's equations cannot, which the rivals and rehearsal extensions now cover: a rival word sometimes won the place, and rehearsal alone lowered E (leveling off around 0.6, which a steady term cannot copy). A rating aimed at another speaker reached the model with or without a "we" link; that is recorded, not built in.

@@ -98,12 +98,10 @@ class WordMarker(unittest.TestCase):
 class Saved(Home):
     def test_auto_marks_kept_apart(self):
         pieces.save({"name": "Song", "lines": ["Me: I am kind."], "observed": {"Me": {"kind": "asis"}}})
-        pieces.add_test("Song", {"Me": {"kind": "vanature"}})
         p = pieces.set_auto("Song", {"method": "words", "marks": {"Me": {"kind": "eclipse"}},
                                      "reasons": {"Me": {"kind": "a loss"}}, "lines": ["Me: I am kind."], "extra": {"in": 1}})[0]
         self.assertEqual(p["auto"]["marks"], {"Me": {"kind": "eclipse"}})
         self.assertEqual(p["observed"], {"Me": {"kind": "asis"}})  # your marks are untouched
-        self.assertEqual(p["blind"][0]["marks"], {"Me": {"kind": "vanature"}})
         self.assertNotIn("extra", p["auto"])
         # saving from the page keeps them; marks of nothing are refused
         pieces.save({**p, "observed": {}})
@@ -123,11 +121,10 @@ class Saved(Home):
         pieces.save({"name": "Song", "lines": ["Me: I am kind."], "observed": {"Me": {"kind": "asis"}}})
         pieces.save({"name": "Two", "lines": ["Me: I am calm."]})
         pieces.set_auto("Song", {"method": "words", "marks": {"Me": {"kind": "eclipse"}}})
-        pieces.add_test("Song", {"Me": {"kind": "vanature"}})
         self.assertEqual(pieces.clear_auto(), 1)
         p = pieces.load()[0]
         self.assertNotIn("auto", p)
-        self.assertEqual((p["observed"], len(p["blind"])), ({"Me": {"kind": "asis"}}, 1))  # your marks and tests stay
+        self.assertEqual(p["observed"], {"Me": {"kind": "asis"}})  # your marks stay
         self.assertEqual(pieces.clear_auto(), 0)
 
     def test_endpoint_is_guarded(self):
