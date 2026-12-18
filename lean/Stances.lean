@@ -202,12 +202,13 @@ theorem clear_reads_true (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα :
     (hC0 : 0 < C 0) (hC10 : C 0 ≤ 1) (hE0 : E 0 = 0)
     (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) : ∀ t, 0 ≤ t → reading (C t) (E t) = vT := by
   obtain ⟨hC, hE, hA⟩ := hp
-  have hw := Return.walls α β γ δ η lam C E A hγ hη hC hE hA hE0.le hC0.le hC10 hA10
-  have hw2 := Return.walls2 α β γ δ η lam C E A hγ hη hL hC hE hA hE0.le (by rw [hE0];
-    norm_num) hC0.le hC10 hA00 hA10
+  have he0 : 0 ≤ E 0 := hE0.ge
+  have he1 : E 0 ≤ 1 := by rw [hE0]; norm_num
+  have hw := Return.walls α β γ δ η lam C E A hγ hη hC hE hA he0 hC0.le hC10 hA10
+  have hw2 := Return.walls2 α β γ δ η lam C E A hγ hη hL hC hE hA he0 he1 hC0.le hC10 hA00 hA10
   intro t ht
-  have hc := Return.c_pos α β γ δ η lam C E A hα hγ hη hL hC hE hA hE0.le (by rw [hE0];
-    norm_num) hC0 hC10 hA00 hA10 t ht
+  have hc := Return.c_pos α β γ δ η lam C E A hα hγ hη hL hC hE hA he0 he1 hC0 hC10 hA00 hA10
+    t ht
   have hdec := Return.decay E (fun s => Return.exoE β δ lam (E s) (A s)) (-δ) hE
     (fun s hs => by
       obtain ⟨e0, -, a1, -⟩ := hw s hs
@@ -226,10 +227,9 @@ theorem lost_never_true (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 
     (hC0 : C 0 = 0) (hE0 : 0 ≤ E 0) (hE10 : E 0 ≤ 1) (hA00 : 0 ≤ A 0) (hA10 : A 0 ≤ 1) :
     ∀ t, 0 ≤ t → C t = 0 ∧ (reading (C t) (E t)).toldTrue = false := by
   obtain ⟨hC, hE, hA⟩ := hp
-  have hw := Return.walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0.le (by rw [hC0];
-    norm_num) hA10
-  have hw2 := Return.walls2 α β γ δ η lam C E A hγ hη hL hC hE hA hE0 hE10 hC0.le
-    (by rw [hC0]; norm_num) hA00 hA10
+  have hc1 : C 0 ≤ 1 := by rw [hC0]; norm_num
+  have hw := Return.walls α β γ δ η lam C E A hγ hη hC hE hA hE0 hC0.ge hc1 hA10
+  have hw2 := Return.walls2 α β γ δ η lam C E A hγ hη hL hC hE hA hE0 hE10 hC0.ge hc1 hA00 hA10
   intro t ht
   have hdec := Return.decay C (fun s => Return.exoC α γ (C s) (E s) (A s)) (-α) hC
     (fun s hs => by
