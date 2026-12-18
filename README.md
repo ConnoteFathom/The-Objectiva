@@ -6,6 +6,8 @@ An app (and execution engine) for Lexomorphia Objectiva and its formal core, The
 
 Read it online: [start here](https://claude.ai/artifact/4UwvVguwKRUyiDCNN637Mx), the [plain-language write-up](https://claude.ai/artifact/LhKr5KsAwmmQjPXmzjAfQy), the [guide](https://claude.ai/artifact/DhWzPfiv7wkPddQnLmfTRq) and the [proof map](https://claude.ai/artifact/FBcaT2weNrcQGRjG1PeEnS). The author is Connor M. Craven ([ORCID 0009-0005-8948-4105](https://orcid.org/0009-0005-8948-4105)), known online as ConnoteFathom ([@connotefathom](https://www.instagram.com/connotefathom/)). Permanent records on Zenodo: the write-up and both framework papers at [doi.org/10.5281/zenodo.25364336](https://doi.org/10.5281/zenodo.25364336), and archived copies of this code at [doi.org/10.5281/zenodo.25363901](https://doi.org/10.5281/zenodo.25363901) (always opens the newest release; each release also has its own DOI). To cite it, use the papers DOI or [CITATION.cff](CITATION.cff) (GitHub's **Cite this repository** button). The code and proofs are under the [Apache 2.0 license](LICENSE); the written documents are under CC BY 4.0 (see [NOTICE](NOTICE)).
 
+**How it is built.** The code, the app and the Lean proofs are written with [Claude Opus 5.5](https://www.anthropic.com/claude), Anthropic's AI model, working in Claude Code under the author's direction; the ideas, the two frameworks and every decision are the author's. Commits it made carry a `Co-Authored-By: Claude Opus 5.5` line. The app itself uses no AI when it runs: only its own built-in rules.
+
 New here? Start with the [plain-language guide](docs/GUIDE.md), which explains what the engine does and how to use it without assuming any Python or terminal experience.
 
 ## Use it without the terminal

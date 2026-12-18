@@ -403,6 +403,10 @@ The measures themselves worked (days sober clearly predicts a reset), so the wea
 
 Not built yet: the paper's Step 4 mappings (free energy, Kolmogorov complexity, the attention mask).
 
+## How it was made
+
+The ideas, the two frameworks and every choice about them are the author's. The code, the app and the Lean proofs were written with Claude Opus 5.5, Anthropic's AI model, working in Claude Code under the author's direction. The app itself uses no AI when it runs: everything it does comes from its own built-in rules, on your computer.
+
 ## Where to find more
 
 - [README.md](../README.md): the technical summary and a file-by-file map.
