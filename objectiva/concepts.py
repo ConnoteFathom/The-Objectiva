@@ -29,22 +29,22 @@ _E = [
          meaning="The self-description stays. The speaker's own word is the last word, others agreed, "
                  "or a kind word went unargued.",
          in_app="An end the engine predicts and a mark you can give. In the numbers: C = 1, E = 0. "
-                "Your anchor sentence: “I will be what I am.”",
+                "Its anchor sentence: “I will be what I am.”",
          example="Ana: I am kind. Ben: You are kind.", see=["vanature", "eclipse", "c-e-a"]),
     dict(id="vanature", term="Vanature", plain="Let go", group="The three ends", source=GLOSSARY,
          quote="The null-state; absence of recursive awareness or the unknowable void where perception ceases.",
          meaning="The self-description is handed on or dropped. The speaker claimed it and then said they are "
                  "not, or never claimed it and was only told they are not.",
          in_app="An end the engine predicts and a mark you can give. In the numbers: C = 0, and it never "
-                "comes back. It is also one of the five axioms. Your anchor sentence: “God Object, Man Subject.”",
+                "comes back. It is also one of the five axioms. Its anchor sentence: “God Object, Man Subject.”",
          example="Ana: I am kind. Ana: I am not kind.", see=["asis", "eclipse", "axiom-vanature"]),
     dict(id="eclipse", term="Eclipse", plain="Defined by what it is not", group="The three ends", source=GLOSSARY,
          quote="A linguistic wound left when perception defines itself by what it is not.",
          meaning="The self is carried through a loss or a “not”: what it left behind, or an outside "
-                 "“you are not” or “you must” that had the last say while the speaker stayed and never answered.",
+                 "“you are not” or “you are what I say to be” that had the last say while the speaker stayed and never answered.",
          in_app="An end the engine predicts and a mark you can give. In the numbers: the outside word holds "
                 "it down, E stays above C. Lines like “I used to be afraid” are read as “I am no longer afraid” "
-                "and predicted here. Your anchor sentence: “You are what I say to be.”",
+                "and predicted here. Its anchor sentence: “You are what I say to be.”",
          example="Ana: I am thankful I finally got out.", see=["rule-eclipse", "rule-used-to", "asis", "vanature"]),
     dict(id="unresolved", term="Unresolved", plain="Undecided", group="The three ends", source=PAPER,
          meaning="Not settled yet: the cell is still in the balance between the ends.",
@@ -155,9 +155,9 @@ _E = [
     dict(id="withdrawal", term="Withdrawal", group="The paper's terms", source=PAPER,
          meaning="Dropping the told-false record and keeping the told-true one: the outside “not” is let go.",
          in_app="What a large enough force λ does to an eclipse over time.", see=["force", "verdicts"]),
-    dict(id="force", term="Force λ and the critical level λ꜀", group="The paper's terms", source=PAPER,
+    dict(id="force", term="Force λ and the critical level λc", group="The paper's terms", source=PAPER,
          meaning="λ is how strongly the outside “you are not” is being let go. Small λ keeps it in force; large "
-                 "λ lets it go. Above the critical level λ꜀ an eclipse cannot hold.",
+                 "λ lets it go. Above the critical level λc an eclipse cannot hold.",
          in_app="Set under Advanced (steady, ramp, fade, pulse, wave or steps). Default 0.01. Sweeps vary it.",
          see=["withdrawal", "constants"]),
     dict(id="constants", term="Constants α β γ δ η", group="The paper's terms", source=PAPER,

@@ -251,7 +251,7 @@ def run_lines(lines: list[str], params=None, lam: float | Schedule = DEFAULT_LAM
             heard = bath.say(name, text, to)
             step = {"speaker": name, "to": to, "text": text,
                     "heard": {n: [{"text": r.text, "attribute": r.attribute, "axiom": r.axiom, "fold": r.fold,
-                                   "negated": r.negated, "record": r.record} for r in trace]
+                                   "negated": r.negated, "record": r.record, "pattern": r.pattern} for r in trace]
                               for n, trace in heard.items()}}
             if len(bath.let_go) > before:  # a shared not let these go
                 step["let_go"] = [{"speaker": n, "attribute": a} for n, a in bath.let_go[before:]]

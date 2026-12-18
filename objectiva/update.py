@@ -27,13 +27,21 @@ priority so the computer stays quick, and keeps the verdict beside the download,
 then reuses a pass and installs in seconds. A version is still never written over the folder unless
 its own checks passed with this Python; if the download changed in any way they are run again.
 
-A version that changes no engine code (nothing under objectiva/, tests/ or lean/, for example a docs
-or README change) is not checked again: its engine is byte for byte the one already installed, which
-passed when it was installed, so it is installed without running the checks.
+A version that changes no engine code (nothing under objectiva/, tests/ or lean/ except the page's
+own look in objectiva/page/, for example a docs, README or wording change) is not checked again: its
+engine is byte for byte the one already installed, which passed when it was installed, so it is
+installed without running the checks.
+
+Only what changed is downloaded. GitHub lists every file of the new version with a fingerprint of
+its exact bytes (the git blob hash); a file this folder already holds with that fingerprint is taken
+from here, and only the others are fetched, each checked against its fingerprint. When that cannot be
+done (a fresh ZIP with no record, many files changed, GitHub not answering), the whole version is
+downloaded as one ZIP, as before. Either way the result is the same set of bytes, checked the same way.
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import json
@@ -43,6 +51,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import zipfile
 from pathlib import Path
 from typing import Callable
@@ -92,17 +101,22 @@ def workers() -> int:
 
 
 ENGINE = ("objectiva/", "tests/", "lean/")
+LOOK = "objectiva/page/"  # the page's HTML, CSS and script: what the app looks like, never what the Lean checks run
+
+
+def _engine(rel: str) -> bool:
+    return rel.startswith(ENGINE) and not rel.startswith(LOOK)
 
 
 def engine_unchanged(zf: zipfile.ZipFile, members: dict[str, zipfile.ZipInfo], root: Path | None = None) -> bool:
     """True when the new version's engine (everything under objectiva/, tests/ and lean/) is byte for byte
-    the installed one: same files, same contents, none added or removed. Then the checks it would run are
+    the installed one: same files, same contents, none added or removed (the page's look aside). Then the checks it would run are
     the ones the installed version already passed, so they are skipped."""
     root = ROOT if root is None else root
     if LEAN_CHECKS.replace(".", "/") + ".py" not in members or not installed(root).get("files"):
         return False
-    new = {rel for rel in members if rel.startswith(ENGINE)}
-    old = {rel for rel in installed(root)["files"] if rel.startswith(ENGINE)}
+    new = {rel for rel in members if _engine(rel)}
+    old = {rel for rel in installed(root)["files"] if _engine(rel)}
     if new != old:
         return False
     try:
@@ -347,7 +361,7 @@ def download(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) 
     latest = latest or check(get, root)["latest"]
     path = download_file(latest["sha"])
     if not path.is_file():
-        data = get(f"{API}/repos/{REPO}/zipball/{latest['sha']}", read_key())
+        data = fetch_version(get, root, latest["sha"])
         _zip(data)  # refuse a broken or foreign download before keeping it
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(path.name + ".part")
@@ -357,6 +371,70 @@ def download(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) 
         if old.stem != path.stem:
             old.unlink(missing_ok=True)
     return {"downloaded": True, "latest": latest}
+
+
+DELTA_MOST = 80  # more changed files than this and one ZIP is quicker than fetching them one by one
+
+
+def blob_hash(body: bytes) -> str:
+    """git's fingerprint of a file's exact bytes, the one GitHub lists for every file of a version."""
+    return hashlib.sha1(b"blob %d\0" % len(body) + body).hexdigest()
+
+
+def fetch_version(get: Fetch, root: Path, sha: str) -> bytes:
+    """The version `sha` as a ZIP: built from the files that changed plus the ones already here when it
+    can be (see the top of this file), else GitHub's own ZIP of the whole version."""
+    try:
+        data = fetch_changed(get, root, sha)
+    except Exception:  # any trouble at all: fall back to the whole version
+        data = None
+    return data if data is not None else get(f"{API}/repos/{REPO}/zipball/{sha}", read_key())
+
+
+def fetch_changed(get: Fetch, root: Path, sha: str) -> bytes | None:
+    """Only the files of `sha` this folder does not already hold byte for byte, fetched and checked against
+    GitHub's fingerprint of each, put together with the rest into the same ZIP GitHub would send.
+    None when it is not worth it or not possible (no record of what is installed, a git checkout,
+    too many changes, or a list GitHub cut short)."""
+    if _git(root) or not installed(root).get("files"):
+        return None
+    key = read_key()
+    tree = json.loads(get(f"{API}/repos/{REPO}/git/trees/{sha}?recursive=1", key))
+    if tree.get("truncated") or not isinstance(tree.get("tree"), list):
+        return None
+    if any(e.get("mode") == "120000" or e.get("type") == "commit" for e in tree["tree"]):
+        return None  # a link or a submodule: GitHub's ZIP handles those its own way
+    want = {e["path"]: e["sha"] for e in tree["tree"] if e.get("type") == "blob"}
+    if "objectiva/__init__.py" not in want:
+        return None
+    bodies, need = {}, []
+    for rel, h in want.items():
+        here = root / rel
+        try:
+            body = here.read_bytes() if here.is_file() else None
+        except OSError:
+            body = None
+        if body is not None and blob_hash(body) == h:
+            bodies[rel] = body
+        else:
+            need.append(rel)
+    if len(need) > DELTA_MOST:
+        return None
+    for rel in need:
+        if key:  # a private repository: through the API, which takes the key
+            got = json.loads(get(f"{API}/repos/{REPO}/git/blobs/{want[rel]}", key))
+            body = base64.b64decode(got["content"]) if got.get("encoding") == "base64" else None
+        else:  # a public one: GitHub's raw files, which do not count against the hourly limit
+            body = get(f"https://raw.githubusercontent.com/{REPO}/{sha}/{urllib.parse.quote(rel)}", None)
+        if body is None or blob_hash(body) != want[rel]:
+            raise ValueError(f"{rel} did not arrive as GitHub listed it")
+        bodies[rel] = body
+    out = io.BytesIO()
+    top = f"{REPO.split('/')[1]}-{sha[:7]}/"
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+        for rel in sorted(bodies):
+            zf.writestr(top + rel, bodies[rel])
+    return out.getvalue()
 
 
 def installed(root: Path = ROOT) -> dict:
@@ -497,7 +575,7 @@ def apply(get: Fetch = fetch, root: Path = ROOT, latest: dict | None = None) -> 
     try:
         _zip(early.read_bytes())
     except (OSError, ValueError):  # not downloaded ahead of time, or that download is broken
-        zf, members = _zip(get(f"{API}/repos/{REPO}/zipball/{latest['sha']}", read_key()))
+        zf, members = _zip(fetch_version(get, root, latest["sha"]))
         check_version(zf, members, root)
     else:
         # reuses the background checks' pass for these exact bytes, else runs them; only bytes that passed come back

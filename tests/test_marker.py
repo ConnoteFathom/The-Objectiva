@@ -34,6 +34,11 @@ class Home(unittest.TestCase):
 
 
 class WordMarker(unittest.TestCase):
+    def test_the_let_go_anchor_is_marked_let_go(self):
+        # "God Object, Man Subject": the Subject is named under an Object, so nothing of the speaker's own claims it
+        out = words(["Ben: God Object, Man Subject."])
+        self.assertEqual(out["marks"], {"Ben": {"man": "vanature"}})
+
     def test_coding_guide_worked_example(self):
         # the guide's own answers: Sam conceded "good writer", and Riley agreed Sam is a hard worker
         self.assertEqual(words(WORKED)["marks"], {"Sam": {"good writer": "vanature", "hard worker": "asis"}})

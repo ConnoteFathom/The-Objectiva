@@ -29,6 +29,6 @@ $("welcomeTry").onclick = async () => {
   $("scenario").value = "b:0"; showAbout(); $("scLoad").click();
 };
 $("welcomeOwn").onclick = () => { welcomeDone(); $("lines").focus(); };
-$("welcomeAbout").onclick = e => { e.preventDefault(); $("about").showModal(); };
+$("welcomeAbout").onclick = e => { e.preventDefault(); $("welcome").close(); $("about").showModal(); };
 $("welcome").addEventListener("cancel", () => store("welcomed", "1"));
 if (!recall("welcomed")) $("welcome").showModal();

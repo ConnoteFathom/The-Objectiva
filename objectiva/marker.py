@@ -26,7 +26,7 @@ SENTENCES = re.compile(r"[^.!?\n]+[.!?]*")
 
 
 def _events(steps: list[dict]) -> dict[tuple[str, str], list[tuple]]:
-    """Every record about each cell, in order: ("own", i, True|False, left behind?), ("other", i, who, "agree"|"deny"|"impose"),
+    """Every record about each cell, in order: ("own", i, True|False, left behind?), ("role", i) for a Subject under an Object, ("other", i, who, "agree"|"deny"|"impose"),
     ("god", i) or ("demon", i). Only what the words said, never the engine's states or ends."""
     out: dict[tuple[str, str], list[tuple]] = {}
     for i, st in enumerate(steps):
@@ -41,7 +41,9 @@ def _events(steps: list[dict]) -> dict[tuple[str, str], list[tuple]]:
                 rec = r["record"]
                 for a in attrs:
                     ev = out.setdefault((n, a), [])
-                    if st["speaker"] == n:
+                    if st["speaker"] == n and r.get("pattern") == "subjected":  # "God Object, Man Subject"
+                        ev.append(("role", i))
+                    elif st["speaker"] == n:
                         if rec in ("told_true", "told_false", "left_behind"):
                             ev.append(("own", i, rec == "told_true", rec == "left_behind"))
                     elif rec == "left_behind":  # "we are no longer stronger": a loss the hearer is part of
@@ -100,6 +102,9 @@ def mark_words(cells: list[tuple[str, str]], steps: list[dict], text: str = "",
             if took:
                 put(n, a, "displaced", f"{n} stopped claiming it and took up “{took[0]}” instead.")
                 continue
+        if any(e[0] == "role" for e in ev) and not any(e[2] for e in own):
+            put(n, a, "vanature", f"{n} named “{a}” a Subject under an Object, so nothing of {n}'s own claims it: it is let go.")
+            continue
         if not own:  # never said by the speaker themselves
             if not outside:
                 continue

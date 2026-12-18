@@ -6,7 +6,7 @@ function times(k) { return k === 1 ? "" : k === 2 ? " twice" : ` ${k} times`; }
 
 // Who said what about each speaker's attribute, from the lines the engine read.
 function whoSaid(res = result) {
-  const out = {}, get = (n, a) => out[n + "\u0000" + a] = out[n + "\u0000" + a] || { own: { t: 0, f: 0, imp: 0 }, words: null, first: null, others: {}, god: 0, demon: 0, gone: 0 };
+  const out = {}, get = (n, a) => out[n + "\u0000" + a] = out[n + "\u0000" + a] || { own: { t: 0, f: 0, imp: 0, role: 0 }, words: null, first: null, others: {}, god: 0, demon: 0, gone: 0 };
   for (const st of res.steps) {
     if (st.force) {
       for (const [n, as] of Object.entries(st.touched)) for (const a of as) get(n, a)[st.force === "GOD" ? "god" : "demon"]++;
@@ -18,6 +18,7 @@ function whoSaid(res = result) {
       for (const a of as) {
         const w = get(n, a), t = r.record === "told_true", f = r.record === "told_false" || r.record === "left_behind";
         if (a === "self" && !w.words && st.text) w.words = st.text.replace(/[.!]+$/, "");  // the words that made "the self" one
+        if (st.speaker === n && r.pattern === "subjected") { w.own.role++; continue; }  // "God Object, Man Subject"
         if (st.speaker === n) { if (t) w.own.t++; if (f) w.own.f++; if (r.record.startsWith("imposed")) w.own.imp++; if (!w.first && (t || f)) w.first = t ? "t" : "f"; continue; }
         const o = w.others[st.speaker] = w.others[st.speaker] || { t: 0, f: 0, imp: 0, lb: 0 };
         if (t) o.t++; else if (r.record === "left_behind") o.lb++; else if (f) o.f++; else if (r.record.startsWith("imposed")) o.imp++;
@@ -30,6 +31,7 @@ function whoSaid(res = result) {
 function saidLine(n, w) {
   if (!w) return "";
   const bits = [];
+  if (w.own.role) bits.push(`${n} named it a Subject under an Object, so nothing of ${n}'s own claims it`);
   if (w.own.t) bits.push(`${n} said it${times(w.own.t)}`);
   if (w.own.f) bits.push(`${n} said${times(w.own.f)} they are not this (or no longer)`);
   let pushed = !!w.own.imp;  // "We will be what it is", "I must be what you are": an outside word they put on themselves
@@ -51,6 +53,7 @@ function saidLine(n, w) {
 
 function predTitle(n, a, w) {
   if (a === "self") return `${esc(n)}’s self` + (w && w.words ? `: “${esc(w.words)}”` : "");
+  if (w && w.own.role && !w.own.t) return `${esc(n)} as “${esc(a)}”, the Subject`;
   const not = w && w.first === "f" && !w.own.t;
   return `${esc(n)} is ${not ? "not " : ""}“${esc(a)}”`;
 }
@@ -216,7 +219,7 @@ function renderSteps() {
   const links = Object.entries(result.links);
   const p = result.params;
   const fl = result.lam !== null ? `λ = ${result.lam}` : `force ${esc(result.force.label)} (from ${f(result.force.lo)} to ${f(result.force.hi)})`;
-  $("meta").innerHTML = `${fl}, critical λ꜀ = ${f(result.lam_c)} · α=${p.alpha} β=${p.beta} γ=${p.gamma} δ=${p.delta} η=${p.eta}`
+  $("meta").innerHTML = `${fl}, critical λ<sub>c</sub> = ${f(result.lam_c)} · α=${p.alpha} β=${p.beta} γ=${p.gamma} δ=${p.delta} η=${p.eta}`
     + (result.rho ? `<br>Rehearsal ρ = ${result.rho}` : "")
     + (result.omega ? `<br>“We” coupling ω = ${result.omega}` : "")
     + (result.kappa_r ? `<br>Shared hold κᵣ = ${result.kappa_r}` : "")

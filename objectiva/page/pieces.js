@@ -181,7 +181,7 @@ async function showChecks() {
   else {
     const ok = o.chance === null ? o.broken === 0 : o.share < o.chance && o.p < 0.05;
     h.push(verdictLine(ok, `${o.broken} of ${o.pairs} pairs break it (${pct(o.share)}).` +
-      (o.chance === null ? "" : ` With your marks shuffled at random, ${pct(o.chance)} would; chance did as well ${o.p === 0 ? "in none" : "in " + pct(o.p)} of ${1000} shuffles.`)));
+      (o.chance === null ? "" : ` With your marks shuffled at random, ${pct(o.chance)} would; chance did as well ${o.p === 0 ? "in none" : "in " + pct(o.p)} of 1,000 shuffles.`)));
     if (o.starts < 4) h.push(`<p class="caption">Your pieces give only ${o.starts} different starting points, so this is a weak test.</p>`);
     if (o.bad.length) h.push("<p class='caption'>Pairs that break it:</p><ul>" + o.bad.slice(0, 5).map(b => `<li>${cellName(b.ahead)} started ahead of ${cellName(b.behind)}</li>`).join("") + "</ul>");
   }
