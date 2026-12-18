@@ -28,9 +28,9 @@ Everything runs on your own computer, by built-in rules. Nothing is sent to any 
 
 ### Getting the files (once)
 
-The code is kept in a private GitHub repository, so you need the author's invitation to download it.
+The code is public on GitHub, so anyone can download it; no account is needed.
 
-1. Open https://github.com/ConnoteFathom/The-Objectiva while signed in to GitHub.
+1. Open https://github.com/ConnoteFathom/The-Objectiva.
 2. Click the green **Code** button, then **Download ZIP**.
 3. In Downloads, right-click the ZIP and choose **Extract All**. You get a folder called `The-Objectiva-main`.
 
@@ -215,7 +215,7 @@ The app checks quietly when it opens and then every two minutes, and downloads a
 
 Before installing, the app checks the new version against the proved math, which takes a few minutes (the window says so while it runs): every theorem in the `lean/` folder has a matching check, and a new version whose engine fails one is not installed. You keep the version you have, and the Update window says which check failed (for example *the new version fails the Lean checks (test_asis_stable)*). That is a fault in the new version, not in your copy, so there is nothing to fix on your side.
 
-The first time, the Update window asks for a key, because the repository is private. On GitHub's new key page: name it `Objectiva updates`, choose the longest expiry, pick *Only select repositories* → **The-Objectiva**, set *Repository permissions* → **Contents** to **Read-only**, press **Generate token**, and paste the key (it starts `github_pat_`). It is kept in your AppData folder and can only read this one repository.
+The repository is public, so updates need no key. Only if it is ever made private again does the Update window ask for one. On GitHub's new key page: name it `Objectiva updates`, choose the longest expiry, pick *Only select repositories* → **The-Objectiva**, set *Repository permissions* → **Contents** to **Read-only**, press **Generate token**, and paste the key (it starts `github_pat_`). It is kept in your AppData folder and can only read this one repository.
 
 ## On your phone
 
