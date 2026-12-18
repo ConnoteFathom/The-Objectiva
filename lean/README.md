@@ -442,7 +442,7 @@ roots = ["Return", "PathExists", "Certify", "Soundness", "Words", "Logic", "Entr
   "Regions", "Knot", "Asis", "LetGo", "Eclipse", "Settle", "WeLink", "Rivals", "SharedNot",
   "Confinite", "Timescales", "Transition", "Cycles", "Lasting", "Shrink", "Heading",
   "Kink", "NetHome", "Wedge", "Faces", "NoLoop", "ShrinkWeak", "Threshold", "LastingAny",
-  "Curve", "Split", "NetFates", "NetPaths", "NetCurve", "NetSmooth"]
+  "Curve", "Split", "NetFates", "NetPaths", "NetCurve", "NetSmooth", "Stances"]
 ```
 
 `Knot.lean` and `Asis.lean` were checked on the owner's PC on 2026-11-26/27,
