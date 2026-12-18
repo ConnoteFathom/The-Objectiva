@@ -171,7 +171,7 @@ theorem e_pos (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hγ : 0 ≤ γ) 
   intro x hx _
   obtain ⟨hEnn, -, hA1, -⟩ := hw x hx
   obtain ⟨hE1, -⟩ := hw2 x hx
-  show -(β * lam) * E x ≤ -β * lam * E x + δ * (1 - A x) * (1 - E x) * E x
+  change -(β * lam) * E x ≤ -β * lam * E x + δ * (1 - A x) * (1 - E x) * E x
   have : 0 ≤ δ * (1 - A x) * (1 - E x) * E x :=
     mul_nonneg (mul_nonneg (mul_nonneg hδ (by linarith)) (by linarith)) hEnn
   nlinarith
@@ -213,7 +213,7 @@ theorem clear_reads_true (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα :
     (fun s hs => by
       obtain ⟨e0, -, a1, -⟩ := hw s hs
       obtain ⟨e1, a0⟩ := hw2 s hs
-      show -β * lam * E s + δ * (1 - A s) * (1 - E s) * E s ≤ -(-δ) * E s
+      change -β * lam * E s + δ * (1 - A s) * (1 - E s) * E s ≤ -(-δ) * E s
       have h1 : (1 - A s) * (1 - E s) ≤ 1 := by nlinarith
       have h2 : 0 ≤ β * lam * E s := mul_nonneg hL e0
       nlinarith [mul_le_mul_of_nonneg_left h1 (mul_nonneg hδ e0)]) t ht
@@ -235,7 +235,7 @@ theorem lost_never_true (α β γ δ η lam : ℝ) (C E A : ℝ → ℝ) (hα : 
     (fun s hs => by
       obtain ⟨e0, c0, a1, c1⟩ := hw s hs
       obtain ⟨-, a0⟩ := hw2 s hs
-      show α * A s * C s * (1 - C s) - γ * E s * C s ≤ -(-α) * C s
+      change α * A s * C s * (1 - C s) - γ * E s * C s ≤ -(-α) * C s
       have h1 : A s * (1 - C s) ≤ 1 := by nlinarith
       have h2 : 0 ≤ γ * E s * C s := mul_nonneg (mul_nonneg hγ e0) c0
       nlinarith [mul_le_mul_of_nonneg_left h1 (mul_nonneg hα c0)]) t ht
