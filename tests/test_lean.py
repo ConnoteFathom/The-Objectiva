@@ -43,6 +43,7 @@ from objectiva.bridge import (
     FIRST_BETA_ZEROS, FIRST_ZEROS, dirichlet_beta, letgo_levels, level, line_force, mirror, riemann_zeta,
 )
 from objectiva import objective as ob
+from objectiva import stances as st
 from objectiva.logic import (
     B, F, N, T, VERDICTS, And, Atom, Not, Or, Valuation, entails, entangle, evaluate, knot_operator, Verdict,
     withdraw,
@@ -6286,6 +6287,130 @@ class Game(unittest.TestCase):
         C, A = out[-1]
         self.assertFalse(comes_home(p, (C, 0.5, A), lam))
         self.assertTrue(comes_home(p, (C, 0.0, A), lam))
+
+
+class Stances(unittest.TestCase):
+    """lean/Stances.lean: the 16 logic stances (which of true, false, both, neither a self holds
+    as its own); a wounded path reads both at every moment, a clear one true, a lost one never
+    true; so exactly the 4 stances holding both and true can come home from a wound."""
+
+    @staticmethod
+    def lean_admits(S, v: Verdict) -> bool:
+        """Stances.admits written out as in Lean: by the two records."""
+        if v.a:
+            return S.b if v.d else S.t
+        return S.f if v.d else S.n
+
+    @proves("Stances.all_sixteen", "Stances.sixteen", "Stances.verdicts_all", "Stances.admits_basic")
+    def test_sixteen(self):
+        """16 different stances, every verdict one of four, and admits reads the right flag."""
+        self.assertEqual(len(st.ALL), 16)
+        self.assertEqual(len(set(st.ALL)), 16)
+        self.assertEqual(set(VERDICTS), {N, T, F, B})
+        for S in st.ALL:
+            self.assertEqual([S.admits(v) for v in (N, T, F, B)], [S.n, S.t, S.f, S.b])
+            for v in VERDICTS:
+                self.assertEqual(S.admits(v), self.lean_admits(S, v))
+
+    @proves("Stances.neg_closed_iff", "Stances.neg_closed_count")
+    def test_not(self):
+        """A stance keeps its verdicts under "not" exactly when it holds true and false alike: 8."""
+        for S in st.ALL:
+            self.assertEqual(S.neg_closed(), S.t == S.f)
+        self.assertEqual(sum(S.neg_closed() for S in st.ALL), 8)
+
+    @proves("Stances.ent_forces_knot", "Stances.classical_not_ent_closed", "Stances.kleene_not_ent_closed",
+            "Stances.lp_ent_closed", "Stances.fde_ent_closed", "Stances.ent_closed_count",
+            "Stances.and_or_closed_count", "Stances.homecoming_ent_closed")
+    def test_entangling(self):
+        """Holding true and false and keeping entangling forces both; 14 keep entangling, 13 keep
+        and/or; classical and Kleene do not keep entangling, LP and FDE do; homecoming ones do."""
+        for S in st.ALL:
+            if S.ent_closed() and S.t and S.f:
+                self.assertTrue(S.b)
+            if S.homecoming():
+                self.assertTrue(S.ent_closed())
+        self.assertFalse(st.CLASSICAL.ent_closed())
+        self.assertFalse(st.KLEENE.ent_closed())
+        self.assertTrue(st.LP.ent_closed())
+        self.assertTrue(st.FDE.ent_closed())
+        self.assertEqual(sum(S.ent_closed() for S in st.ALL), 14)
+        self.assertEqual(sum(S.and_or_closed() for S in st.ALL), 13)
+
+    @proves("Stances.withdraw_knot", "Stances.withdraw_false")
+    def test_withdraw(self):
+        """Withdrawing the "not": both -> true, false -> neither."""
+        self.assertEqual(withdraw(B), T)
+        self.assertEqual(withdraw(F), N)
+
+    @proves("Stances.reading_asis", "Stances.reading_both")
+    def test_reading(self):
+        """Asis reads true; any hold and any "not" read both."""
+        self.assertEqual(st.reading(1.0, 0.0), T)
+        for c, e in ((1e-9, 1e-9), (0.3, 0.9), (1.0, 1.0)):
+            self.assertEqual(st.reading(c, e), B)
+
+    @proves("Stances.e_pos", "Stances.wounded_reads_both", "Stances.never_true_on_way",
+            "Stances.lives_way_iff")
+    def test_wounded(self):
+        """A start with a self and a "not" keeps both above 0 on its path, so it reads both at
+        every moment and never true; so it is lived exactly by stances holding both."""
+        for p, lam in list(draws(30))[:20]:
+            for s0 in ((0.9, 0.1, 1.0), (0.05, 0.95, 0.1), (0.5, 0.5, 0.5)):
+                tr = simulate(p, s0, lam, 1.0)
+                for C, E, A in tr.states:
+                    self.assertGreater(C, 0.0)
+                    self.assertGreater(E, 0.0)
+                    self.assertEqual(st.reading(C, E), B)
+                    self.assertNotEqual(st.reading(C, E), T)
+        for S in st.ALL:
+            self.assertEqual(S.admits(B), S.b)
+
+    @proves("Stances.clear_reads_true", "Stances.clear_lives_iff", "Stances.clear_count")
+    def test_clear(self):
+        """A start with a self and no "not" reads true all the way; 8 stances hold true."""
+        for p, lam in list(draws(30))[:20]:
+            tr = simulate(p, (0.2, 0.0, 0.3), lam, 50.0)
+            for C, E, A in tr.states:
+                self.assertEqual(E, 0.0)
+                self.assertEqual(st.reading(C, E), T)
+        self.assertEqual(sum(S.t for S in st.ALL), 8)
+
+    @proves("Stances.lost_never_true")
+    def test_lost(self):
+        """A start with no self keeps C = 0 exactly, so it reads false or neither, never true."""
+        for p, lam in list(draws(30))[:20]:
+            tr = simulate(p, (0.0, 0.6, 0.4), lam, 50.0)
+            for C, E, A in tr.states:
+                self.assertEqual(C, 0.0)
+                self.assertIn(st.reading(C, E), (N, F))
+
+    @proves("Stances.way_home_above_lc")
+    def test_way_home(self):
+        """Above λc a wounded start reads both while it closes in on Asis, which reads true."""
+        for p in (DEFAULTS, Params(1.0, 1.0, 3.0, 4.0, 1.0)):
+            lam = 1.5 * lambda_c(p)
+            if p.alpha <= p.gamma:
+                lam = max(lam, 1.5 * p.delta / (4 * p.beta))
+            tr = simulate(p, (0.1, 0.9, 0.2), lam, 400.0)
+            self.assertEqual(classify(tr.final), "asis")
+            early = simulate(p, (0.1, 0.9, 0.2), lam, 2.0)
+            self.assertTrue(all(st.reading(C, E) == B for C, E, A in early.states))
+        self.assertEqual(st.reading(1.0, 0.0), T)
+
+    @proves("Stances.greets_home_iff", "Stances.homecoming_count", "Stances.lp_homecoming",
+            "Stances.fde_homecoming", "Stances.classical_not_homecoming", "Stances.kleene_not_homecoming")
+    def test_homecoming(self):
+        """Home is held by stances holding true; exactly 4 hold both and true: LP and FDE among
+        them, classical and Kleene not."""
+        for S in st.ALL:
+            self.assertEqual(S.admits(st.reading(1.0, 0.0)), S.t)
+        homes = [S for S in st.ALL if S.homecoming()]
+        self.assertEqual(len(homes), 4)
+        self.assertIn(st.LP, homes)
+        self.assertIn(st.FDE, homes)
+        self.assertNotIn(st.CLASSICAL, homes)
+        self.assertNotIn(st.KLEENE, homes)
 
 
 class LeanCoverage(unittest.TestCase):
