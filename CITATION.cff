@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "The Objectiva: Lexomorphia Objectiva and The Exonegalysis"
+abstract: >-
+  Two frameworks about how a self-description survives what other people say about it.
+  Lexomorphia Objectiva reads language (who speaks, what they claim about themselves,
+  and when that claim runs through a "not"); The Exonegalysis is its mathematical core,
+  three numbers per self-description that change over time and end in one of three ways
+  (Holds, Let go, Defined by what it is not). This repository holds an app that runs both
+  frameworks on real words with built-in rules only, and Lean 4 proofs of the mathematics.
+authors:
+  - given-names: Connor M.
+    family-names: Craven
+    alias: ConnoteFathom
+type: software
+license: Apache-2.0
+repository-code: "https://github.com/ConnoteFathom/The-Objectiva"
+url: "https://claude.ai/artifact/4UwvVguwKRUyiDCNN637Mx"
+keywords:
+  - Lexomorphia Objectiva
+  - The Exonegalysis
+  - self-description
+  - identity
+  - dynamical systems
+  - Lean 4
+  - formal verification
+  - philosophy of language

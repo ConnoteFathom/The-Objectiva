@@ -275,7 +275,7 @@ class Updates(unittest.TestCase):
     @unittest.skipUnless(__import__("shutil").which("curl"), "needs curl")
     def test_curl_saves_where_asked_even_with_backslashes_in_the_path(self):
         # Windows temp folders are full of backslashes, which curl's settings read as escapes
-        odd = self.root / "C:\\Users\\conma\\Temp"
+        odd = self.root / "C:\\Users\\you\\Temp"
         odd.mkdir()
         from http.server import BaseHTTPRequestHandler
 

@@ -1,8 +1,9 @@
 """Updating this copy of The Objectiva from GitHub, so a new version needs no new ZIP.
 
-The repository is private, so GitHub wants a key: a fine-grained personal access token that
-can only read this one repository. It is pasted once on the page and kept in a file on this
-computer (never in the project folder, never sent anywhere but api.github.com).
+The repository is public, so no key is needed. If it is ever made private, GitHub wants a key:
+a fine-grained personal access token that can only read this one repository. It is pasted once
+on the page and kept in a file on this computer (never in the project folder, never sent
+anywhere but api.github.com).
 
 An update downloads the newest main branch as a ZIP and writes it over this folder. Files
 that are byte for byte the same are left alone, so a running Start Objectiva.bat is not

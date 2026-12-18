@@ -2,6 +2,8 @@
 
 An app (and execution engine) for Lexomorphia Objectiva and its formal core, The Exonegalysis: it turns words into states, runs them under the paper's equations, and says where each self-description ends. It uses only the Python standard library (3.10 or newer, including 3.15). Its mathematics is proved in Lean 4 in [`lean/`](lean/README.md).
 
+Read it online: [start here](https://claude.ai/artifact/4UwvVguwKRUyiDCNN637Mx), the [plain-language write-up](https://claude.ai/artifact/LhKr5KsAwmmQjPXmzjAfQy), the [guide](https://claude.ai/artifact/DhWzPfiv7wkPddQnLmfTRq) and the [proof map](https://claude.ai/artifact/FBcaT2weNrcQGRjG1PeEnS). The author is Connor M. Craven, known online as ConnoteFathom ([@connotefathom](https://www.instagram.com/connotefathom/)). To cite it, use [CITATION.cff](CITATION.cff) (GitHub's **Cite this repository** button). The code and proofs are under the [Apache 2.0 license](LICENSE); the written documents are under CC BY 4.0 (see [NOTICE](NOTICE)).
+
 New here? Start with the [plain-language guide](docs/GUIDE.md), which explains what the engine does and how to use it without assuming any Python or terminal experience.
 
 ## Use it without the terminal
