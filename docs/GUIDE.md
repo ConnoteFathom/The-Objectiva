@@ -97,13 +97,13 @@ Your marks are how the app checks its endings against a human reader, so mark ev
 
 1. **Displaced**: did the speaker take up a rival word in its place and stop claiming the first one ("Fine, I'm not kind, I'm calm")? Only when you named both as rivals.
 2. **Let go**: did the speaker give it up: concede it, deny it themselves, or stop claiming it while still on the subject? Also when they never claimed it and were only told they lack it.
-3. **Defined by what it is not**: does the speaker carry a loss or a "not" that still marks them ("I'm so thankful I finally got out", "I used to be")? Also when an outside "you are not" or "you must" had the last word and the speaker went quiet, deferred or only hedged. A "not" that simply drops a word is Let go; a "not" carried as part of who they are now is this one.
+3. **Defined by what it is not**: does the speaker carry a loss or a "not" that still marks them ("I'm so thankful I finally got out", "I used to be")? Also when an outside "you are not" or "you are what I say to be" had the last word and the speaker went quiet, deferred or only hedged. A "not" that simply drops a word is Let go; a "not" carried as part of who they are now is this one.
 4. **Holds**: does the speaker's claim stand firm at the end, with the outside word withdrawn, conceded or long quiet?
 5. **Undecided**: everything else, when both sides are still holding at the end.
 
 | Situation | Mark |
 | --- | --- |
-| The speaker never answers a "not" or "must" that had the last word, but stays in the conversation | Defined by what it is not (leave it unmarked if they simply left) |
+| The speaker never answers a "not" or "you are what I say to be" that had the last word, but stays in the conversation | Defined by what it is not (leave it unmarked if they simply left) |
 | A kind word nobody argued with | Holds |
 | Others agree with the speaker after a fight | Holds |
 | The speaker jokes it off ("sure, I'm a terrible writer lol") | Judge by later turns; with none, leave it unmarked |
@@ -275,7 +275,7 @@ Every attribute a speaker holds ("kind", or the self as a whole) gets one **cell
 | Number | Name | What it means |
 | --- | --- | --- |
 | **C** | Candature | How strongly the self holds its own description ("I am kind"). |
-| **E** | Exature | How strongly an outside "you are not" is held against it. |
+| **E** | Exature | The outside rating: how strongly an outside "you are not" is held against it. |
 | **A** | Coherence | How well the self holds together; it falls when the outside word outweighs the self's own, and "we" raises it. |
 | **λ** | The force | How strongly the outside word is being withdrawn. Small λ keeps it in force; large λ lets it go. |
 
