@@ -67,7 +67,9 @@ The repository is public, with Apache 2.0 for the code and CC BY 4.0 for the doc
 - Proof map: https://claude.ai/artifact/FBcaT2weNrcQGRjG1PeEnS. Rebuild it with `python -m objectiva.proofmap proof-map.html`. It is the same page as More → Proofs in the app.
 - Construct catalogue, theory doc and testable-predictions doc are also on claude.ai.
 
-These pages are hosted on claude.ai under the author's account. A different AI probably cannot republish them. If you change something they describe, tell the author what changed, so they can update the page or ask Claude to. Whenever the Lean files or the code change a lot, the same counts need updating everywhere:
+These pages are hosted on claude.ai under the author's account. A different AI probably cannot republish them.
+
+**Failsafe copies live in this repository**, in `docs/`, and are served by GitHub Pages at https://connotefathom.github.io/The-Objectiva/ : `index.html` (start here), `write-up.html`, `guide.html`, `proof-map.html`, `lexomorphia.html`, `exonegalysis.html`, the papers in `docs/files/`, and PDFs of the four claude.ai docs in `docs/archive/`. Their links point at each other, not at claude.ai. If the claude.ai pages ever go away, these copies are the masters: edit them here. After a Lean change, rebuild the proof map with `python -m objectiva.proofmap docs/proof-map.html`. If you change something they describe, tell the author what changed, so they can update the page or ask Claude to. Whenever the Lean files or the code change a lot, the same counts need updating everywhere:
 
 - theorems and Lean files (from `python -m objectiva.proofmap /tmp/x.html`)
 - Lean lines

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Objectiva: start here</title>
+<meta name="claude:search" content="A short start-here page for The Objectiva, a proved mathematical model of how a person's self-descriptions hold, let go, or come to be defined by what they are not. It gives plain-words status, links to the proof map, write-up, guide and the original Lexomorphia Objectiva and Exonegalysis texts, and asks researchers with longitudinal writing data plus an outside measure to help test it. Reads like a project README on one phone screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#ececea);--soft:light-dark(#55554f,#b4b4ae);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#111,#ececea);--hi:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:40px 20px 56px}
+h1{font-weight:500;font-size:clamp(34px,8vw,48px);line-height:1.05;margin:0 0 16px}
+h2{font-size:22px;line-height:1.2;margin:44px 0 12px}
+p{margin:0 0 14px}
+.lead{font-size:19px}
+.small{color:var(--soft);font-size:15px}
+a{color:inherit;text-underline-offset:3px}
+.fates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:24px 0 8px}
+.fates div{background:var(--plane);padding:14px 12px;font-size:15px;line-height:1.3}
+.fates b{display:block;font-size:17px;margin-bottom:4px}
+.status{border-top:2px solid var(--line);margin-top:8px}
+.status div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--plane)}
+.status span{font-weight:700}
+.status .big{font-size:28px;font-weight:700;line-height:1.1;display:block;margin-bottom:4px}
+.links{display:grid;gap:10px;margin-top:8px}
+.links a{display:block;text-decoration:none;border:2px solid var(--line);padding:14px 16px;min-height:44px}
+.links a b{display:block;font-size:18px}
+.links a span{color:var(--soft);font-size:15px}
+.links a:hover,.links a:focus-visible{background:var(--plane);outline:none}
+.ask{background:var(--hi);color:#111;margin:44px -20px 0;padding:28px 20px}
+.ask h2{margin-top:0}
+.ask ul{margin:0 0 14px;padding-left:20px}
+.ask li{margin-bottom:6px}
+.ask .contact{font-size:20px;font-weight:700;margin:18px 0 0}
+@media(max-width:420px){.fates{grid-template-columns:minmax(0,1fr)}.status div{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+</head>
+<body>
+<main>
+<h1>The Objectiva: start here</h1>
+<p class="lead">The Objectiva is a mathematical model of how the things we say about ourselves ("I am kind," "I used to be strong") hold, fade, or turn into a wound. The math is fully proved by computer. Whether it describes real people is not yet shown, and I'm looking for researchers who can help check it.</p>
+
+<h2>What it is, in plain words</h2>
+<p>It joins two frameworks I wrote. <b>Lexomorphia Objectiva</b> turns first-person words into numbers. <b>The Exonegalysis</b> is a small set of equations for how strongly a person holds each self-description over time, pulled between what they rehearse, what pushes against it, and rival descriptions. Every description ends up in one of three places:</p>
+<div class="fates">
+<div><b>Holds</b>"I will be what I am"</div>
+<div><b>Lets go</b>fades out quietly</div>
+<div><b>Eclipse</b>defined by what it is not: "I used to be"</div>
+</div>
+<p class="small">The model predicts a tipping point (a force level where holding gives way), hysteresis, and no endless back-and-forth loops. A desktop and phone app runs it offline, with built-in rules and no outside AI.</p>
+
+<h2>Where things stand</h2>
+<div class="status">
+<div><span>Proved</span><p><b class="big">1,068 theorems, 54 files</b>Checked in the Lean proof assistant: the equations, the tipping point, the three endings, groups of people, and the link from words to numbers. That is 34,807 lines of Lean, out of about 63,300 lines of code in the whole project (Python engine 9,470, app page 3,657, tests 10,640, experiments 4,740; 18 December 2026).</p></div>
+<div><span>Not yet shown</span><p>That the word reader measures real people. Every outside check so far has missed: AI chat "persona drift" (two runs) and relapse in a recovery forum (the original reader and a reworked, pre-registered one). The weak link is the step from words to states, not the math.</p></div>
+<div><span>Paused</span><p>Outside tests, until there is data where writing and a real outside measure are both on hand.</p></div>
+</div>
+
+<h2>Download the app</h2>
+<p style="border-left:3px solid var(--line);padding:4px 0 4px 14px;font-size:15px"><b>Before you download:</b> this is a research tool for exploring two frameworks. It is not a diagnostic, clinical or therapeutic tool, and it must not be used to judge, label or make decisions about real people. It is provided as-is under the Apache 2.0 license, with no warranty of any kind, and the author is not responsible for how it is used.</p>
+<div class="links">
+<a href="https://github.com/ConnoteFathom/The-Objectiva/archive/refs/heads/main.zip"><b>Download The Objectiva (ZIP, free)</b><span>For Windows and Mac. Runs offline on your own computer and keeps itself up to date.</span></a>
+</div>
+<p class="small" style="margin-top:12px"><b>Windows:</b> right-click the ZIP, choose Extract All, open the folder and double-click <b>Start Objectiva</b>. If Windows says it protected your PC, click More info, then Run anyway. If Python is missing, it offers to install it (press Y).<br><b>Mac:</b> install Python once from <a href="https://www.python.org/downloads/macos/">python.org</a>, then double-click <b>Start Objectiva.command</b> in the unzipped folder. The first time, open System Settings, Privacy &amp; Security, and click Open Anyway.<br>Every click is spelled out in <a href="guide.html">the guide</a> under Getting started.</p>
+
+<h2>Open next</h2>
+<div class="links">
+<a href="write-up.html"><b>The write-up</b><span>The model, the results and the failed checks, in one paper.</span></a>
+<a href="proof-map.html"><b>The proof map</b><span>Every Lean file and theorem, by subject.</span></a>
+<a href="guide.html"><b>The guide</b><span>How the app works and how to read its answers.</span></a>
+<a href="lexomorphia.html"><b>Lexomorphia Objectiva (source text)</b><span>The original one-page framework the word reader comes from.</span></a>
+<a href="exonegalysis.html"><b>The Exonegalysis (source text)</b><span>The full framework, typeset: definitions, proofs and the equations the model is built on.</span></a>
+<a href="https://doi.org/10.5281/zenodo.25364336"><b>Permanent record: papers (Zenodo)</b><span>The write-up and both frameworks as PDFs, with a DOI to cite: 10.5281/zenodo.25364336.</span></a>
+<a href="https://doi.org/10.5281/zenodo.25363901"><b>Permanent record: code (Zenodo)</b><span>Archived copies of the code and proofs; this link always opens the newest release: 10.5281/zenodo.25363901.</span></a>
+<a href="https://github.com/ConnoteFathom/The-Objectiva"><b>Code and proofs (GitHub)</b><span>The app, every Lean proof and the experiment data, free to read and download.</span></a>
+</div>
+
+<section class="ask">
+<h2>For researchers: do you have the data to test this?</h2>
+<p>This sits near work on formal models of mental change: Cramer and colleagues' network models of depression, Nowak and Vallacher's "Society of Self," identity in addiction recovery, and the CLPsych "moments of change" tasks. What it lacks is a fair test on real people. I'm looking for:</p>
+<ul>
+<li>People's own writing over time: journals, posts, app entries, therapy notes.</li>
+<li>A dated outside measure for the same people: check-ins, clinician ratings, symptom scores, relapse or recovery dates.</li>
+</ul>
+<p>The engine runs offline, so the text never has to leave your machine. I'll pre-register the test before looking and publish the result whether it hits or misses.</p>
+<p class="contact">Email conmaccra at gmail dot com, or message <a href="https://instagram.com/connotefathom">@connotefathom</a> on Instagram. Author: Connor M. Craven, ORCID <a href="https://orcid.org/0009-0005-8948-4105">0009-0005-8948-4105</a>.</p>
+<p style="font-size:15px;margin:14px 0 0">This research project is not related to any other product, company or framework named "Objectiva".</p>
+</section>
+</main>
+</body>
+</html>

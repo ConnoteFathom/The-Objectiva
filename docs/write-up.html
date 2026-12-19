@@ -1,0 +1,410 @@
+<title>The Objectiva</title>
+<meta name="claude:search" content="A plain-language write-up of The Objectiva: two frameworks about how a self-description survives what others say, an app that runs them on real words, and Lean proofs of the mathematics. Readers scroll one column with a contents rail, tables of what is proved, test results and open questions. Like a short illustrated research paper.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column, like a short paper, with a contents rail on wide screens and colored marks for the three endings. */
+:root {
+  --bg: #f4f6f9;
+  --paper: #ffffff;
+  --ink: #142030;
+  --muted: #56657a;
+  --rule: #d9dfe8;
+  --accent: #2457c5;
+  --accent-soft: #e6edfb;
+  --holds: #1f7a55;
+  --holds-soft: #e3f3ec;
+  --letgo: #5b6270;
+  --letgo-soft: #eceef1;
+  --eclipse: #6a3fb5;
+  --eclipse-soft: #efe8fa;
+  --warn: #9a5b00;
+  --warn-soft: #fbf1df;
+  --display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f151e; --paper: #161e2a; --ink: #e5eaf2; --muted: #9aa7ba; --rule: #2a3545;
+  --accent: #7ea4ff; --accent-soft: #1d2a44;
+  --holds: #5fd0a0; --holds-soft: #15302a; --letgo: #b3bac6; --letgo-soft: #232b37;
+  --eclipse: #b994ff; --eclipse-soft: #2a2140; --warn: #f0b459; --warn-soft: #33281a;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f151e; --paper: #161e2a; --ink: #e5eaf2; --muted: #9aa7ba; --rule: #2a3545;
+  --accent: #7ea4ff; --accent-soft: #1d2a44;
+  --holds: #5fd0a0; --holds-soft: #15302a; --letgo: #b3bac6; --letgo-soft: #232b37;
+  --eclipse: #b994ff; --eclipse-soft: #2a2140; --warn: #f0b459; --warn-soft: #33281a;
+  color-scheme: dark; }
+
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.62; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 48px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 56px; }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-family: var(--display); font-size: 13px; }
+nav.toc p { text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; font-weight: 600; font-size: 11px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; counter-reset: s; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); }
+main { min-width: 0; max-width: 700px; }
+
+header .eyebrow { font-family: var(--display); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 14px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(36px, 6vw, 54px); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 16px; text-wrap: balance; }
+.lede { font-size: 21px; line-height: 1.5; color: var(--ink); margin: 0 0 18px; }
+.byline { font-family: var(--display); font-size: 13px; color: var(--muted); margin: 0 0 36px; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.2; letter-spacing: -.01em; margin: 56px 0 14px; text-wrap: balance; scroll-margin-top: 24px; }
+h2 .n { color: var(--accent); margin-right: 10px; font-variant-numeric: tabular-nums; }
+h3 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 30px 0 8px; }
+p { margin: 0 0 16px; }
+a { color: var(--accent); }
+strong { font-weight: 600; }
+code, .mono { font-family: var(--mono); font-size: .82em; }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+
+.summary { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 22px 26px; margin: 0 0 8px; }
+.summary h2 { margin-top: 0; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.summary ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+
+.endings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0 22px; }
+.end { border-radius: 10px; padding: 16px 16px 14px; min-width: 0; }
+.end .name { font-family: var(--display); font-weight: 700; font-size: 17px; margin: 0 0 2px; }
+.end .paper { font-family: var(--mono); font-size: 12px; margin: 0 0 10px; }
+.end .anchor { font-style: italic; margin: 0 0 6px; font-size: 16px; }
+.end .what { font-size: 15px; line-height: 1.45; margin: 0; color: var(--ink); }
+.end.h { background: var(--holds-soft); } .end.h .name, .end.h .paper { color: var(--holds); }
+.end.l { background: var(--letgo-soft); } .end.l .name, .end.l .paper { color: var(--letgo); }
+.end.e { background: var(--eclipse-soft); } .end.e .name, .end.e .paper { color: var(--eclipse); }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 22px 0; font-family: var(--display); font-size: 14px; }
+.flow .step { flex: 1 1 140px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.flow .step b { display: block; font-weight: 600; margin-bottom: 4px; }
+.flow .step span { color: var(--muted); font-size: 13px; line-height: 1.4; display: block; }
+.flow .arrow { align-self: center; color: var(--muted); }
+.flow .step.lean { flex-basis: 100%; background: var(--accent-soft); border-color: transparent; }
+
+.eq { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 20px; margin: 18px 0; overflow-x: auto; font-family: var(--mono); font-size: 15px; line-height: 1.9; white-space: nowrap; }
+.eq .c { color: var(--muted); font-size: 13px; margin-left: 14px; }
+
+.tbl { overflow-x: auto; margin: 18px 0 22px; }
+table { border-collapse: collapse; width: 100%; font-size: 15.5px; line-height: 1.45; }
+th { font-family: var(--display); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); }
+td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+td:first-child { font-family: var(--display); font-size: 14px; font-weight: 600; white-space: nowrap; }
+td .mono { color: var(--muted); }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
+.stat { border-top: 2px solid var(--accent); padding-top: 10px; }
+.stat .v { font-family: var(--display); font-weight: 700; font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat .k { font-size: 14px; color: var(--muted); line-height: 1.35; }
+
+.note { border-radius: 8px; padding: 14px 18px; margin: 18px 0; font-size: 16.5px; }
+.note.is { background: var(--holds-soft); }
+.note.isnt { background: var(--warn-soft); }
+.note b { font-family: var(--display); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; display: block; margin-bottom: 4px; }
+.note.is b { color: var(--holds); } .note.isnt b { color: var(--warn); }
+.note ul { margin: 0; padding-left: 20px; }
+.status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; }
+.status > div { border-radius: 10px; padding: 14px 16px; font-size: 15.5px; line-height: 1.45; min-width: 0; }
+.status b { display: block; font-family: var(--display); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.status .ok { background: var(--holds-soft); } .status .ok b { color: var(--holds); }
+.status .no { background: var(--warn-soft); } .status .no b { color: var(--warn); }
+.status .wait { background: var(--letgo-soft); } .status .wait b { color: var(--letgo); }
+
+ul.plain { padding-left: 20px; } ul.plain li { margin-bottom: 8px; }
+footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--rule); font-family: var(--display); font-size: 13px; color: var(--muted); }
+footer p { margin: 0 0 6px; }
+
+@media (max-width: 880px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 32px 64px; }
+  nav.toc { display: none; }
+}
+@media (max-width: 620px) {
+  body { font-size: 17px; }
+  .endings, .stats, .status { grid-template-columns: minmax(0, 1fr); }
+  .lede { font-size: 19px; }
+  .flow .arrow { display: none; }
+  .flow .step { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#idea">1. The idea</a></li>
+    <li><a href="#lexomorphia">2. Lexomorphia Objectiva</a></li>
+    <li><a href="#exonegalysis">3. The Exonegalysis</a></li>
+    <li><a href="#app">4. The engine and the app</a></li>
+    <li><a href="#lean">5. What is proved</a></li>
+    <li><a href="#riemann">6. The Riemann link</a></li>
+    <li><a href="#evidence">7. Does it match real words?</a></li>
+    <li><a href="#limits">8. Limits and open questions</a></li>
+    <li><a href="#more">9. Where to look next</a></li>
+  </ol>
+</nav>
+
+<main>
+<header>
+  <p class="eyebrow">A plain-language account · December 2026</p>
+  <h1>The Objectiva</h1>
+  <p class="lede">Two frameworks about how a self-description survives what other people say about it, an app that runs them on real words, and a set of machine-checked proofs that the mathematics does what it claims.</p>
+  <p class="byline">By Connor M. Craven (ORCID <a target="_blank" rel="noopener" href="https://orcid.org/0009-0005-8948-4105">0009-0005-8948-4105</a>), known online as ConnoteFathom (<a target="_blank" rel="noopener" href="https://www.instagram.com/connotefathom/">@connotefathom</a>), where both frameworks are also posted as reels. Written up, coded and proved in Lean with Claude Opus 5.5, Anthropic's AI model, under the author's direction; ChatGPT helped in the earlier stages of writing the two frameworks, and Gemini was sometimes used as an extra check (the app itself uses no AI when it runs). Permanent record and citation: <a target="_blank" rel="noopener" href="https://doi.org/10.5281/zenodo.25364336">doi.org/10.5281/zenodo.25364336</a> (this write-up and both frameworks); code and proofs archived at <a target="_blank" rel="noopener" href="https://doi.org/10.5281/zenodo.25363901">doi.org/10.5281/zenodo.25363901</a> (all versions).</p>
+  <p class="byline">This research project is not related to any other product, company or framework named "Objectiva".</p>
+</header>
+
+<div class="status" role="list" aria-label="Where things stand">
+  <div class="ok" role="listitem"><b>Proved</b>The mathematics: 1,068 theorems in 54 files (34,807 lines of Lean), checked by a proof-checking program with no gaps.</div>
+  <div class="no" role="listitem"><b>Not yet shown</b>That the app's reading of real words measures real people. Every outside check so far came out at chance.</div>
+  <div class="wait" role="listitem"><b>Paused</b>Outside tests on people, until there is data where reading from words alone clearly works.</div>
+</div>
+<p>No mathematics is needed to follow this page. Sections 3 and 5 have the technical parts, and you can skim them.</p>
+
+<section class="summary" aria-labelledby="sum">
+  <h2 id="sum">In short</h2>
+  <ul>
+    <li><strong>Lexomorphia Objectiva</strong> is a way of reading language: who is speaking, what they claim about themselves, and when that claim runs through a "not".</li>
+    <li><strong>The Exonegalysis</strong> is the mathematical core: three numbers per self-description that change over time, and three ways it can end.</li>
+    <li><strong>The app</strong> takes real words (a conversation, a song, a poem, a script), predicts how each self-description ends, and lets you mark what really happened. It runs only on your own computer, by built-in rules, with no outside AI.</li>
+    <li><strong>The proofs</strong>: 54 files, 1,068 theorems and 34,807 lines in the Lean proof checker, with no gaps and nothing assumed beyond Lean's standard foundations. Every claim in the paper that can be proved has been, and the proofs now go well past the paper: the threshold force is a real tipping point, a third ending (a lasting eclipse) exists, nothing circles forever at the app's settings, and groups of selves follow the same rules. The exact parts of the paper's Step 4 links (the attention mask, free energy, and the counting behind its Kolmogorov accounting) are proved too; the rest of Step 4 is interpretation.</li>
+    <li><strong>The Riemann link</strong> is real but small: the frameworks share a mirror symmetry and a "critical line" with the Riemann zeta function. This does not prove the Riemann Hypothesis.</li>
+    <li><strong>The evidence</strong> so far is mixed and early: on 14 pieces the author agreed with the engine 33 times out of 33 (not blind). Of the testable predictions, the ones about bursts healing and lost selves staying lost held; the one about slowing down near the tipping point failed in language models. Two checks against an outside ruler, AI persona drift and relapse in a sobriety forum, each run twice, all failed: the mathematics is proved, but the reader that turns words into the model's numbers does not yet track real people. Outside tests are paused.</li>
+  </ul>
+</section>
+
+<h2 id="idea"><span class="n">1</span>The idea</h2>
+<p>When someone says who they are ("I am kind") and someone else pushes back ("you are not"), something happens to that self-description over time. The Objectiva says it ends in one of three ways, and it gives each ending an anchor sentence.</p>
+
+<div class="endings">
+  <div class="end h">
+    <p class="name">Holds</p>
+    <p class="paper">Asis</p>
+    <p class="anchor">"I will be what I am"</p>
+    <p class="what">The self is what it says it is, and the outside "not" fades away.</p>
+  </div>
+  <div class="end l">
+    <p class="name">Let go</p>
+    <p class="paper">Vanature</p>
+    <p class="anchor">"God Object, Man Subject"</p>
+    <p class="what">The self-description is erased and does not come back.</p>
+  </div>
+  <div class="end e">
+    <p class="name">Defined by what it is not</p>
+    <p class="paper">Eclipse</p>
+    <p class="anchor">"You are what I say to be"</p>
+    <p class="what">A linguistic wound, left when perception defines itself by what it is not. "I used to be…" is an eclipse.</p>
+  </div>
+</div>
+
+<p>The whole project is one path from words to an ending:</p>
+<div class="flow" role="list">
+  <div class="step" role="listitem"><b>Words</b><span>A conversation, song, poem or script</span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="step" role="listitem"><b>Lexomorphia reads them</b><span>Who speaks, about whom, and whether it is a "not"</span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="step" role="listitem"><b>The Exonegalysis runs them</b><span>Three numbers move over time</span></div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="step" role="listitem"><b>An ending</b><span>Holds, Let go, or Defined by what it is not</span></div>
+  <div class="step lean" role="listitem"><b>Lean checks every step underneath</b><span>The reading rules, the equations, the endings and the checking method are proved to fit together</span></div>
+</div>
+
+<h2 id="lexomorphia"><span class="n">2</span>Lexomorphia Objectiva: reading the words</h2>
+<p>Lexomorphia is the language side. It reads ordinary sentences and keeps only the statements about who someone is. For each one it asks three questions: who is it about (I, you, we, or everything), is it said or denied, and whose word is it.</p>
+<p>Each statement falls under one of five <strong>axioms</strong>:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Axiom</th><th>What it is</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>Candature</td><td>The self's own claim</td><td>"I am kind"</td></tr>
+    <tr><td>Exature</td><td>A "not", or someone else's word about you</td><td>"You are not kind"</td></tr>
+    <tr><td>Ambiture</td><td>A "we", which joins two people on that word</td><td>"We are kind"</td></tr>
+    <tr><td>Omniture</td><td>A statement about everything at once</td><td>"Nothing is certain"</td></tr>
+    <tr><td>Vanature</td><td>Object and Subject roles, where the self has no claim of its own</td><td>"God Object, Man Subject"</td></tr>
+  </tbody>
+</table></div>
+<p>Each thing a person is said to be (kind, brave, the self as a whole) gets its own small record. Saying it again moves the record a fixed share closer to certain but never all the way. Saying "not" moves the other record. Two "not"s cancel. Something both said and denied is a <strong>knot</strong>: it is held both ways at once, and Lexomorphia does not let that contradiction spill into everything else. That last property, "no explosion", is one of the things proved in Lean.</p>
+<p>Lexomorphia also has ideas that the mathematics does not yet carry, such as the Observer Fold (layers of reported speech, "she said he thinks I am"), God and Demon as outside voices, and the self-unaware. The app shows or applies some of these as marks or outside forces, but they are not part of the core equations.</p>
+
+<h2 id="exonegalysis"><span class="n">3</span>The Exonegalysis: the mathematics</h2>
+<p>The Exonegalysis turns each self-description into three numbers between 0 and 1:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Number</th><th>Name</th><th>What it measures</th></tr></thead>
+  <tbody>
+    <tr><td>C</td><td>Candature</td><td>How strongly the self holds its own description</td></tr>
+    <tr><td>E</td><td>Exature</td><td>How strongly an outside "you are not" is held against it</td></tr>
+    <tr><td>A</td><td>Coherence</td><td>How well the self holds together</td></tr>
+    <tr><td>λ</td><td>The force</td><td>How strongly the outside "not" is being taken back, for example by being retracted or no longer repeated. It is a setting you choose, not one of the three numbers</td></tr>
+  </tbody>
+</table></div>
+<p>These three numbers push on each other. This is the only formula in this write-up, and you can skip it:</p>
+<div class="eq" tabindex="0" role="group" aria-label="The three equations of the Exonegalysis">
+  C changes by &nbsp;α·A·C·(1 − C) − γ·E·C <span class="c">the self grows when whole, shrinks under the outside word</span><br>
+  E changes by &nbsp;−β·λ·E + δ·(1 − A)·(1 − E)·E <span class="c">the force wears the outside word down, incoherence feeds it</span><br>
+  A changes by &nbsp;η·(1 − (E − C)⁺ − A) <span class="c">coherence falls when the outside word outweighs the self</span>
+</div>
+<p>The Greek letters are fixed settings. The app's defaults are α = 5, β = 1, γ = 1, δ = 7, η = 1. Only β was tuned to data: about 27 in the units of the calibration experiment, which is 1 in the app's time units. The paper's equations themselves were never changed to fit.</p>
+<p>The central result is a <strong>threshold</strong> force, written λ꜀ ("lambda c"; about 0.97 at the app's settings). Above it, every self-description that still has any claim of its own comes home to Holds. Below it, the ending depends on where it started: it can hold, be let go, or stay defined by what it is not. With the default settings the anchor sentences land exactly where the author placed them: "I will be what I am" holds, "God Object, Man Subject" is let go, and "You are what I say to be" stays an eclipse under a weak force.</p>
+<h3>Below the threshold</h3>
+<p>Below λ꜀ the ending depends on the start, and this is now mapped exactly. For each outside word E and coherence A there is a <strong>threshold curve</strong>: a self that starts above it comes home, and one below it does not. The curve has no jumps, but it has no closed formula either; it is made of whole paths. Under the curve there is a second surface, below which the self is let go. Between the two is a third band, where the self neither comes home nor lets go: a <strong>lasting eclipse</strong>. At the app's settings this band is real for weak forces (up to about 7.6% of λ꜀). For any settings it exists exactly when α is more than about 3.28 times γ.</p>
+<p>λ꜀ itself is a true tipping point. Just below it, both Holds and Let go attract starts, so where you end depends on where you began. Raising the force above λ꜀ for a while and then lowering it again can rescue a lost self (hysteresis). At exactly λ꜀, every self that has any claim left still comes home.</p>
+<p>Nothing circles forever. At the app's settings, no path with a self goes round in a loop at any force: every path settles at a resting point. Whether this holds at every other setting is an open problem (see section 8).</p>
+
+<h3>Groups of selves</h3>
+<p>The author's third work, <em>The Confinite Theory of Infinity</em>, links selves into a network: each hold is pulled toward the holds of the selves it shares with (restoration). The proofs carry the one-self results over. Whenever one self would come home, a whole group comes home too. When some members have already let go, every member has exactly one of three fates: <strong>lost</strong> (its hold stays at zero), <strong>home</strong>, or <strong>held back</strong> (alive, but tied by a one-way link to a lost one, so never fully home). When links go both ways, as in the paper, no one is held back. Groups also have their own threshold curve and lasting eclipse, which sit between the curves of their weakest and strongest members, and that curve has no jumps however the members start. Rival words and a shared hold can be switched on together, and the proofs cover that too: two rivals never both come home.</p>
+
+<p>The paper also gives a way to be sure of an ending rather than guess it from a simulation. <strong>Algorithm 1</strong> follows the path with a lower and an upper bound, and as soon as both bounds are inside a region whose ending is known, it gives a certified verdict. If it cannot be sure, it says Undecided.</p>
+
+<h2 id="app"><span class="n">4</span>The engine and the app</h2>
+<p>The engine is written in plain Python with no outside libraries. In all, the project holds about 63,300 lines of code: 34,807 of Lean proofs (6,825 of them generated by a script), 9,470 of engine and app server, 3,657 of the app's page, 10,640 of tests and 4,740 of research experiments (main branch, 18 December 2026). Its code is public on GitHub at <a target="_blank" rel="noopener" href="https://github.com/ConnoteFathom/The-Objectiva">github.com/ConnoteFathom/The-Objectiva</a>, where the app can be downloaded. The app is a window on your own computer (with an optional phone view on home Wi-Fi). It sends nothing anywhere, and it uses no outside AI or online service: every reading and every answer comes from built-in rules.</p>
+<ul class="plain">
+  <li><strong>Three steps.</strong> Bring words in, see the predicted ending for each self-description, then mark what you think really happened. The app counts how often you and the engine agree.</li>
+  <li><strong>My pieces</strong> keeps your words, settings and marks, and scores them all together.</li>
+  <li><strong>Mark for me</strong> is a second, built-in marker that never sees the engine's answers. It gives its own reading with a reason.</li>
+  <li><strong>Talk</strong> lets you hold a conversation with the engine inside a simulation you set up.</li>
+  <li><strong>Terms</strong> explains every word the frameworks use. <strong>Proofs</strong> opens a map of every Lean theorem and what it builds on.</li>
+  <li><strong>Read speech</strong> puts a reading beside each line of what its words are doing, from the author's essay <em>An Existential Theory of What We Are</em>.</li>
+  <li><strong>Who knows?</strong> says when a judgment about an event is objective: when enough separate witnesses carry it. One link is a belief; agreement among the links available is knowing.</li>
+  <li><strong>Theory checks</strong> tests three of the theory's predictions against the marks already made in My pieces.</li>
+  <li><strong>Lean is the rulebook.</strong> Every Lean theorem has a matching check against the engine's own code. The app refuses to install an update that breaks any of them.</li>
+</ul>
+
+<h2 id="lean"><span class="n">5</span>What is proved</h2>
+<p>Lean is a proof checker: a program that accepts a mathematical claim only if every step of its proof is correct. People cannot talk it into anything. If a proof has a gap, Lean says so.</p>
+<div class="stats">
+  <div class="stat"><div class="v">54</div><div class="k">Lean files, 34,807 lines</div></div>
+  <div class="stat"><div class="v">1,068</div><div class="k">theorems</div></div>
+  <div class="stat"><div class="v">0</div><div class="k">gaps (<code>sorry</code>) or extra assumptions</div></div>
+</div>
+<p>Every file was checked on the author's own computer, and the Riemann link file separately on Google Colab. Each short name in grey at the end of a row is a Lean file. Here is what they cover, in plain words:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Part</th><th>What Lean confirms</th></tr></thead>
+  <tbody>
+    <tr><td>The logic</td><td>"Not" leaves a knot a knot, two "not"s cancel, joining two statements never loses what was said, and a contradiction does not make everything true. <span class="mono">Knot, Logic</span></td></tr>
+    <tr><td>Reading words</td><td>The reader's counting rule, that order does not matter, that saying more never takes anything back, and that the anchor sentences start where the author placed them. <span class="mono">Words</span></td></tr>
+    <tr><td>The endings</td><td>Holds is a resting point and is stable under any positive force; let go is a trap exactly below λ꜀; an eclipse can rest only below λ꜀. <span class="mono">Asis, LetGo, Eclipse</span></td></tr>
+    <tr><td>Coming home</td><td>A self near Holds truly settles back. Above λ꜀, every self-description with any claim left comes home. The paper's regions behave as the paper says, and small knocks are absorbed. <span class="mono">Settle, Regions, Return</span></td></tr>
+    <tr><td>Paths exist</td><td>From every possible starting point, the equations have a path that stays within 0 to 1. <span class="mono">PathExists</span></td></tr>
+    <tr><td>The checking method</td><td>Algorithm 1 is sound: its lower and upper bounds really do enclose the true path, and its verdicts are correct, including when the force changes over time. <span class="mono">Certify, Soundness</span></td></tr>
+    <tr><td>The tipping point</td><td>λ꜀ is a real transition: let go is stable below it and unstable above, both endings attract starts just below it, a lost start exists exactly below it, a lost self can be rescued by raising the force for a while, and at exactly λ꜀ every self with a claim left comes home. <span class="mono">Transition, Lasting</span></td></tr>
+    <tr><td>Below the threshold</td><td>A start comes home exactly when its self is above the threshold curve; the curve has no jumps; a second surface below it marks let go; between them a lasting eclipse holds, at the app's settings and at any settings with α/γ above about 3.28. <span class="mono">Threshold, Curve, Split, LastingAny</span></td></tr>
+    <tr><td>No loops</td><td>At the app's settings no path with a self circles forever, at any force: above λ꜀, at λ꜀, and below it (by showing the flow shrinks small areas). <span class="mono">Cycles, NoLoop, NoLoopWeak, Shrink, ShrinkWeak, Heading, Kink, Wedge, Faces</span></td></tr>
+    <tr><td>Relapse kicks</td><td>The paper's example sizes for the knocks that cause a relapse, checked by running Algorithm 1 in exact fractions inside Lean. <span class="mono">Kicks</span></td></tr>
+    <tr><td>Speeds</td><td>How fast each number settles near Holds, and how long a self-description lingers near the threshold. <span class="mono">Rates, Timescales</span></td></tr>
+    <tr><td>Contradiction</td><td>A measure of how torn a self-description is: zero only at Holds and at let go, and a lasting eclipse keeps it torn. <span class="mono">Entropy</span></td></tr>
+    <tr><td>Extensions</td><td>The optional additions (rivals, rehearsal, the "we" link, a shared "not") behave as intended and change nothing when switched off. <span class="mono">Rivals, WeLink, SharedNot</span></td></tr>
+    <tr><td>Groups</td><td>Networks of selves linked by restoration: they come home whenever one self would; with some members already let go, each member is lost, home or held back; groups have their own threshold curve and lasting eclipse, with no jumps however the members start; with rivals switched on as well, two rivals never both come home. <span class="mono">Confinite, NetHome, NetFates, NetPaths, NetCurve, NetLasting, NetSmooth, SharedRivals</span></td></tr>
+    <tr><td>No fractal</td><td>The edge between coming home and not is an ordinary smooth surface (box dimension 2), not a fractal. <span class="mono">NoFractal</span></td></tr>
+    <tr><td>Objective judgment</td><td>When a verdict is objective: enough independent witnesses carry it, an echo counts once, and a later "no" never erases a record. <span class="mono">Objective</span></td></tr>
+    <tr><td>Physics</td><td>Only exact links: restoration is heat flow on the network, a second law holds for restoration alone, and let go is an absorbing state. The four verdicts are not a quantum logic. <span class="mono">Physics</span></td></tr>
+    <tr><td>Everything joined</td><td>One file ties every other together: Lexomorphia's reader feeds the Exonegalysis, the verdicts agree with the logic, every text has a path, and all files describe the same one system. <span class="mono">Join</span></td></tr>
+    <tr><td>Riemann</td><td>The shared mirror and line, and the link to the published proof. See the next section. <span class="mono">Bridge, RHLink</span></td></tr>
+  </tbody>
+</table></div>
+<p>The <a target="_blank" rel="noopener" href="archive/construct-catalogue.pdf">construct catalogue</a> lists every named idea from the two papers with the file and theorem that proves it.</p>
+<p>Two things are worth saying so that the result is not overstated. First, proofs about paths ask the equations to hold from time zero onwards, which is how the app runs them. Second, the paper's survey of 300 random settings is a statistical check, so it stays an engine check rather than a theorem.</p>
+
+<h2 id="riemann"><span class="n">6</span>The Riemann link</h2>
+<p>The Riemann Hypothesis is one of the most famous open problems in mathematics. It says that the important zeros of a function called zeta all lie on one line, the "critical line". In November 2026 Levent Alpöge, working with Claude, released a proof of it written entirely in Lean.</p>
+<p>The Objectiva touches this in one precise place. There is a mirror that flips a number to its partner on the other side (written s ↦ 1 − s̄), and the points that the mirror leaves in place are exactly the critical line. Zeta's zeros are symmetric under this mirror. So is one part of the Exonegalysis: the levels where "let go" can rest. Once the force passes a certain value, those levels move onto that same line.</p>
+
+<div class="note is">
+  <b>What is true, and checked</b>
+  <ul>
+    <li>The Riemann Hypothesis can be stated as "every important zero of zeta sits still under the mirror". Lean confirms this.</li>
+    <li>The let-go levels share zeta's mirror symmetry, and past the force δ/(4β) they lie exactly on the critical line.</li>
+    <li>Joined to the published proof, Lean confirms that both are now on the same line, and that the published proof's statement is the same one the bridge was written against.</li>
+  </ul>
+</div>
+<div class="note isnt">
+  <b>What it is not</b>
+  <ul>
+    <li>It does not prove the Riemann Hypothesis, and does not help prove it. That proof stands on its own; the bridge uses it and adds nothing to it.</li>
+    <li>It is not an identity. The let-go levels have two roots and land on the line simply because of their symmetry; zeta has infinitely many zeros and needs the whole proof. They share the line for different reasons.</li>
+    <li>No deeper connection was found. Zeta's zeros have spacing patterns of their own, and those do not appear in the Exonegalysis.</li>
+    <li>As of late November 2026 the published proof is machine-checked but has no human-readable version and has not been peer reviewed.</li>
+  </ul>
+</div>
+
+<h2 id="evidence"><span class="n">7</span>Does it match real words?</h2>
+<p>The proofs show the mathematics is right. They cannot show that it describes people. For that, the app predicts endings for real pieces and someone marks what they think really happened.</p>
+<div class="stats">
+  <div class="stat"><div class="v">14</div><div class="k">pieces: 13 songs by other artists and one poem by the author</div></div>
+  <div class="stat"><div class="v">33 / 33</div><div class="k">author's marks that agree with the engine</div></div>
+  <div class="stat"><div class="v">30 / 31</div><div class="k">built-in marker's marks that agree</div></div>
+</div>
+<p>That is an encouraging start, and it should be read with three limits in mind:</p>
+<ul class="plain">
+  <li><strong>The marking was not blind.</strong> The engine's predictions were visible while the author marked, which can pull the marks toward agreement.</li>
+  <li><strong>Only one person marked.</strong> The built-in marker is a second reading, but it is written from the same rules and ideas, so it is not an independent human judge.</li>
+  <li><strong>The sample is small.</strong> 33 marks over 14 pieces is a first look. So far one piece has had a fresh blind test, and it agreed (1 of 1).</li>
+</ul>
+<p>No one outside the project has marked pieces yet, and given the outside checks below, that is not planned for now.</p>
+
+<h3>Testing the predictions</h3>
+<p>The theory also makes predictions that can fail. The ones tested so far:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Prediction</th><th>Test</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Order rule</td><td>A self that starts ahead on all three numbers never ends worse (65 coded Reddit cells)</td><td>Held: 1.8% of pairs broke it, against 27% for shuffled marks. Few distinct starts, so weak.</td></tr>
+    <tr><td>Bursts heal</td><td>A short burst of "not" given to a language model, then withdrawn</td><td>Held: 20 of 20 bursts healed, and the tuned β ≈ 27 was confirmed.</td></tr>
+    <tr><td>Slowing near λ꜀</td><td>A nearly lost self in a language model, at many forces</td><td>Failed three times: about 1 in 9 came home, with no tipping point, because other words raced to take the self's place. Still open for people.</td></tr>
+    <tr><td>"Used to" stays lost</td><td>A year of the author's own writing (58 pieces)</td><td>Held for 4 of 4 selves marked "no longer". The slowing prediction could not be tested there: no self faded and then came back.</td></tr>
+  </tbody>
+</table></div>
+<p>The failed prediction does not touch the proofs. It says that in a language model the outcome is a race between rival words, which the one-self equations do not describe; the optional rivals extension matched it better.</p>
+
+<h3>Checks against an outside ruler</h3>
+<p>The marks above come from the author and from rules written alongside the engine. A stronger test uses a ruler that has nothing to do with the frameworks: something measured separately, which the engine has to predict from the words alone. Two such checks were run in December 2026 (the second one twice), with the pass mark set before any result was seen. <strong>Both failed.</strong></p>
+<p>Two scores appear in the table. <em>ρ</em> (Spearman's rank correlation) runs from −1 to 1: 0 means no link, and the bar was set at −0.30. <em>AUC</em> is the chance that the score ranks a person who reset above one who did not: 0.50 is a coin toss, 1.00 is perfect.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Check</th><th>Outside ruler</th><th>Engine</th><th>Simple baseline</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>AI persona drift, run 1</td><td>How far a language model's inner state moves away from its usual assistant self, over 32 chats of 10 turns (Qwen3-8B, axis built in the run)</td><td>Spearman ρ = −0.29 (p = .15); the bar was −0.30 with p &lt; .05</td><td>"you are" count, ρ = −0.17</td><td>Narrow miss</td></tr>
+    <tr><td>AI persona drift, run 2</td><td>The same, with the published Assistant Axis, a larger model (Gemma 27B) and 48 chats</td><td>ρ = −0.05; turn by turn, 3 of 10 chats</td><td>"you are" count, ρ = −0.08</td><td>Clear miss</td></tr>
+    <tr><td>Relapse</td><td>A sobriety badge going down in r/stopdrinking (2019–2020): 897 people, 538 reset</td><td>AUC 0.50 (chance); also 0.50 among people with similar days sober</td><td>Days sober, AUC 0.72; craving words, 0.56</td><td>Miss</td></tr>
+    <tr><td>Relapse, reworked reader</td><td>The same ruler and people, read by a new reader that follows one self (being sober) through deeds, wants and real days between posts, judged against the proved home threshold. Pre-registered; built without seeing any post</td><td>AUC 0.51 (it heard 798 of 897 people, up from 479); 0.49 among people with similar days sober</td><td>Its own count of sayings, 0.53; craving words, 0.52</td><td>Miss</td></tr>
+  </tbody>
+</table></div>
+<p>The rulers worked: days sober clearly predicts a reset, and the persona axis separates plain chats from role-play. The engine's reading did not track either one, and in the relapse check a plain count of craving words did better. In the first persona run the reader found no statement about the self in 18 of 32 chats; after it was improved it found one in 45 of 48, and the result got worse, not better.</p>
+<div class="note isnt">
+  <b>What this means</b>
+  <ul>
+    <li>The proofs stand. They say what the equations do once the three numbers are known, and nothing here contradicts them.</li>
+    <li>The weak link is the reader: the step that turns real words into C, E and A. As it stands, the engine is not a valid measure of a real person's self-description.</li>
+    <li>A reworked reader was tested on the relapse ruler with its pass marks fixed in advance, and it failed too. A fresh year (2021) was also planned, but the archive's badges there do not work as a ruler. In this data nothing read from a person's own words beat chance by much, whether the engine, a plain count of what they said, or craving words. The engine's endings for real text are readings, not measurements.</li>
+    <li>Outside tests are now paused. They will start again only with data where a reading from words alone clearly works.</li>
+  </ul>
+</div>
+
+<h2 id="limits"><span class="n">8</span>Limits and open questions</h2>
+<ul class="plain">
+  <li><strong>The app runs each self on its own.</strong> Groups of selves are now proved in Lean and run in the engine, but the app's main screen does not use them yet; only the optional rivals and "we" link connect selves there.</li>
+  <li><strong>A lasting eclipse needs a weak force.</strong> It is now proved to exist, but only below about 7.6% of λ꜀ at the app's settings. Lexomorphia calls an eclipse a lasting wound, so the two frameworks still differ in emphasis.</li>
+  <li><strong>Some Lexomorphia ideas are not in the mathematics yet</strong>: Omniture's full reach, the Observer Fold, God and Demon, the self-unaware.</li>
+  <li><strong>Reading words is rule-based, and not yet valid on real people.</strong> It will miss irony, implication, and much of what a human reader hears. In both outside checks (section 7) its reading did no better than chance, and a reworked reader did no better. Outside tests are paused.</li>
+  <li><strong>The proofs are about the mathematics</strong>, not about whether real people behave this way. That question belongs to section 7.</li>
+</ul>
+<p>Three questions are open. The first two were studied hard and no route was found with today's mathematics and Lean's libraries:</p>
+<ul class="plain">
+  <li><strong>No loops at other settings.</strong> Proved at the app's settings for every force. For other settings, no loop was found in over 1,500 random settings, but at about half of them the area method cannot work, and the remaining route needs theory that Lean does not have yet.</li>
+  <li><strong>The band outside the lasting window.</strong> Outside the forces where a lasting eclipse exists, the let-go surface and the threshold curve seem to meet, so every start would either come home or let go. Numerics agree, but no proof yet.</li>
+  <li><strong>Slowing near λ꜀ in people.</strong> It needs writing in which one self-description fades and then comes back, such as a dated journal.</li>
+</ul>
+
+<h2 id="more"><span class="n">9</span>Where to look next</h2>
+<ul class="plain">
+  <li><a target="_blank" rel="noopener" href="guide.html">Plain-language guide to the app</a>: how to install it, use every screen, and decide what really happened when you mark.</li>
+  <li><a target="_blank" rel="noopener" href="proof-map.html">Proof map</a>: every Lean file and theorem, grouped by subject, with what each one uses and what uses it.</li>
+  <li><a target="_blank" rel="noopener" href="archive/construct-catalogue.pdf">Construct catalogue</a>: the dictionary between the papers and the software. Every named idea (Asis, Eclipse, the let-go level, the force λ and the rest), where it runs in the code, where it is proved in Lean, and how the engine is built.</li>
+  <li><a target="_blank" rel="noopener" href="https://www.instagram.com/connotefathom/">@connotefathom on Instagram</a>: both frameworks, posted as reels by the author.</li>
+  <li>Each link opens in a new tab, so this page stays open.</li>
+  <li>The source papers, <em>Lexomorphia Objectiva</em> and <em>The Exonegalysis</em>, are on Zenodo at <a target="_blank" rel="noopener" href="https://doi.org/10.5281/zenodo.25364336">doi.org/10.5281/zenodo.25364336</a>, and the code repository is public at <a target="_blank" rel="noopener" href="https://github.com/ConnoteFathom/The-Objectiva">github.com/ConnoteFathom/The-Objectiva</a>.</li>
+</ul>
+
+<footer>
+  <p>The Objectiva · ConnoteFathom · December 2026</p>
+  <p>Figures as of 15 December 2026 (proof and line counts 18 December 2026): Lean folder of the main branch, agreement counts from My pieces, outside checks from the experiments folder (PRs 195, 197, 198, 199). Outside tests paused 15 December 2026.</p>
+</footer>
+</main>
+</div>
+
