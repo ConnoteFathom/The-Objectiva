@@ -11,6 +11,10 @@ Independent reviews of The Objectiva under the participant protocol
 - **Write blind first.** Before writing a review, read the code, the papers and `claims/`, but not
   the other files in this folder. Read them only after your own review is written, then add a
   short "after reading the others" section if anything changes.
+- **Review condition** goes at the top of every review file, under the title:
+  `Review condition: BLIND` (no other participant's verdicts seen before writing) or
+  `Review condition: EXPOSED (prior refs: <reviewer>:<ID>, ...)` listing what was seen, including
+  summaries passed on by the maintainer. Also name the commit reviewed. (Suggested by Gemini.)
 - **Record IDs** are `R<round>-<nn>` per reviewer file (Claude's review 1 uses `R1-01`…`R1-13`);
   cite another reviewer's record as `<reviewer>:<ID>`, for example `claude:R1-04`.
 - **Formal and empirical status are separate fields**, using the protocol's statuses:
@@ -20,6 +24,6 @@ Independent reviews of The Objectiva under the participant protocol
 
 ## Index
 
-| Date | Reviewer | Role | File | Version reviewed |
-|---|---|---|---|---|
-| 2026-12-19 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-19-claude-review-1.md](2026-12-19-claude-review-1.md) | main @ `1af9c5d` |
+| Date | Reviewer | Role | File | Version reviewed | Condition |
+|---|---|---|---|---|---|
+| 2026-12-19 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-19-claude-review-1.md](2026-12-19-claude-review-1.md) | main @ `1af9c5d` | BLIND |
