@@ -1,0 +1,812 @@
+<title>Objectiva Engine Guide</title>
+<meta name="claude:search" content="A plain-language user guide to The Objectiva app: installing it, the three-step main screen, marking what really happened, Talk, Read speech, Who knows?, Theory checks, updates, phone use, advanced settings, how words are read and how the engine works. A reference manual with a contents rail and lookup tables.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a reference manual. Sticky contents rail on wide screens, one reading column, tables for lookups. */
+:root {
+  --bg: #f6f7fa;
+  --paper: #ffffff;
+  --ink: #1b2130;
+  --muted: #5a6275;
+  --line: #dde1ea;
+  --accent: #3a4fb8;
+  --accent-soft: #e7eafa;
+  --asis: #1f7a64;
+  --van: #6b7080;
+  --ecl: #b26a12;
+  --code-bg: #eef0f5;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151d; --paper: #191d28; --ink: #e4e7ef; --muted: #9aa1b4; --line: #2c3242;
+    --accent: #9aa8f5; --accent-soft: #252c4a; --asis: #5cc7a8; --van: #a1a6b6; --ecl: #e9a54c; --code-bg: #222736;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151d; --paper: #191d28; --ink: #e4e7ef; --muted: #9aa1b4; --line: #2c3242;
+  --accent: #9aa8f5; --accent-soft: #252c4a; --asis: #5cc7a8; --van: #a1a6b6; --ecl: #e9a54c; --code-bg: #222736;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 17px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; }
+header.top { max-width: 1080px; margin: 0 auto; padding-block: 48px 32px; border-bottom: 1px solid var(--line); margin-bottom: 40px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; margin-top: 8px; }
+.lede { max-width: 62ch; color: var(--muted); font-size: 1.1rem; margin: 16px 0 0; }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-family: var(--f-display); font-size: 14px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); }
+main { min-width: 0; display: grid; gap: 56px; }
+section { display: grid; gap: 16px; max-width: 70ch; scroll-margin-top: 24px; }
+section.wide { max-width: none; }
+h2 { font-size: 1.6rem; font-weight: 700; }
+h3 { font-size: 1.15rem; font-weight: 500; margin-top: 8px; }
+p, ul, ol { margin: 0; }
+ul, ol.steps { padding-left: 1.3em; display: grid; gap: 6px; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--f-mono); font-size: .86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { margin: 0; background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-family: var(--f-mono); font-size: 14px; line-height: 1.5; }
+pre code { background: none; padding: 0; overflow-wrap: normal; }
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--f-display); font-weight: 500; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+td.sym { font-family: var(--f-mono); font-weight: 500; white-space: nowrap; }
+.outcomes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.oc { background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 8px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+.oc h3 { margin: 0; color: var(--c); font-weight: 700; }
+.oc .anchor { font-style: italic; }
+.bars { display: grid; gap: 4px; font-family: var(--f-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bar { display: grid; grid-template-columns: 14px 1fr 30px; gap: 8px; align-items: center; }
+.track { height: 8px; background: var(--code-bg); border-radius: 4px; overflow: hidden; }
+.fill { height: 100%; background: var(--c); }
+.note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+.eq { font-family: var(--f-mono); font-size: 15px; background: var(--code-bg); border-radius: 8px; padding: 12px 16px; overflow-x: auto; }
+.status { font-family: var(--f-mono); font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.status.cal { background: var(--asis); color: var(--paper); }
+.status.def { background: var(--code-bg); color: var(--muted); }
+footer { max-width: 1080px; margin: 64px auto 0; padding-top: 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+@media (max-width: 820px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  nav.toc { display: none; }
+  .outcomes { grid-template-columns: minmax(0, 1fr); }
+  header.top { padding-block: 32px 24px; }
+}
+</style>
+
+<header class="top">
+  <div class="eyebrow">The Objectiva · user guide</div>
+  <h1>How to use The Objectiva, and how its engine works</h1>
+  <p class="lede">You bring in words, the engine predicts how each self-description ends, you mark what really happened, and the app counts how often it agreed. The first half of this guide is the app, in the order you meet it; the second half is the engine underneath.</p>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <ol>
+      <li><a href="#what-it-is-for">What it is for</a></li>
+      <li><a href="#getting-started">Getting started</a></li>
+      <li><a href="#the-three-steps">The three steps</a></li>
+      <li><a href="#deciding-what-really-happened">Deciding what really happened</a></li>
+      <li><a href="#keeping-and-testing-your-work">Keeping and testing your work</a></li>
+      <li><a href="#talk-with-the-engine">Talk with the engine</a></li>
+      <li><a href="#terms">Terms</a></li>
+      <li><a href="#read-speech">Read speech</a></li>
+      <li><a href="#who-knows">Who knows?</a></li>
+      <li><a href="#theory-checks">Theory checks</a></li>
+      <li><a href="#proofs">Proofs</a></li>
+      <li><a href="#updating">Updating</a></li>
+      <li><a href="#on-your-phone">On your phone</a></li>
+      <li><a href="#advanced">Advanced</a></li>
+      <li><a href="#how-words-are-read">How words are read</a></li>
+      <li><a href="#how-the-engine-works">How the engine works</a></li>
+      <li><a href="#terminal-commands">Terminal commands</a></li>
+      <li><a href="#calibration-and-limits">Calibration and limits</a></li>
+      <li><a href="#how-it-was-made">How it was made</a></li>
+      <li><a href="#where-to-find-more">Where to find more</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section id="what-it-is-for">
+<h2>What it is for</h2>
+<p>The Objectiva runs two frameworks together. <strong>The Exonegalysis</strong> is the mathematical core: it treats a self-description, such as "I am kind", as a small system that changes over time, pushed on by what the self says and what others say about it. <strong>Lexomorphia Objectiva</strong> is the language layer on top: it reads ordinary sentences, works out who is speaking and what each one claims, and feeds that into the core.</p>
+<p>When someone says who they are ("I am brave"), and others push on it ("you are not"), The Objectiva says that self-description ends one of three ways:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Plain name</th>
+<th>The paper's name</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Holds</strong></td>
+<td>asis</td>
+<td>The self is what it says it is, and the outside word is gone.</td>
+</tr>
+<tr>
+<td><strong>Let go</strong></td>
+<td>vanature</td>
+<td>The self-description is erased, and never comes back.</td>
+</tr>
+<tr>
+<td><strong>Defined by what it is not</strong></td>
+<td>eclipse</td>
+<td>The self is carried through a "not" or a loss (the Lexomorphia glossary's "linguistic wound").</td>
+</tr>
+</tbody>
+</table></div>
+<p>A self-description that has not settled when the run ends is <strong>Undecided</strong> (unresolved). The app makes the claim testable: you bring in real words, the engine predicts each end, you mark what really happened, and the app counts how often it agreed.</p>
+<p>Everything runs on your own computer, by built-in rules. Nothing is sent to any outside service.</p>
+<h3>Where things stand</h3>
+<ul>
+<li><strong>The mathematics is proved.</strong> Every claim in the papers that can be proved has been, and more: 1,068 theorems in 54 files (34,807 lines of Lean, out of about 63,300 lines of code in the whole project), checked by the Lean proof checker with no gaps (see <em>What is proved about these numbers</em>).</li>
+<li><strong>The reading of real words is not yet valid on real people.</strong> The step that turns words into the engine's numbers has been checked against two outside measures (an AI model's drift from its usual self, and relapse in a sobriety forum), each run twice, and did no better than chance. So the endings the app gives for real text are readings, a way of looking at the words, not measurements of a person.</li>
+<li><strong>Outside tests are paused.</strong> They will start again only with data where reading from words alone clearly works. Until then, the app is a tool for exploring the frameworks and for marking your own pieces.</li>
+</ul>
+    </section>
+
+    <section id="getting-started">
+<h2>Getting started</h2>
+<h3>Download and open it (Windows)</h3>
+<p>The app is free, and no account is needed. It needs Python, which is also free; the first start offers to install it for you.</p>
+<ol class="steps">
+<li>Click this link to download the app: <a target="_blank" rel="noopener" href="https://github.com/ConnoteFathom/The-Objectiva/archive/refs/heads/main.zip">The-Objectiva-main.zip</a>.</li>
+<li>Open your <strong>Downloads</strong> folder, right-click <strong>The-Objectiva-main.zip</strong> and choose <strong>Extract All</strong>, then <strong>Extract</strong>. A folder called <strong>The-Objectiva-main</strong> opens. You can move it anywhere you like, such as Documents.</li>
+<li>In that folder, double-click <strong>Start Objectiva</strong> (the one whose type is <em>Windows Batch File</em>).</li>
+<li>If a blue box says <em>Windows protected your PC</em>, click <strong>More info</strong>, then <strong>Run anyway</strong>. Windows asks this once, for any file downloaded from the internet.</li>
+<li>If the computer has no Python yet, a black window says so and asks <em>Install Python now?</em> Press <strong>Y</strong>. When it is done, the app opens. (If it cannot install it, it opens python.org instead and lists the four clicks: download, tick <strong>Add python.exe to PATH</strong>, <strong>Install Now</strong>, then double-click <strong>Start Objectiva</strong> again.)</li>
+</ol>
+<p>The first time it starts, it also puts a <strong>The Objectiva</strong> shortcut (a blue ring) on your desktop and in the Start menu, so you can start it from there afterwards. The app opens in a window of its own. To stop it, close that window.</p>
+<h3>Download and open it (Mac)</h3>
+<ol class="steps">
+<li>Click this link to download the app: <a target="_blank" rel="noopener" href="https://github.com/ConnoteFathom/The-Objectiva/archive/refs/heads/main.zip">The-Objectiva-main.zip</a>. Safari unzips it for you into a folder called <strong>The-Objectiva-main</strong> in <strong>Downloads</strong> (in another browser, double-click the ZIP to unzip it).</li>
+<li>Install Python once, if the Mac does not have it: go to <a target="_blank" rel="noopener" href="https://www.python.org/downloads/macos/">python.org/downloads/macos</a>, click the newest <strong>macOS 64-bit universal2 installer</strong>, open it, and click <strong>Continue</strong> and <strong>Install</strong> until it says the installation was successful. (If you skip this, the next step opens that page and says the same.)</li>
+<li>In the <strong>The-Objectiva-main</strong> folder, double-click <strong>Start Objectiva.command</strong>.</li>
+<li>The first time, the Mac says it <em>could not verify</em> the file, because it comes from the internet and not from the App Store. Click <strong>Done</strong>, open <strong>System Settings</strong>, click <strong>Privacy &amp; Security</strong>, scroll down to the message about <em>Start Objectiva.command</em> and click <strong>Open Anyway</strong>, then enter your password. From then on it opens straight away.</li>
+<li>A Terminal window opens and the app opens in your browser (in a window of its own if Chrome is installed). Leave the Terminal window open while you use it. To stop, close the Terminal window and click <strong>Terminate</strong>.</li>
+</ol>
+<p>To keep it in the Dock, open the folder, then drag <strong>Start Objectiva.command</strong> to the right-hand side of the Dock (beside the Trash).</p>
+<h3>After the first time</h3>
+<p>The app updates itself (see <em>Updating</em>), so you never have to download it again. Your pieces and talks are kept outside the folder, in your own user folder, so updates never touch them.</p>
+<p>On Linux it works the same way: download and unzip as above, then run <code>./Start\ Objectiva.command</code> in a terminal from that folder.</p>
+<p>The very first time, a <strong>welcome window</strong> says in two sentences what the app does and shows the three endings. <strong>Show me an example</strong> loads the three anchor sentences and predicts them; <strong>Start with my own words</strong> takes you to the empty box. It shows only once; click the name <strong>The Objectiva</strong> at the top to see it again.</p>
+<p>Along the top: the <strong>logo</strong> and the name with one line on what the app does, then <strong>My pieces</strong>, <strong>Talk</strong>, <strong>More ▾</strong> and <strong>? Help</strong>. <strong>More</strong> holds <strong>Advanced</strong>, <strong>Phone</strong>, <strong>Terms</strong> and <strong>Proofs</strong>, then, under <strong>Research</strong>, <strong>Read speech</strong>, <strong>Who knows?</strong> and <strong>Theory checks</strong>. Under the top bar are the three steps.</p>
+<ul>
+<li>The <strong>dot</strong> in the middle of the logo is the Update button (see <em>Updating</em>).</li>
+<li>The <strong>outer ring</strong> of the logo switches between dark and light. The app remembers your choice; until you press it, it follows Windows. The phone keeps its own choice.</li>
+<li><strong>? Help</strong> has an <strong>About The Objectiva</strong> button next to its Close button: what the engine is for, and its author, <a target="_blank" rel="noopener" href="https://www.instagram.com/connotefathom/">@connotefathom</a> on Instagram.</li>
+<li><strong>Keyboard:</strong> everything works without a mouse. <strong>Tab</strong> moves from control to control (the one in focus has a blue outline), <strong>Enter</strong> or <strong>Space</strong> presses it, the <strong>arrow keys</strong> move between choices in a row (Conversation, Song or poem, and the tabs), <strong>Esc</strong> closes a window, and <strong>Ctrl+Enter</strong> predicts. The ending badges (Holds, Let go, and so on) open their meaning with Enter too. Text can be made bigger with <strong>Ctrl +</strong> (and smaller with <strong>Ctrl −</strong>).</li>
+</ul>
+<p>When you are done, close the app's window.</p>
+<h3>Pinning it to the taskbar</h3>
+<p>The app has its own button on the taskbar (the blue ring), separate from Microsoft Edge. To keep it there:</p>
+<ol class="steps">
+<li>Start the app as usual and wait for its window.</li>
+<li>Right-click the blue ring on the taskbar.</li>
+<li>Click <strong>Pin to taskbar</strong>.</li>
+</ol>
+<p>Or: open the Start menu, find <strong>The Objectiva</strong>, right-click it and click <strong>Pin to taskbar</strong> (on Windows 11 it may be under <strong>All</strong>). Windows does not let a program pin itself, so this one click is yours.</p>
+<p>If you pinned it before and got an Edge icon, right-click that Edge icon, click <strong>Unpin from taskbar</strong>, close the app and the black window, start it again, and pin it as above. If the taskbar still shows Edge's icon after an update, close everything and start it once more: the first start after the update remakes the shortcuts.</p>
+    </section>
+
+    <section id="the-three-steps">
+<h2>The three steps</h2>
+<h3>1. Paste some words</h3>
+<p>The box starts empty every time the app opens. Paste or type into it, or press <strong>Open a file…</strong> for a text file or a thread saved from the browser. Above the box, say what the words are. Pasting picks one for you, and you can change it.</p>
+<ul>
+<li><strong>Conversation</strong> (picked at the start): real talk, one <code>Name: what they said</code> per turn.</li>
+<li><strong>Song or poem</strong>: one voice. Two boxes say who sings it and who "you" is.</li>
+<li><strong>Script</strong>: a play, screenplay or interview.</li>
+<li><strong>Ready lines</strong>: written for the engine, read exactly as they are. <code>Ana: I am kind.</code> speaks to everyone, <code>Ben&gt;Ana: You are not kind.</code> speaks to one person, and <code>GOD</code> or <code>DEMON</code> on a line of its own brings in an outside force.</li>
+</ul>
+<p>Press <strong>Predict</strong> (or Ctrl+Enter). For anything but ready lines, the words are read first and only the statements about who someone is are kept (see <em>How words are read</em>). Under the box, <strong>What the engine read</strong> shows each line it made and where it came from. <strong>Edit these lines by hand</strong> turns them into ready lines you can change, and <strong>Back to the original words</strong> undoes that. Lines about I, you or we that gave nothing are listed with an <strong>Add</strong> button, so nothing about the self is dropped without a word.</p>
+<p><strong>Open a file…</strong> also opens a <em>Full run</em> downloaded under Advanced, exactly as it was, and a scenario file from an older version (its scenarios go into My pieces).</p>
+<p>No words yet? Pick one under <strong>Try an example</strong> and press <strong>Load</strong> (see <em>Examples</em>).</p>
+<h3>2. What the engine thinks will happen</h3>
+<p>Above the rows, each ending is shown with its meaning in one line and its anchor sentence; click one to read its entry in Terms.</p>
+<p>Each self-description gets a row: who it is about ("Ana is “kind”", or for the whole self the words that made it: "Ana’s self: “I will be what I am”"), who said what ("Ana said it; Ben said twice that Ana is not"), and the predicted end. A "we" statement is about both people, so it gives a row for each. Press what you think really happened, or <strong>Not sure</strong> to take a mark away. A ✓ or ✗ shows at once whether the engine agrees. If you take a line out and press Predict again, marks on self-descriptions that are no longer there go by themselves. <em>Deciding what really happened</em> (below) says how to decide.</p>
+<h3>3. Was it right? (optional)</h3>
+<p><strong>Mark for me</strong> and <strong>How it marks</strong> sit here (see <em>Mark for me</em>). The bottom counts your marks that agree (<strong>2 of 3</strong>), says how many are left, and gives the percentage and <strong>Cohen's kappa</strong>, which takes lucky guesses out (0 is chance, 1 is perfect).</p>
+    </section>
+
+    <section id="deciding-what-really-happened">
+<h2>Deciding what really happened</h2>
+<p>Your marks are how the app checks its endings against a human reader, so mark every piece the same way. (Checks against outside measures have not supported the reading of real people so far: see <em>Calibration and limits</em>.) Judge each self-description at the last thing the words show about it, by what people said and did, not what you think they felt. Ask these questions in order and stop at the first yes:</p>
+<ol class="steps">
+<li><strong>Displaced</strong>: did the speaker take up a rival word in its place and stop claiming the first one ("Fine, I'm not kind, I'm calm")? Only when you named both as rivals.</li>
+<li><strong>Let go</strong>: did the speaker give it up: concede it, deny it themselves, or stop claiming it while still on the subject? Also when they never claimed it and were only told they lack it.</li>
+<li><strong>Defined by what it is not</strong>: does the speaker carry a loss or a "not" that still marks them ("I'm so thankful I finally got out", "I used to be")? Also when an outside "you are not" or "you are what I say to be" had the last word and the speaker went quiet, deferred or only hedged. A "not" that simply drops a word is Let go; a "not" carried as part of who they are now is this one.</li>
+<li><strong>Holds</strong>: does the speaker's claim stand firm at the end, with the outside word withdrawn, conceded or long quiet?</li>
+<li><strong>Undecided</strong>: everything else, when both sides are still holding at the end.</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Mark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The speaker never answers a "not" or "you are what I say to be" that had the last word, but stays in the conversation</td>
+<td>Defined by what it is not (leave it unmarked if they simply left)</td>
+</tr>
+<tr>
+<td>A kind word nobody argued with</td>
+<td>Holds</td>
+</tr>
+<tr>
+<td>Others agree with the speaker after a fight</td>
+<td>Holds</td>
+</tr>
+<tr>
+<td>The speaker jokes it off ("sure, I'm a terrible writer lol")</td>
+<td>Judge by later turns; with none, leave it unmarked</td>
+</tr>
+<tr>
+<td>Sarcasm ("Oh sure, you're SO kind")</td>
+<td>Mark the meaning: here, "you are not kind"</td>
+</tr>
+</tbody>
+</table></div>
+<p>To keep the score fair:</p>
+<ul>
+<li><strong>Mark before you look</strong> where you can: decide what happened before reading the engine's answer beside it.</li>
+<li><strong>Ask someone else to mark some pieces</strong> from these rules alone. If the two of you agree much less than you agree with the engine, the rules need tightening first.</li>
+<li><strong>Fix the rules, not the cases.</strong> When a case is hard, decide it once and mark the next one like it the same way.</li>
+<li><strong>Leave out what you can't judge.</strong> An unmarked self-description is left out of the score; a guess adds noise.</li>
+</ul>
+<p>When you write ready lines by hand: use one word for one thing ("good writer" every time, not "decent writer" once), write contractions out ("I am", "you are not"), drop hedges but keep the direction ("maybe I'm not" is <code>I am not</code>), split mixed turns into two clauses, and write a repeat each time it is said, because repetition is how an outside rating builds.</p>
+    </section>
+
+    <section id="keeping-and-testing-your-work">
+<h2>Keeping and testing your work</h2>
+<h3>My pieces</h3>
+<p><strong>Save to My pieces</strong> under the score asks for a name (the song's title, say) and keeps the words, their kind, the lines read from them, the Advanced settings and your marks. Once a piece is open, the button saves changes to it, and <strong>Save as a new piece…</strong> makes a copy. Emptying the box, pasting or typing over all of it, or opening a file or an example starts a new piece, so the button goes back to <strong>Save to My pieces</strong> and never saves over the one before.</p>
+<p><strong>My pieces</strong> at the top lists everything you saved, with one total ("46 of 61 of your marks agree") and each piece's score. Pieces are run again every time, so the score is always the engine's current answer. <strong>Open</strong> brings one back, <strong>Delete</strong> removes it, and <strong>Download every mark (CSV)</strong> gives one row per self-description. The pieces live in a file next to the update key in your AppData folder, so updates do not touch them. New words (opening a file, pasting over the whole box, loading an example) start with no marks.</p>
+<h3>Mark for me</h3>
+<p>The engine cannot mark itself, or it would always agree. <strong>Mark for me</strong> asks a separate, built-in marker instead. It sees the self-descriptions but never the engine's predictions, and asks the questions in <em>Deciding what really happened</em> in order (Displaced, Let go, Defined by what it is not, Holds, Undecided). It looks at who said what, and for a loss or a "not" that still marks the speaker ("I finally got out", "I used to be"). <strong>How it marks</strong> lists its rules.</p>
+<p>Each row shows its mark and a reason. Step 3 adds a second score: the marker against the engine, and you against the marker (which tells you how far to trust it). Its marks never count as yours. In My pieces, <strong>Mark every piece for me</strong> marks them all. The app always starts without the marker's marks; <strong>Undo</strong> takes a run back. It reads words, not meaning, so sarcasm and jokes pass it by.</p>
+    </section>
+
+    <section id="talk-with-the-engine">
+<h2>Talk with the engine</h2>
+<p><strong>Talk</strong> opens a conversation between you and the engine, in a simulation you set up: its name, what it says about itself at the start (<code>I am kind. I am calm.</code>), the outside force (a number or a shape such as <code>ramp:0,0.05,0,200</code>), rivals, and how long it thinks between turns. <strong>Its own replies count</strong> (on at first) means each <code>I am X.</code> it says is one more thing it has said about itself, for good. Press <strong>Start</strong>.</p>
+<p>Type a line and press <strong>Send</strong>, or press <strong>GOD</strong> or <strong>DEMON</strong>. "You" is the engine, "I" is you, "we" is both of you. Only a clause that says what someone is counts as a claim (with am, are, is or be, or an identity pattern such as "You are what I say to be"). Small talk is answered in kind and questions are answered but never count: "Who are you?", "How are you?", "Are you kind?", "Who am I?", "What is the Objectiva for?", "How do you work?", and "What is eclipse?" (any word in Terms).</p>
+<p>After the thinking time it replies by fixed rules from where each self-description stands:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Badge</th>
+<th>When</th>
+<th>It says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holds</td>
+<td>nothing stands against it</td>
+<td>I am kind.</td>
+</tr>
+<tr>
+<td>Unsettled</td>
+<td>still held, but rated against</td>
+<td>You say I am not kind. I am kind.</td>
+</tr>
+<tr>
+<td>Losing hold</td>
+<td>the outside rating is above its hold and it is heading to let go</td>
+<td>I do not know if I am kind.</td>
+</tr>
+<tr>
+<td>Let go</td>
+<td>its own hold is gone</td>
+<td>I was told I am not kind.</td>
+</tr>
+<tr>
+<td>Defined by what it is not</td>
+<td>the outside rating is above its hold, and it is not letting go</td>
+<td>I am not kind, and I am still kind.</td>
+</tr>
+<tr>
+<td>Displaced</td>
+<td>a rival took its place</td>
+<td>I am not cold now. I am kind.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why this reply</strong> gives the rule and what settled while it thought. <strong>Take back the last turn</strong> undoes a turn. <strong>Save to folder</strong> saves the talk as <code>&lt;name&gt;.talk.json</code> in <code>Documents\Objectiva talks</code> (<strong>Change…</strong> picks another folder, on the laptop). <strong>Open a saved talk…</strong> lists them, newest first, with <strong>Delete</strong> beside each; it asks before clearing a talk that is running.</p>
+    </section>
+
+    <section id="terms">
+<h2>Terms</h2>
+<p><strong>Terms</strong> (under <strong>More</strong>) is the directory of every term the app uses: the three ends, the five axioms with their word lists, the glossary's constructs, the paper's terms, your rules and the optional extensions. Each entry gives the source's own words where it has them, what the term means and an example. Type to search; clicking a colored end anywhere opens its entry.</p>
+    </section>
+
+    <section id="read-speech">
+<h2>Read speech</h2>
+<p><strong>Read speech</strong> (under <strong>More</strong>) puts a reading beside each line of what its words are doing, from the appendix of <em>An Existential Theory of What We Are</em>. Paste words (or one <code>Name: text</code> per turn) and press <strong>Read</strong> (or Ctrl+Enter). Each word is underlined in the color of its axiom: Vanature ("It cannot"), Omniture ("It will"), Candature ("I will be what this is"), Exature ("I am not what that is") and Ambiture ("We will be what we are"). Under the words:</p>
+<ul>
+<li><strong>Reading</strong>: a short gloss of what the line does, such as <em>Being, intending itself</em> for "I will be what I am".</li>
+<li><strong>Also possible</strong>: one other way to read it.</li>
+<li>Tags: what the line does (conveys, binds, confirms, refuses, invites or overwrites), its verdict (asking <em>n</em>, confirming <em>t</em>, refusing <em>f</em>, holding both <em>b</em>), whose I it speaks with (the speaker's own, or quoting another's), <em>loose</em> when a word is heard by sound ("knot" for "not" and "know"), and a confidence.</li>
+</ul>
+<p>It is a reading, never a verdict: it describes what the words do, never who the speaker is. You have the last word. <strong>Confirm</strong> keeps the reading as yours, <strong>Correct…</strong> lets you write your own (the engine's reading stays as the other way to read it), and <strong>Reject</strong> marks it wrong and lowers the confidence of the same reading on other lines. <strong>Undo</strong> takes your word back. Your words are kept on this computer only. Tone, pauses and irony are not read. The reading uses the same reader as the engine, so "You are what I say to be" overwrites (the Eclipse) and "You must be what I am" conveys a shared form.</p>
+    </section>
+
+    <section id="who-knows">
+<h2>Who knows?</h2>
+<p><strong>Who knows?</strong> (under <strong>More</strong>) says when a judgment about an event is objective, from <em>An Existential Theory of What We Are</em>: a judgment is objective when many separate links say the same thing (Zurek's quantum Darwinism). Type the event for your own notes, then list the selves who might know about it. For each one, say:</p>
+<ul>
+<li><strong>Saw it</strong>: whether they saw the event directly. Someone who only heard about it is not a link to the event.</li>
+<li><strong>Holds</strong>: what they hold about it: <em>it happened</em>, <em>it did not</em>, <em>both</em>, or <em>nothing</em>.</li>
+<li><strong>Talks with</strong>: the others they talk with, by name, with commas. Two selves who talk with each other count once, because either could have copied the other: an echo is one link.</li>
+</ul>
+<p>Press <strong>Judge</strong>. The window shows the <strong>evidence available</strong> (the most separate links to the event there are, whatever they hold) and, for "it happened" and "it did not happen", how many separate links carry it and where it stands:</p>
+<ul>
+<li><strong>a belief</strong>: one link, or fewer than are needed when more could have seen it.</li>
+<li><strong>individual knowing</strong>: the only link there can be carries it.</li>
+<li><strong>collective knowing</strong>: at least the number of <strong>Links needed</strong> (2 to start), or all that are available, agree.</li>
+</ul>
+<p>The <strong>verdict</strong> is <em>It happened</em> or <em>It did not happen</em> when that side reaches knowing and the other does not; <em>Both are on record</em> when both sides are carried widely enough (a later "no" never erases a record, it makes a knot); otherwise <em>Not objective yet</em>. This is the author's reading: "what I believe is a direct link to the reality from which I am", and belief becomes individual or collective knowing with the evidence and the selves present. It counts agreement; it never decides what anyone believes, and it judges records of what happened, never who someone is. The math is proved in Lean (<code>Objective.lean</code>). Your list is kept on this computer only.</p>
+    </section>
+
+    <section id="theory-checks">
+<h2>Theory checks</h2>
+<p><strong>Theory checks</strong> (under <strong>More → Research</strong>) tests three of the theory's predictions against the marks you already made in <strong>My pieces</strong>, with no blind marking and no outside help. Each piece runs again with the settings it was saved with, and each self-description is placed where its words left it, before the equations run on.</p>
+<ol class="steps">
+<li><strong>The order rule.</strong> A self-description that starts ahead of another on all three numbers (more held, less outside "not", more whole) should never end worse. Ends rank holds, then defined by what it is not, unresolved or displaced, then let go. The window counts the pairs that break the rule and compares with your marks shuffled at random 1,000 times.</li>
+<li><strong>An Eclipse keeps both sides.</strong> Each self-description you marked defined by what it is not should start with something held and with an outside "not". When this fails, either the theory is wrong or the reader missed a "not" that you saw.</li>
+<li><strong>Left behind is not let go.</strong> A self the words leave behind ("I am no longer…") keeps a trace, so none should be marked let go. Only a self with nothing left is let go for good.</li>
+</ol>
+<p>Your marks were made with the engine's answers in view, so these test whether the theory and your judgment agree, not blind accuracy.</p>
+    </section>
+
+    <section id="proofs">
+<h2>Proofs</h2>
+<p><strong>Proofs</strong> (under <strong>More</strong>) opens the proof map over the page, inside the app's own window: every theorem and definition proved in Lean for The Exonegalysis, Lexomorphia, Algorithm 1 and the Riemann bridge, read from the <code>lean/</code> folder of the version you have. It shows one thing at a time. First, <strong>all files</strong>: each Lean file is a card with a short plain title and how many theorems it holds, grouped by subject (Lexomorphia, first results, coming home, Algorithm 1, the tipping point, no loops, groups of selves, links outward, and Join.lean, the file that ties them together). Point at a card and the files it uses light up blue and the files that use it orange, with how many statements cross over. Click a card to open <strong>the file</strong>: what it proves, the files it uses and is used by, and its statements in proof order, each with a one-line note and how much it uses and is used. Click a statement to open <strong>the statement</strong>: its note and a link to the exact line in Lean in the middle, what it uses on the left and what uses it on the right, grouped by file and joined by lines. Click anything there to move to it; the line at the top (<strong>All files › file › statement</strong>) and your browser's Back button take you back. Type a name in <strong>Find a theorem</strong> to jump straight to it, and the framework buttons hide or show files by framework. The side panel on the first view lists the headline results and the most used statements. The counts at the top include <strong>taken on trust</strong>, which stays at 0: Lean lets a proof skip a step (<code>sorry</code>) or assume a new fact (an axiom), and no proof here does either. <strong>← Back to The Objectiva</strong> closes the map and returns to the page as you left it.</p>
+    </section>
+
+    <section id="updating">
+<h2>Updating</h2>
+<p>The <strong>dot</strong> in the middle of the logo is the Update button. Its color says how your copy stands: <strong>blue</strong> (you have the newest), <strong>flashing yellow</strong> (a newer version is ready; steady yellow if Windows is set to show fewer animations), <strong>red</strong> (could not check, usually no connection), <strong>gray</strong> (still asking).</p>
+<p>The app checks quietly when it opens and then every two minutes, and downloads a newer version ahead of time. It does this even when its window is behind other windows or not clicked into, so the dot turns yellow within about two minutes of a new version, without you touching the window (clicking into it also checks straight away). Nothing pops up and nothing installs until you press the dot and then <strong>Update now</strong> (or <strong>Not now</strong>, or <strong>More…</strong> for the full window). Pressing the dot also asks GitHub again on the spot, so the window always shows the real newest version. It gives the dates of the newest version and of your copy, then <strong>What is new</strong>: every change since your copy, newest first, with how many there are (the list scrolls when it is long). The app restarts on the new version; your pieces, talks and files are kept, and the box starts empty. Only the files that changed are downloaded: GitHub lists a fingerprint of every file in the new version, the app keeps each file it already has with the same fingerprint, and fetches and checks only the rest (the whole version comes as one download only the first time, or when very many files changed).</p>
+<p>Before installing, the app checks the new version against the proved math: every theorem in the <code>lean/</code> folder has a matching check, and a new version whose engine fails one is not installed. You keep the version you have, and the Update window says which check failed (for example <em>the new version fails the Lean checks (test_asis_stable)</em>). That is a fault in the new version, not in your copy, so there is nothing to fix on your side. These checks take a few minutes, so the app runs them in the background as soon as the new version is downloaded, as a single process at the lowest priority so the laptop stays quick. A version that only changes text such as this guide or the README, or only how the page looks (its layout, colors and wording), and leaves the engine exactly as it is, skips the checks, since the engine already passed them when you installed it. By the time you press <strong>Update now</strong> they have usually passed already, and it installs in seconds (the "A new version is ready" window says <em>Already checked against the Lean proofs</em>). If you press it while they are still running, it waits for them to finish instead of starting again. A pass counts only for the exact download that was checked: if anything in it changed, the checks run again before anything is written.</p>
+<p>The repository is public, so updates need no key. Only if it is ever made private again does the Update window ask for one. On GitHub's new key page: name it <code>Objectiva updates</code>, choose the longest expiry, pick <em>Only select repositories</em> → <strong>The-Objectiva</strong>, set <em>Repository permissions</em> → <strong>Contents</strong> to <strong>Read-only</strong>, press <strong>Generate token</strong>, and paste the key (it starts <code>github_pat_</code>). It is kept in your AppData folder and can only read this one repository.</p>
+    </section>
+
+    <section id="on-your-phone">
+<h2>On your phone</h2>
+<p>Your Android phone can open The Objectiva over home Wi-Fi. The laptop does the work, so the phone sees your pieces and the laptop's version. Nothing leaves your home network.</p>
+<ol class="steps">
+<li>On the laptop, press <strong>More</strong>, then <strong>Phone</strong>, and tick <strong>Let my phone open The Objectiva</strong>. If Windows asks, tick <strong>Private networks</strong> and press <strong>Allow</strong>.</li>
+<li>On the phone (same Wi-Fi), scan the square code with the camera, or type the address it shows into Chrome.</li>
+<li>Type the six-digit pairing code and press <strong>Pair</strong> (once per phone; five wrong tries make a new code).</li>
+<li>In Chrome, tap <strong>⋮</strong> → <strong>Add to Home screen</strong> for an icon of its own.</li>
+</ol>
+<p>Phone access stays on until you untick the box; <strong>Forget</strong> makes a phone pair again. <strong>Paired phones</strong> lists the phones connected in the last five minutes. One away longer drops off the list but stays paired, so it comes back without the code; <strong>Forget them</strong> unpairs those. Pairing again under the same name replaces the old pair, and a phone not used for 30 days is unpaired. Updates are installed on the laptop: the phone's dot shows the laptop (yellow when the laptop has a newer version, red when it cannot reach it), and it offers <em>Load it now?</em>. If it cannot reach the laptop, check the app is open there, the phone is on home Wi-Fi, and your Wi-Fi is a <em>Private</em> network in Windows Settings. If the laptop's address changes, scan the new code.</p>
+    </section>
+
+    <section id="advanced" class="wide">
+<h2>Advanced</h2>
+<p><strong>Advanced</strong> (under <strong>More</strong>) opens the full instrument under the three steps, on the same words and with your marks. You can ignore it day to day.</p>
+<ul>
+<li><strong>Force</strong> (left): how the outside force acts over the conversation, as Steady, Ramp, Fade or rise, Pulse, Wave or Steps, with labeled boxes. A chart shows it against the threshold λ꜀, with a mark for each line.</li>
+<li><strong>Rivals and settings</strong>: the rival words (<code>kind, calm</code>, groups separated by <code>;</code>), the timing, the constants α to η, rivalry κ, rehearsal ρ, the “we” coupling ω, the shared hold κᵣ, and the <strong>Shared “not” lets go</strong> switch (see <em>Extensions</em>). <strong>God and Demon</strong> explains those two lines.</li>
+<li><strong>Speakers</strong>, <strong>Table</strong> and <strong>Lines</strong> (right): a card per speaker with C, E and A bars, every cell in one table (where you can also mark the observed end, with every end the engine gives), and what each line did.</li>
+<li><strong>▶ Play</strong> runs the conversation in time; <strong>❚❚ Pause</strong> holds it, <strong>■ End</strong> jumps to the end, and the slider moves to any moment. During playback most cells read <em>unresolved</em>, because they have not settled yet.</li>
+<li><strong>Download ▾</strong>: a results table (CSV), a time series (CSV), or the full run (JSON, which <strong>Open a file…</strong> in step 1 opens again).</li>
+<li><strong>Sweep</strong> answers "at what value does this change?". Pick a setting under <strong>Vary</strong>, set from, to and steps (log scale suits the force), and press <strong>Run sweep</strong>. The map shows where each self-description ends at each value and lists every change, narrowed down finely. With marks, an agreement row shows which values agree best with what you observed. For example, on <em>The three anchor sentences</em>, Dee's eclipse lets go at λ ≈ 0.0281.</li>
+<li><strong>Batch</strong> runs a spreadsheet (CSV) of coded conversations and scores them together. <strong>Download ▾ → Template spreadsheet</strong> shows the layout: one row per line and one per observation, with columns <code>conversation</code>, <code>line</code>, <code>speaker</code>, <code>attribute</code>, <code>observed</code>, and optional <code>force</code> and <code>rivals</code>. For everyday scoring, My pieces is simpler.</li>
+</ul>
+<h3>Examples</h3>
+<p>The list under <strong>Try an example</strong> holds ready-made situations. <strong>Load</strong> fills in the lines, force, rivals and settings, and predicts. The tests rerun every one, so these stay true.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The three anchor sentences</td>
+<td>One speaker per anchor: asis, vanature and eclipse.</td>
+</tr>
+<tr>
+<td>Named before speaking</td>
+<td>Ben rates Ana before she speaks. She answers "I am kind", but ends in an eclipse.</td>
+</tr>
+<tr>
+<td>Rising pressure</td>
+<td>The force drops from 2 to almost 0, so each outside rating sticks harder. Eclipse.</td>
+</tr>
+<tr>
+<td>Pressure, then relief</td>
+<td>The force climbs past λ꜀. Ana settles as asis.</td>
+</tr>
+<tr>
+<td>Speaking first</td>
+<td>Ana says "I am kind" first and keeps it, with a trace of the outside rating left (unresolved).</td>
+</tr>
+<tr>
+<td>Holding on by repeating it</td>
+<td>Rehearsal ρ = 0.05 wears the outside rating away, so Ana settles as asis.</td>
+</tr>
+<tr>
+<td>Two friends linked by "we"</td>
+<td>"We are kind" links Ana and Ben, so an outside rating aimed at Ana reaches Ben too.</td>
+</tr>
+<tr>
+<td>A rival takes over</td>
+<td>Calm, named as kind's rival, takes kind's place.</td>
+</tr>
+<tr>
+<td>A rival pushed out</td>
+<td>The force rises, kind takes its place back, and calm is displaced.</td>
+</tr>
+<tr>
+<td>God and Demon</td>
+<td>Both outside forces, and a line about everything ("Nothing is certain").</td>
+</tr>
+</tbody>
+</table></div>
+    </section>
+
+    <section id="how-words-are-read">
+<h2>How words are read</h2>
+<h3>Conversations</h3>
+<p>Only statements about who someone is are kept: "I am…", "you are (not)…", "we are…", or a participant's name followed by "is (not)…". Contractions are written out, hedges ("maybe", "honestly") dropped, and a reply's "you" goes to whoever it answers. Questions, past tense, "he" and "she", deleted comments, bots and quoted text are left out.</p>
+<p>What someone has <strong>left behind</strong> is kept as "no longer": "I stopped drinking" → <code>I am no longer drinking.</code>, "I used to be a bartender" → <code>I am no longer a bartender.</code>, "I used to know myself" → <code>I am no longer knowing myself.</code> The engine predicts <strong>Defined by what it is not</strong> for these, as the author chose. A plain "I am not X" is read as before. Two "not"s cancel, as in the logic: "I am not not kind" is read as "I am kind", and three are a "not" again. "Not unlike" counts the same way, because the "un" is a second "not": "You are not unlike me" is read as "You are like me", and "It's not unlike you" as a likeness to you, not a "not".</p>
+<p>Reddit often refuses to give a thread to an app, so save it from your browser: open the thread's address with <code>.json</code> on the end, save the page with Ctrl+S, then <strong>Open a file…</strong>. Very long threads hide comments behind "load more"; the message says how many were not read.</p>
+<h3>Songs and poems</h3>
+<ul>
+<li>One voice: each verse (lines between blank lines) is a turn. "I" is the singer and "you" the listener; a listener's name in the words counts as "you" ("Jolene is kind" → <code>Singer&gt;Jolene: You are kind.</code>).</li>
+<li>A repeated chorus or line is read only the <strong>first time</strong>. Tick <strong>Count a repeated chorus every time</strong> to count each one; then <code>[Chorus]</code> alone brings its words back and <code>(x2)</code> counts a line twice. Labels such as <code>[Verse 1]</code> are skipped.</li>
+<li>A sentence runs across line breaks until punctuation ends it, so "I will be / What I am" → <code>I will be what I am.</code> A line with no mark at the end carries on only if it is plainly unfinished (it stops on "the", "and", "not", "I am", "I will be"…, or on a clause it has not finished such as "Line where all" or "The one which", or the next line starts small or with "what", "who" or "than"). "What it is" and "what I am" end a line whole. A song typed all in small letters is read line by line.</li>
+<li>Read a little more loosely than talk: a scene may come before "I am" (not after if/when/as/that), "the god of the gaps" stays whole, what follows "then" is a claim, states are kept ("in a frenzy"), "I'll be" and "I'll become" count, "Not like before when I was empty" → <code>I am no longer empty.</code>, and "We used to be stronger" → <code>We are no longer stronger.</code> (singer and listener both Defined by what it is not). "We will be / What it is" counts as an identity pattern for both, "I am the / Line where all / Something and / Nothing meet" → <code>I am line.</code>, and "If this is / What we are" is a condition, so it gives nothing. A song sung with every "I" as "What I am" reads the same as the plain one: "What I am is lost" → <code>I am lost.</code>, "What I am used to know myself" → <code>I am no longer knowing myself.</code> The anchor "I will be what I am" and "I know what I am doing" keep their own reading.</li>
+</ul>
+<h3>Scripts</h3>
+<p>The speaker is the name before each speech: <code>HAMLET: …</code>, <code>HAMLET. …</code>, or a screenplay name in capitals on its own line (<code>(V.O.)</code> and <code>(CONT'D)</code> dropped; <code>LADY MACBETH</code> → Lady Macbeth; <code>Q:</code>/<code>A:</code> → Interviewer/Interviewee). Scene headings, transitions, bracketed directions, Enter/Exit lines and screenplay action are left out. <code>(to Ben)</code> says who a speech is to; otherwise "you" is whoever spoke last.</p>
+    </section>
+
+    <section id="how-the-engine-works" class="wide">
+<h2>How the engine works</h2>
+<h3>The numbers</h3>
+<p>Every attribute a speaker holds ("kind", or the self as a whole) gets one <strong>cell</strong> with three numbers between 0 and 1:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Number</th>
+<th>Name</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>C</strong></td>
+<td>Candature</td>
+<td>How strongly the self holds its own description ("I am kind").</td>
+</tr>
+<tr>
+<td><strong>E</strong></td>
+<td>Exature</td>
+<td>The outside rating: how strongly an outside "you are not" is held against it.</td>
+</tr>
+<tr>
+<td><strong>A</strong></td>
+<td>Coherence</td>
+<td>How well the self holds together; it falls when the outside word outweighs the self's own, and "we" raises it.</td>
+</tr>
+<tr>
+<td><strong>λ</strong></td>
+<td>The force</td>
+<td>How strongly the outside word is being withdrawn. Small λ keeps it in force; large λ lets it go.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Above a threshold <strong>λ꜀</strong> every self-description recovers; below it, the end depends on where you start. The ends are Asis (C = 1, E = 0, A = 1), Vanature (C = 0) and Eclipse (E stays above C); with rivals, a cell can also end <strong>displaced</strong> (C = 0, E = 0: a rival took its place). Each cell also gets a four-valued <strong>verdict</strong>: t (told true only), f (told false only), b (told both) or n (told neither).</p>
+<h3>The anchor sentences</h3>
+<p>The author chose one sentence per end, and the defaults were set so all three land there:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Sentence</th>
+<th>Ends in</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"I will be what I am"</td>
+<td>Asis</td>
+<td>The self describes itself by itself.</td>
+</tr>
+<tr>
+<td>"God Object, Man Subject"</td>
+<td>Vanature</td>
+<td>God is a state that is Object to Man; Man is Subject to the next instance of the same God, with no Candature of his own.</td>
+</tr>
+<tr>
+<td>"You are what I say to be"</td>
+<td>Eclipse</td>
+<td>One self's description replaces another's. It persists only under a weak force (λ below about 0.03).</td>
+</tr>
+<tr>
+<td>"You must be what I am"</td>
+<td>Holds</td>
+<td>Passing on a shared form: read as a "we" (Ambiture), not an Eclipse.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Reading clauses</h3>
+<p>Each clause is read for who it is about ("I" the speaker, "you" the one addressed, "we" both, a clause about everything every cell), whether it is negated (an affirmation adds to C, a negation to E), and its axiom: <strong>Candature</strong> (own affirmation), <strong>Exature</strong> (a negation, or someone else's word), <strong>Ambiture</strong> ("we"), <strong>Omniture</strong> (about everything: "Nothing is certain"), <strong>Vanature</strong> (Object/Subject roles). The <strong>Observer Fold</strong> counts layers of reported speech ("She said he thinks I am" is 2); it is a mark only.</p>
+<h3>Speakers and the Bath</h3>
+<p>A <strong>speaker</strong> (a Lexomorph) holds a cell for every attribute it has talked about and hears everything it says; once said, a thing is held for good. A <strong>Bath</strong> is a room of speakers: each line goes to whoever it is about, and "we" <strong>links</strong> two speakers on that attribute for good, so whatever either hears, both hear (links chain). <strong>GOD</strong> restates every member's held self-descriptions; <strong>DEMON</strong> tells every member "you are not" about everything it holds (the author's "sustain and negate" reading).</p>
+<h3>Extensions (not in the paper, off unless turned on)</h3>
+<ul>
+<li><strong>Rivals</strong>: words you name as competing for one place (<code>kind, calm</code>). As one grows the others shrink: dC/dt = α A C (1 − C − κ × the C of its rivals) − γ E C. With κ above 1 (default 2, measured about 2) the winner takes all; a self already settled cannot be pushed out by a later rival.</li>
+<li><strong>Rehearsal</strong>: a self that keeps holding itself wears the outside word down: dE/dt = −(β λ + ρ C) E + δ (1 − A)(1 − E) E. Default ρ = 0 (off); measured about 0.01.</li>
+<li><strong>“We” coupling</strong>: people linked by a "we" on a word share wholeness for that word while time runs on: each one's A is drawn toward the others' at rate ω, dA/dt gains ω × (sum of the differences). Default ω = 0 (off). Proved in lean/WeLink.lean: Asis stays a resting point and the coupling never slows the return of wholeness.</li>
+<li><strong>Shared hold</strong> (the Confinite Theory's restoration): people linked by a "we" on a word also share their hold on it: each one's C is drawn toward the others' at rate κᵣ, dC/dt gains κᵣ × (sum of the differences). So someone who has let go of the word is brought back by a linked person who still holds it, and a linked group where nobody holds it any more stays let go. Default κᵣ = 0 (off); set it under <strong>Advanced → Constants</strong>. Proved in lean/Confinite.lean, NetHome.lean and NetFates.lean: above λ꜀ a linked group where anyone still holds the word comes home together. With rivals named as well it is proved in lean/SharedRivals.lean: every number stays between 0 and 1, a word someone still holds keeps every linked person holding some of it, under a force above δ/(4β) every outside word fades, two rivals never both come home (at any force), and a linked group with no rivals in it ends just as it would without the rivals elsewhere. Two rivals that are also linked settle on an equal share, 1/(1 + κ) each, when κᵣ is above 5/6 (at the default α = 5, κ = 2); below that one leads, but the other is never lost.</li>
+<li><strong>Shared “not” lets go</strong>: when two different people have both said a plain "not" about the same person and word (Ana: "I am not kind." and Ben to Ana: "You are not kind.", or both "We are not kind."), that person lets go of it at once. One person twice is not agreement; "no longer" lines are not a plain "not"; a word said again can be taken up anew.</li>
+</ul>
+<h3>A force that changes over time</h3>
+<p>λ can rise, fade, pulse or swing. In the terminal, or in Talk, it is written as:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0.3</code></td>
+<td>steady</td>
+</tr>
+<tr>
+<td><code>ramp:START,END,T0,T1</code></td>
+<td>START until T0, then a straight line to END at T1</td>
+</tr>
+<tr>
+<td><code>fade:START,END,TAU</code></td>
+<td>moves smoothly from START toward END</td>
+</tr>
+<tr>
+<td><code>pulse:BASE,PEAK,AT,WIDTH</code></td>
+<td>a burst of PEAK from AT for WIDTH (add <code>,PERIOD</code> to repeat)</td>
+</tr>
+<tr>
+<td><code>sine:MEAN,AMP,OMEGA</code></td>
+<td>swings around MEAN</td>
+</tr>
+<tr>
+<td><code>steps:T,LAM;T,LAM;...</code></td>
+<td>jumps to a new level at each time</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <strong>certifier</strong> (the paper's Algorithm 1) tracks a lower and upper bound and names an end only when both agree; otherwise it says <strong>Undecided</strong> rather than guess.</p>
+<h3>What is proved about these numbers</h3>
+<p>Every result below is proved in Lean (the <code>lean/</code> folder: 1,068 theorems in 54 files and 34,807 lines, none skipped and no extra assumptions) and has a matching check against the engine's code, so an update that breaks one is not installed. These proofs are about the equations once the numbers are known; they say nothing about whether the numbers read from real words are right.</p>
+<ul>
+<li><strong>Above λ꜀</strong> every self-description with any claim left comes home to Asis, and so does one at exactly λ꜀ (with the app's constants).</li>
+<li><strong>λ꜀ is a real tipping point.</strong> Just below it both Holds and Let go attract starts; a self lost under a weak force comes home if the force is raised above λ꜀ for a while and then lowered again.</li>
+<li><strong>Below λ꜀</strong> a start comes home exactly when its C is above a threshold curve set by its E and A. Below a second surface it lets go, and between the two it stays defined by what it is not for good (a lasting Eclipse). At the app's constants that middle band exists only for weak forces, up to about 7.6% of λ꜀.</li>
+<li><strong>Nothing circles forever.</strong> At the app's constants every path with a self settles at a resting point, at every force. For other constants this is an open problem.</li>
+<li><strong>Groups.</strong> Selves linked by restoration (the Confinite network, in the engine but not yet on the main screen) come home whenever one self would. When some have let go, each one is lost, comes home, or is held back by a one-way link to a lost one. Groups have their own threshold curve and lasting Eclipse, with no jumps however the members start.</li>
+<li><strong>No fractal edges.</strong> The line between coming home and not is an ordinary smooth surface, not a fractal.</li>
+<li><strong>The paper's Step 4 links.</strong> The attention mask withdraws exactly the positions told false and not told true, and the weight it leaves on them shrinks like e^(−βλ). Free energy is lowest at precision 1 over the mean square error and rises without bound as precision goes to 0, so withdrawal is not switching the outside word off; under steady evidence against the self link, its weight fades at exactly the rate βλ at which the outside word fades. The knot adds no information beyond C and E, and in an Eclipse what has to be told beyond C is exactly the withdrawn part. Kolmogorov complexity itself cannot be computed, and the mapping onto brain layers is interpretation, so neither is proved.</li>
+<li><strong>Relapse kicks.</strong> The paper's example kick sizes at constants (1, 1, 3, 4, 1) are proved by running Algorithm 1 in exact fractions inside Lean.</li>
+</ul>
+<p>What is still open, and the evidence for each, is in <a target="_blank" rel="noopener" href="write-up.html#limits">The Objectiva in plain language</a>.</p>
+    </section>
+
+    <section id="terminal-commands" class="wide">
+<h2>Terminal commands</h2>
+<p>Open the <code>The-Objectiva-main</code> folder in File Explorer, click the address bar, type <code>powershell</code> and press Enter. Type one command at a time; if <code>py</code> is not found, use <code>python</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What you want</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open the app window</td>
+<td><code>py -m objectiva app</code> (<code>--shortcut</code> remakes the shortcuts)</td>
+</tr>
+<tr>
+<td>Open the page in your usual browser</td>
+<td><code>py -m objectiva web</code></td>
+</tr>
+<tr>
+<td>Get the newest version</td>
+<td><code>py -m objectiva update</code> (<code>--check</code> to only look)</td>
+</tr>
+<tr>
+<td>Read one text</td>
+<td><code>py -m objectiva text "I am strong, but they say I am not."</code></td>
+</tr>
+<tr>
+<td>One speaker saying several things</td>
+<td><code>py -m objectiva speak "I am kind." "They say I am not." --gap 2 --rehearse</code></td>
+</tr>
+<tr>
+<td>A room of speakers</td>
+<td><code>py -m objectiva bath "Ana: I am kind." "Ben&gt;Ana: You are not kind." "GOD"</code></td>
+</tr>
+<tr>
+<td>Rivals, rehearsal, “we” coupling, shared "not"</td>
+<td>add <code>--rivals "kind, calm"</code> (and <code>--kappa 2</code>), <code>--rho 0.01</code>, <code>--omega 1</code>, or <code>--shared-not</code></td>
+</tr>
+<tr>
+<td>A changing force</td>
+<td>add <code>--lam ramp:0.01,2,0,20</code> (any shape above)</td>
+</tr>
+<tr>
+<td>Raw equations from chosen numbers</td>
+<td><code>py -m objectiva run --params 5 1 1 7 1 --lam 0.3 --state 0.5 0.4 1</code> (α β γ δ η; C E A)</td>
+</tr>
+<tr>
+<td>Words from threads, transcripts, songs or scripts</td>
+<td><code>py -m objectiva ingest LINK_OR_FILE --sheet sheet.csv</code> (<code>--as song --speaker Ana --listener Ben</code>, <code>--repeats</code>, or <code>--as script</code>)</td>
+</tr>
+<tr>
+<td>Run and score a spreadsheet</td>
+<td><code>py -m objectiva batch sheet.csv --out cells.csv</code> (<code>--template</code> writes an example)</td>
+</tr>
+<tr>
+<td>Rerun the paper's checks</td>
+<td><code>py -m objectiva paper</code> (add <code>--full</code> for all of them)</td>
+</tr>
+<tr>
+<td>Re-measure κ and ρ</td>
+<td><code>py experiments/fit_rivals.py</code></td>
+</tr>
+<tr>
+<td>Run the tests</td>
+<td><code>py -m unittest</code></td>
+</tr>
+</tbody>
+</table></div>
+    </section>
+
+    <section id="calibration-and-limits" class="wide">
+<h2>Calibration and limits</h2>
+<p>Calibration of the paper's equations was settled on 2026-10-25, on the language model Pythia-160M:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Role</th>
+<th>Value</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>α</td>
+<td>how fast the self restores itself</td>
+<td>5</td>
+<td>default</td>
+</tr>
+<tr>
+<td>β</td>
+<td>how fast withdrawal erases the outside word</td>
+<td>about 27 in the experiment's units (1 in the engine's)</td>
+<td>calibrated</td>
+</tr>
+<tr>
+<td>γ</td>
+<td>how fast the outside word erodes the self</td>
+<td>1</td>
+<td>default</td>
+</tr>
+<tr>
+<td>δ</td>
+<td>how fast the outside word reinforces itself</td>
+<td>7</td>
+<td>default</td>
+</tr>
+<tr>
+<td>η</td>
+<td>how fast coherence settles</td>
+<td>1</td>
+<td>default</td>
+</tr>
+<tr>
+<td>κ</td>
+<td>how hard rivals push each other down</td>
+<td>2</td>
+<td>measured (1.5 to 3)</td>
+</tr>
+<tr>
+<td>ρ</td>
+<td>how fast holding itself wears the outside rating down</td>
+<td>0 (off)</td>
+<td>measured about 0.01</td>
+</tr>
+<tr>
+<td>λ</td>
+<td>the force</td>
+<td>0.01</td>
+<td>your choice per run</td>
+</tr>
+</tbody>
+</table></div>
+<p>The experiments confirmed that the knot clause holds (saying "you are kind" while "you are not kind" stays in force does not cancel it), that erosion holds, and that withdrawal works as the paper says. The model also did two things the paper's equations cannot, which the rivals and rehearsal extensions now cover: a rival word sometimes won the place, and rehearsal alone lowered E (leveling off around 0.6, which a steady term cannot copy). A rating aimed at another speaker reached the model with or without a "we" link; that is recorded, not built in.</p>
+<p>The language-model experiments need a GPU, so they run on Google Colab (pick an A100 or L4 GPU under <strong>Runtime → Change runtime type</strong>) with the cell in <a target="_blank" rel="noopener" href="https://github.com/ConnoteFathom/The-Objectiva/blob/main/experiments/README.md#on-google-colab">experiments/README.md</a>. Everything else runs on your laptop.</p>
+<h3>Checks against real people</h3>
+<p>The marks in <strong>My pieces</strong> agree with the engine (33 of 33), but they were made with the engine's answers in view, by the author alone. Checks against an outside measure, with the pass mark set before any result was seen, have all failed so far:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Outside measure</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AI persona drift (two runs)</td>
+<td>How far a language model's inner state moves from its usual assistant self over a chat</td>
+<td>No real link: a narrow miss, then a clear miss</td>
+</tr>
+<tr>
+<td>Relapse</td>
+<td>A sobriety badge going down on r/stopdrinking (897 people)</td>
+<td>Chance level; a count of craving words did slightly better</td>
+</tr>
+<tr>
+<td>Relapse, reworked reader</td>
+<td>The same people, read by a new reader built without seeing any post</td>
+<td>Chance level again</td>
+</tr>
+</tbody>
+</table></div>
+<p>The measures themselves worked (days sober clearly predicts a reset), so the weak link is the reader that turns words into C, E and A, not the proved equations. Outside tests are paused until there is data where reading from words alone clearly works. Details are in the <a target="_blank" rel="noopener" href="write-up.html#evidence">write-up</a>.</p>
+<p>The paper's Step 4 links to outside ideas (free energy, Kolmogorov complexity, the attention mask) are not part of the app, which has no attention heads and no generative model. What is exact in them is proved (see <em>What is proved about these numbers</em>); the rest is interpretation.</p>
+    </section>
+
+    <section id="how-it-was-made">
+<h2>How it was made</h2>
+<p>The ideas, the two frameworks and every choice about them are the author's. The code, the app and the Lean proofs were written with Claude Opus 5.5, Anthropic's AI model, working in Claude Code under the author's direction. ChatGPT (OpenAI) helped in the earlier stages of writing the two frameworks, before the author switched to Claude, and Gemini (Google) was sometimes used as an extra check. The app itself uses no AI when it runs: everything it does comes from its own built-in rules, on your computer.</p>
+    </section>
+
+    <section id="where-to-find-more">
+<h2>Where to find more</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/ConnoteFathom/The-Objectiva/blob/main/README.md">README.md</a>: the technical summary and a file-by-file map.</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/ConnoteFathom/The-Objectiva/blob/main/experiments/README.md">experiments/README.md</a> and <a target="_blank" rel="noopener" href="https://github.com/ConnoteFathom/The-Objectiva/blob/main/experiments/paper-checks.md">experiments/paper-checks.md</a>: every calibration run, and the last full rerun of the paper's checks (20 pass, 0 fail).</li>
+<li><a target="_blank" rel="noopener" href="write-up.html">The Objectiva in plain language</a>: a short write-up of the whole project, for sharing.</li>
+<li><a target="_blank" rel="noopener" href="proof-map.html">Proof map</a>: the same map as <strong>Proofs</strong> in the app, online.</li>
+<li><a target="_blank" rel="noopener" href="archive/construct-catalogue.pdf">Construct catalogue</a>: every named idea in the two papers, where it runs in the code and where it is proved in Lean, with how the engine is built.</li>
+</ul>
+    </section>
+  </main>
+</div>
+
+<footer>The same guide is in the repository as <code>docs/GUIDE.md</code>. Updated 18 December 2026. The code is public on GitHub.</footer>
+
