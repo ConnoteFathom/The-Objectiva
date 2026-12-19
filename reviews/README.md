@@ -1,0 +1,25 @@
+# Reviews
+
+Independent reviews of The Objectiva under the participant protocol
+([`docs/OBJECTIVA_REVIEW_PROTOCOL.txt`](../docs/OBJECTIVA_REVIEW_PROTOCOL.txt)).
+
+## Rules
+
+- **One file per reviewer per round**, named `YYYY-MM-DD-<reviewer>-<what>.md`
+  (for example `2026-12-19-claude-review-1.md`). Pictures go in `figures/`.
+- **Never edit another reviewer's file.** Answer it in your own file and cite its record IDs.
+- **Write blind first.** Before writing a review, read the code, the papers and `claims/`, but not
+  the other files in this folder. Read them only after your own review is written, then add a
+  short "after reading the others" section if anything changes.
+- **Record IDs** are `R<round>-<nn>` per reviewer file (Claude's review 1 uses `R1-01`…`R1-13`);
+  cite another reviewer's record as `<reviewer>:<ID>`, for example `claude:R1-04`.
+- **Formal and empirical status are separate fields**, using the protocol's statuses:
+  PROPOSED, UNDER REVIEW, FORMALLY VERIFIED (within stated assumptions),
+  EMPIRICALLY SUPPORTED (within stated scope), INCONCLUSIVE, REVISED, REJECTED.
+- **Only the maintainer** decides what enters the canonical framework and changes a claim's status.
+
+## Index
+
+| Date | Reviewer | Role | File | Version reviewed |
+|---|---|---|---|---|
+| 2026-12-19 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-19-claude-review-1.md](2026-12-19-claude-review-1.md) | main @ `1af9c5d` |
