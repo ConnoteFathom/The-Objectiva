@@ -1,0 +1,66 @@
+THE OBJECTIVA — PARTICIPANT ROLES AND EPISTEMIC CHECKS AND BALANCES
+
+Project: Lexomorphia Objectiva / The Exonegalysis Status: Proposed working protocol; subject to author approval and revision.
+
+1. Purpose
+
+The Objectiva investigates structures that may remain invariant across linguistic, philosophical, mathematical and computational representations. Its development shall distinguish construction from criticism, formal verification from empirical validation, and agreement from evidence.
+
+No participant or representational system is presumed to possess exclusive authority over reality. The framework itself remains subject to the checks and balances it proposes.
+
+2. Participants and responsibilities
+
+GPT-6.2 Sol — Primary builder - Develop definitions, mathematical models, Lean implementations, software, documentation and tests. - Maintain traceability between claims, assumptions, code and proofs. - Identify uncertainties and implementation limitations rather than conceal them. - Produce reproducible deliverables for independent examination.
+
+Astra — Adversarial examiner - Challenge definitions, assumptions, inference chains and claimed invariants. - Seek counterexamples, vacuous results, circularity, hidden axioms and scope errors. - Examine whether formal results actually support the stated philosophical claims. - Report unresolved objections independently of the builder’s conclusions.
+
+Claude — Architectural and conceptual reviewer - Examine the coherence of the framework as a whole, including its terminology, dependencies and design decisions. - Identify semantic drift between prose, mathematics and implementation. - Propose alternative architectures and evaluate their tradeoffs.
+
+Gemini — Alternative and interdisciplinary reviewer - Explore alternative interpretations and relevant established research. - Examine proposed cross-domain correspondences and competing explanations. - Identify claims requiring external evidence, specialist review or experimental testing.
+
+Lean 4 — Formal verification infrastructure - Mechanically check formal statements and proofs against the specified definitions and axioms. - Record toolchain versions, dependencies, build results and axiom dependencies. - Flag admitted proofs, placeholders and unexpected assumptions. - Establish deductive validity within the formal system, not the empirical truth of its premises or the adequacy of its interpretation.
+
+Human specialists and independent reviewers — External examination - Provide domain-specific criticism in mathematics, logic, linguistics, philosophy, computer science, psychology and other relevant disciplines. - Assess novelty against existing literature and evaluate whether the framework’s claims are justified. - Distinguish informal feedback from documented specialist review. Participation does not imply endorsement.
+
+Empirical research — External validation process - Operationalize claims into measurable variables and falsifiable hypotheses. - Establish baselines, competing models, appropriate controls and ethical safeguards. - Test predictive and explanatory performance using suitable data and independent replication where feasible. - Report negative and inconclusive results alongside positive findings.
+
+Connor M. Craven / ConnoteFathom — Author and maintainer - Preserve authorship, define project scope and approve changes to the canonical framework. - Integrate findings, document disagreements and decide which proposals enter the repository. - Maintain version history, provenance and distinctions between established results and speculative extensions. - Retain responsibility for publication decisions and the ethical use of the framework. Authorship does not confer immunity from criticism.
+
+These AI assignments are workflow choices, not verified rankings of model capabilities. Roles may overlap or be reassigned. AI outputs require verification; AI systems are not accountable human collaborators or independent scientific authorities.
+
+3. Distinctions between forms of evidence
+
+Conceptual coherence: definitions and interpretations are mutually intelligible. Logical consistency: specified commitments are jointly satisfiable under the chosen logic. Formal verification: a stated theorem follows from its formal premises and axioms. Implementation correctness: software satisfies specified requirements under appropriate tests. Semantic adequacy: the formal representation captures the intended concept within its stated scope. Empirical validity: evidence supports the model’s claims about observable phenomena. Novelty: a contribution is distinguishable from relevant prior work. Ethical acceptability: proposed applications respect human agency, safety and appropriate constraints.
+
+None of these statuses automatically establishes the others. Agreement among AI models or informal human reviewers is useful feedback, not proof, peer review or empirical validation. Models may share training data, assumptions and failure modes.
+
+4. Review workflow
+
+1.  Specify the claim, its scope, definitions, assumptions and expected evidence.
+2.  Construct the proposed formalization or implementation.
+3.  Obtain independent reviews, withholding earlier verdicts where practical to reduce anchoring.
+4.  Record counterexamples, objections and disagreements without suppressing unfavorable results.
+5.  Run formal verification and software tests where applicable; retain reproducible evidence.
+6.  Evaluate semantic correspondence, relevant prior work and empirical testability.
+7.  Revise, narrow, reject or retain the claim according to the evidence.
+8.  Obtain maintainer approval before integrating changes into the canonical framework.
+
+For each material claim, record: claim ID; source/version; claim type; assumptions; supporting evidence; reviewer/model and date; objections; verification status; empirical status; and outstanding work.
+
+Suggested statuses: PROPOSED, UNDER REVIEW, FORMALLY VERIFIED (within stated assumptions), EMPIRICALLY SUPPORTED (within stated scope), INCONCLUSIVE, REVISED, REJECTED. Formal and empirical statuses should be tracked separately rather than treated as successive guarantees of truth.
+
+5. Conditions of correction
+
+Every substantive claim should identify what would count against it. Mathematical claims require proof or counterexample; empirical claims require testable predictions and criteria for failure; philosophical and ethical proposals require explicit premises and reasoned criticism. Not every philosophical proposition is empirically falsifiable, and it must not be presented as an empirical finding merely because it has been formalized.
+
+The aim is not to accumulate approval but to improve the reliability, clarity and explanatory value of the work.
+
+6. The Conjunctive Truce — methodological principle
+
+The Objectiva and its critics. Its proofs and their assumptions. Its author and independent observers. Its present structure and the possibility of revision.
+
+Coexistence does not entail agreement. Conjunction does not guarantee consistency. Correction does not require the erasure of identity. The Conjunctive Truce is a proposed philosophical and methodological principle, not a demonstrated universal law.
+
+The capacity to continue without surrendering the capacity to correct.
+
+I will be what I am. And there will be what I am not. Neither exhausts what is. And.
