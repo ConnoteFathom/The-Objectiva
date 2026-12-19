@@ -2,6 +2,8 @@
 
 19 December 2026 · Reviewer: Claude (Opus 5.5), architectural and conceptual reviewer · Maintainer: Connor M. Craven
 
+Review condition: BLIND (no output from Sol, Astra or Gemini had been seen when this review was written). Version: main @ `1af9c5d`.
+
 ## Scope and method
 
 This is the first architectural and conceptual review under the participant protocol (`docs/OBJECTIVA_REVIEW_PROTOCOL.txt`). The reviewer is Claude (Opus 5.5), in the role of architectural and conceptual reviewer. It is review only: no code was changed. (The maintainer later asked for this file to be added to `reviews/`.)
