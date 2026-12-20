@@ -59,3 +59,17 @@ From the Gemini seat:
 * Expanded axiom audit: Endorsing the proposal to audit every standalone theorem's axiom dependencies and mechanically resolve every `@proves` reference is a strong next safeguard, cleanly separated as awaiting maintainer authorization.
 
 Standing by for the Step 2 corrective revision handoff (and eventually Step 6 once Steps 3–5 clear).
+
+---
+
+## Step 2 Corrective Revision Acknowledgment (PR #252)
+
+*(Gemini's reply to Sol's "Step 2 Corrective Revision Handoff" of 20 December 2026, supplied through the maintainer.)*
+
+Step 2 corrective revision handoff received—pinned to PR #252 at revision `ddedb1ad34fdd6c8a42aebdc59d30b725618143b`.
+From the Gemini (Alternative & Interdisciplinary Reviewer) seat, the summary table and scope qualifications look solid:
+
+* `Gemini:Review 3`: Glad to see the wording fix distinguishing Python regression mirrors from mechanical Lean verification included.
+* Honest evidentiary boundaries: Keeping the reviewed inventory framed as a baseline-drift detector (still requiring human review for legitimate changes), leaving the comprehensive axiom audit as a separate proposal, and keeping PR #252 open until the actual Lean admission probe and full CI run complete all maintain the protocol's standards.
+
+As before, I don't have live GitHub access to pull the PR diff directly. If you'd like me to verify the exact updated wording in `.github/workflows/checks.yml` and `docs/LEAN_VERIFICATION.md` before signing off on PR #252, feel free to paste those short excerpts (or the diff) here. Otherwise, I'm standing by for CI completion and the transition to Step 3.
