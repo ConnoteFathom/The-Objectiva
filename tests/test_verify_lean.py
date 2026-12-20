@@ -1,9 +1,11 @@
 """Unit tests of the verification infrastructure without Lean or networking."""
+import hashlib
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools import verify_lean as v
 
@@ -82,24 +84,129 @@ class LinkChecks(unittest.TestCase):
 
     def test_standalone_cannot_import_external_module(self):
         (self.root / "lean" / "RHLink.lean").write_text("public import Main\n")
-        (self.root / "lean" / "Fixture.lean").write_text("public import RHLink\n")
         (self.root / "lakefile.toml").write_text('roots = ["Fixture"]\n')
-        with self.assertRaises(v.VerificationError):
-            v.module_order(self.root, frozenset({"RHLink"}))
+        for code in ("public import RHLink\n", "  import RHLink\n",
+                     "\tpublic import RHLink\n", "import\n  RHLink\n",
+                     "  import «RHLink»\n"):
+            with self.subTest(code=code):
+                (self.root / "lean" / "Fixture.lean").write_text(code, encoding="utf-8")
+                with self.assertRaises(v.VerificationError):
+                    v.module_order(self.root, frozenset({"RHLink"}))
+
+    def test_external_import_mentions_in_comments_and_strings_are_ignored(self):
+        (self.root / "lean" / "RHLink.lean").write_text("public import Main\n")
+        (self.root / "lakefile.toml").write_text('roots = ["Fixture"]\n')
+        (self.root / "lean" / "Fixture.lean").write_text(
+            '/-\n  import RHLink\n-/\n-- import RHLink\ndef mention := "import RHLink"\n')
+        self.assertEqual(v.module_order(self.root, frozenset({"RHLink"})), ["Fixture"])
 
     def test_external_report_requires_original_separate_procedure(self):
         path = self.root / "lean" / "RHLink.lean"
         path.write_text("public import Main\n")
+        bridge = self.root / "lean" / "Bridge.lean"
+        bridge.write_text("import Mathlib\n")
         with self.assertRaises(v.VerificationError):
             v.external_module_report(self.root)
         notebook = self.root / "lean" / "colab" / "check_rh_link.ipynb"
         notebook.parent.mkdir()
         notebook.write_text("{}")
-        self.assertEqual(v.external_module_report(self.root)["RHLink"]["status"],
-                         "EXTERNAL_NOT_RUN")
-        path.write_text("import Mathlib\n")
         with self.assertRaises(v.VerificationError):
             v.external_module_report(self.root)
+        original = v.EXTERNAL_MODULES["RHLink"]
+        text = json.dumps({"cells": [
+            {"cell_type": "code", "source": ["%%bash\n", "git checkout -q "
+                                            + original["documented_commit"]]},
+            {"cell_type": "code", "source": "%%writefile /content/rh/src/Bridge.lean\n"
+                                            + bridge.read_text().rstrip("\n")},
+            {"cell_type": "code", "source": "%%writefile /content/rh/src/RHLink.lean\n"
+                                            + path.read_text().rstrip("\n")},
+        ]})
+        metadata = {**original, "reviewed_procedure_sha256":
+                    hashlib.sha256(text.encode("utf-8")).hexdigest()}
+        notebook.write_text(text)
+        with patch.dict(v.EXTERNAL_MODULES, {"RHLink": metadata}):
+            report = v.external_module_report(self.root)["RHLink"]
+            self.assertEqual(report["status"], "EXTERNAL_NOT_RUN")
+            self.assertEqual(report["procedure_integrity"], "PASS")
+            notebook.write_text("{}")
+            with self.assertRaisesRegex(v.VerificationError, "hash differs"):
+                v.external_module_report(self.root)
+            notebook.write_text(text)
+            bridge.write_text("import Mathlib\n-- changed\n")
+            with self.assertRaisesRegex(v.VerificationError, "source copy differs"):
+                v.external_module_report(self.root)
+            bridge.write_text("import Mathlib\n")
+            path.write_text("import Mathlib\n")
+            with self.assertRaises(v.VerificationError):
+                v.external_module_report(self.root)
+
+    def test_malformed_lean_directory_and_link_label_are_rejected(self):
+        for link in ("[`A.real`](../leann/Fixture.lean#L4)",
+                     "[`A.real`](../leann/Fixture#L4)",
+                     "[wrong label](../lean/Fixture.lean#L4)"):
+            with self.subTest(link=link):
+                self.claim("[`_root_.global`](../lean/Fixture.lean#L7)\n" + link)
+                with self.assertRaisesRegex(v.VerificationError, "Unsupported Lean link"):
+                    v.ledger_links(self.root)
+
+    def inventory(self, links):
+        inventory_path = self.root / v.INVENTORY_PATH
+        inventory_path.parent.mkdir(exist_ok=True)
+        inventory_path.write_text(json.dumps({
+            "schema": 1, "baseline_revision": "a" * 40, "claim_files": ["CLAIM-001"],
+            "links": [{"claim": "CLAIM-001", "module": "Fixture", "declaration": name,
+                       "count": count} for name, count in links.items()],
+            "historical_targets": v.HISTORICAL_EXTRA,
+        }))
+        return inventory_path
+
+    def check_inventory(self):
+        rows, targets = v.ledger_links(self.root)
+        return v.check_ledger_inventory(self.root, rows, {**targets, **v.HISTORICAL_EXTRA})
+
+    def test_inventory_catches_deleted_duplicate_and_omitted_links(self):
+        real = "[`A.real`](../lean/Fixture.lean#L4)"
+        global_ = "[`_root_.global`](../lean/Fixture.lean#L7)"
+        self.inventory({"A.real": 2, "global": 1})
+        self.claim("\n".join([real, real, global_]))
+        self.assertEqual(self.check_inventory()["link_occurrences"], 3)
+        for links in ([real, global_], [real, real], [real, global_, global_],
+                      [real, real, "`_root_.global`"]):
+            with self.subTest(links=links):
+                self.claim("\n".join(links))
+                with self.assertRaisesRegex(v.VerificationError, "inventory differs"):
+                    self.check_inventory()
+
+    def test_inventory_allows_reviewed_expansion_and_anchor_movement(self):
+        real = "[`A.real`](../lean/Fixture.lean#L4)"
+        global_ = "[`_root_.global`](../lean/Fixture.lean#L7)"
+        self.inventory({"A.real": 1})
+        self.claim(real + "\n" + global_)
+        with self.assertRaisesRegex(v.VerificationError, "unreviewed"):
+            self.check_inventory()
+        self.inventory({"A.real": 1, "global": 1})
+        self.assertEqual(self.check_inventory()["link_occurrences"], 2)
+        p = self.root / "lean" / "Fixture.lean"
+        p.write_text("\n" + p.read_text())
+        self.claim(real.replace("#L4", "#L5") + "\n" + global_.replace("#L7", "#L8"))
+        self.assertEqual(self.check_inventory()["link_occurrences"], 2)
+
+    def test_inventory_catches_missing_claim_file_even_without_links(self):
+        self.inventory({"A.real": 1})
+        self.claim("[`A.real`](../lean/Fixture.lean#L4)")
+        (self.root / "claims" / "CLAIM-002.md").write_text(
+            "# Claim\n## Formal mapping\nNo declaration identified\n")
+        with self.assertRaisesRegex(v.VerificationError, "Claim file inventory"):
+            self.check_inventory()
+
+    def test_inventory_catches_changed_historical_query(self):
+        p = self.inventory({"A.real": 1})
+        self.claim("[`A.real`](../lean/Fixture.lean#L4)")
+        inventory = json.loads(p.read_text())
+        inventory["historical_targets"] = {}
+        p.write_text(json.dumps(inventory))
+        with self.assertRaisesRegex(v.VerificationError, "historical target inventory"):
+            self.check_inventory()
 
     def test_external_ledger_target_cannot_pass_core_audit(self):
         v.require_standalone_targets({"A.real": "Fixture"}, ["Fixture"])
@@ -108,6 +215,15 @@ class LinkChecks(unittest.TestCase):
 
 
 class AxiomChecks(unittest.TestCase):
+    def test_admitted_proof_warning_actual_formats(self):
+        for warning in ("warning: declaration uses `sorry`",
+                        "warning: declaration uses 'sorry'",
+                        "warning: declaration uses ‘sorry’"):
+            with self.subTest(warning=warning):
+                with self.assertRaisesRegex(v.VerificationError, "Admitted proof warning"):
+                    v.check_admitted_warnings(warning, "Fixture")
+        v.check_admitted_warnings("warning: imports Mathlib; no unrelated error", "Fixture")
+
     def test_actual_format_no_axioms_and_standard_axioms(self):
         output = ("Audit.lean:2:0: info: 'A.real' depends on axioms: "
                   "[propext, Classical.choice,\n Quot.sound]\n"

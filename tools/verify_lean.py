@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 import hashlib
 import json
 import os
@@ -19,6 +19,7 @@ LEAN_COMMIT = "8ace68f13a4e75a6379035dc8cb6366221ca8c1d"
 MATHLIB_COMMIT = "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
 MATHLIB_URL = "https://github.com/leanprover-community/mathlib4"
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+INVENTORY_PATH = "tools/lean-audit-inventory.json"
 # The extra historical target from Astra's 30-declaration audit is not a
 # current ledger link. Keep it explicitly, even if ledger links change.
 HISTORICAL_EXTRA = {"Return.settles_back_full": "Return"}
@@ -30,6 +31,9 @@ EXTERNAL_MODULES = {
         "repository": "https://github.com/leanprover-community/riemann-hypothesis",
         "documented_commit": "553801f96851068878976251e8da08c783103a41",
         "separate_procedure": "lean/colab/check_rh_link.ipynb",
+        # Hash of UTF-8 text with normalized newlines, portable across checkouts.
+        "reviewed_procedure_sha256": "702333be5ab9fe4cd55c21cdfd6971aad3d2c50538a0168f74d48f83c73171c4",
+        "embedded_sources": ["Bridge", "RHLink"],
     }
 }
 
@@ -154,7 +158,11 @@ def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
         section = match[1]
         for link in LINK.finditer(section):
             label, url = link.groups()
-            if not url.startswith("../lean/"):
+            # Every code-labeled declaration or Lean-looking destination must
+            # be a supported local source anchor. A misspelled directory
+            # must not turn a declaration into an ignored ordinary link.
+            if not (label.startswith("`") or ".lean" in url.lower()
+                    or url.lower().startswith("../lean/")):
                 continue
             dest = FORMAL_LINK.fullmatch(url)
             name = re.fullmatch(r"`(" + NAME + r")`", label)
@@ -181,6 +189,48 @@ def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
     if not rows:
         raise VerificationError("No declaration links found in claim mappings")
     return rows, targets
+
+
+def check_ledger_inventory(root: Path, rows: list[dict], targets: dict[str, str]) -> dict:
+    """Require the reviewed inventory to match link identities and multiplicities.
+
+    Line movement is allowed when anchors still resolve; deleting or replacing
+    a reference requires a visible, independently reviewed inventory change.
+    This is a versioned review guard, not cryptographic enforcement of approval.
+    """
+    path = root / INVENTORY_PATH
+    inventory = json.loads(path.read_text(encoding="utf-8"))
+    if (inventory.get("schema") != 1 or
+            not re.fullmatch(r"[0-9a-f]{40}", inventory.get("baseline_revision", ""))):
+        raise VerificationError("Missing or unsupported reviewed declaration inventory")
+    claims = sorted(p.stem for p in (root / "claims").glob("CLAIM-*.md"))
+    if claims != sorted(inventory["claim_files"]):
+        raise VerificationError("Claim file inventory differs; review the inventory change")
+    expected = Counter()
+    for item in inventory["links"]:
+        key = (item["claim"], item["module"], item["declaration"])
+        count = item["count"]
+        if (key in expected or not isinstance(count, int) or isinstance(count, bool)
+                or count < 1 or key[0] not in claims):
+            raise VerificationError(f"Invalid inventory entry: {item}")
+        expected[key] = count
+    actual = Counter((row["claim"], row["module"], row["declaration"].removeprefix("_root_."))
+                     for row in rows)
+    if actual != expected:
+        raise VerificationError(
+            f"Reviewed declaration inventory differs; missing={dict(expected - actual)}, "
+            f"unreviewed={dict(actual - expected)}. Review inventory changes explicitly.")
+    historical = inventory["historical_targets"]
+    if historical != HISTORICAL_EXTRA:
+        raise VerificationError("Reviewed historical target inventory differs")
+    expected_targets = {name: module for _, module, name in expected}
+    expected_targets.update(historical)
+    if targets != expected_targets:
+        raise VerificationError("Reviewed axiom target inventory differs")
+    return {"status": "PASS", "path": INVENTORY_PATH, "sha256": sha256(path),
+            "baseline_revision": inventory["baseline_revision"],
+            "claim_files": len(claims), "link_occurrences": sum(expected.values()),
+            "audit_targets": len(expected_targets)}
 
 
 def add_historical_targets(root: Path, targets: dict[str, str]) -> None:
@@ -212,8 +262,12 @@ def module_order(root: Path, external: frozenset[str] = frozenset()) -> list[str
     deps = {}
     for mod, path in modules.items():
         code = mask_comments_and_strings(path.read_text(encoding="utf-8"))
-        imports = re.findall(r"^(?:(?:public|private|meta)\s+)*import\s+([^\n]+)", code, re.M)
-        imported = {item for line in imports for item in line.split()}
+        # Lean allows horizontal indentation; keep newline handling after
+        # import as well. Masked comments and strings cannot supply imports.
+        imports = re.findall(r"^[ \t]*(?:(?:public|private|meta)\s+)*import\s+([^\n]+)",
+                             code, re.M)
+        imported = {item.removeprefix("«").removesuffix("»")
+                    for line in imports for item in line.split()}
         if imported & external:
             raise VerificationError(f"Standalone module {mod} imports external module(s): "
                                     f"{sorted(imported & external)}")
@@ -228,6 +282,27 @@ def module_order(root: Path, external: frozenset[str] = frozenset()) -> list[str
     return order
 
 
+def validate_external_procedure(root: Path, metadata: dict, text: str) -> None:
+    """Check the reviewed notebook still contains the pin and current source copies."""
+    notebook = json.loads(text)
+    code = []
+    for cell in notebook["cells"]:
+        if cell.get("cell_type") == "code":
+            source = cell["source"]
+            code.append("".join(source) if isinstance(source, list) else source)
+    pin = "git checkout -q " + metadata["documented_commit"]
+    if not any(pin in cell.splitlines() for cell in code):
+        raise VerificationError("External notebook lacks documented checkout pin")
+    for module in metadata["embedded_sources"]:
+        header = f"%%writefile /content/rh/src/{module}.lean"
+        copies = [cell.split("\n", 1)[1] for cell in code
+                  if cell.startswith(header + "\n")]
+        current = (root / "lean" / (module + ".lean")).read_text(encoding="utf-8")
+        # Notebook cells omit the final newline of committed Lean files.
+        if len(copies) != 1 or copies[0].rstrip("\n") != current.rstrip("\n"):
+            raise VerificationError(f"External notebook source copy differs: {module}")
+
+
 def external_module_report(root: Path) -> dict:
     """Document the existing separate verification path without asserting a pass."""
     result = {}
@@ -236,10 +311,17 @@ def external_module_report(root: Path) -> dict:
         source = mask_comments_and_strings(path.read_text(encoding="utf-8"))
         if not re.search(r"^public import Main\s*$", source, re.M):
             raise VerificationError(f"External import changed; review scope for {module}")
-        if not (root / metadata["separate_procedure"]).is_file():
+        notebook = root / metadata["separate_procedure"]
+        if not notebook.is_file():
             raise VerificationError(f"Missing separate verification procedure for {module}")
+        notebook_text = notebook.read_text(encoding="utf-8")
+        digest = hashlib.sha256(notebook_text.encode("utf-8")).hexdigest()
+        if digest != metadata["reviewed_procedure_sha256"]:
+            raise VerificationError(f"External procedure hash differs for {module}; review the change")
+        validate_external_procedure(root, metadata, notebook_text)
         result[module] = {**metadata, "scope": "EXTERNAL", "status": "EXTERNAL_NOT_RUN",
-                          "source_sha256": sha256(path)}
+                          "source_sha256": sha256(path), "procedure_sha256": digest,
+                          "procedure_integrity": "PASS"}
     return result
 
 
@@ -327,6 +409,15 @@ def check_lean_version(output: str) -> None:
         raise VerificationError("Actual Lean version/commit differs from the release pin")
 
 
+ADMITTED_WARNING = re.compile(r"declaration uses\s+[`'‘“\"]sorry[`'’”\"]")
+
+
+def check_admitted_warnings(output: str, module: str) -> None:
+    """Reject Lean's admitted-proof diagnostic, including 4.37 backticks."""
+    if ADMITTED_WARNING.search(output):
+        raise VerificationError(f"Admitted proof warning while building {module}")
+
+
 class Runner:
     def __init__(self, root: Path, output: Path):
         self.root, self.output = root, output
@@ -401,6 +492,7 @@ class Runner:
             packages = locked_packages(self.root)
             add_historical_targets(self.root, targets)
             self.report["ledger_links"] = links
+            self.report["ledger_inventory"] = check_ledger_inventory(self.root, links, targets)
             self.report["ledger_declarations"] = len({r["declaration"] for r in links})
             self.report["verification_scope"] = "STANDALONE_MATHLIB"
             self.report["modules"] = {m: {"status": "NOT_RUN", "scope": "STANDALONE",
@@ -435,8 +527,7 @@ class Runner:
                 result = self.report["modules"][mod]
                 result["status"] = "FAIL"
                 out = self.run(f"build-{mod}", ["lake", "build", f"+{mod}:olean"])
-                if "declaration uses 'sorry'" in out or "declaration uses ‘sorry’" in out:
-                    raise VerificationError(f"Admitted proof warning while building {mod}")
+                check_admitted_warnings(out, mod)
                 result["status"] = "PASS"
                 self.save()
 
