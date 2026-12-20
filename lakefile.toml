@@ -1,0 +1,15 @@
+# Standalone Mathlib workspace. RHLink uses the separate external Main project.
+name = "objectiva"
+version = "0.1.0"
+defaultTargets = ["ObjectivaProofs"]
+fixedToolchain = true
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
+
+[[lean_lib]]
+name = "ObjectivaProofs"
+srcDir = "lean"
+roots = ["Asis","Bridge","Certify","Confinite","Curve","Cycles","Eclipse","Entropy","Faces","Game","Heading","Join","Kicks","Kink","Knot","Lasting","LastingAny","LetGo","Logic","NetCurve","NetFates","NetHome","NetLasting","NetPaths","NetSmooth","NoFractal","NoLoop","NoLoopWeak","Objective","Ones","PathExists","Physics","Play","Prepositions","Rates","Regions","Return","Rivals","Settle","SharedNot","SharedRivals","Shrink","ShrinkWeak","Soundness","Split","Stances","Synthesis","Threshold","Timescales","Transition","WeLink","Wedge","Words"]

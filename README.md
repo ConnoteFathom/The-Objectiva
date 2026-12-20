@@ -143,6 +143,8 @@ About 63,300 lines of code in all (main branch, 18 December 2026): Lean proofs 3
 
 ## Checked against the paper
 
+For the repository-pinned Lean build and declaration audit, see [Reproducible Lean verification](docs/LEAN_VERIFICATION.md). This checks proofs and axiom dependencies within its recorded scope, not full claim coverage or empirical validity.
+
 - α=3, β=1, γ=1, δ=4, η=1, λ=0.3, Ψ₀=(0.315, 0.4, 0): the exact trajectory ends at Vanature (0, 0.918, 0.082). Plain Euler with step 0.25 wrongly reaches the Asis box after 158 steps. Algorithm 1 returns Vanature at h = 0.003 and 0.001, and Undecided at h = 0.01.
 - α=4, β=1, γ=0.64, δ=2, η=1, λ=0.0024: a stable persistent Eclipse at (0.804, 0.994, 0.810) with eigenvalues −2.93, −0.71, −0.34.
 - Random runs above λ꜀ all reach Asis, and certified verdicts agree with the exact flow.
