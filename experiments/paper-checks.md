@@ -1,5 +1,16 @@
 # The paper's numerical checks, rerun
 
+**Historical numerical record — December 20, 2026 qualification.**
+The table below is preserved as originally reported. Subsequent examination
+(Astra:R1-06, Astra:S3-01, Astra:S3-01a) reproduced incorrect numerical classifications
+caused by rounded restarts and premature termination of `paper.end_state`,
+including transient proximity to an unstable Eclipse.
+The affected end-state, convergence, entropy, threshold, kick, basin-boundary,
+and numerical-versus-certified comparisons are potentially affected until
+the full sample is rerun and reviewed. This is not a finding against the
+separately proved mathematical statements. See
+[checkpoint and stopping-rule evidence](../docs/NUMERICAL_CHECKPOINTS.md).
+
 Output of `python -m objectiva paper --full --jobs 4 --seed 0` (2026-10-25), with the sampling the paper describes at the top of "Numerical checks" in Step 3 §IV. Every check the paper proves passes. The informational rows depend on the random draw, and they land close to the paper's numbers.
 
 | Check | Paper section | Paper reports | Engine gets | Result |

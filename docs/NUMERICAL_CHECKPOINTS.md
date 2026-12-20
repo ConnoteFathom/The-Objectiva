@@ -107,11 +107,13 @@ Before Step 3, `paper.end_state` restarted each extension from the rounded
 triple, advanced its clock by the requested horizon, and passed the same
 force callback starting at zero on every extension. Since PR #254 it passes
 the actual endpoint checkpoint, shifts a moving force by the elapsed time,
-and adds the last accepted time to its clock. If an integration stops before
-the requested horizon and the helper needs another extension, it raises
-rather than silently extending. The existing return condition (small
-rounded vector-field norm or elapsed time at least `t_max`) is checked first;
-neither this condition nor the classifier was changed.
+and adds the last accepted time to its clock. In PR #254, if an integration
+stopped before the requested horizon and the helper needed another extension,
+it raised rather than silently extending. At that revision the existing
+return condition (small rounded vector-field norm or elapsed time at least
+`t_max`) was checked first; neither that condition nor the classifier was
+changed. The subsequent S3-01 correction below changes the helper's stopping
+rule, not the general-purpose `classify` function.
 
 The paper's existing callers of `end_state` use constant forces, so shifting
 the clock does not affect their forces. Checkpoint continuation and accepted
@@ -120,7 +122,7 @@ small reproducible before/after comparison checks sampled numerical results,
 not a new proof, full reproduction of the published sample, or empirical
 validation. The separate findings about premature termination
 (Astra:S3-01) and rehearsal's comparison of rounded values (Astra:S3-02)
-remain open and are not corrected here.
+were open after that revision.
 
 ### Before/after comparison (December 20, 2026)
 
@@ -172,7 +174,164 @@ case, not a random draw. These checks are not the full paper sample or
 a complete inventory of numerical results affected by the change. Recheck
 published numerical summaries that depend on `end_state` before relying on
 their counts; retain the original publication and version provenance.
-Astra:S3-01 remains a distinct question about when the helper stops.
+Astra:S3-01 is a distinct question about when the helper stops.
+
+## Premature termination (Astra:S3-01)
+
+A small displayed derivative is not a convergence certificate. Even after
+PR #256 preserved a positive logarithmic hold, the helper could terminate
+when the displayed field was nearly zero at an unstable or recoverable state.
+
+For a **known constant future force**, the new helper checks the small
+absolute derivative (less than 10⁻⁹) and also checks the proposed ending:
+
+- When C remains positive and the force satisfies `Return.global_between`,
+  or the distinct equality case `Lasting.home_at_lc` with α > γ, the only
+  acceptable numerical ending is Asis. The branch inequalities are compared
+  using exact rational representations of the supplied floating-point
+  constants. Equality with α ≤ γ is not included. The theorem is used to
+  **reject** incompatible early labels, not to manufacture an Asis endpoint.
+- An Asis candidate must also have evidence of return: the global condition,
+  the exact E = 0 face with positive C, or a numerical R1/R2 condition.
+- A Vanature candidate with positive C requires an upper comparison point
+  satisfying the no-return box inequalities. This uses the high Vanature
+  root to choose a lower E and an upper A; C is bounded above by the next
+  represented number (including the smallest positive subnormal when
+  displayed C is zero). The witness inequalities are checked rationally.
+  An explicit zero C stays on its invariant face and is not promoted to a
+  positive hold.
+- An Eclipse candidate needs more than a match within 10⁻⁴ of a
+  computed Eclipse equilibrium. The S3-01a correction below requires an
+  inward, contracting neighborhood containing the represented endpoint.
+
+These additional conditions are numerical checks on the represented
+trajectory, not certified enclosures of the exact path. In particular the
+computed root and the integrator itself are approximate. They do not
+discharge general convergence or stability obligations.
+
+For a changing force, the helper does not accept a lasting ending from an
+instantaneous small derivative. It recognizes constant forces and
+nonperiodic piecewise schedules after their final knot; for other callbacks
+and schedules with no recognized constant tail it returns the finite
+endpoint and `unresolved` at the time limit. This deliberately conservative
+policy does not claim those other schedules cannot converge.
+
+The requested integration duration is capped by the remaining time budget.
+A shortened integration raises an error even if its displayed endpoint
+looks settled. Exhausting the budget without a supported ending returns
+`(last_displayed_state, "unresolved")`. The paper's counts distinguish
+unresolved from Vanature, Eclipse and Asis. The kick and boundary bisections
+raise a descriptive error if an intermediate result is unresolved, rather
+than interpreting it as non-return. A comparison with Algorithm 1 excludes
+unresolved outcomes from a disagreement verdict and reports their count;
+an incomplete comparison is not a passing verification. No general app
+classifier or solver equation was changed.
+
+### Direct regression cases
+
+Parameters `(1, 1, 3, 4, 1)`, start `(.5, .95, .1)`, first horizon
+2000, total budget 10000, constant force. The previous column is the
+independently reproduced finding from Astra's examination of PR #256.
+
+| λ | Previous helper | Corrected helper | Uninterrupted to 10000 |
+| --- | --- | --- | --- |
+| 1.000009 | Asis | Asis | Asis |
+| 1.000010 | Asis | Asis | Asis |
+| 1.0000101 | Vanature | Asis | Asis |
+| 1.000011 | Vanature | Asis | Asis |
+| 1.000012 | Vanature | Asis | Asis |
+| 1.000015 | Vanature | Asis | Asis |
+| 1.000020 | Vanature | Asis | Asis |
+
+At λ = 1.000011, a budget of just 2000 returns unresolved with displayed
+C = 0 and E ≈ 8.85 × 10⁻⁴⁹, rather than calling this Vanature. The
+moving-force recovery from the original S3-01 finding also returns Asis
+when the horizon is extended from 800 to 1800. A future force transition
+beyond the time budget is not interpreted as a settled ending.
+
+Using the existing `tools/sample_paper_end_states.py`, Python 3.12.16,
+seed 0 and three workers, compared the S3-01 correction against main at
+`43982ee5dbea2ba83d3868e199adb1b0dbb4c57d`. The complete JSON outputs
+matched exactly (89 sampled/probe records and four kick estimates).
+The affected SMALL-scale paper checks (main, threshold, regions, kicks,
+boundary; seed 0, four workers) returned 15 passed, zero failed, and five
+informational checks. No Eclipse was found in that 40-run main sample;
+a separate direct check starting at the numerically stable Eclipse for
+`Params(5, 1, 1, 7, 1)` and λ ≈ 0.03695493 retained the Eclipse label.
+This sample does not establish that published numerical counts remain
+unchanged. The original [full run](../experiments/paper-checks.md) and any
+numerical results depending on the previous stopping method are potentially
+affected until rerun and reviewed.
+
+Rehearsal's hidden ordering (Astra:S3-02), the direct restoration solver
+limitation, and the full numerical rerun remain separate obligations.
+
+### An attracting neighborhood, not just an equilibrium match (Astra:S3-01a)
+
+The first submission of PR #258 accepted a small derivative and proximity
+to a computed Eclipse equilibrium. Claude:R8-02 and Astra:S3-01a showed why
+that was insufficient: the equilibrium finder also returns saddles. At
+`Params(.3, .1, .1, .4, .1)`, λ = .747, the resting candidate is
+approximately `(.001413308, .750794329, .250618978)` and has a positive
+stability eigenvalue of about .00059123. The two initial conditions found
+by adding ±10⁻⁷ to its C coordinate have different long-run outcomes.
+
+| Perturbation | First PR #258 submission at 2000 | Corrected, budget 2000 | Corrected, budget 60000 |
+| --- | --- | --- | --- |
+| +10⁻⁷ | Eclipse | unresolved | Asis |
+| −10⁻⁷ | Eclipse | unresolved | Vanature |
+
+The new Eclipse guard seeks a small rectangular box around a computed
+root, with the **represented endpoint strictly inside**. It uses the
+cooperative coordinate order (C, −E, A) on a box strictly inside the
+smooth region 0 < C < E < 1, 0 < A < 1. The positive-weight candidate
+is taken from the weight construction in `Lasting.eclipse_stable_of_neg`.
+For each proposed box:
+
+- The field at its lower corner must strictly point upward, and at its
+  upper corner strictly point downward in that coordinate order. By
+  cooperativity these imply inward-pointing faces.
+- Entrywise upper bounds on the actual order-turned Jacobian throughout
+  the box must have strictly negative row sums **after multiplication by
+  the positive weights**. This is a weighted maximum-norm contraction
+  check; an isolated estimate of an eigenvalue is not enough.
+- All these witness inequalities are calculated in exact rational
+  arithmetic on the supplied floats, including the approximate root
+  used as the box center. This checks a neighborhood, not whether a
+  numerical root is exactly an equilibrium.
+
+A bounded inward, uniformly contracting box supports attraction for an
+exact path **started inside that box**. The check does not enclose the
+integrator's accumulated error, so it is not a certificate that the exact
+trajectory from the original start reached the box; the reported
+classification remains numerical. The search is sufficient, not
+necessary: a legitimate attracting state may need more integration, or
+may remain unresolved if no witness is found. Marginal and saddle
+candidates without the strict witness do not authorize an ending. The
+general root finder, general app classifier, and Lean files are unchanged.
+
+The research summary now distinguishes the local witness from a separate
+finite persistence observation: after accepting an Eclipse candidate, it
+runs another 2000-unit numerical trajectory from the represented endpoint
+at relative tolerance 10⁻¹² and absolute tolerance 10⁻¹⁴, recording whether
+all accepted sampled states stayed inside the checked box. A repeated
+equilibrium proximity test would be circular. This additional observation
+does not prove infinite-time persistence or empirical validity. When there
+are no Eclipse candidates to check, the row is informational, not a
+passing persistence test.
+
+Regression tests cover both departing trajectories, a rounded marginal
+double-root candidate (C = 11/21, E = 20/21, A = 4/7 with
+`Params(3.5, 1, 1, 49, 1)`, λ = 1), the app constants at λ = .03
+(two saddle candidates and one attracting candidate), and a mocked
+continuation that leaves the box and returns. The 89-record sampled
+comparison and four kick estimates remained exactly identical to the
+first PR #258 submission. The full published sample remains potentially
+affected, including any cases formerly counted as persistent Eclipses.
+
+Claude:R8-03 through R8-05 concern further reporting of unresolved checks
+and bisections; they remain separate nonblocking review proposals, not
+resolved by this change.
 
 ## Regression evidence
 
@@ -182,6 +341,9 @@ log E preservation, accepted-time reporting, linked/rival/shared-restoration
 paths, deliberate release and selective record updates. The test also
 checks that the direct solver refuses an unrepresentable positive C at a
 mode change, the room's refusal and explicit retry, and the constant-force
-near-critical extension. `tests.test_web` checks the HTTP error and new
+near-critical extension. The S3-01 regressions include all seven near-critical
+forces, a constrained horizon, moving-force recovery, explicit zero and
+positive hidden C, threshold equality branches, incomplete integration,
+and unresolved kick bisection. `tests.test_web` checks the HTTP error and new
 prediction with restoration disabled, in both playback and non-playback
 paths. Independent review and the full Python suite remain separate checks.
