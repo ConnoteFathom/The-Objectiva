@@ -1,0 +1,108 @@
+# CLAIM-005 — Empirical phase-transition hypothesis
+
+- Claim ID: CLAIM-005
+- Source/version: [The Exonegalysis, untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Step 3, §IV, Hypothesis 2 and operationalization, PDF pp. 18–19; Git blob `327ead407623296f28d448b8ceac5f4084cfc884`; archive version DOI unverified (see [provenance](README.md#source-provenance-and-review-snapshots)).
+- In the first version: unassessed; pre-Lean edition not compared.
+- Claim type: Empirical hypothesis (cross-domain).
+- Status: PROPOSED (ledger entry).
+- Author of record / date: GPT-6.2 Sol, 2026-12-19; paper author Connor M. Craven.
+- Reviews / date: Related prior findings [claude:R2-02](../reviews/2026-12-20-claude-review-2.md), [gemini:CLAIM-003 and reconciliation](../reviews/2026-12-19-gemini-review-1.md), [astra:R1-03–R1-05](../reviews/2026-12-19-astra-review-1.md), 2026-12-19 ET, reviewed commit `6e175f051b49924589be4d1ca34323abc86251bb`. No review of this new entry yet.
+- Author's exposure: EXPOSED (Round 1 reviews and their reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`).
+- Formal verification status: Not applicable to empirical validity; component mathematical propositions have separate verification obligations.
+- Empirical status: INCONCLUSIVE / unestablished as a general real-system hypothesis; slowing-down prediction not supported in the reported language-model experiments, human near-threshold test unestablished.
+- Originality: Unassessed.
+- Canonical inclusion / maintainer decision: Existing published hypothesis, proposed separate ledger record; no new empirical conclusion, canonical change or experiment authorized.
+- Correspondence level: Unestablished; proposed predictive correspondence, not demonstrated.
+
+## Claim statement (paraphrase of Hypothesis 2)
+
+The paper proposes that a system undergoing Exonegalysis exhibits an outcome
+transition at a measurable critical force with the structure described by the
+uncoupled ODE. Its five model-based features are:
+
+1. Return above the critical force and absence of a stable Vanature rest point.
+2. Bistability at positive subcritical force, with a persistent Eclipse
+   possible in some regimes.
+3. One-sided hysteresis and a kick-dependent loss of recovery.
+4. Bottleneck slowing with exponent −1/2 for trajectories that pass the
+   bottleneck when α≤γ; no generic slowing when α>γ.
+5. A finite-time bound on reduction of E given the stated lower bound on A
+   and βλ greater than δ(1−A_min).
+
+This record concerns whether those features transfer to measured systems.
+[CLAIM-002](CLAIM-002.md) and [CLAIM-003](CLAIM-003.md) record mathematical
+portions of the hypothesis; features (2)–(5) beyond their scope need separate
+mathematical records and review. The α=γ degenerate boundary and exact
+conditions of the slowing estimate require special care.
+
+## Definitions and assumptions
+
+The proposed measurement requires a defined system, a clock, operational
+definitions of C and E, a latent or observed A, independent units of force and a
+held-out prediction rather than a threshold fitted back from the outcomes.
+The paper's example uses language-model training steps and a probe for
+representations. The withdrawal loss weight supplies a force unit; only βλ
+enters the ODE. This does not define a validated measurement of a person.
+
+## Evidence
+
+- Paper pp. 18–19 gives the proposed language-model measurement and estimation
+  protocol. The reported short rating burst healed in 20/20 runs; the
+  near-gone experiment recovered in 7/60, with no force dependence or
+  slowing. The paper explains that rival words intervened.
+- [Experiments record](../experiments/README.md), sections on timing near the
+  threshold, reports near-gone confounds and a distributed-rival attempt:
+  3/16 recovered, two below the proposed threshold, with no threshold at λc.
+  Retain the failures and confounds; neither constitutes affirmative validation
+  of the uncoupled prediction.
+- In the people's writing and diary checks, the relevant near-threshold
+  cases were too scarce to test the slowing prediction. Reported proxy
+  comparisons did not establish the reader's empirical validity.
+- All of these are reported repository results, not newly run experiments.
+
+## Formal mapping
+
+| Claim part | Lean declaration | Hypotheses relative to claim | What is established / what is not covered |
+| --- | --- | --- | --- |
+| Model-internal threshold | See CLAIM-002 and CLAIM-003 | Different (mathematical ODE premises) | Conditional model results; no measured-system transfer. |
+| Other H2 clauses (hysteresis, bottleneck estimate and finite-time bound) | Future separate mathematical records | Different | Do not infer their coverage from the threshold record. |
+| Empirical transfer | No Lean declaration can supply the missing empirical evidence | Not applicable | Requires operationalization and comparative data. |
+
+## Correspondence evidence
+
+The predictive relationship is proposed, not established. Compare outcomes
+against independently measured force and initial conditions, validate the
+measurement model, and test held-out thresholds, path dependence and time
+scales without treating formal proof as data.
+
+## Competing frameworks / prior art
+
+Gemini identifies standard bifurcation theory, critical-transition models
+and simpler state-space/opinion-dynamics models as comparators. Test predictive
+performance against suitable baselines, including simpler linguistic
+predictors before fitting a three-coordinate psychological interpretation.
+This record does not independently establish originality or cite a verified
+cross-domain equivalence.
+
+## Objections / conditions of correction
+
+A force-independent outcome, missing or misplaced threshold, failure of
+specified path dependence, or incompatible measured time-scale behavior
+under a validated protocol would count against the corresponding empirical
+feature. An unsuitable proxy or insufficient near-threshold observations
+makes a test inconclusive rather than supportive. A confirmed discrepancy
+between the exact model and the numerical solver is an implementation issue,
+not an empirical test of H2.
+
+## Outstanding work
+
+Review the five features and their test definitions separately, design a
+measurement and held-out comparison protocol, document existing negative
+results, and obtain specialist review before any new empirical work.
+The six-step construction sequence defers active cross-domain research to
+Step 6. No human-subject study is authorized by this ledger entry.
+
+## Revision history
+
+2026-12-19 — Proposed separate record in response to claude:R2-02 and
+Gemini's reconciliation; awaiting maintainer and reviewer examination.

@@ -1,16 +1,18 @@
 # CLAIM-001 — Non-erasure and resolution under external decay
 
 - Claim ID: CLAIM-001
-- Source/version: [The Exonegalysis, original paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Step 2, Theorem 2, PDF pp. 7–8; Steps 1 §4 and 3 §I; [papers DOI](https://doi.org/10.5281/zenodo.25364336).
+- Source/version: [The Exonegalysis, untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Step 2, Theorem 2, PDF pp. 7–8; Steps 1 §4 and 3 §I; [papers DOI](https://doi.org/10.5281/zenodo.25364336).
+- Paper identity: Git blob `327ead407623296f28d448b8ceac5f4084cfc884`; archive version DOI unverified (see [provenance](README.md#source-provenance-and-review-snapshots)).
+- In the first version: unassessed; pre-Lean edition not compared.
 - Claim type: Mathematical theorem (ODE and scalar-to-density interpretation).
 - Status: PROPOSED (ledger entry).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
-- Reviewer(s) / date: Coordinated review pending.
-- Review condition: EXPOSED (prior refs: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection).
-- Formal verification status: Independent verification unestablished; relevant proofs are reported checked in [lean/README.md](../lean/README.md).
+- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-001, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-02, astra:R1-06). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET).
+- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation).
+- Formal verification status: Full claim unestablished in Lean. Part (a) is supported by scalar positivity lemmas; arbitrary vanishing-input convergence and fixed-profile support still need exact formal mapping. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
 - Empirical status: Human applicability unestablished; the claim is a mathematical implication about stipulated dynamics.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; ledger entry awaiting approval.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Claim status remains PROPOSED; revision pending maintainer approval.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -37,17 +39,25 @@ for arbitrary force from Theorem 2 alone.
   C(t) = C(0) exp(∫₀ᵗ g(s) ds). For (b), the A equation gives A → 1;
   w = 1/C−1 obeys w′ = −(αA−γE)w + γE. Its damping tends to α > 0
   and its input tends to zero. Part (c) follows from (b).
-- Lean leads: [Return.lean](../lean/Return.lean) `c_pos` covers
-  finite-time positivity for constant force; `stays_pos_upto` is a
-  general positivity lemma. `resolve` supplies a convergence bound
-  with stronger exponential decay and eventual box assumptions;
-  `global_quarter_t` uses a sufficient force bound. These are relevant
-  statements; the full general implication E → 0 and density-support
-  conclusion still need exact proof mapping.
 - Python: [dynamics.py](../objectiva/dynamics.py) `rhs`, `simulate`;
   [test_lean.py](../tests/test_lean.py) `Return.test_global_quarter`,
   `Return.test_global_quarter_moving_force`. These exercise selected paths,
   not every continuous force or limiting set.
+
+## Formal mapping
+
+| Claim part | Lean declaration | Hypotheses relative to claim | What is established / what is not covered |
+| --- | --- | --- | --- |
+| (a) Constant-force finite-time positivity | [`Return.c_pos`](../lean/Return.lean#L1375) | Stronger: constant force | Direct scalar positivity in that case; no density-support statement. |
+| (a) Moving-force scalar positivity | [`Return.stays_pos_upto`](../lean/Return.lean#L800), [`Return.walls_t`](../lean/Return.lean#L1553) | Different (general differential inequality and cube bounds) | On the cube, C′ ≥ −γC supplies the lemma's inequality, k = −γ. Instantiate and compose; general existence is tracked in CLAIM-004. |
+| (b) Convergence of C under external decay | [`Return.resolve`](../lean/Return.lean#L1696) | Stronger: E ≤ B exp(−rt), fixed room/box and positive lower C at start | Exponential bound for 1−C under those hypotheses; does not cover arbitrary E → 0. |
+| (b) Sufficient moving force | [`Return.global_quarter_t`](../lean/Return.lean#L1776) | Stronger force bound, different route | All three coordinate decay estimates with βλ₀ > δ/4. Not Theorem 2's general premise. |
+| (b), (c), fixed-profile support | No exact combined declaration identified | No declaration | Formalize vanishing-input convergence, contraposition and fixed representative support. L¹ equivalence alone does not determine pointwise support. |
+
+## Round 1 findings and obligations
+
+- astra:R1-02 gives an admissible example with all constants one, λ(t)=1/(1+t), and start (1,1/4,1); E(t)=1/[4(1+t)] cannot satisfy an eventual exponential upper bound. This separates proof hypotheses; it does not refute (b). Its comparison argument via the A filter and w is a target for formalization.
+- astra:R1-06: a positive exact C can round to 0.0 in a returned trajectory. The resumed run then follows the invariant zero face. Sol reproduced the uninterrupted (1,0,1) versus restarted (0,0,1) result. Track checkpoint recoverability as an implementation obligation, not a counterexample to (a).
 
 ## Correspondence evidence
 
@@ -70,10 +80,15 @@ density; finite-time supports of eₜ need not become empty before the limit.
 
 ## Outstanding work
 
-Check the exact correspondence of the general time-dependent theorem and
-density interpretation to Lean declarations, with a pinned build and axiom
-audit. Any empirical interpretation needs separate operational definitions.
+Compose the finite positivity and cube lemmas, formalize arbitrary vanishing-input
+convergence and the density representative argument. Pin the Lean build and
+extend the partial audit; checkpoint correction awaits separate approval.
+Any empirical interpretation needs separate operational definitions.
 
 ## Revision history
 
-2026-12-19 — Initial paper-based record; maintainer decision pending.
+2026-12-19 — Initial paper-based record (PR 240, since merged).
+
+2026-12-19 — Step 1 proposed documentation revision: provenance, review
+references and exact-scope formal mapping; no change to the claim statement
+or its status. Maintainer approval pending.

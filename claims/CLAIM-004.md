@@ -1,16 +1,18 @@
 # CLAIM-004 — Invariance of the unit cube
 
 - Claim ID: CLAIM-004
-- Source/version: [The Exonegalysis, original paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Step 3, §I, Proposition 1, PDF p. 9; [papers DOI](https://doi.org/10.5281/zenodo.25364336).
+- Source/version: [The Exonegalysis, untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Step 3, §I, Proposition 1, PDF p. 9; [papers DOI](https://doi.org/10.5281/zenodo.25364336).
+- Paper identity: Git blob `327ead407623296f28d448b8ceac5f4084cfc884`; archive version DOI unverified (see [provenance](README.md#source-provenance-and-review-snapshots)).
+- In the first version: unassessed; pre-Lean edition not compared.
 - Claim type: Mathematical proposition (forward invariance).
 - Status: PROPOSED (ledger entry).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
-- Reviewer(s) / date: Coordinated review pending.
-- Review condition: EXPOSED (prior refs: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection).
-- Formal verification status: Independent verification unestablished; relevant proofs are reported checked in [lean/README.md](../lean/README.md).
+- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-004, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-01, astra:R1-08). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET).
+- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation).
+- Formal verification status: Full claim unestablished in Lean. Path-level cube bounds are covered; general continuous moving-force existence and uniqueness have not been mapped to a Lean declaration. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
 - Empirical status: Not applicable to the purely mathematical proposition; measuring real inputs requires a separate claim.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; ledger entry awaiting approval.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Claim status remains PROPOSED; revision pending maintainer approval.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -43,18 +45,26 @@ coupling terms are used. Invariance concerns exact solutions.
   continuity (Nagumo's theorem). On the lower and upper faces of C,
   the rates are 0 and −γE; on E, 0 and −βλ(t); on A,
   η[1−max(E−C,0)]≥0 and −η max(E−C,0)≤0 respectively.
-- Lean leads: [Return.lean](../lean/Return.lean) `walls_t` states the
-  cube bounds for a continuous nonnegative force along paths solving the
-  ODE; `walls` and `walls2` cover constant-force bounds.
-  [PathExists.lean](../lean/PathExists.lean) `path_exists` gives a
-  global solution in the cube for constant force. Distinguish the
-  existence theorem from invariance for paths already assumed to solve the ODE.
 - Python: [dynamics.py](../objectiva/dynamics.py) `rhs`, `simulate`;
   [test_dynamics.py](../tests/test_dynamics.py)
   `Threshold.test_invariance_of_cube`;
   [test_lean.py](../tests/test_lean.py) `Return.test_global_quarter_moving_force`,
   `PathExists.test_paths_exist`. The sampled trajectories check bounds
   within the tested numerical implementation.
+
+## Formal mapping
+
+| Claim part | Lean declaration | Hypotheses relative to claim | What is established / what is not covered |
+| --- | --- | --- | --- |
+| Constant-force path invariance | [`Return.walls`](../lean/Return.lean#L471), [`Return.walls2`](../lean/Return.lean#L766) | Different: constant-force path, separate component bounds | Combined obligations yield cube bounds on assumed paths. |
+| Moving-force path invariance | [`Return.walls_t`](../lean/Return.lean#L1553) | Stronger whole-real-line continuity/nonnegative product, given differentiable paths | All six cube bounds. Half-line force extends by λ(max(t,0)); the path may be extended linearly to the left using its initial derivative. Formalize the extension to satisfy two-sided derivative at zero. |
+| Constant-force existence | [`PathExists.path_exists`](../lean/PathExists.lean#L387) | Stronger: constant force; weaker nonnegative parameters | Constructs an all-forward-time path in the cube. Does not construct arbitrary moving-force paths or state uniqueness. |
+| Moving-force existence and uniqueness | No exact declaration identified | No declaration | astra:R1-01 supplies a projected-distance/Gronwall proof of invariance and bounded continuation for continuous force, locally Lipschitz in state on finite time intervals. Formalize a nonautonomous existence/uniqueness and continuation argument. |
+
+## Round 1 findings and obligations
+
+- astra:R1-08 reports testing rhs directly at 3,000 rational face samples (including intersections); Sol reproduced all 3,000 signs. Sample checks are not a continuum proof. The existing trajectory-output test cannot detect overshoot hidden by clipping in the integrator. Record numerical enforcement separately from exact invariance.
+- astra:R1-06 exposes underflow at a restart. Cube membership alone is insufficient to preserve finite-time positivity or recovery. See CLAIM-001; a numerical fix is outside this documentation revision.
 
 ## Correspondence evidence
 
@@ -77,10 +87,14 @@ forces and extra coupling terms are outside the stated proposition.
 
 ## Outstanding work
 
-Rebuild the formal results at the pinned version; audit the path-level
-assumptions and the existence argument for general continuous force.
-Check numerical handling of the boundary separately.
+Reproduce the reported partial build using repository-pinned tooling.
+Formalize moving-force path existence, uniqueness, half-line extension
+and continuation. Check numerical handling of the boundary separately.
 
 ## Revision history
 
-2026-12-19 — Initial paper-based record; maintainer decision pending.
+2026-12-19 — Initial paper-based record (PR 240, since merged).
+
+2026-12-19 — Step 1 proposed documentation revision: provenance, review
+references and exact-scope formal mapping; no change to the claim statement
+or its status. Maintainer approval pending.

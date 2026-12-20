@@ -10,14 +10,29 @@ and [review rules](../reviews/README.md).
 | --- | --- | --- |
 | [CLAIM-001](CLAIM-001.md) | Step 2, Theorem 2 | Non-erasure and resolution under external decay |
 | [CLAIM-002](CLAIM-002.md) | Step 3, Theorem 3 | Stability, convergence and end states |
-| [CLAIM-003](CLAIM-003.md) | Step 3, IV, Hypothesis 2 (within the model) | Critical force |
+| [CLAIM-003](CLAIM-003.md) | Step 3, Theorem 3 and upper Vanature-root analysis | Critical force |
 | [CLAIM-004](CLAIM-004.md) | Step 3, I, Proposition 1 | Invariance of the unit cube |
 
-Source snapshot: `0435397d9a070a09b74ababc80eb0126ba65e53d`.
-The numbered results were extracted from the [original paper at that commit](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf),
-cross-checked with its typeset copy. The published papers are archived at
-[DOI 10.5281/zenodo.25364336](https://doi.org/10.5281/zenodo.25364336).
-References to Lean and Python are to the same commit unless stated otherwise.
+## Separate records introduced for reconciliation
+
+| ID | Source | Question |
+| --- | --- | --- |
+| [CLAIM-005](CLAIM-005.md) | Step 3, IV, Hypothesis 2 | Empirical phase-transition prediction (separate from the ODE theorem) |
+| [CLAIM-006](CLAIM-006.md) | astra:R1-05 | Counterexample to unrestricted convergence at equality (proposed mathematical result) |
+
+Both new entries are PROPOSED ledger records. This is not authorization to resume empirical experiments, adopt new theorems into the paper, or change claim status.
+
+## Source provenance and review snapshots
+
+- Paper source snapshot: `0435397d9a070a09b74ababc80eb0126ba65e53d`. [Untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Git blob `327ead407623296f28d448b8ceac5f4084cfc884`. Cross-checked with [typeset copy](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis-typeset.pdf), Git blob `9a1d019a8bbaefc45fdb1227915fb49760a69501`. Page numbers in the records use the untypeset PDF.
+- "Untypeset" identifies a file, not its publication chronology. The cited revision reports later Lean work (claude:R2-01). The initial pre-Lean edition has not been located and compared; first-version presence is **unassessed** for the paper claims. Do not infer that a result predates Lean from this revision's text.
+- Published archive link: [DOI 10.5281/zenodo.25364336](https://doi.org/10.5281/zenodo.25364336) (as cited by the repository). Exact archive version DOI and byte-for-byte correspondence with the pinned PDF are unverified; the archive could not be retrieved in this revision. The Git commit and blob above identify the actual text used. If the first version or version-specific DOI is provided, record the evidence and any wording changes separately.
+- Initial ledger and Round 1 examination: `6e175f051b49924589be4d1ca34323abc86251bb`. Astra reports that the paper, all 54 top-level Lean files and `dynamics.py` matched the source snapshot byte for byte. References to Lean and Python below use the source snapshot; Round 1 evidence uses the reviewed snapshot.
+- Reconciliation source: `1141c291574d16c4ce4bdbea82fa17e3890168cc` (after PRs 241, 242 and 243); see [Claude](../reviews/2026-12-20-claude-review-2.md), [Gemini](../reviews/2026-12-19-gemini-review-1.md), and [Astra](../reviews/2026-12-19-astra-review-1.md). The reconciliations are exposed rather than blind.
+
+### Reported formal audit (Round 1)
+
+In Astra's [formal audit](../reviews/2026-12-19-astra-review-1.md#reproducing-the-formal-audit), 12 modules were independently rebuilt using Lean 4.37.0 (commit `8ace68f13a4e75a6379035dc8cb6366221ca8c1d`) and Mathlib v4.37.0 with its release manifest; 30 queried declarations reported only `propext`, `Classical.choice` and `Quot.sound`. The exact module list, commands and axiom queries are in that review. The 42 other modules were not rebuilt in that audit. Astra also reports 713/713 Python tests passed; Sol reproduced the two numerical discrepancies and the 3,000 sampled boundary signs on matching source. These are evidence at the stated versions and scopes, not a repository-pinned build or proof that every claim is completely formalized. This documentation revision does not rerun Lean or extend the proofs.
 
 ## ID and review rules
 
@@ -30,9 +45,12 @@ References to Lean and Python are to the same commit unless stated otherwise.
 - Reviewers record their findings in their own file under `reviews/` and
   cite claim IDs. The ledger can reference those records after initial
   reviews have been recorded. Follow the review rules for blind handoffs.
-- Record reviewer exposure honestly. An EXPOSED review can still offer
-  independent reasoning. State prior references without importing other
-  reviewers' conclusions into a neutral handoff.
+- Record the claim author's exposure separately from each reviewer's review condition.
+  Preserve the original author/date and append dated exposure for revisions.
+  Reviewers own their individual review files; the author of record or maintainer
+  maintains the ledger's review links. Cite reviewer-qualified IDs, or the exact
+  heading if a reviewer did not assign record IDs. An EXPOSED review can still
+  offer independent reasoning. Do not import prior verdicts into a blind handoff.
 - Only the maintainer changes a claim's status or approves changes to
   canonical definitions. Initial ledger entries are PROPOSED records of
   claims, including when the paper already presents a proof.
@@ -65,12 +83,13 @@ specific information or an explicit statement of what is unestablished.
 # CLAIM-NNN — Short title
 
 - Claim ID:
-- Source/version (paper section, page, DOI, commit and relevant links):
+- Source/version (paper section, page, specific edition, DOI if verified, commit, blob and relevant links):
+- In the first version: yes | no | changed | unassessed | not applicable (evidence or reason):
 - Claim type:
 - Status: PROPOSED
 - Author of record / date:
-- Reviewer(s) / date:
-- Review condition: BLIND | EXPOSED (prior refs: ...)
+- Reviews (reviewer-qualified record IDs or exact headings, links, date and reviewed commit):
+- Author's exposure: BLIND | EXPOSED (prior refs: ...; dated revision notes as needed)
 - Formal verification status:
 - Empirical status:
 - Originality:
@@ -84,9 +103,22 @@ State the claim and whether it is quoted, paraphrased or proposed.
 List the domain, parameters, exclusions and dependencies on other claims.
 
 ## Evidence
-Paper argument, specific Lean declarations and their precise scope,
-implementation and reproducible tests, or relevant empirical results.
+Paper argument, implementation and reproducible tests, or relevant empirical results.
 Separate reported checks from newly executed evidence.
+
+## Formal mapping
+| Claim part | Lean declaration (actual fully qualified name and source link) | Hypotheses relative to claim | What is established / what is not covered |
+| --- | --- | --- | --- |
+| ... | ... | same / stronger / weaker / different / no declaration | ... |
+
+Record hypotheses and conclusions separately. "Same" applies to the
+specified part only; "different" denotes an auxiliary result or non-comparable
+premises. If no declaration covers a part, retain the gap. Use the actual
+namespace, not the module filename as a fabricated namespace; root declarations
+can be referenced with the `_root_.` qualifier. A declaration's name,
+a successful build, and an axiom audit do not establish full claim equivalence.
+For empirical claims, list mathematical dependencies as context and state that
+no Lean proof verifies the real-world hypothesis.
 
 ## Correspondence evidence
 For cross-domain claims, identify the domains, mapping and evidence for the
@@ -106,5 +138,12 @@ List unresolved questions and independent checks needed.
 Date, change and maintainer decision.
 ```
 
-The entries in this first set concern the uncoupled scalar model. They do
-not establish that the language reader measures real people.
+CLAIM-001 through CLAIM-004 concern the uncoupled scalar model; the proposed
+CLAIM-006 also concerns that model. CLAIM-005 keeps the empirical hypothesis
+separate. None establishes that the language reader measures real people.
+
+## Revision history
+
+2026-12-19 — Step 1 documentation proposal after Round 1; provenance,
+formal mapping, ownership and review traceability, separate hypothesis and
+boundary records. Canonical claim statuses unchanged; maintainer merge pending.

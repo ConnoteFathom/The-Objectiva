@@ -1,16 +1,18 @@
 # CLAIM-003 — Critical force
 
 - Claim ID: CLAIM-003
-- Source/version: [The Exonegalysis, original paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Step 3, §IV, Hypothesis 2, PDF p. 18 and Theorem 3; [papers DOI](https://doi.org/10.5281/zenodo.25364336).
+- Source/version: [The Exonegalysis, untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Step 3, Theorem 3 and upper Vanature-root analysis, PDF pp. 10–12; explicit formula also printed in §IV, Hypothesis 2, p. 18 (the empirical claim is CLAIM-005); [papers DOI](https://doi.org/10.5281/zenodo.25364336).
+- Paper identity: Git blob `327ead407623296f28d448b8ceac5f4084cfc884`; archive version DOI unverified (see [provenance](README.md#source-provenance-and-review-snapshots)).
+- In the first version: unassessed; pre-Lean edition not compared.
 - Claim type: Mathematical threshold formula within the model.
 - Status: PROPOSED (ledger entry).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
-- Reviewer(s) / date: Coordinated review pending.
-- Review condition: EXPOSED (prior refs: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection).
-- Formal verification status: Independent verification unestablished; relevant proofs are reported checked in [lean/README.md](../lean/README.md).
+- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-003, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-03–R1-05, astra:R1-07). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET).
+- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation).
+- Formal verification status: Full claim unestablished in Lean. The exact root and branch ingredients have audited leads; full convergence and nonlinear stability inherit CLAIM-002's obligations. Equality is outside this claim. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
 - Empirical status: Unestablished for people. This record covers the model-internal formula; a measurable threshold in real data is a separate hypothesis.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; ledger entry awaiting approval.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Claim status remains PROPOSED; revision pending maintainer approval.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (formula and paraphrase)
@@ -45,18 +47,29 @@ force scale. This record does not claim a universal numerical threshold.
   E=α/(α+γ), yielding δαγ/[β(α+γ)²]. For α≤γ the root collision gives
   the relevant threshold. The paper connects these branch conditions
   to global convergence and existence of a region of no return.
-- Lean leads: [Regions.lean](../lean/Regions.lean) `letgo_needs_quarter`,
-  `letgo_level_root`, `letgo_trap_small_alpha`;
-  [LetGo.lean](../lean/LetGo.lean) `letgo_trap_iff`;
-  [Transition.lean](../lean/Transition.lean) `exchange_at_lc`, `bistable`;
-  [Bridge.lean](../lean/Bridge.lean) `lambda_c_le_quarter` (upper bound);
-  [Return.lean](../lean/Return.lean) `global_between`, `v_exists`.
 - Python: [dynamics.py](../objectiva/dynamics.py) `lambda_c`,
   `vanature_roots`, `vanature_rate`; [test_dynamics.py](../tests/test_dynamics.py)
   `Threshold.test_lambda_c_branches`; [test_lean.py](../tests/test_lean.py)
   `Timescales.test_mu_threshold`, `Return.test_v_exists`,
   `Bridge.test_lambda_c_le_quarter`. Branch checks at (α,β,γ,δ,η)
   = (3,1,1,4,1) give 0.75 and (1,1,3,4,1) give 1.
+
+## Formal mapping
+
+| Claim part | Lean declaration | Hypotheses relative to claim | What is established / what is not covered |
+| --- | --- | --- | --- |
+| Upper-root existence and force bound | [`Regions.letgo_needs_quarter`](../lean/Regions.lean#L104), [`Regions.letgo_level_root`](../lean/Regions.lean#L109) | Weaker algebraic premises for these subclaims | Necessary quarter bound and explicit root equation. |
+| α>γ branch and sign | [`LetGo.letgo_trap_iff`](../lean/LetGo.lean#L42), [`Timescales.mu_threshold`](../lean/Timescales.lean#L461), [`Transition.exchange_at_lc`](../lean/Transition.lean#L413) | Stronger: α>γ; upper root/rest conditions for sign | Strict transverse sign and zero crossing with nonzero derivative. Does not classify the full nonlinear bifurcation at α=γ. |
+| α≤γ branch and sign | [`Regions.letgo_trap_small_alpha`](../lean/Regions.lean#L123), [`Transition.letgo_charpoly`](../lean/Transition.lean#L331) | Different auxiliary bounds and factorization | At strict subcritical force the upper root is >1/2; prove strict negativity using both factors. |
+| Comparison of branches | [`Bridge.lambda_c_le_quarter`](../lean/Bridge.lean#L135) | Weaker algebraic subclaim | Formula bound, not a proof of global return. |
+| Strictly above / below threshold | [`Return.global_between`](../lean/Return.lean#L2213), [`Return.v_exists`](../lean/Return.lean#L2622), [`Transition.bistable`](../lean/Transition.lean#L696) | Same strict branch conditions after algebra; related distinct conclusions | Weighted return estimate and a trap region/start construction; see CLAIM-002 for exact global and nonlinear stability mapping. |
+| Equality and empirical threshold | [`Lasting.home_at_lc`](../lean/Lasting.lean#L1789) | Stronger: α>γ and equality; outside claim | Do not extrapolate to α≤γ; see proposed CLAIM-006 and separate empirical CLAIM-005. |
+
+## Round 1 findings and obligations
+
+- The proof uses r=βλ. Calibration units in which β≈27 and app units with β=1 are not interchangeable without rescaling λ (claude:R1-05; gemini:CLAIM-003). No universal numerical λc is inferred.
+- The α=γ boundary has a double zero eigenvalue: at E₂=1/2 and βλ=δ/4, the factors of Transition.letgo_charpoly reduce to −z and z(z+δ/4+η). This algebraic observation (Astra reconciliation via the maintainer, 2026-12-19) does not determine the nonlinear normal form. Track separately in CLAIM-006. A nearest-float false stability flag is recorded in CLAIM-002.
+- Hypothesis 2's externally testable predictions now have their own record (CLAIM-005); the formula in this record is sourced to the mathematical analysis. The paper prints the explicit formula alongside Hypothesis 2, which remains a cross-reference, not empirical support.
 
 ## Correspondence evidence
 
@@ -79,10 +92,14 @@ require accuracy near the boundary. Changing force units changes the number
 
 ## Outstanding work
 
-Map both branches to the exact formal declarations and check them with
-a reproducible Lean build. Evaluate the boundary separately and keep the
-empirical specification and data separate from this mathematical formula.
+Complete the two-branch theorem assembly with CLAIM-002 and a pinned Lean
+build. Evaluate the equality/degenerate boundary separately in CLAIM-006;
+keep empirical specification and data in CLAIM-005.
 
 ## Revision history
 
-2026-12-19 — Initial paper-based record; maintainer decision pending.
+2026-12-19 — Initial paper-based record (PR 240, since merged).
+
+2026-12-19 — Step 1 proposed documentation revision: provenance, review
+references and exact-scope formal mapping; no change to the claim statement
+or its status. Maintainer approval pending.

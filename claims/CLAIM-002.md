@@ -1,16 +1,18 @@
 # CLAIM-002 — Stability, global convergence and end states
 
 - Claim ID: CLAIM-002
-- Source/version: [The Exonegalysis, original paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Step 3, Theorem 3, PDF pp. 10–12; §IV, [papers DOI](https://doi.org/10.5281/zenodo.25364336).
+- Source/version: [The Exonegalysis, untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Step 3, Theorem 3, PDF pp. 10–12; §IV, [papers DOI](https://doi.org/10.5281/zenodo.25364336).
+- Paper identity: Git blob `327ead407623296f28d448b8ceac5f4084cfc884`; archive version DOI unverified (see [provenance](README.md#source-provenance-and-review-snapshots)).
+- In the first version: unassessed; pre-Lean edition not compared.
 - Claim type: Mathematical theorem (dynamical systems).
 - Status: PROPOSED (ledger entry).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
-- Reviewer(s) / date: Coordinated review pending.
-- Review condition: EXPOSED (prior refs: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection).
-- Formal verification status: Independent verification unestablished; relevant proofs are reported checked in [lean/README.md](../lean/README.md).
+- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-002, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-03, astra:R1-04, astra:R1-07). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET).
+- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation).
+- Formal verification status: Full claim unestablished in Lean. The audit covers equilibrium algebra, spectral signs and several trajectory estimates. Nonlinear upper-Vanature neighborhood stability and explicit theorem assembly remain open. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
 - Empirical status: Human applicability unestablished; test trajectories in the model are numerical evidence only.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; ledger entry awaiting approval.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Claim status remains PROPOSED; revision pending maintainer approval.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -45,14 +47,6 @@ Theorem 3 uses the order C increasing, E decreasing, A increasing.
   block has negative trace and positive determinant below λc.
   Global convergence uses cooperative comparison and eventual bounds,
   including a rising comparison point between λc and δ/(4β) when α > γ.
-- Lean leads: [Asis.lean](../lean/Asis.lean) `asis_is_rest`,
-  `charpoly_at_asis`, `asis_stable`; [Return.lean](../lean/Return.lean)
-  `global_quarter`, `global_quarter_t`, `global_between`;
-  [Transition.lean](../lean/Transition.lean) `asis_stable`,
-  `letgo_stable_below` (α > γ), `bistable` (both threshold branches);
-  [Regions.lean](../lean/Regions.lean) `letgo_trap_small_alpha` (α ≤ γ).
-  Full local exponential stability needs the nonlinear stability argument
-  and the correct hypotheses; eigenvalue results alone are only part of it.
 - Python: [dynamics.py](../objectiva/dynamics.py) `rhs`, `equilibria`,
   `simulate`, `lambda_c`; [test_dynamics.py](../tests/test_dynamics.py)
   `Threshold.test_above_threshold_reaches_asis`, `Threshold.test_asis_eigenvalues`;
@@ -60,6 +54,25 @@ Theorem 3 uses the order C increasing, E decreasing, A increasing.
   `Return.test_global_quarter_moving_force`, `Return.test_global_between`,
   `Transition.test_letgo`. Reported simulations in Step 3 §IV
   and [paper-checks.md](../experiments/paper-checks.md) are finite numerical checks.
+
+## Formal mapping
+
+| Claim part | Lean declaration | Hypotheses relative to claim | What is established / what is not covered |
+| --- | --- | --- | --- |
+| 1: Asis equilibrium | [`_root_.asis_is_rest`](../lean/Asis.lean#L47) | Weaker: no positivity premises | Asis is a rest point. |
+| 1: spectral stability | [`_root_.charpoly_at_asis`](../lean/Asis.lean#L25), [`_root_.asis_stable`](../lean/Asis.lean#L33), [`Transition.asis_stable`](../lean/Transition.lean#L311) | Weaker or same for spectral subclaim | Negative eigenvalues, not a local nonlinear exponential bound by themselves. |
+| 1: nonlinear stability | [`Settle.settles_back_full`](../lean/Settle.lean#L397) | Stronger auxiliary room, force, weights, rates and start region | Exponential weighted bound. astra:R1-03 supplies explicit positive region and weight choices; assemble a relative-neighborhood estimate in Lean. |
+| 2: constant supercritical convergence | [`Return.global_between`](../lean/Return.lean#L2213), [`Return.global_quarter`](../lean/Return.lean#L1483), [`Threshold.home_of_W`](../lean/Threshold.lean#L156) | Same threshold after algebra for global_between; stronger quarter force for global_quarter; different auxiliary path/weighted-bound premise for home_of_W | Weighted decay permits K=0; home_of_W uses the equations to recover E → 0. Connect the branch inequality and path premises, rather than interpreting a zero-weight term as an E estimate. |
+| 2: threshold summary | [`Threshold.thr_zero_above`](../lean/Threshold.lean#L457) | Same strict threshold inequalities; different conclusion | Threshold curve is zero; a related result, not an independent convergence proof for the whole claim. |
+| 3: moving-force convergence | [`Return.global_quarter_t`](../lean/Return.lean#L1776) | Same bound on t≥0 after extension; stronger whole-real-line continuity and bound | Separate decay estimates for C, E and A along an assumed path. Formalize extension and moving-force existence as in CLAIM-004. |
+| 4: upper Vanature eigenvalues | [`Transition.letgo_charpoly`](../lean/Transition.lean#L331), [`Transition.letgo_stable_below`](../lean/Transition.lean#L373), [`Regions.letgo_trap_small_alpha`](../lean/Regions.lean#L123) | Different (factorization); stronger α>γ for strict spectral result; small-α lemma concludes ≤0 only | Under α≤γ and strict subcritical force, E₂>1/2 gives a strict negative transverse eigenvalue, and block trace/determinant provide the other signs. Need formal composition plus nonlinear neighborhood stability for both branches. |
+| 4: distinct outcomes | [`Transition.bistable`](../lean/Transition.lean#L696) | Same strict branch inequalities; different conclusion | Constructs positive-C loss-start data and sufficiently small kick recovery estimates for paths; not itself local exponential stability of every nearby start. |
+
+## Round 1 findings and obligations
+
+- astra:R1-04 supplies a limsup/liminf convergence argument that does not assume a trajectory already has a limit. Retain it as an independent mathematical check and proof-mapping lead.
+- astra:R1-07: at the binary64 force immediately below 0.75 for (3,1,1,4,1), the computed root is 0.75 and stable=False although the exact upper root is >0.75. Sol reproduced it. A boundary-stability regression and a sign-certainty policy require separate implementation approval.
+- Gemini withdrew the quasi-steady elimination of A for app constants (5,1,1,7,1), since η=1 is not large compared with α=5 and δ=7. Other parameter regimes remain a proposal, not a validated alternative or a claim reduction.
 
 ## Correspondence evidence
 
@@ -82,11 +95,15 @@ extrapolated to that assertion.
 
 ## Outstanding work
 
-Build and audit the cited declarations. Map each case of local stability,
-including α ≤ γ, and the moving-force bound to exact formal hypotheses.
-Separate and audit the further results on persistent Eclipse, critical-force
-equality, and general subcritical behavior.
+Make the reported audit reproducible in the repository; assemble the local
+nonlinear stability results, including α≤γ, and moving-force existence and
+extension. Preserve separate persistent-Eclipse and general subcritical
+questions; the equality counterexample is proposed in CLAIM-006.
 
 ## Revision history
 
-2026-12-19 — Initial paper-based record; maintainer decision pending.
+2026-12-19 — Initial paper-based record (PR 240, since merged).
+
+2026-12-19 — Step 1 proposed documentation revision: provenance, review
+references and exact-scope formal mapping; no change to the claim statement
+or its status. Maintainer approval pending.
