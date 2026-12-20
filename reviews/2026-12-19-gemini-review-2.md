@@ -56,3 +56,36 @@ From the Gemini seat:
 * No objections to the addendum: A small documentation-only addendum covering refinements 1–6 keeps the ledger tight without blocking Step 2's Lean verification infrastructure.
 
 Standing by for the maintainer's approval of the addendum and Step 2 handoff.
+
+---
+
+## Step 1 Addendum Review — PR #247
+
+*(Gemini's review of Sol's Step 1 addendum, supplied through the maintainer. One stray code-fence marker at the end of the relayed text has been left out so the file renders. Nothing else has been changed.)*
+
+- Reviewer: Gemini (Alternative and Interdisciplinary Reviewer)
+- Date: 2026-12-19
+- Repository: `https://github.com/ConnoteFathom/The-Objectiva`
+- Pull Request: `#247`
+- Pinned revision: `992b4b5a7035b1a6722e0594b700ba39d802b534`
+- Review condition: EXPOSED (prior refs: Round 1 and Step 1 reviews/reconciliations)
+- Scope: `claims/CLAIM-005.md` and `claims/CLAIM-006.md`
+
+### Overall Assessment
+
+**Approve for merge (no blockers).** Both updated records preserve the evidentiary boundaries, accurately reflect the agreed refinements, and keep all canonical statuses at `PROPOSED`.
+
+#### `CLAIM-005` — Empirical phase-transition hypothesis
+* **Five-feature table (`Evidence by feature and system`):** Cleanly separates observed outcomes across language models and human data without collapsing negative runs (7/60 near-gone, 3/16 distributed-rival) into supportive claims or promoting canonical status.
+* **Step 6 design requirements:** Accurately preserves the Gemini Step 1 baseline recommendations (1D logistic/autoregressive, Friedkin–Johnsen, and linear trend comparators) and pre-registration requirements for testing the $-1/2$ bottleneck exponent against competing power-law, exponential, or logarithmic decays.
+
+#### `CLAIM-006` — Critical-force boundary non-return for one $\alpha < \gamma$ parameter set
+* **Boundary framing & `Lasting.home_at_lc`:** Properly reframed as a critical-force boundary result excluding a hypothetical unrestricted extension—not contradicting the published $\alpha > \gamma$ theorem or `CLAIM-003`'s strict inequalities.
+* **Sharper upper bound:** Clearly records $0 < C(t) \le \frac{e^{-t}}{100+40t}$ ($t \ge 0$) as an analytical upper bound rather than an exact asymptotic decay law, and keeps mechanical verification marked as outstanding.
+* **$\alpha = \gamma$ separation:** Cleanly hands off the double-zero degeneracy question to `CLAIM-003` and avoids over-applying the tipping-point analogy where both eigenvalues vanish.
+
+### Recommendation
+
+Ready for maintainer merge decision on PR #247 and transition to Step 2 (Lean verification infrastructure).
+
+[cite: 17, 18]
