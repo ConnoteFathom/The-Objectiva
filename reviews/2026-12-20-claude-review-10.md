@@ -42,3 +42,31 @@ No blockers. The fix is small and correctly placed: rehearsal asks the cell, the
 
 - astra:S3-02: corrected, pending Astra's attempt to falsify it and CI.
 - Still open: claude:R8-03 to R8-05, claude:R7-03, the direct-restoration solver limitation, and the full historical rerun.
+
+## Addendum: astra:S3-02a and the amended revision (6:50 PM ET)
+
+- Version reviewed: `cd7b99756d642c01e53387e8c978cf85c378bea8` (PR 260 amended head, diff from `99ca6b8`)
+- What I ran: `python -m unittest tests.test_checkpoints tests.test_web` (58 tests, OK). I recomputed Astra's case by hand.
+
+### R10-02 correction: my soundness argument was wrong
+
+R10-02 said the mixed direct-C comparison was sound because "the retained C is on the float grid". That premise is true, but the conclusion does not follow. The float C is itself a rounding of a true C, and rounding can lose the ordering. astra:S3-02a shows this:
+
+- True log C = −745.1 and log E = −745.0, so the true C is less than the true E.
+- e^−745.1 ≈ 2.7e−324 rounds up to the smallest subnormal, 4.9e−324 (log ≈ −744.44). e^−745.0 rounds to the same value.
+- The displayed values tie. The old tie-break compared log(4.9e−324) ≈ −744.44 with −745.0 and found C > E. The true ordering is the reverse.
+
+I treated the float C as exact when it is only a rounding of the true C. I withdraw R10-02 as written.
+
+### R10-05: The amended rule is sound in the direction that matters
+
+- Claim: In direct-C mode, `c_exceeds_e` now returns `state[0] > state[1]`, a strict comparison of displayed values. It can miss a real ordering on a tie, but it cannot invent one from rounding.
+- Evidence: Rounding to nearest is monotone. If the true C ≤ the true E, then the rounded C ≤ the rounded E, so a strict displayed C > E implies the true C > E. This assumes two things: that `exp(log_e)` is correctly rounded, and that the float C is the rounding of the true C. Solver error in the direct-C integration is outside this check, as the docs say ("does not prove preservation of exact mathematical ordering").
+- Logarithmic mode is unchanged: retained logs are compared directly, and `None` stands for the zero face.
+- The new regression test covers Astra's linked-speaker case with κᵣ = 0 and κᵣ = 1. In both, GOD now leaves both cells unchanged.
+
+### R10-03 still stands
+
+In logarithmic mode, rehearsal still revives holds that are shown as let go. This is still for the owner to decide, as in the original R10-03.
+
+No blockers in the amended revision.
