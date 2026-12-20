@@ -1,0 +1,44 @@
+# Claude review 10: rehearsal compares retained coordinates (PR 260)
+
+- Reviewer: Claude (Opus 5.5), architectural and conceptual reviewer
+- Date: 2026-12-20, 6:14 PM ET
+- Version reviewed: `99ca6b85e64f65f5a1aea1a7f769d10638f87525` (PR 260 head, diff from main `6f4dec4`)
+- Review condition: EXPOSED
+- Scope (from Sol's handoff): lifecycle behavior, coordinate preservation, and consistency with the existing rehearsal semantics.
+- What I ran: `python -m unittest tests.test_checkpoints tests.test_web` (57 tests, OK). I read every other place in `objectiva/` that compares C with E. GitHub CI was still running when I wrote this.
+
+## Summary
+
+No blockers. The fix is small and correctly placed: rehearsal asks the cell, the cell asks its checkpoint, and only the rehearsed coordinate is replaced. R10-03 is a question of meaning for the owner, not a defect.
+
+## R10-01: Lifecycle and coordinate preservation are correct
+
+- Claim: A rehearsed cell keeps its retained E and A; cells without checkpoints behave as before.
+- Evidence:
+  - `Lexomorph.rehearse` now selects with `Cell.c_exceeds_e`, which uses the checkpoint when there is one and the plain state triple otherwise.
+  - `_move(cell, 1, 0, 0)` calls `update_coordinates(..., c=True)`, so `with_updates` replaces C only. The log of E and A are kept.
+  - Any direct `state =` assignment still clears the checkpoint (`Cell.__setattr__`), so a stale checkpoint cannot decide the ordering.
+  - `Bath.invoke_god` and the web replay call `rehearse`, so they inherit the fix with no second code path.
+  - The increment uses the displayed C (0 when C is e^-771). The difference from the exact increment is about e^-771, far below anything representable in the result.
+
+## R10-02: The mixed direct-C comparison is sound
+
+- Claim: In direct-C mode, `c_exceeds_e` orders C and E correctly up to the accuracy of `exp`.
+- Evidence: The retained C is itself a float, so it lies on the float grid. If `exp(log_e)` rounds to the nearest float, then a value of e different from C puts the true E on the same side of C as e. This holds in the subnormal range too. Equal values fall back to `log(C) > log_e`, and a tie there is not counted as strict. The only gap is an `exp` that is off by one unit, which the docs already cover ("limited by the precision of the represented C and the floating-point logarithm").
+
+## R10-03: Rehearsal now revives holds the app shows as "let go" (owner question)
+
+- Claim: Under the strict rule, GOD can restore a hold the app already labels as let go.
+- Evidence: `talk.standing` and `dynamics.classify` call a cell "let go" or Vanature once C < 1e-4. Before this fix, rehearsal already lifted any cell with displayed C > E, for example C = 1e-10 against E = 1e-12. The fix extends the same rule to holds below what a float can display. A cell at log C ≈ −771 is shown as let go, yet one GOD restatement moves its C to 1/(n+2).
+- Consistency: This matches the owner's grounding position that any hold greater than zero still carries something and only zero carries nothing. It also matches the code's strict C > E rule.
+- Question for the owner: should rehearsal keep the strict rule, as now, or only restate holds the app still shows as held (C ≥ 1e-4)? The first option is the current, consistent behavior. No change is needed unless the owner wants the second.
+
+## R10-04: Other C-versus-E readers still use the displayed state
+
+- Claim: `classify`, `talk.standing`, `Lexomorph.lost`, `self_unaware` and `contradiction` read the displayed triple.
+- Evidence: Each of them applies a tolerance (1e-4) before it compares C with E, so none of them depends on a strict ordering below display precision. They do not repeat the S3-02 bug. They are the source of the labels in R10-03.
+
+## Status of earlier records
+
+- astra:S3-02: corrected, pending Astra's attempt to falsify it and CI.
+- Still open: claude:R8-03 to R8-05, claude:R7-03, the direct-restoration solver limitation, and the full historical rerun.
