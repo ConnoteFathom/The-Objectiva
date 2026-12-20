@@ -429,20 +429,16 @@ class Checkpoint:
 
     @property
     def c_exceeds_e(self) -> bool:
-        """Strict C > E at the precision of the retained coordinates."""
-        if not self.has_c:
+        """Strict C > E using retained logs when both coordinates have them."""
+        if self.linear_c is not None:
+            # Astra:S3-02a: conversion to direct C may have rounded away
+            # the original log C. Do not turn a displayed tie into a hold
+            # by comparing a reconstructed log C with the retained log E.
+            c, e, _ = self.state
+            return c > e
+        if self.log_c is None:
             return False
-        if self.log_e is None:
-            return True
-        if self.linear_c is None:
-            return self.log_c > self.log_e
-        # Direct-C restoration retains C as a float, not a logarithm.
-        # Preserve distinct displayed values; resolve a rounded tie using
-        # the retained rating log and the log of the represented positive C.
-        e = math.exp(self.log_e)
-        if self.linear_c != e:
-            return self.linear_c > e
-        return math.log(self.linear_c) > self.log_e
+        return self.log_e is None or self.log_c > self.log_e
 
     @property
     def c_underflows(self) -> bool:

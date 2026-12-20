@@ -124,19 +124,22 @@ class CheckpointTests(unittest.TestCase):
                 self.assertEqual(cp.state[0], cp.state[1])
                 self.assertEqual(cp.c_exceeds_e, expected)
 
-    def test_retained_order_handles_direct_c_without_inventing_a_hidden_hold(self):
+    def test_direct_c_order_uses_only_strict_displayed_comparison(self):
         tiny = math.nextafter(0., 1.)
         lt = math.log(tiny)
         for c, e, expected in (
             (0., None, False), (0., -1000., False),
             (tiny, None, True), (tiny, -1000., True),
-            (tiny, lt - .1, True), (tiny, lt + .1, False),
+            (tiny, lt - .1, False), (tiny, lt + .1, False),
+            (1., -1e-17, False), (1., 0., False),
+            (2 * tiny, lt, True), (tiny, math.log(2 * tiny), False),
             (tiny, lt, False), (.5, math.log(.5), False),
             (.8, math.log(.5), True), (.5, math.log(.8), False),
         ):
             with self.subTest(c=c, e=e):
                 cp = Checkpoint(None, e, .5, linear_c=c)
                 self.assertEqual(cp.c_exceeds_e, expected)
+                self.assertEqual(cp.c_exceeds_e, cp.state[0] > cp.state[1])
         self.assertEqual(math.exp(lt - .1), tiny)
         self.assertEqual(math.exp(lt + .1), tiny)
 
@@ -263,6 +266,41 @@ class ConversationCheckpoints(unittest.TestCase):
                         self.assertEqual(cell.continuation.log_e, old[0].log_e)
                         self.assertEqual(cell.continuation.a, old[0].a)
         self.assertEqual(bath.clock, 0.)
+
+    def test_astra_s302a_linked_restoration_rounding_does_not_trigger_rehearsal(self):
+        # Identical linked speakers have no net mathematical restoration.
+        # Conversion rounds positive C upward to the smallest subnormal,
+        # losing its original log. Reconstructing that log falsely ordered
+        # C above E and made GOD raise both holds from tiny to .5.
+        tiny = math.nextafter(0., 1.)
+        start = Checkpoint(-745.1, -745., .4)
+        self.assertLess(start.log_c, start.log_e)
+        self.assertEqual(start.state[:2], (tiny, tiny))
+        for kappa_r in (0., 1.):
+            with self.subTest(kappa_r=kappa_r):
+                bath = Bath(P, 0., kappa_r=kappa_r)
+                for name in ("Ana", "Bob"):
+                    cell = Cell(start.state)
+                    cell.finish(Trajectory([0.], [start.state], start))
+                    bath.speaker(name).cells["kind"] = cell
+                bath.links["kind"] = {frozenset(("Ana", "Bob"))}
+                bath.live(.01)
+                cells = [sp.cells["kind"] for sp in bath.speakers.values()]
+                for cell in cells:
+                    cp = cell.continuation
+                    self.assertEqual(cell.state[:2], (tiny, tiny))
+                    if kappa_r == 0.:
+                        self.assertLess(cp.log_c, cp.log_e)
+                    else:
+                        self.assertEqual(cp.linear_c, tiny)
+                        self.assertIsNone(cp.log_c)
+                        self.assertGreater(math.log(cp.linear_c), cp.log_e)
+                before = [(cell.state, cell.continuation, cell.told_true,
+                           cell.told_false, cell.collective) for cell in cells]
+                self.assertEqual(bath.invoke_god(), {"Ana": [], "Bob": []})
+                self.assertEqual([(cell.state, cell.continuation, cell.told_true,
+                                   cell.told_false, cell.collective) for cell in cells], before)
+                self.assertEqual(bath.clock, .01)
 
     def test_deliberate_release_and_direct_state_assignment_clear_hidden_hold(self):
         speaker = self.speaker()

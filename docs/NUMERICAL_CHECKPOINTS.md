@@ -351,15 +351,37 @@ faces are not selected. This also distinguishes unequal positive
 coordinates that round to the same nonzero display value.
 
 In the direct-C restoration mode, C is the represented float, not a
-hidden log. A represented C of zero is not a hold, and a positive C
-exceeds an explicit zero E. For a positive C and finite E log, use
-the ordinary comparison if their displayed values differ. If the
-displayed values tie, compare log(C) with the retained log E;
-equality at that precision is not treated as strict inequality.
-This mixed-mode comparison is limited by the precision of the
-represented C and the floating-point logarithm. It cannot recover
-ordering already lost in the direct solver or discarded checkpoints.
-Cells without checkpoints continue to use their ordinary state triples.
+hidden log. Use the ordinary strict comparison of the displayed C and E
+in this mode. A displayed tie does not qualify for rehearsal, even if
+the retained E log differs from the log of the represented C. Cells
+without checkpoints likewise use their ordinary state triples.
+
+### Direct-C rounding and rehearsal (Astra:S3-02a)
+
+The first submission of PR #260 attempted to break a displayed tie in
+direct-C mode by comparing log(C) with the retained log E. Astra found
+that the conversion to direct C can round a positive C upward, making
+that reconstructed log misleading for the original ordering. With
+`Params(1, 1, 3, 4, 1)`, λ = 0, two identical linked speakers start
+at log C = -745.1, log E = -745, A = .4. Both C and E display as the
+smallest positive float (5e-324). After .01 time units the log-mode
+solution has log C about -745.095970 and log E about -744.976120.
+Mathematically the restoration contribution cancels for identical
+speakers. With restoration enabled, however, linear C is 5e-324 and
+its reconstructed log is about -744.440072. The first submission
+selected both attributes in this mode and raised their C to .5,
+even though the log-mode path did not select either.
+
+The amended comparison retains strict logarithmic ordering in log
+mode but leaves ties unselected in direct-C mode. In the reproduced
+case neither speaker rehearses with restoration disabled or enabled.
+This is a conservative rule: it can leave a genuinely ordered hidden
+pair unselected when direct-C rounding makes the display a tie. It
+does not restore lost information, refuse additional conversions, or
+guarantee that distinct displayed coordinates have the exact ordering
+of the underlying mathematical path. Positive representability alone
+does not guarantee that ordering has survived. A more accurate
+restoration solver remains a separate obligation.
 
 The same selection applies to the Bath's GOD operation and the web
 replay because both delegate to rehearsal. No equation, record
@@ -383,6 +405,8 @@ positive hidden C, threshold equality branches, incomplete integration,
 and unresolved kick bisection. The S3-02 tests cover the original
 moving-force case, strict logarithmic ordering, ties including nonzero
 subnormals, exact zeros, direct-C mode, explicit state replacement and
-multi-speaker rehearsal. `tests.test_web` checks the HTTP error and new
+multi-speaker rehearsal. The S3-02a tests also cover the linked symmetric
+restoration counterexample and direct-C ties at subnormal and near-one
+values. `tests.test_web` checks the HTTP error and new
 prediction with restoration disabled, and the GOD rehearsal of a
 hidden hold, in both playback and non-playback paths. Independent review and the full Python suite remain separate checks.
