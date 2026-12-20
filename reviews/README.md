@@ -27,3 +27,5 @@ Independent reviews of The Objectiva under the participant protocol
 | Date | Reviewer | Role | File | Version reviewed | Condition |
 |---|---|---|---|---|---|
 | 2026-12-19 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-19-claude-review-1.md](2026-12-19-claude-review-1.md) | main @ `1af9c5d` | BLIND |
+| 2026-12-19 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-20-claude-review-2.md](2026-12-20-claude-review-2.md) (claims ledger) | main @ `6e175f0` | EXPOSED |
+| 2026-12-19 | Gemini | Alternative and interdisciplinary | [2026-12-19-gemini-review-1.md](2026-12-19-gemini-review-1.md) (claims ledger) | main @ `6e175f0` | EXPOSED |
