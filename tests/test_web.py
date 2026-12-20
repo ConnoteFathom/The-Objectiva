@@ -183,6 +183,26 @@ class Server(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):
             self.post({**body, "kappa_r": -1})
 
+    def test_shared_hold_underflow_returns_actionable_error_and_can_replay(self):
+        body = {"lines": ["Ben>Ana: You are what I say to be.", "Ana>Ben: We are calm."],
+                "params": [1, 1, 3, 4, 1], "lam": .1, "gap": 400, "t_end": 10, "kappa_r": 1}
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.post(body)
+        self.assertEqual(caught.exception.code, 400)
+        error = json.load(caught.exception)["error"]
+        for fragment in ("'Ana' ('self')", "positive C underflows", "time 400",
+                         "More → Advanced → Constants", "press Predict again", "from the beginning"):
+            self.assertIn(fragment, error)
+        self.assertNotIn("bath.kappa_r", error)
+        out = self.post({**body, "kappa_r": 0})
+        self.assertEqual(out["kappa_r"], 0)
+        self.assertEqual(len(out["steps"]), 2)
+        self.assertEqual(out["links"], {"calm": [["Ana", "Ben"]]})
+        # Non-playback callers of the same replay engine are protected too.
+        with self.assertRaisesRegex(ValueError, "positive C underflows"):
+            run_lines(body["lines"], params=body["params"], lam=.1, gap=400, t_end=10,
+                      kappa_r=1, playback=False)
+
     def test_run_with_shared_not(self):
         lines = ["Ana>Ben: I am kind.", "Ana>Ben: We are not kind.", "Ben>Ana: We are not kind."]
         out = self.post({"lines": lines, "shared_not": True})

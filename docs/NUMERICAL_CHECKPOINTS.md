@@ -56,8 +56,8 @@ keep checkpoints between calls to `live`, without changing the displayed
 state format. An explicit release of C sets its zero-face marker; directly
 assigning a cell's public state discards the old checkpoint. The paper's
 repeated-integration helper also passes checkpoints and preserves the force
-clock when it extends a run; its existing approximate equilibrium stopping
-criterion is not a proof of convergence.
+clock when it extends a run; see the comparison below. Its existing
+approximate equilibrium stopping criterion is not a proof of convergence.
 
 ## Scope boundary: restoration
 
@@ -71,9 +71,108 @@ positive hold. Switching to direct-C restoration requires a representable C;
 a new integration with a literal zero is an explicit change of the initial
 condition, not recovery of the missing value.
 
+### If a shared hold blocks an existing conversation
+
+A new link can activate direct-C restoration for the entire room, including
+cells that are not themselves linked. If a positive C cannot be represented
+directly, the advance raises `SharedHoldUnderflowError` (a `ValueError`),
+naming the affected speakers and words and the room time. No cell,
+checkpoint, or room/speaker clock is advanced by that failed call. Previously
+applied conversation lines and links remain; the setting is not changed
+automatically. Retrying with unchanged settings still refuses the conversion.
+
+For an in-memory `Bath`, the caller can explicitly choose
+`bath.kappa_r = 0` and retry the same `live` call. This continues from the
+preserved checkpoints and clock with restoration disabled; it changes the
+equations for the next interval, not the saved state. Other coupling settings
+remain unchanged. It does not claim to compute the requested restored
+trajectory.
+
+The app replays the conversation in a fresh room on each prediction. It shows
+the affected cells and an instruction to set **More → Advanced → Constants →
+shared hold κᵣ** to 0 and press **Predict** again. This reruns the same input
+lines with restoration disabled **from the beginning**. It is not the
+continuation of an earlier partly restored trajectory. No setting or input
+line is changed automatically. The existing direct-C conversion limit
+remains; a solver that can restore an unrepresentably small positive C is
+separate work.
+
 No claim about the correctness of the language reader, end-state classifier,
 different numerical tolerances, stability flags near a threshold, or
 general moving-force proofs follows from this correction.
+
+## Paper helper change (PR #254)
+
+Before Step 3, `paper.end_state` restarted each extension from the rounded
+triple, advanced its clock by the requested horizon, and passed the same
+force callback starting at zero on every extension. Since PR #254 it passes
+the actual endpoint checkpoint, shifts a moving force by the elapsed time,
+and adds the last accepted time to its clock. If an integration stops before
+the requested horizon and the helper needs another extension, it raises
+rather than silently extending. The existing return condition (small
+rounded vector-field norm or elapsed time at least `t_max`) is checked first;
+neither this condition nor the classifier was changed.
+
+The paper's existing callers of `end_state` use constant forces, so shifting
+the clock does not affect their forces. Checkpoint continuation and accepted
+time accounting can still change results when an extension is needed. A
+small reproducible before/after comparison checks sampled numerical results,
+not a new proof, full reproduction of the published sample, or empirical
+validation. The separate findings about premature termination
+(Astra:S3-01) and rehearsal's comparison of rounded values (Astra:S3-02)
+remain open and are not corrected here.
+
+### Before/after comparison (December 20, 2026)
+
+Compared the complete `objectiva/` package at Step 2's accepted revision
+`9810c07cb513c448eeaaeb806e2dbf06ce28c158` with the checkpoint-preserving
+engine from PR #254 and this follow-up. Python 3.12.16, seed 0, three workers.
+The sampling uses the existing SMALL test scale for the main (40 draws) and
+threshold (3 sets of 6 starts, both forces) cases; for return regions it takes
+the first 60 draws and retains only those in R1 or R2. It runs the four
+fixed-parameter relapse-kick estimates using the existing 14 iterations.
+It also adds five deliberate extension probes.
+
+| Sample | Before | After |
+| --- | --- | --- |
+| Main, 40 | 29 Asis, 11 Vanature | same |
+| Threshold, 36 | 32 Asis, 4 Vanature | same |
+| Return region, 8 | 8 Asis | same |
+| Four short-first-horizon extension probes | 4 Asis | same |
+| Near-critical extension probe | Vanature | **Asis** |
+| Relapse kicks at 0.05, 0.2, 0.5, 0.9 times λc | 0.33135986328125, 0.47271728515625, 0.71246337890625, none | same |
+
+The first 84 sampled endpoints and accepted segment durations were
+identical. None of those 84 required an extension. The four short-horizon
+probes kept their classification; their largest displayed-coordinate
+difference was about 3.33 × 10⁻¹⁶. All five deliberate probes required
+extensions.
+
+**Changed result:** for `Params(1, 1, 3, 4, 1)`, initial state
+`(.5, .95, .1)`, and constant λ = 1.00001 (λc = 1), the first
+2000-unit segment displays C = 0 while retaining log C ≈ −1961.04135.
+Both helpers extend by 8000. Restarting from the rounded triple ends at
+`(0, 0, 1)`; restarting from the checkpoint and running uninterrupted
+for 10000 both end at `(1, 0, 1)`. The old classification therefore
+changes from Vanature to Asis. This is a reproduced numerical discrepancy
+under the existing equations and tolerances, not an empirical finding or
+a claim that the stopping rule is generally reliable.
+
+Reproduce the comparison by running the same script against each checkout
+(the path after `PYTHONPATH=` selects the engine, not the script's location):
+
+```sh
+PYTHONPATH=/path/to/before python /path/to/tools/sample_paper_end_states.py --jobs 3 > before.json
+PYTHONPATH=/path/to/after python /path/to/tools/sample_paper_end_states.py --jobs 3 > after.json
+```
+
+The JSON contains displayed endpoints, classifications, segment durations,
+and kick estimates. The deliberately chosen boundary probe is a regression
+case, not a random draw. These checks are not the full paper sample or
+a complete inventory of numerical results affected by the change. Recheck
+published numerical summaries that depend on `end_state` before relying on
+their counts; retain the original publication and version provenance.
+Astra:S3-01 remains a distinct question about when the helper stops.
 
 ## Regression evidence
 
@@ -82,5 +181,7 @@ uninterrupted/restarted discrepancy, JSON round trip, exact zero faces,
 log E preservation, accepted-time reporting, linked/rival/shared-restoration
 paths, deliberate release and selective record updates. The test also
 checks that the direct solver refuses an unrepresentable positive C at a
-mode change. Independent review and the full Python suite remain separate
-checks.
+mode change, the room's refusal and explicit retry, and the constant-force
+near-critical extension. `tests.test_web` checks the HTTP error and new
+prediction with restoration disabled, in both playback and non-playback
+paths. Independent review and the full Python suite remain separate checks.

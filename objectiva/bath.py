@@ -47,7 +47,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from .dynamics import KAPPA, KAPPA_R, OMEGA, RHO, Params, simulate_rivals
+from .dynamics import KAPPA, KAPPA_R, OMEGA, RHO, Checkpoint, Params, simulate_rivals
 from .force import Schedule, from_clock
 from .lexicon import tokenize
 from .lexomorph import Lexomorph, _at
@@ -77,6 +77,22 @@ def about(r: ClauseReading) -> str:
     if first in COLLECTIVE:
         return "we"
     return "i"
+
+
+class SharedHoldUnderflowError(ValueError):
+    """The room cannot enter direct-C restoration without losing a positive hold."""
+
+    def __init__(self, clock: float, blocked: list[tuple[str, str]]):
+        self.clock = clock
+        self.blocked = tuple(blocked)
+        affected = ", ".join(f"{n!r} ({a!r})" for n, a in blocked)
+        self.reason = (
+            f"Shared hold cannot start at time {clock:g}: positive C underflows "
+            f"in the direct-C solver for {affected}. This advance changed no cell or clock."
+        )
+        super().__init__(self.reason + " To continue this room with restoration disabled, "
+                         "explicitly set bath.kappa_r = 0 and retry live; "
+                         "this changes the model, not the saved state.")
 
 
 @dataclass
@@ -214,8 +230,16 @@ class Bath:
         for x, y in self._we_pairs():
             links[index[x]].append(index[y])
             links[index[y]].append(index[x])
+        states = [self.speakers[n].cells[a].continuation for n, a in keys]
+        if self.kappa_r > 0 and any(links):
+            # The shared solver integrates every C directly, even for cells
+            # not on a link. Reject before advancing any clock or cell.
+            blocked = [(n, a) for (n, a), state in zip(keys, states)
+                       if isinstance(state, Checkpoint) and state.c_underflows]
+            if blocked:
+                raise SharedHoldUnderflowError(self.clock, blocked)
         lam = from_clock(self.lam, self.clock)
-        trs = simulate_rivals(self.params, [self.speakers[n].cells[a].continuation for n, a in keys], lam, duration,
+        trs = simulate_rivals(self.params, states, lam, duration,
                               rivals, self.kappa, self.rho, links=links, omega=self.omega, kappa_r=self.kappa_r)
         seen: dict[str, dict[str, list]] = {n: {} for n in self.speakers}
         for (n, a), traj in zip(keys, trs):

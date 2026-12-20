@@ -28,7 +28,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .bath import Bath
+from .bath import Bath, SharedHoldUnderflowError
 from .batch import TEMPLATE, parse_csv, run_batch
 from .dynamics import KAPPA, KAPPA_R, OMEGA, RHO, Params, lambda_c
 from .ingest import parse_transcript, to_lines
@@ -201,10 +201,19 @@ def _frame(t: float, step: int, bath: Bath, seen=None, k: int | None = None, tai
 
 
 def _watch(bath: Bath, duration: float, at: list[float], t0: float, step: int, frames: list | None, tail=False) -> None:
-    if frames is None:  # no playback wanted: just let the room run on
-        bath.live(duration)
-        return
-    seen = bath.live(duration, at)
+    try:
+        if frames is None:  # no playback wanted: just let the room run on
+            bath.live(duration)
+            return
+        seen = bath.live(duration, at)
+    except SharedHoldUnderflowError as e:
+        # The app replays the input, rather than retaining a live Bath.
+        # Give the app's own recovery path, not the Python API instruction.
+        raise ValueError(
+            f"{e.reason} In the app, set shared hold κᵣ to 0 under More → Advanced → Constants "
+            "and press Predict again. This replays the same lines with restoration disabled "
+            "from the beginning; it does not continue the old run."
+        ) from e
     frames.extend(_frame(t0 + t, step, bath, seen, k, tail) for k, t in enumerate(at))
 
 

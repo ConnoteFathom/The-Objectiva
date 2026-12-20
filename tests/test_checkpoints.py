@@ -6,7 +6,7 @@ from dataclasses import asdict
 from unittest.mock import patch
 
 from objectiva import Checkpoint
-from objectiva.bath import Bath
+from objectiva.bath import Bath, SharedHoldUnderflowError
 from objectiva.dynamics import Params, Trajectory, simulate, simulate_restored, simulate_rivals
 from objectiva.force import ramp
 from objectiva.lexomorph import Cell, Lexomorph
@@ -205,6 +205,48 @@ class ConversationCheckpoints(unittest.TestCase):
         speaker.live(1400)
         self.assertEqual(cell.state[0], 1.)
 
+    def test_shared_hold_refusal_names_cells_and_preserves_room_for_explicit_retry(self):
+        # A later "we" on another word activates the whole-room direct-C
+        # solver. Even unlinked hidden C must remain intact.
+        for omega in (0., .5):
+            with self.subTest(omega=omega):
+                bath = Bath(P, FORCE, omega=omega, kappa_r=1.)
+                for name in ("Ana", "Bob"):
+                    bath.speaker(name).cells["kind"] = Cell(START)
+                bath.live(400)
+                bath.say("Ana", "We are calm.", "Bob")
+                before = {(n, a): (c.state, c.continuation)
+                          for n, sp in bath.speakers.items() for a, c in sp.cells.items()}
+                self.assertTrue(before["Ana", "kind"][1].c_underflows)
+                clocks = (bath.clock, *(sp.clock for sp in bath.speakers.values()))
+                for _ in range(2):
+                    with self.assertRaises(SharedHoldUnderflowError) as caught:
+                        bath.live(1400, at=[0., 1400.])
+                    e = caught.exception
+                    self.assertEqual(e.blocked, (("Ana", "kind"), ("Bob", "kind")))
+                    self.assertEqual(e.clock, 400.)
+                    self.assertIn("bath.kappa_r = 0", str(e))
+                    self.assertEqual(bath.kappa_r, 1.)
+                    self.assertEqual(clocks, (bath.clock, *(sp.clock for sp in bath.speakers.values())))
+                    self.assertEqual(before, {(n, a): (c.state, c.continuation)
+                                             for n, sp in bath.speakers.items() for a, c in sp.cells.items()})
+                bath.kappa_r = 0.
+                bath.live(1400)
+                for sp in bath.speakers.values():
+                    self.assertEqual(sp.cells["kind"].state, (1., 0., 1.))
+                    self.assertEqual(sp.clock, 1800.)
+                self.assertEqual(bath.clock, 1800.)
+                self.assertEqual(bath.links["calm"], {frozenset(("Ana", "Bob"))})
+
+    def test_representable_positive_and_explicit_zero_can_enter_shared_hold(self):
+        bath = Bath(P, 2., kappa_r=1.)
+        bath.speaker("Ana").cells["kind"] = Cell((0., .9, .1))
+        bath.speaker("Bob").cells["kind"] = Cell((.8, .9, .1))
+        bath.links["kind"] = {frozenset(("Ana", "Bob"))}
+        bath.live(10)
+        self.assertGreater(bath.speakers["Ana"].cells["kind"].state[0], 0.)
+        self.assertEqual(bath.clock, 10.)
+
     def test_linked_bath_keeps_checkpoint_across_live_calls(self):
         bath = Bath(P, FORCE, omega=.5)
         for name in ("Ana", "Bob"):
@@ -221,6 +263,17 @@ class ConversationCheckpoints(unittest.TestCase):
 
 
 class PaperContinuation(unittest.TestCase):
+    def test_paper_near_critical_extension_recovers_hidden_positive_c(self):
+        # Constant force just above lambda_c=1 for these parameters.
+        # The old end_state advanced by 2000 then 8000, restarting from
+        # rounded C=0 at the join. Its result disagreed with a whole run.
+        s0, lam = (.5, .95, .1), 1.00001
+        first = simulate(P, s0, lam, 2000.)
+        self.assertTrue(first.checkpoint.c_underflows)
+        self.assertEqual(simulate(P, first.final, lam, 8000.).final, (0., 0., 1.))
+        self.assertEqual(simulate(P, s0, lam, 10000.).final, (1., 0., 1.))
+        self.assertEqual(end_state(P, s0, lam), ((1., 0., 1.), "asis"))
+
     def test_end_state_passes_checkpoint_and_shifts_force_on_extension(self):
         cp1 = Checkpoint(-900., -.1, .1)
         cp2 = Checkpoint(0., -1500., 1.)
