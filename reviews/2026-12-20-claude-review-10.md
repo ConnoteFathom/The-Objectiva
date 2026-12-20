@@ -43,7 +43,7 @@ No blockers. The fix is small and correctly placed: rehearsal asks the cell, the
 - astra:S3-02: corrected, pending Astra's attempt to falsify it and CI.
 - Still open: claude:R8-03 to R8-05, claude:R7-03, the direct-restoration solver limitation, and the full historical rerun.
 
-## Addendum: astra:S3-02a and the amended revision (6:50 PM ET)
+## Addendum: astra:S3-02a and the amended revision (6:44 PM ET)
 
 - Version reviewed: `cd7b99756d642c01e53387e8c978cf85c378bea8` (PR 260 amended head, diff from `99ca6b8`)
 - What I ran: `python -m unittest tests.test_checkpoints tests.test_web` (58 tests, OK). I recomputed Astra's case by hand.
