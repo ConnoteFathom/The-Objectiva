@@ -23,7 +23,10 @@ from .certify import certify, certify_outward
 from .dynamics import (
     Checkpoint, Params, State, classify, contradiction_entropy, eclipse_equilibria, eigenvalues3, in_no_return,
     in_return_r1, in_return_r2, jacobian, lambda_c, pos, rhs, simulate, t_eps_a_posteriori, t_eps_a_priori,
+    vanature_roots,
 )
+
+from .force import Constant, Piecewise
 
 EPS = 1e-3
 
@@ -88,24 +91,123 @@ def _map(fn: Callable, args: Iterable, jobs: int) -> list:
 
 # --- Shared helpers -------------------------------------------------------------
 
-def end_state(p: Params, s0: State, lam, t_end: float = 2000.0, t_max: float = 200_000.0) -> tuple[State, str]:
-    """Run until the field vanishes (an equilibrium is reached), extending the horizon if needed."""
+def _constant_tail(lam, t: float) -> float | None:
+    """Recognize a force that is known to be constant from t onward.
+
+    An arbitrary callback's present value tells us nothing about its future.
+    Even an asymptotically constant schedule is not a constant tail.
+    """
+    if not callable(lam):
+        return lam
+    if isinstance(lam, Constant):
+        return lam.lam
+    if isinstance(lam, Piecewise) and lam.period is None and t >= lam.knots[-1][0]:
+        return lam.knots[-1][1]
+    return None
+
+
+def _global_return(p: Params, lam: float) -> bool:
+    """Match Return.global_between and the alpha > gamma equality theorem.
+
+    Compare the polynomial inequalities exactly for the supplied floats,
+    rather than classifying the rounded value of lambda_c.
+    """
+    a, b, g, d = map(Fraction, (p.alpha, p.beta, p.gamma, p.delta))
+    force = b * Fraction(lam)
+    if a > g:
+        return force * (a + g) ** 2 >= d * a * g
+    return 4 * force > d
+
+
+def _no_return_box(p: Params, cp: Checkpoint, lam: float) -> bool:
+    """Find a numerical upper comparison point inside the no-return region.
+
+    Use a lower E between the stable upper root and the larger of 1/2
+    and alpha/(alpha+gamma); enlarge A to cover the invariant box.
+    One float above a rounded zero bounds a hidden positive C. Exact
+    rational inequalities check the witness, not the integrator error.
+    """
+    C, E, A = cp.state
+    roots = vanature_roots(p, lam)
+    if roots is None:
+        return False
+    upper = roots[1]
+    lower = max(.5, p.alpha / (p.alpha + p.gamma))
+    if upper <= lower:
+        return False
+    e = Fraction(min(math.nextafter(E, 0.), (upper + lower) / 2))
+    c = Fraction(min(1., math.nextafter(C, math.inf)))
+    a = max(Fraction(min(1., math.nextafter(A, math.inf))), 1 - e + c)
+    return (0 < c < e and Fraction(p.alpha) * a < Fraction(p.gamma) * e
+            and Fraction(p.delta) * (1 - a) * (1 - e) > Fraction(p.beta) * Fraction(lam))
+
+
+def _numerical_end(p: Params, cp: Checkpoint, lam: float) -> str:
+    """A candidate endpoint, with safeguards against false numerical endings.
+
+    This is not an enclosure of the exact path or a proof of convergence.
+    """
+    s = cp.state
+    if max(abs(x) for x in rhs(p, s, lam)) >= 1e-9:
+        return "unresolved"
+    kind = classify(s, tol=1e-3)
+    # The exact-zero face is invariant. For a positive C, the global-return
+    # theorem precludes accepting another ending, even at a display zero.
+    must_return = cp.has_c and _global_return(p, lam)
+    if must_return and kind != "asis":
+        return "unresolved"
+    if kind == "asis":
+        if (must_return or (cp.has_c and cp.log_e is None)
+                or in_return_r1(p, s, lam) or in_return_r2(p, s, lam)):
+            return kind
+    elif kind == "vanature":
+        if not cp.has_c:
+            return kind
+        # Require a no-return witness for the represented state. A small
+        # derivative alone also occurs near unstable zero-face equilibria.
+        if _no_return_box(p, cp, lam):
+            return kind
+    elif kind == "eclipse":
+        # Still a numerical equilibrium match, not a general stability
+        # certificate. Do not label a slowly moving saddle approach a
+        # resting Eclipse solely because E > C.
+        if any(max(abs(x - y) for x, y in zip(s, e)) < 1e-4
+               for e in eclipse_equilibria(p, lam)):
+            return kind
+    return "unresolved"
+
+
+def end_state(p: Params, s0: State | Checkpoint, lam, t_end: float = 2000.0, t_max: float = 200_000.0) -> tuple[State, str]:
+    """Extend until a supported numerical ending, or return unresolved at t_max.
+
+    Preserve the checkpoint and absolute force clock. Never infer an ending
+    from a changing force's instantaneous derivative, or from exhaustion
+    of the integration budget. A supported label is still numerical.
+    """
+    if not (math.isfinite(t_end) and math.isfinite(t_max) and t_end > 0 and t_max > 0):
+        raise ValueError("end_state needs finite positive horizons")
+    if not callable(lam) and not (math.isfinite(lam) and lam >= 0):
+        raise ValueError("end_state needs a finite nonnegative constant force")
     start: State | Checkpoint = s0
     t = 0.0
     while True:
-        # A continued moving force uses the same absolute clock. Preserve
-        # positive log coordinates rather than restarting from a display zero.
+        duration = min(t_end, t_max - t)
         shifted = (lambda local, offset=t: lam(offset + local)) if callable(lam) else lam
-        tr = simulate(p, start, shifted, t_end)
+        tr = simulate(p, start, shifted, duration)
         s = tr.final
         if tr.checkpoint is None:
             raise RuntimeError("integration did not provide a continuation checkpoint")
+        if tr.t[-1] < duration:
+            raise RuntimeError("integration stopped before the requested horizon")
         start = tr.checkpoint
         t += tr.t[-1]
-        if max(abs(x) for x in rhs(p, s, lam if not callable(lam) else lam(t))) < 1e-9 or t >= t_max:
-            return s, classify(s, tol=1e-3)
-        if tr.t[-1] < t_end:
-            raise RuntimeError("integration stopped before the requested horizon")
+        tail = _constant_tail(lam, t)
+        if tail is not None:
+            kind = _numerical_end(p, start, tail)
+            if kind != "unresolved":
+                return s, kind
+        if t >= t_max:
+            return s, "unresolved"
         t_end *= 4
 
 
@@ -150,7 +252,7 @@ def _main_run(arg: tuple[int, int, int]) -> dict:
     lc = lambda_c(p)
     lam = rng.uniform(0.05, 8) if i < n // 2 else lc * rng.uniform(0.02, 0.98)
     end, kind = end_state(p, s0, lam)
-    out = {"above": lam >= lc, "kind": kind, "converged": max(abs(x) for x in rhs(p, end, lam)) < 1e-9,
+    out = {"above": lam >= lc, "kind": kind, "converged": kind != "unresolved",
            "H": contradiction_entropy(end) if end[0] + end[1] > 0 else None}
     if kind == "eclipse":
         out["eclipse_match"] = any(max(abs(a - b) for a, b in zip(end, s)) < 1e-4
@@ -158,7 +260,7 @@ def _main_run(arg: tuple[int, int, int]) -> dict:
     cert = certify(p, s0, lam, h=1e-3, n_max=200_000)
     out["status"] = cert.status
     out["by"] = "theorem3" if cert.t_cert == 0.0 and "Theorem 3" in cert.reason else cert.reason[-3:-1]
-    out["wrong"] = ((cert.status == "Asis" and kind != "asis")
+    out["wrong"] = kind != "unresolved" and ((cert.status == "Asis" and kind != "asis")
                     or (cert.status == "Vanature" and kind != "vanature"))
     if math.isfinite(cert.t_box) and i % 15 == 0:
         at_T = simulate(p, s0, lam, cert.t_box).final if cert.t_box > 0 else s0
@@ -178,6 +280,7 @@ def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
     statuses = {k: sum(r["status"] == k for r in runs) for k in ("Asis", "Vanature", "Undecided")}
     via = {k: sum(r["status"] == "Asis" and r["by"] == k for r in runs) for k in ("theorem3", "R2", "R1")}
     undecided_eclipse = sum(r["status"] == "Undecided" and r["kind"] == "eclipse" for r in runs)
+    unresolved_certified = sum(r["kind"] == "unresolved" and r["status"] != "Undecided" for r in runs)
     boxed = [r for r in runs if "box_ok" in r]
     hs = [r["H"] for r in eclipses]
     return [
@@ -185,12 +288,12 @@ def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
               "2,836 of 2,836 runs with lam >= lam_c reached Asis",
               f"{sum(r['kind'] == 'asis' for r in above)} of {len(above)}",
               all(r["kind"] == "asis" for r in above)),
-        Check("Every run converges to an equilibrium", "Theorem 3 (not proved below lam_c)",
-              "every run converged", f"{sum(r['converged'] for r in runs)} of {len(runs)} converged",
+        Check("Every run obtains a supported numerical ending", "Theorem 3 (not proved below lam_c)",
+              "every run converged", f"{sum(r['converged'] for r in runs)} of {len(runs)} classified; others unresolved",
               all(r["converged"] for r in runs)),
         Check("Outcomes below the threshold", "Theorem 3, Prop. 3",
               "of 3,164 runs: 2,083 Asis, 1,076 Vanature, 5 persistent Eclipse",
-              f"of {len(below)} runs: {kinds['asis']} Asis, {kinds['vanature']} Vanature, {kinds['eclipse']} persistent Eclipse",
+              f"of {len(below)} runs: {kinds['asis']} Asis, {kinds['vanature']} Vanature, {kinds['eclipse']} persistent Eclipse, {kinds['unresolved']} unresolved",
               None),
         Check("Persistent Eclipses are the predicted equilibria", "Theorem 3",
               "stable equilibria with C in 0.58-0.84, E in 0.95-0.98",
@@ -204,10 +307,11 @@ def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
               "H tends to 0.957-0.997 bits",
               f"H = {min(hs):.3f}-{max(hs):.3f} bits" if hs else "no persistent Eclipse in this sample",
               all(0 < h <= 1 for h in hs)),
-        Check("Algorithm 1 never gives a wrong verdict", "Theorem 4",
+        Check("Algorithm 1 agrees with resolved numerical comparisons", "Theorem 4",
               "agreed with the exact trajectory in every certified run",
-              f"{sum(r['wrong'] for r in runs)} wrong of {statuses['Asis'] + statuses['Vanature']} certified",
-              not any(r["wrong"] for r in runs)),
+              f"{sum(r['wrong'] for r in runs)} disagreements; "
+              f"{unresolved_certified} certified runs lack a numerical ending",
+              False if any(r["wrong"] for r in runs) else None if unresolved_certified else True),
         Check("Algorithm 1 verdict counts", "Step 3 §III",
               "Asis 4,919 (2,836 Theorem 3, 2,009 R2, 74 R1), Vanature 1,076, Undecided 5",
               f"Asis {statuses['Asis']} ({via['theorem3']} Theorem 3, {via['R2']} R2, {via['R1']} R1), "
@@ -234,7 +338,7 @@ def _threshold_set(arg: tuple[int, int, int]) -> tuple[bool, bool]:
     lc = lambda_c(p)
     states = [random_state(rng) for _ in range(starts)]
     above_ok = all(end_state(p, s, 1.1 * lc)[1] == "asis" for s in states)
-    below_fails = any(end_state(p, s, 0.9 * lc)[1] != "asis" for s in states)
+    below_fails = any(end_state(p, s, 0.9 * lc)[1] in ("vanature", "eclipse") for s in states)
     return above_ok, below_fails
 
 
@@ -495,7 +599,10 @@ def smallest_relapse_kick(p: Params, lam: float, iters: int = 14) -> float | Non
     whenever a smaller one does: bisection is valid.
     """
     def relapses(ek: float) -> bool:
-        return end_state(p, (1.0, ek, 1.0), lam, t_end=1000)[1] != "asis"
+        kind = end_state(p, (1.0, ek, 1.0), lam, t_end=1000)[1]
+        if kind == "unresolved":
+            raise RuntimeError(f"relapse kick estimate unresolved at force {lam:g}, E_k={ek:g}")
+        return kind != "asis"
 
     if not relapses(1.0):
         return None
@@ -727,7 +834,10 @@ def _boundary_run(arg: tuple[int, int]) -> tuple[str, str, str] | None:
         E0, A0 = rng.uniform(0.05, 1), rng.uniform(0, 1)
 
         def asis(c: float) -> bool:
-            return end_state(p, (c, E0, A0), lam, t_end=1000)[1] == "asis"
+            kind = end_state(p, (c, E0, A0), lam, t_end=1000)[1]
+            if kind == "unresolved":
+                raise RuntimeError(f"basin boundary estimate unresolved at force {lam:g}, C={c:g}")
+            return kind == "asis"
 
         if asis(1e-4) or not asis(1.0):
             continue
@@ -751,15 +861,18 @@ def check_boundary(scale: Scale, seed: int, jobs: int) -> list[Check]:
     res = [r for r in _map(_boundary_run, [(seed, i) for i in range(scale.boundary)], jobs) if r is not None]
 
     def wrong(exact: str, status: str) -> bool:
-        return (status == "Asis" and exact != "asis") or (status == "Vanature" and exact != "vanature")
+        return exact != "unresolved" and ((status == "Asis" and exact != "asis")
+                                          or (status == "Vanature" and exact != "vanature"))
 
     bad = sum(wrong(e, c) + wrong(e, f) for e, c, f in res)
+    unresolved = sum(e == "unresolved" for e, _, _ in res)
     cert_c = sum(c != "Undecided" for _, c, _ in res)
     cert_f = sum(f != "Undecided" for _, _, f in res)
     return [
-        Check("No wrong verdict near basin boundaries", "Theorem 4",
+        Check("Agreement with resolved numerical outcomes near basin boundaries", "Theorem 4",
               "485 states 0.001-0.03 from the boundary: no wrong verdict",
-              f"{len(res)} states: {bad} wrong verdicts", bad == 0),
+              f"{len(res)} states: {bad} disagreements; {unresolved} unresolved",
+              False if bad else None if unresolved else True),
         Check("Smaller steps certify more boundary states", "Step 3 §III",
               "h = 0.01: 185 certified, 300 Undecided; h = 0.001: 435 certified, 50 Undecided",
               f"h = 0.01: {cert_c} certified, {len(res) - cert_c} Undecided; "

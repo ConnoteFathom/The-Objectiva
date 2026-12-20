@@ -10,7 +10,7 @@ from objectiva.bath import Bath, SharedHoldUnderflowError
 from objectiva.dynamics import Params, Trajectory, simulate, simulate_restored, simulate_rivals
 from objectiva.force import ramp
 from objectiva.lexomorph import Cell, Lexomorph
-from objectiva.paper import end_state
+from objectiva.paper import _global_return, end_state, smallest_relapse_kick
 
 
 P = Params(1, 1, 3, 4, 1)
@@ -274,6 +274,69 @@ class PaperContinuation(unittest.TestCase):
         self.assertEqual(simulate(P, s0, lam, 10000.).final, (1., 0., 1.))
         self.assertEqual(end_state(P, s0, lam), ((1., 0., 1.), "asis"))
 
+    def test_near_critical_stopping_rule_seven_constant_forces(self):
+        # Astra:S3-01: five of these used to stop at Vanature despite
+        # positive log C and the global return theorem.
+        s0 = (.5, .95, .1)
+        for lam in (1.000009, 1.000010, 1.0000101, 1.000011, 1.000012, 1.000015, 1.000020):
+            with self.subTest(lam=lam):
+                whole = simulate(P, s0, lam, 10000.).final
+                self.assertEqual(whole, (1., 0., 1.))
+                self.assertEqual(end_state(P, s0, lam, t_max=10000.), (whole, "asis"))
+
+    def test_small_derivative_and_time_cap_do_not_manufacture_ending(self):
+        s0, lam = (.5, .95, .1), 1.000011
+        first = simulate(P, s0, lam, 2000.)
+        self.assertTrue(first.checkpoint.c_underflows)
+        from objectiva.dynamics import rhs
+        self.assertLess(max(abs(v) for v in rhs(P, first.final, lam)), 1e-9)
+        self.assertEqual(end_state(P, s0, lam, t_max=2000.), (first.final, "unresolved"))
+
+    def test_known_moving_force_waits_for_constant_tail_and_recovery(self):
+        self.assertEqual(end_state(P, START, FORCE, t_end=800., t_max=1800.),
+                         ((1., 0., 1.), "asis"))
+        late = ramp(.1, 2., 1000., 1001.)
+        first = simulate(P, START, late, 800.)
+        self.assertEqual(end_state(P, START, late, t_end=800., t_max=800.),
+                         (first.final, "unresolved"))
+        self.assertEqual(end_state(P, START, late, t_end=800., t_max=4200.),
+                         ((1., 0., 1.), "asis"))
+
+    def test_exact_zero_and_genuine_below_critical_vanature_remain_distinct(self):
+        self.assertEqual(end_state(P, (0., .9, .1), 2.)[1], "vanature")
+        self.assertEqual(end_state(P, START, .1)[1], "vanature")
+        # Both positive coordinates display zero; neither makes a zero face.
+        cp = Checkpoint(-900., -1000., 1.)
+        self.assertEqual(end_state(P, cp, .1, t_end=100., t_max=2000.),
+                         ((1., 0., 1.), "asis"))
+
+    def test_global_return_guard_respects_strict_and_equality_branches(self):
+        self.assertFalse(_global_return(P, 1.))
+        self.assertTrue(_global_return(P, math.nextafter(1., math.inf)))
+        q = Params(3, 1, 1, 16, 1)  # alpha > gamma, lambda_c = 3 exactly
+        self.assertTrue(_global_return(q, 3.))
+        self.assertFalse(_global_return(q, math.nextafter(3., 0.)))
+        self.assertFalse(_global_return(Params(1, 1, 1, 4, 1), 1.))
+
+    def test_horizon_cap_and_incomplete_integration(self):
+        cp = Checkpoint(-900., -1000., 1.)
+        durations = []
+        def fake_simulate(p, start, force, duration):
+            durations.append(duration)
+            return Trajectory([0., duration], [cp.state, cp.state], cp)
+        with patch("objectiva.paper.simulate", side_effect=fake_simulate):
+            self.assertEqual(end_state(P, START, 2., t_end=3., t_max=8.),
+                             (cp.state, "unresolved"))
+        self.assertEqual(durations, [3., 5.])
+        with patch("objectiva.paper.simulate", return_value=Trajectory([0., 1.], [cp.state, cp.state], cp)):
+            with self.assertRaisesRegex(RuntimeError, "requested horizon"):
+                end_state(P, START, 2., t_end=3., t_max=8.)
+
+    def test_unresolved_kick_is_not_labeled_relapse(self):
+        with patch("objectiva.paper.end_state", return_value=((0., 0., 1.), "unresolved")):
+            with self.assertRaisesRegex(RuntimeError, "estimate unresolved"):
+                smallest_relapse_kick(P, .5)
+
     def test_end_state_passes_checkpoint_and_shifts_force_on_extension(self):
         cp1 = Checkpoint(-900., -.1, .1)
         cp2 = Checkpoint(0., -1500., 1.)
@@ -287,7 +350,9 @@ class PaperContinuation(unittest.TestCase):
             result, kind = end_state(P, START, lambda t: .1 + t, t_end=3., t_max=15.)
         self.assertEqual(calls, [(START, .1, 1.1, 3.), (cp1, 3.1, 4.1, 12.)])
         self.assertEqual(result, (1., 0., 1.))
-        self.assertEqual(kind, "asis")
+        # A generic callback has no known constant tail. The finite
+        # endpoint is returned, but not promoted to a lasting ending.
+        self.assertEqual(kind, "unresolved")
 
 
 if __name__ == "__main__":
