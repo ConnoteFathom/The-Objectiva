@@ -7,12 +7,12 @@
 - Claim type: Mathematical theorem (dynamical systems).
 - Status: PROPOSED (ledger entry).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
-- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-002, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-03, astra:R1-04, astra:R1-07). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET).
-- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation).
+- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-002, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-03, astra:R1-04, astra:R1-07). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
+- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
 - Formal verification status: Full claim unestablished in Lean. The audit covers equilibrium algebra, spectral signs and several trajectory estimates. Nonlinear upper-Vanature neighborhood stability and explicit theorem assembly remain open. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
 - Empirical status: Human applicability unestablished; test trajectories in the model are numerical evidence only.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Claim status remains PROPOSED; revision pending maintainer approval.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Claim status remains PROPOSED; addendum pending merge.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -84,6 +84,9 @@ The paper uses established cooperative dynamical systems and comparison
 theory (H. L. Smith, Monotone Dynamical Systems, 1995), plus local linear
 stability analysis. Comparative novelty of these specific equations is unassessed.
 
+Gemini identifies monotone systems (Hirsch and Smith), opinion dynamics (Friedkin–Johnsen and bounded-confidence models), and self-concept theories (Swann, Higgins, Cooley). See [Gemini's CLAIM-002 discussion](../reviews/2026-12-19-gemini-review-1.md#claim-002--stability-global-convergence-and-end-states). The fast-A reduction was withdrawn for the app constants; other regimes remain untested.
+These are reviewer-supplied prior-art leads, not independently verified bibliographic comparisons or established novelty.
+
 ## Objections / conditions of correction
 
 An admissible exact counterexample to a global convergence assertion or a
@@ -106,4 +109,6 @@ questions; the equality counterexample is proposed in CLAIM-006.
 
 2026-12-19 — Step 1 proposed documentation revision: provenance, review
 references and exact-scope formal mapping; no change to the claim statement
-or its status. Maintainer approval pending.
+or its status (PR 244, since merged).
+
+2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.

@@ -7,12 +7,12 @@
 - Claim type: Mathematical threshold formula within the model.
 - Status: PROPOSED (ledger entry).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
-- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-003, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-03–R1-05, astra:R1-07). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET).
-- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation).
+- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-003, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-03–R1-05, astra:R1-07). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
+- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
 - Formal verification status: Full claim unestablished in Lean. The exact root and branch ingredients have audited leads; full convergence and nonlinear stability inherit CLAIM-002's obligations. Equality is outside this claim. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
 - Empirical status: Unestablished for people. This record covers the model-internal formula; a measurable threshold in real data is a separate hypothesis.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Claim status remains PROPOSED; revision pending maintainer approval.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Claim status remains PROPOSED; addendum pending merge.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (formula and paraphrase)
@@ -63,12 +63,13 @@ force scale. This record does not claim a universal numerical threshold.
 | α≤γ branch and sign | [`Regions.letgo_trap_small_alpha`](../lean/Regions.lean#L123), [`Transition.letgo_charpoly`](../lean/Transition.lean#L331) | Different auxiliary bounds and factorization | At strict subcritical force the upper root is >1/2; prove strict negativity using both factors. |
 | Comparison of branches | [`Bridge.lambda_c_le_quarter`](../lean/Bridge.lean#L135) | Weaker algebraic subclaim | Formula bound, not a proof of global return. |
 | Strictly above / below threshold | [`Return.global_between`](../lean/Return.lean#L2213), [`Return.v_exists`](../lean/Return.lean#L2622), [`Transition.bistable`](../lean/Transition.lean#L696) | Same strict branch conditions after algebra; related distinct conclusions | Weighted return estimate and a trap region/start construction; see CLAIM-002 for exact global and nonlinear stability mapping. |
-| Equality and empirical threshold | [`Lasting.home_at_lc`](../lean/Lasting.lean#L1789) | Stronger: α>γ and equality; outside claim | Do not extrapolate to α≤γ; see proposed CLAIM-006 and separate empirical CLAIM-005. |
+| Critical-force equality for α>γ | [`Lasting.home_at_lc`](../lean/Lasting.lean#L1789) | Different: α>γ and equality, mutually exclusive with the strict-force inequalities | Equality result for that branch, outside this claim. Do not extrapolate to α≤γ. |
+| α=γ degeneracy (separate open question) | [`Transition.letgo_charpoly`](../lean/Transition.lean#L331) | Different: algebra at the Vanature rest at equality | At E₂=1/2 the polynomial is −z²(z+δ/4+η); a double zero counted with algebraic multiplicity. Nonlinear classification remains open. |
 
 ## Round 1 findings and obligations
 
 - The proof uses r=βλ. Calibration units in which β≈27 and app units with β=1 are not interchangeable without rescaling λ (claude:R1-05; gemini:CLAIM-003). No universal numerical λc is inferred.
-- The α=γ boundary has a double zero eigenvalue: at E₂=1/2 and βλ=δ/4, the factors of Transition.letgo_charpoly reduce to −z and z(z+δ/4+η). This algebraic observation (Astra reconciliation via the maintainer, 2026-12-19) does not determine the nonlinear normal form. Track separately in CLAIM-006. A nearest-float false stability flag is recorded in CLAIM-002.
+- The α=γ boundary has a double zero eigenvalue: at E₂=1/2 and βλ=δ/4, the factors of Transition.letgo_charpoly reduce to −z and z(z+δ/4+η). This algebraic observation (Astra reconciliation via the maintainer, 2026-12-19) does not determine the nonlinear normal form. Track separately under this record's Outstanding work; CLAIM-006 concerns α<γ only. A nearest-float false stability flag is recorded in CLAIM-002.
 - Hypothesis 2's externally testable predictions now have their own record (CLAIM-005); the formula in this record is sourced to the mathematical analysis. The paper prints the explicit formula alongside Hypothesis 2, which remains a cross-reference, not empirical support.
 
 ## Correspondence evidence
@@ -82,6 +83,9 @@ The paper relates the change of stability to standard saddle-node and
 transcritical bifurcations. Those familiar mechanisms alone establish
 no originality of an identity model or evidence about real-world thresholds.
 
+See [Gemini's Round 1 review](../reviews/2026-12-19-gemini-review-1.md), section CLAIM-003, for bifurcation texts (Strogatz, Kuznetsov) and critical-transition literature (Scheffer et al., van de Leemput et al.). The upper-root collision does not by itself classify the full nonlinear double-zero boundary.
+These are reviewer-supplied prior-art leads, not independently verified bibliographic comparisons or established novelty.
+
 ## Objections / conditions of correction
 
 An admissible equilibrium/stability transition inconsistent with the
@@ -93,8 +97,11 @@ require accuracy near the boundary. Changing force units changes the number
 ## Outstanding work
 
 Complete the two-branch theorem assembly with CLAIM-002 and a pinned Lean
-build. Evaluate the equality/degenerate boundary separately in CLAIM-006;
-keep empirical specification and data in CLAIM-005.
+build. Keep the α<γ boundary example in CLAIM-006. Separately examine the
+α=γ double-zero equilibrium: specialize the characteristic polynomial in
+Lean and investigate the nonlinear normal form and equality behavior. No
+classification follows from the double zero alone. Keep empirical
+specification and data in CLAIM-005.
 
 ## Revision history
 
@@ -102,4 +109,6 @@ keep empirical specification and data in CLAIM-005.
 
 2026-12-19 — Step 1 proposed documentation revision: provenance, review
 references and exact-scope formal mapping; no change to the claim statement
-or its status. Maintainer approval pending.
+or its status (PR 244, since merged).
+
+2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.

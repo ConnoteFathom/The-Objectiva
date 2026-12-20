@@ -6,12 +6,12 @@
 - Claim type: Empirical hypothesis (cross-domain).
 - Status: PROPOSED (ledger entry).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19; paper author Connor M. Craven.
-- Reviews / date: Related prior findings [claude:R2-02](../reviews/2026-12-20-claude-review-2.md), [gemini:CLAIM-003 and reconciliation](../reviews/2026-12-19-gemini-review-1.md), [astra:R1-03–R1-05](../reviews/2026-12-19-astra-review-1.md), 2026-12-19 ET, reviewed commit `6e175f051b49924589be4d1ca34323abc86251bb`. No review of this new entry yet.
-- Author's exposure: EXPOSED (Round 1 reviews and their reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`).
+- Reviews / date: Related prior findings [claude:R2-02](../reviews/2026-12-20-claude-review-2.md), [gemini:CLAIM-003 and reconciliation](../reviews/2026-12-19-gemini-review-1.md), [astra:R1-03–R1-05](../reviews/2026-12-19-astra-review-1.md), 2026-12-19 ET, reviewed commit `6e175f051b49924589be4d1ca34323abc86251bb`. Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
+- Author's exposure: EXPOSED (Round 1 reviews and their reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`). Addendum: EXPOSED (Step 1 reviews and reconciliations).
 - Formal verification status: Not applicable to empirical validity; component mathematical propositions have separate verification obligations.
 - Empirical status: INCONCLUSIVE / unestablished as a general real-system hypothesis; slowing-down prediction not supported in the reported language-model experiments, human near-threshold test unestablished.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Existing published hypothesis, proposed separate ledger record; no new empirical conclusion, canonical change or experiment authorized.
+- Canonical inclusion / maintainer decision: Existing published hypothesis, separate ledger record merged in PR 244; no new empirical conclusion, canonical change or experiment authorized.
 - Correspondence level: Unestablished; proposed predictive correspondence, not demonstrated.
 
 ## Claim statement (paraphrase of Hypothesis 2)
@@ -60,6 +60,23 @@ enters the ODE. This does not define a validated measurement of a person.
   comparisons did not establish the reader's empirical validity.
 - All of these are reported repository results, not newly run experiments.
 
+### Evidence by feature and system
+
+The overall empirical status remains INCONCLUSIVE / unestablished. These
+rows distinguish observed outcomes rather than promote canonical statuses
+([claude:R3-05](../reviews/2026-12-20-claude-review-3.md#r3-05-claim-005-needs-a-status-for-each-feature), [Gemini Step 1](../reviews/2026-12-19-gemini-review-2.md)).
+
+| Feature | Language models | People's writing / human data |
+| --- | --- | --- |
+| 1. Return above threshold; no stable Vanature | No dedicated valid measured-system test. Near-gone outcomes did not track force, with rival-word confounding. | Untested. |
+| 2. Subcritical bistability / possible Eclipse | Untested as a separate feature. | Untested. |
+| 3. Hysteresis / kick-dependent recovery | Short rating burst healed in 20/20 reported runs, consistent with the kick-bound consequence; full one-sided hysteresis unestablished. | Untested. |
+| 4. Bottleneck slowing exponent and branch difference | Not supported in reported runs (7/60 near-gone recovery without force dependence or slowing; 3/16 distributed-rival recovery, two below λc); rival-word confound noted. | Not adequately tested: too few relevant near-threshold observations. |
+| 5. Finite-time bound on E | Untested as a measured-system bound. | Untested. |
+
+Consistent observations are not independent validation; distinguish a prediction
+not supported in the observed runs from a clean test of the uncoupled model.
+
 ## Formal mapping
 
 | Claim part | Lean declaration | Hypotheses relative to claim | What is established / what is not covered |
@@ -82,7 +99,13 @@ and simpler state-space/opinion-dynamics models as comparators. Test predictive
 performance against suitable baselines, including simpler linguistic
 predictors before fitting a three-coordinate psychological interpretation.
 This record does not independently establish originality or cite a verified
-cross-domain equivalence.
+cross-domain equivalence. See [Gemini's Step 1 review](../reviews/2026-12-19-gemini-review-2.md) for the proposed
+Step 6 design: compare 1D logistic or autoregressive, Friedkin–Johnsen and
+linear trend baselines before fitting the three-coordinate ODE; use held-out
+comparisons. Before testing the −1/2 exponent, pre-register goodness-of-fit
+criteria, sampling density near the bottleneck, competing power laws and
+exponential or logarithmic alternatives as appropriate. These are design
+requirements, not tests conducted by this addendum.
 
 ## Objections / conditions of correction
 
@@ -105,4 +128,6 @@ Step 6. No human-subject study is authorized by this ledger entry.
 ## Revision history
 
 2026-12-19 — Proposed separate record in response to claude:R2-02 and
-Gemini's reconciliation; awaiting maintainer and reviewer examination.
+Gemini's reconciliation (PR 244, since merged and reviewed).
+
+2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.

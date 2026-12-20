@@ -7,12 +7,12 @@
 - Claim type: Mathematical theorem (ODE and scalar-to-density interpretation).
 - Status: PROPOSED (ledger entry).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
-- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-001, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-02, astra:R1-06). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET).
-- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation).
+- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-001, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-02, astra:R1-06). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
+- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
 - Formal verification status: Full claim unestablished in Lean. Part (a) is supported by scalar positivity lemmas; arbitrary vanishing-input convergence and fixed-profile support still need exact formal mapping. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
 - Empirical status: Human applicability unestablished; the claim is a mathematical implication about stipulated dynamics.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Claim status remains PROPOSED; revision pending maintainer approval.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Claim status remains PROPOSED; addendum pending merge.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -70,6 +70,9 @@ Scalar multiplicative ODE positivity and linear stability with
 asymptotically vanishing forcing are standard reasoning tools.
 The contribution beyond these tools has not been assessed.
 
+Gemini identifies persistence literature (Smith and Thieme, 2011), asymptotically autonomous systems (Markus and Thieme), and input-to-state stability (Sontag). See [Gemini's CLAIM-001 discussion](../reviews/2026-12-19-gemini-review-1.md#claim-001--non-erasure-and-resolution-under-external-decay). Finite-time positivity is not psychological permanence.
+These are reviewer-supplied prior-art leads, not independently verified bibliographic comparisons or established novelty.
+
 ## Objections / conditions of correction
 
 A finite-time zero from an admissible positive initial state in the exact
@@ -91,4 +94,6 @@ Any empirical interpretation needs separate operational definitions.
 
 2026-12-19 — Step 1 proposed documentation revision: provenance, review
 references and exact-scope formal mapping; no change to the claim statement
-or its status. Maintainer approval pending.
+or its status (PR 244, since merged).
+
+2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.

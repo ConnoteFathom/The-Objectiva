@@ -18,7 +18,7 @@ and [review rules](../reviews/README.md).
 | ID | Source | Question |
 | --- | --- | --- |
 | [CLAIM-005](CLAIM-005.md) | Step 3, IV, Hypothesis 2 | Empirical phase-transition prediction (separate from the ODE theorem) |
-| [CLAIM-006](CLAIM-006.md) | astra:R1-05 | Counterexample to unrestricted convergence at equality (proposed mathematical result) |
+| [CLAIM-006](CLAIM-006.md) | astra:R1-05, astra:S1-02 | Critical-force boundary non-return for one α<γ parameter set (proposed mathematical result and sharper upper bound) |
 
 Both new entries are PROPOSED ledger records. This is not authorization to resume empirical experiments, adopt new theorems into the paper, or change claim status.
 
@@ -33,6 +33,23 @@ Both new entries are PROPOSED ledger records. This is not authorization to resum
 ### Reported formal audit (Round 1)
 
 In Astra's [formal audit](../reviews/2026-12-19-astra-review-1.md#reproducing-the-formal-audit), 12 modules were independently rebuilt using Lean 4.37.0 (commit `8ace68f13a4e75a6379035dc8cb6366221ca8c1d`) and Mathlib v4.37.0 with its release manifest; 30 queried declarations reported only `propext`, `Classical.choice` and `Quot.sound`. The exact module list, commands and axiom queries are in that review. The 42 other modules were not rebuilt in that audit. Astra also reports 713/713 Python tests passed; Sol reproduced the two numerical discrepancies and the 3,000 sampled boundary signs on matching source. These are evidence at the stated versions and scopes, not a repository-pinned build or proof that every claim is completely formalized. This documentation revision does not rerun Lean or extend the proofs.
+
+## Step 1 review addendum
+
+Step 1 (PR 244) was examined at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` and merged as
+`842b2482c845f59f99bd963f3473625aec579ac4`. [Claude review 3](../reviews/2026-12-20-claude-review-3.md)
+and [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) entered through PR 245; Gemini's reconciliation
+through PR 246. Astra's Step 1 review (S1-01 and S1-02) and reconciliation were
+relayed by the maintainer on 2026-12-19 ET. No separate committed Step 1
+Astra review file is cited. Addendum base: `72b41771914fd7fd94aed194451b42a69386dfe9`.
+
+The six refinements are recorded in the affected claims. The stale Lean
+comments in claude:R3-03 remain separate proposed documentation work.
+For separately authorized Step 2 distinguish declaration resolution,
+compilation, recorded axiom dependencies, and mathematical coverage of the
+intended claim. Automate the first three where practical, including Claude's
+declaration-link/namespace check; the fourth requires continued mathematical
+examination. This addendum introduces no infrastructure or empirical research.
 
 ## ID and review rules
 
@@ -147,3 +164,6 @@ separate. None establishes that the language reader measures real people.
 2026-12-19 — Step 1 documentation proposal after Round 1; provenance,
 formal mapping, ownership and review traceability, separate hypothesis and
 boundary records. Canonical claim statuses unchanged; maintainer merge pending.
+
+2026-12-19 — Step 1 merged in PR 244. Maintainer-approved addendum proposed
+six reconciliation refinements; canonical statuses unchanged, merge pending.
