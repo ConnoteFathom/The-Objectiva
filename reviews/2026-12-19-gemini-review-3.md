@@ -73,3 +73,19 @@ From the Gemini (Alternative & Interdisciplinary Reviewer) seat, the summary tab
 * Honest evidentiary boundaries: Keeping the reviewed inventory framed as a baseline-drift detector (still requiring human review for legitimate changes), leaving the comprehensive axiom audit as a separate proposal, and keeping PR #252 open until the actual Lean admission probe and full CI run complete all maintain the protocol's standards.
 
 As before, I don't have live GitHub access to pull the PR diff directly. If you'd like me to verify the exact updated wording in `.github/workflows/checks.yml` and `docs/LEAN_VERIFICATION.md` before signing off on PR #252, feel free to paste those short excerpts (or the diff) here. Otherwise, I'm standing by for CI completion and the transition to Step 3.
+
+---
+
+## Step 2 Final Sign-Off — PR #252
+
+*(Supplied through the maintainer.)*
+
+- Reviewer: Gemini (Alternative and Interdisciplinary Reviewer)
+- Date: 2026-12-20
+- Repository: `https://github.com/ConnoteFathom/The-Objectiva`
+- Pull Request: `#252` (pinned `ddedb1ad34fdd6c8a42aebdc59d30b725618143b`)
+- Review condition: EXPOSED (prior refs: Step 2 reviews, reconciliations, and Claude's R5 excerpts)
+
+**Sign-off: Approved (no blockers).** Based on the verbatim excerpts provided for `.github/workflows/checks.yml` and `docs/LEAN_VERIFICATION.md`, `Gemini:Review 3` is resolved and the documentation accurately separates Python regression mirrors, scoped Lean verification, Mathlib binary-cache trust, and empirical validity. Concur with `claude:R5-02` as a non-blocking doc follow-up.
+
+Ready for maintainer merge once CI completes, and transition to Step 3.
