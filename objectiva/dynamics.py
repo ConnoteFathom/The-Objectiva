@@ -427,6 +427,11 @@ class Checkpoint:
     def has_c(self) -> bool:
         return self.linear_c > 0 if self.linear_c is not None else self.log_c is not None
 
+    @property
+    def c_underflows(self) -> bool:
+        """A positive logarithmic C that cannot be represented directly."""
+        return self.log_c is not None and self.state[0] == 0.0
+
     def with_updates(self, *, c: float | None = None, e: float | None = None,
                      a: float | None = None) -> Checkpoint:
         """An intentional coordinate edit; retain unedited logarithms."""
@@ -504,7 +509,7 @@ def _linear_vars(s0: State | Checkpoint) -> tuple[list[float], bool]:
     """C is represented directly when restoration can revive the zero face."""
     cp = s0 if isinstance(s0, Checkpoint) else Checkpoint.from_state(s0, linear=True)
     C = cp.state[0]
-    if C == 0 and cp.log_c is not None:
+    if cp.c_underflows:
         raise ValueError("positive checkpoint C underflows in the direct-C restoration solver")
     ze = cp.log_e is None
     return [C, 0.0 if ze else cp.log_e, cp.a], ze
