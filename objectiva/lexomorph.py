@@ -39,7 +39,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from dataclasses import dataclass, field
 
-from .dynamics import KAPPA, RHO, Params, State, classify, pos, simulate, simulate_rivals
+from .dynamics import Checkpoint, KAPPA, RHO, Params, State, Trajectory, classify, pos, simulate, simulate_rivals
 from .force import Schedule, from_clock
 from .lexicon import AXIOMS
 from .logic import Verdict
@@ -52,6 +52,36 @@ class Cell:
     told_true: int = 0
     told_false: int = 0
     collective: int = 0
+    _checkpoint: Checkpoint | None = field(default=None, init=False, repr=False, compare=False)
+
+    def __setattr__(self, name, value):
+        # A caller explicitly assigning even the same rounded triple intends
+        # those numbers as a new state, not the prior hidden continuation.
+        if name == "state":
+            object.__setattr__(self, "_checkpoint", None)
+        object.__setattr__(self, name, value)
+
+    @property
+    def continuation(self) -> State | Checkpoint:
+        return self._checkpoint if self._checkpoint is not None else self.state
+
+    @property
+    def has_hold(self) -> bool:
+        return self._checkpoint.has_c if self._checkpoint is not None else self.state[0] > 0
+
+    def finish(self, trajectory: Trajectory) -> None:
+        self.state = trajectory.final
+        self._checkpoint = trajectory.checkpoint
+
+    def update_coordinates(self, state: State, *, c: bool = False,
+                           e: bool = False, a: bool = False) -> None:
+        """Apply a record or explicit release; unedited coordinates keep their logs."""
+        previous = self._checkpoint
+        self.state = state
+        if previous is not None:
+            self._checkpoint = previous.with_updates(c=state[0] if c else None,
+                                                     e=state[1] if e else None,
+                                                     a=state[2] if a else None)
 
     @property
     def verdict(self) -> Verdict:
@@ -153,7 +183,7 @@ class Lexomorph:
             E = _step(E, cell.told_false + i)
         for i in range(co):
             A = _step(A, cell.collective + i)
-        cell.state = (C, E, A)
+        cell.update_coordinates((C, E, A), c=tt > 0, e=tf > 0, a=co > 0)
 
     def rehearse(self) -> list[str]:
         """Hear each self-description the speaker holds (C > E) restated once."""
@@ -169,9 +199,9 @@ class Lexomorph:
 
         Returns whether there was a hold to let go of."""
         cell = self.cells.get(attribute)
-        if cell is None or cell.state[0] == 0:
+        if cell is None or not cell.has_hold:
             return False
-        cell.state = (0.0, *cell.state[1:])
+        cell.update_coordinates((0.0, *cell.state[1:]), c=True)
         return True
 
     def name_rivals(self, *attributes: str) -> None:
@@ -206,13 +236,13 @@ class Lexomorph:
                     todo.extend(self.rivals_of(a))
             done.update(group)
             if len(group) == 1 and self.rho == 0:
-                trs = [simulate(self.params, self.cells[attr].state, lam, duration)]
+                trs = [simulate(self.params, self.cells[attr].continuation, lam, duration)]
             else:
                 index = {a: k for k, a in enumerate(group)}
-                trs = simulate_rivals(self.params, [self.cells[a].state for a in group], lam, duration,
+                trs = simulate_rivals(self.params, [self.cells[a].continuation for a in group], lam, duration,
                                       [[index[b] for b in self.rivals_of(a)] for a in group], self.kappa, self.rho)
             for a, traj in zip(group, trs):
-                self.cells[a].state = traj.final
+                self.cells[a].finish(traj)
                 if at:
                     seen[a] = [_at(traj.t, traj.states, t) for t in at]
         seen = {a: seen[a] for a in self.cells if a in seen}  # in the order the cells are held

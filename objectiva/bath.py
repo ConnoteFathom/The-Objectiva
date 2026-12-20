@@ -215,11 +215,11 @@ class Bath:
             links[index[x]].append(index[y])
             links[index[y]].append(index[x])
         lam = from_clock(self.lam, self.clock)
-        trs = simulate_rivals(self.params, [self.speakers[n].cells[a].state for n, a in keys], lam, duration,
+        trs = simulate_rivals(self.params, [self.speakers[n].cells[a].continuation for n, a in keys], lam, duration,
                               rivals, self.kappa, self.rho, links=links, omega=self.omega, kappa_r=self.kappa_r)
         seen: dict[str, dict[str, list]] = {n: {} for n in self.speakers}
         for (n, a), traj in zip(keys, trs):
-            self.speakers[n].cells[a].state = traj.final
+            self.speakers[n].cells[a].finish(traj)
             if at:
                 seen[n][a] = [_at(traj.t, traj.states, t) for t in at]
         for sp in self.speakers.values():

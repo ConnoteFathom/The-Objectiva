@@ -1,0 +1,241 @@
+"""Step 3: continued trajectories must not confuse underflow with a zero face."""
+import json
+import math
+import unittest
+from dataclasses import asdict
+from unittest.mock import patch
+
+from objectiva import Checkpoint
+from objectiva.bath import Bath
+from objectiva.dynamics import Params, Trajectory, simulate, simulate_restored, simulate_rivals
+from objectiva.force import ramp
+from objectiva.lexomorph import Cell, Lexomorph
+from objectiva.paper import end_state
+
+
+P = Params(1, 1, 3, 4, 1)
+START = (.01, .9, .1)
+FORCE = ramp(.1, 2, 400, 401)
+
+
+def shifted(t):
+    return FORCE(400 + t)
+
+
+class CheckpointTests(unittest.TestCase):
+    def assert_state_close(self, x, y, tol=1e-7):
+        for a, b in zip(x, y):
+            self.assertLessEqual(abs(a - b), tol, (x, y))
+
+    def test_reproduce_astra_recoverability_and_json_round_trip(self):
+        first = simulate(P, START, FORCE, 400)
+        self.assertEqual(first.final[0], 0.0)
+        self.assertLess(first.checkpoint.log_c, -1000)
+        self.assertTrue(first.checkpoint.has_c)
+        self.assertEqual(first.checkpoint.state, first.final)
+        cp = Checkpoint(**json.loads(json.dumps(asdict(first.checkpoint), allow_nan=False)))
+        self.assertEqual(cp, first.checkpoint)
+        expected = simulate(P, START, FORCE, 1800)
+        wrong = simulate(P, first.final, shifted, 1400)
+        continued = simulate(P, cp, shifted, 1400)
+        self.assertEqual(wrong.final, (0., 0., 1.))
+        self.assertEqual(expected.final, (1., 0., 1.))
+        self.assert_state_close(continued.final, expected.final)
+        self.assertLess(continued.checkpoint.log_e, -1000)
+
+    def test_segmented_path_preserves_recovery_timing_not_only_ending(self):
+        start = START
+        previous = 0.
+        for t in (400., 800., 1000., 1565., 1575., 1800.):
+            segment = simulate(P, start, lambda local, offset=previous: FORCE(offset + local),
+                               t - previous)
+            whole = simulate(P, START, FORCE, t)
+            self.assertAlmostEqual(segment.checkpoint.log_c, whole.checkpoint.log_c, places=5)
+            self.assert_state_close(segment.final, whole.final)
+            if t == 800.:
+                self.assertEqual(segment.final[0], 0.)
+                self.assertLess(segment.checkpoint.log_c, -745.)
+            if t == 1565.:
+                self.assertGreater(segment.final[0], .001)
+                self.assertLess(segment.final[0], .002)
+            start = segment.checkpoint
+            previous = t
+
+    def test_exact_zero_is_not_promoted(self):
+        start = simulate(P, (0., .9, .1), FORCE, 400)
+        self.assertIsNone(start.checkpoint.log_c)
+        self.assertFalse(start.checkpoint.has_c)
+        end = simulate(P, start.checkpoint, shifted, 1400)
+        self.assertEqual(end.final[0], 0.)
+        self.assertIsNone(end.checkpoint.log_c)
+        e_zero = simulate(P, (.1, 0., .2), 2., 10)
+        self.assertIsNone(e_zero.checkpoint.log_e)
+        self.assertEqual(simulate(P, e_zero.checkpoint, 2., 10).final[1], 0.)
+
+    def test_hidden_e_keeps_its_log_and_can_be_serialized(self):
+        first = simulate(P, (.8, .9, .8), 4., 400)
+        self.assertEqual(first.final[1], 0.)
+        self.assertLess(first.checkpoint.log_e, -1000)
+        continued = simulate(P, first.checkpoint, 4., 200)
+        whole = simulate(P, (.8, .9, .8), 4., 600)
+        self.assertAlmostEqual(continued.checkpoint.log_e, whole.checkpoint.log_e, places=5)
+        self.assertLess(continued.checkpoint.log_e, first.checkpoint.log_e)
+        self.assertIsNotNone(continued.checkpoint.log_e)
+
+    def test_checkpoint_is_actual_accepted_endpoint(self):
+        tr = simulate(P, START, FORCE, 400, max_steps=1)
+        self.assertLess(tr.t[-1], 400)
+        self.assertEqual(tr.checkpoint.state, tr.final)
+        initial = simulate(P, tr.checkpoint, FORCE, 0)
+        self.assertEqual(initial.t, [0.])
+        self.assertEqual(initial.checkpoint, tr.checkpoint)
+
+    def test_rejects_invalid_checkpoint_values(self):
+        for args in ((math.inf, None, .3), (-math.inf, None, .3),
+                     (math.nan, None, .3), (.1, None, .3),
+                     (None, math.nan, .3), (None, None, 1.1),
+                     (-2., None, .3, .5), (None, None, .3, -1.)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                Checkpoint(*args)
+
+    def test_selective_coordinate_edits_preserve_hidden_components(self):
+        cp = Checkpoint(-1000., -1200., .5)
+        changed = cp.with_updates(a=.7)
+        self.assertEqual((changed.log_c, changed.log_e), (-1000., -1200.))
+        self.assertEqual(changed.a, .7)
+        changed = changed.with_updates(c=0.)
+        self.assertIsNone(changed.log_c)
+        self.assertEqual(changed.log_e, -1200.)
+        changed = changed.with_updates(e=.2)
+        self.assertAlmostEqual(changed.state[1], .2)
+
+    def test_rival_group_continues_without_promoting_exact_zeros(self):
+        states = [START, (0., .8, .2)]
+        rivals = [[1], [0]]
+        first = simulate_rivals(P, states, FORCE, 400, rivals)
+        self.assertEqual(first[0].final[0], 0.)
+        self.assertIsNotNone(first[0].checkpoint.log_c)
+        self.assertIsNone(first[1].checkpoint.log_c)
+        end = simulate_rivals(P, [tr.checkpoint for tr in first], shifted, 1400, rivals)
+        whole = simulate_rivals(P, states, FORCE, 1800, rivals)
+        for a, b in zip(end, whole):
+            self.assert_state_close(a.final, b.final)
+        self.assertEqual(end[0].final[0], 1.)
+        self.assertEqual(end[1].final[0], 0.)
+
+    def test_direct_restoration_keeps_e_log_but_c_is_linear(self):
+        states = [(0., .9, .1), (.8, .9, .1)]
+        shares = [[0., 1.], [1., 0.]]
+        first = simulate_restored(P, states, 4., 400, shares, 1.)
+        whole = simulate_restored(P, states, 4., 500, shares, 1.)
+        end = simulate_restored(P, [tr.checkpoint for tr in first], 4., 100, shares, 1.)
+        for a, b, mid in zip(end, whole, first):
+            self.assertGreater(mid.checkpoint.linear_c, .9)
+            self.assertIsNone(mid.checkpoint.log_c)
+            self.assertEqual(mid.final[1], 0.)
+            self.assertLess(mid.checkpoint.log_e, -1000)
+            self.assert_state_close(a.final, b.final)
+            self.assertAlmostEqual(a.checkpoint.log_e, b.checkpoint.log_e, places=5)
+
+    def test_shared_rivals_preserve_direct_c_and_log_e(self):
+        states = [(0., .9, .1), (.8, .9, .1)]
+        linked = [[1], [0]]
+        first = simulate_rivals(P, states, 4., 400, [[], []], links=linked, kappa_r=1.)
+        end = simulate_rivals(P, [tr.checkpoint for tr in first], 4., 100, [[], []],
+                              links=linked, kappa_r=1.)
+        whole = simulate_rivals(P, states, 4., 500, [[], []], links=linked, kappa_r=1.)
+        for a, b, mid in zip(end, whole, first):
+            self.assertEqual(mid.checkpoint.linear_c, mid.final[0])
+            self.assertLess(mid.checkpoint.log_e, -1000)
+            self.assert_state_close(a.final, b.final)
+            self.assertAlmostEqual(a.checkpoint.log_e, b.checkpoint.log_e, places=5)
+
+    def test_direct_solver_refuses_silent_loss_at_mode_change(self):
+        cp = Checkpoint(-1200., -.1, .2)
+        with self.assertRaisesRegex(ValueError, "underflows"):
+            simulate_restored(P, [cp], 2., 1., [[0.]], 1.)
+        with self.assertRaisesRegex(ValueError, "underflows"):
+            simulate_rivals(P, [cp, START], 2., 1., [[], []], links=[[1], [0]], kappa_r=1.)
+        # A represented positive C or deliberate zero can enter the direct mode.
+        for c in (0., .3):
+            tr = simulate_restored(P, [Checkpoint.from_state((c, .9, .1))],
+                                   2., 0., [[0.]], 1.)[0]
+            self.assertAlmostEqual(tr.checkpoint.linear_c, c)
+
+
+class ConversationCheckpoints(unittest.TestCase):
+    def speaker(self):
+        return Lexomorph("Ana", P, FORCE, cells={"kind": Cell(START)})
+
+    def test_conversation_split_is_recoverable(self):
+        speaker = self.speaker()
+        speaker.live(400, at=[0., 400.])
+        cell = speaker.cells["kind"]
+        self.assertEqual(cell.state[0], 0.)
+        self.assertTrue(cell.has_hold)
+        speaker.live(1400)
+        self.assertEqual(cell.state, (1., 0., 1.))
+        self.assertEqual(speaker.clock, 1800.)
+
+    def test_deliberate_release_and_direct_state_assignment_clear_hidden_hold(self):
+        speaker = self.speaker()
+        speaker.live(400)
+        self.assertTrue(speaker.release("kind"))
+        self.assertFalse(speaker.release("kind"))
+        self.assertIsNone(speaker.cells["kind"].continuation.log_c)
+        speaker.live(1400)
+        self.assertEqual(speaker.cells["kind"].state[0], 0.)
+
+        speaker = self.speaker()
+        speaker.live(400)
+        cell = speaker.cells["kind"]
+        cell.state = cell.state  # explicit reassignment of the rounded triple
+        self.assertFalse(cell.has_hold)
+        speaker.live(1400)
+        self.assertEqual(cell.state[0], 0.)
+
+    def test_record_touching_e_does_not_destroy_hidden_c(self):
+        speaker = self.speaker()
+        speaker.live(400)
+        cell = speaker.cells["kind"]
+        old = cell.continuation.log_c
+        speaker.say("I am not kind.")
+        self.assertEqual(cell.continuation.log_c, old)
+        self.assertGreater(cell.state[1], .974)
+        speaker.live(1400)
+        self.assertEqual(cell.state[0], 1.)
+
+    def test_linked_bath_keeps_checkpoint_across_live_calls(self):
+        bath = Bath(P, FORCE, omega=.5)
+        for name in ("Ana", "Bob"):
+            bath.speaker(name).cells["kind"] = Cell(START)
+        bath.links["kind"] = {frozenset(("Ana", "Bob"))}
+        bath.live(400)
+        for sp in bath.speakers.values():
+            self.assertEqual(sp.cells["kind"].state[0], 0.)
+            self.assertTrue(sp.cells["kind"].has_hold)
+        bath.live(1400)
+        for sp in bath.speakers.values():
+            self.assertEqual(sp.cells["kind"].state, (1., 0., 1.))
+        self.assertEqual(bath.clock, 1800.)
+
+
+class PaperContinuation(unittest.TestCase):
+    def test_end_state_passes_checkpoint_and_shifts_force_on_extension(self):
+        cp1 = Checkpoint(-900., -.1, .1)
+        cp2 = Checkpoint(0., -1500., 1.)
+        calls = []
+        def fake_simulate(p, start, force, duration):
+            calls.append((start, force(0), force(1), duration))
+            cp = cp1 if len(calls) == 1 else cp2
+            return Trajectory([0., duration], [cp.state, cp.state], cp)
+
+        with patch("objectiva.paper.simulate", side_effect=fake_simulate):
+            result, kind = end_state(P, START, lambda t: .1 + t, t_end=3., t_max=15.)
+        self.assertEqual(calls, [(START, .1, 1.1, 3.), (cp1, 3.1, 4.1, 12.)])
+        self.assertEqual(result, (1., 0., 1.))
+        self.assertEqual(kind, "asis")
+
+
+if __name__ == "__main__":
+    unittest.main()
