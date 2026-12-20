@@ -7,12 +7,12 @@
 - Claim type: Mathematical proposition (forward invariance).
 - Status: PROPOSED (ledger entry).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
-- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-004, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-01, astra:R1-08). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET).
-- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation).
+- Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-004, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-01, astra:R1-08). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
+- Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
 - Formal verification status: Full claim unestablished in Lean. Path-level cube bounds are covered; general continuous moving-force existence and uniqueness have not been mapped to a Lean declaration. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
 - Empirical status: Not applicable to the purely mathematical proposition; measuring real inputs requires a separate claim.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Claim status remains PROPOSED; revision pending maintainer approval.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Claim status remains PROPOSED; addendum pending merge.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -78,6 +78,9 @@ Positive invariance via inward/tangent fields is standard ODE theory;
 the paper invokes Nagumo's theorem. The equation choice and its
 application are distinct questions of novelty and adequacy.
 
+See [Gemini's CLAIM-004 discussion](../reviews/2026-12-19-gemini-review-1.md#claim-004--invariance-of-the-unit-cube) for Nagumo's theorem, Bony–Brezis criteria, Walter's comparison theorems and numerical positivity-preserving methods. Exact invariance is distinct from preservation by a discrete solver.
+These are reviewer-supplied prior-art leads, not independently verified bibliographic comparisons or established novelty.
+
 ## Objections / conditions of correction
 
 An exact solution satisfying the assumptions that leaves the cube would
@@ -97,4 +100,6 @@ and continuation. Check numerical handling of the boundary separately.
 
 2026-12-19 — Step 1 proposed documentation revision: provenance, review
 references and exact-scope formal mapping; no change to the claim statement
-or its status. Maintainer approval pending.
+or its status (PR 244, since merged).
+
+2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.
