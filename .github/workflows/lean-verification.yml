@@ -9,6 +9,7 @@ on:
       - 'lakefile.toml'
       - 'lake-manifest.json'
       - 'tools/verify_lean.py'
+      - 'tools/lean-audit-inventory.json'
       - 'tests/test_verify_lean.py'
       - '.github/workflows/lean-verification.yml'
   push:
@@ -20,6 +21,7 @@ on:
       - 'lakefile.toml'
       - 'lake-manifest.json'
       - 'tools/verify_lean.py'
+      - 'tools/lean-audit-inventory.json'
       - 'tests/test_verify_lean.py'
       - '.github/workflows/lean-verification.yml'
   workflow_dispatch:
@@ -55,6 +57,30 @@ jobs:
           tar -xzf elan-x86_64-unknown-linux-gnu.tar.gz
           ./elan-init -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Test actual Lean admitted-proof diagnostic
+        shell: bash
+        run: |
+          python - <<'PYTEST'
+          import subprocess
+          import tempfile
+          from pathlib import Path
+          from tools import verify_lean as v
+
+          v.check_lean_version(subprocess.check_output(["lean", "--version"], text=True))
+          with tempfile.TemporaryDirectory(dir="lean-audit") as d:
+              path = Path(d) / "AdmissionProbe.lean"
+              for proof in ("sorry", "by admit"):
+                  path.write_text(f"theorem probe : False := {proof}\n", encoding="utf-8")
+                  p = subprocess.run(["lean", str(path)], text=True, stdout=subprocess.PIPE,
+                                     stderr=subprocess.STDOUT, check=True)
+                  print(p.stdout, flush=True)
+                  try:
+                      v.check_admitted_warnings(p.stdout, "AdmissionProbe")
+                  except v.VerificationError:
+                      print("Rejected the actual Lean admitted-proof warning", flush=True)
+                  else:
+                      raise SystemExit("Admitted-proof diagnostic escaped detection")
+          PYTEST
       - name: Rebuild standalone modules and audit declaration axioms
         run: python tools/verify_lean.py --output lean-audit/full
       - name: Preserve verification logs and reports
