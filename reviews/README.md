@@ -34,3 +34,5 @@ Independent reviews of The Objectiva under the participant protocol
 | 2026-12-19 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-20-claude-review-4.md](2026-12-20-claude-review-4.md) (Step 2 Lean verification, PR 249) | main @ `214bbb4` | EXPOSED |
 | 2026-12-19 | Gemini | Alternative and interdisciplinary | [2026-12-19-gemini-review-3.md](2026-12-19-gemini-review-3.md) (Step 2 Lean verification, PR 249) | main @ `214bbb4` | EXPOSED |
 | 2026-12-20 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-20-claude-review-5.md](2026-12-20-claude-review-5.md) (Step 2 corrective revision, PR 252) | `ddedb1a` | EXPOSED |
+| 2026-12-20 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-20-claude-review-6.md](2026-12-20-claude-review-6.md) (Step 3 checkpoints, PR 254) | `0db8321` | EXPOSED |
+| 2026-12-20 | Gemini | Alternative and interdisciplinary | [2026-12-20-gemini-review-4.md](2026-12-20-gemini-review-4.md) (Step 3 checkpoints, PR 254) | `0db8321` | EXPOSED |
