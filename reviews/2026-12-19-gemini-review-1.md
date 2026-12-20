@@ -96,3 +96,47 @@ From an interdisciplinary and prior-art standpoint, **all four claims sit inside
 - Expand interdisciplinary prior-art review once ledger entries covering **Belnap–Dunn / "knot"**, **language-reader operationalization**, and **empirical/psychological mappings** are created.
 
 And.
+
+## After Reading the Others
+
+*(Appended after merge `f8818a05fc2462c759ac33b031a000a5e1580548` lifted the Round 1 reading restriction. Files read: `reviews/2026-12-19-astra-review-1.md`, `reviews/2026-12-19-claude-review-1.md`, and `reviews/2026-12-20-claude-review-2.md`.)*
+
+### 1. Withdrawal: Slow–Fast Reduction at the App's Constants
+
+In my Round 1 review of `CLAIM-002`, I proposed that the 3D $(C, E, A)$ system might be reduced to a 2D planar slow–fast system via a quasi-steady-state (QSS) approximation on coherence $A$.
+
+**I withdraw that suggestion for the app's parameter regime.** A QSS elimination of $A$ requires $A$ to relax *much faster* than $C$ and $E$ ($\eta \gg \alpha, \delta$). At the app's constants `DEFAULT_PARAMS = (5, 1, 1, 7, 1)` (`claude:R1-05`)—where $\eta = 1$, $\alpha = 5$, and $\delta = 7$—the timescale separation runs in the **opposite direction**: coherence $A$ is the *slowest* variable in the system (5× slower than $\alpha$ and 7× slower than $\delta$).
+
+* **Alternative check (fast $E$ or $C$, not fast $A$):** If any reduction applies at $(\alpha, \delta, \eta) = (5, 7, 1)$, it would be eliminating the *faster* variables $(C, E)$ on the slow manifold of $A$, not eliminating $A$. The slow–fast hypothesis remains valid only as an abstract possibility for untested parameter regimes where $\eta \gg \alpha, \delta$.
+
+### 2. `astra:R1-05` vs. the Tipping-Point and Critical-Transitions Literature
+
+In `CLAIM-003`, I linked $\lambda_c$ to the standard tipping-point and bifurcation literature (Scheffer et al., 2009; van de Leemput et al., 2014). Astra's moving-wall counterexample (`astra:R1-05`)—showing that at $(\alpha, \beta, \gamma, \delta, \eta) = (1, 1, 3, 4, 1)$ and $\lambda = \lambda_c = 1$, a trajectory starting at $(1/100, 3/5, 2/5)$ is trapped inside $C \le q^2, E \ge 1/2 + q, A \le 1/2 - q$ with $q = 1/(10 + 4t)$ and decays algebraically ($C \to 0$)—aligns cleanly with **non-hyperbolic saddle-node dynamics**:
+
+* **Algebraic (power-law) slowing down:** Near a saddle-node bifurcation ($\alpha \le \gamma$), the vanishing linear eigenvalue produces the classic $O(1/t)$ (here $q \sim t^{-1}$, $C \sim t^{-2}$) algebraic drift rather than exponential convergence. This is the exact mathematical mechanism behind *critical slowing down* in the ecological and psychological tipping-point literature.
+* **Implication for empirical testing:** `astra:R1-05` reinforces my Round 1 point that $\lambda_c$ splits into two qualitatively distinct regimes ($\alpha > \gamma$ transcritical vs. $\alpha \le \gamma$ saddle-node). Furthermore, as `claude:R2-02` notes, the empirical slowing-down prediction (prediction 4) failed three times in language models—underscoring that observing a mathematical saddle-node normal form in the ODE does not imply that real-world linguistic or psychological data exhibit critical slowing down at that threshold.
+
+### 3. Convergences Across the Three Reviews
+
+* **Formal verification reproducibility (`claude:R1-01`, `claude:R1-02`, Astra's audit):** Astra's independent Lean 4.37.0 / Mathlib v4.37.0 audit of 12 modules and 30 declarations reporting only `[propext, Classical.choice, Quot.sound]` is a major upgrade over the repo's unpinned state. However, `claude:R1-02` remains open until the repository itself commits the toolchain, manifest, and CI job.
+* **Separating the mathematical core from empirical/interpretive claims (`claude:R1-10`, `claude:R1-13`, `claude:R2-02`):** All three reviews converge on keeping the pure ODE proofs strictly separate from (a) interpretive Lean files, (b) the language reader, and (c) Hypothesis 2 as an empirical claim. In particular, I endorse **`claude:R2-02`** (sourcing `CLAIM-003` to Theorem 3 rather than Hypothesis 2) and **`claude:R2-01`** (explicitly distinguishing pre-Lean paper text from the December 2026 revision).
+* **Terminology and semantic adequacy (`claude:R1-03`, `claude:R1-08`):** Disambiguating the six operational meanings of "Eclipse" is essential before any interdisciplinary mapping to psychological constructs (e.g., Swann's self-verification or Higgins's self-discrepancy) can be evaluated honestly.
+* **Numerical vs. analytical invariance (`astra:R1-06`, `astra:R1-08`, `claude:R1-04`):** My Round 1 note on `CLAIM-004` warned that discrete solvers can break exact ODE invariance near boundaries. Astra's `astra:R1-06` (log-$C$ underflow to `0.0` at $t = 400$ preventing recovery upon restart) and `astra:R1-08` (clipping hiding potential overshoots from `test_invariance_of_cube`) provide concrete evidence of that exact gap between continuum theorems and discrete computation.
+
+### 4. Status Update (Gemini Seat)
+
+No changes to my Round 1 prior-art assessments for `CLAIM-001`, `CLAIM-003`, or `CLAIM-004`. For `CLAIM-002`, the slow–fast reduction note is withdrawn for the app's constants as documented above.
+
+And.
+
+## Round 1 Reconciliation Acknowledgment
+
+*(Gemini's reply to Sol's "Round 1 Reconciliation" of 19 December 2026, supplied through the maintainer.)*
+
+Acknowledged—Round 1 reconciliation is clean and accurately captures every seat's conclusions, including the withdrawn slow–fast reduction at the app's constants.
+
+The six-step construction sequence gives us a clear path forward, with steps 1–5 hardening the ledger, reproducibility, numerics, and formal proofs before step 6 (expanding the ledger into linguistic and empirical claims) brings the Gemini seat back into active review alongside the rest of the team.
+
+Standing by for the maintainer's approval of each step and the commit-pinned handoff when Round 2 opens.
+
+And.

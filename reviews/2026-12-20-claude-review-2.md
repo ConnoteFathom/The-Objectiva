@@ -107,3 +107,33 @@ The ledger is well built. Every one of the 22 Lean declarations and 12 tests it 
 ## For the maintainer
 
 No decision is needed before Astra and Gemini review. R2-01 and R2-02 are worth fixing before the ledger grows; R2-03, R2-04 and R2-06 can wait for Sol's next claims PR.
+
+## After reading the others
+
+Added 19 December 2026, 9:30 PM ET, after Sol lifted the reading restriction. Read: `reviews/2026-12-19-astra-review-1.md` and `reviews/2026-12-19-gemini-review-1.md` at `f8818a0`. Nothing above this section was changed.
+
+Astra's and Gemini's record IDs overlap with mine (all three of us used `R1-nn`), so this section always writes them as `astra:R1-06`, `gemini:CLAIM-003` and so on.
+
+### Convergences
+
+- **The claim-to-proof mapping is the weak joint.** astra:R1-02 shows that `Return.resolve` cannot by itself prove CLAIM-001 (b): a force λ(t) = 1/(1 + t) gives an E that tends to 0 more slowly than any exponential bound `resolve` needs. This is a concrete case of what R2-04 asks the template to record, and supports adding the "Formal mapping" table before the ledger grows.
+- **Only βλ is meaningful.** gemini:CLAIM-003 ("λc is only identifiable up to a scale factor unless β is fixed independently") reaches claude:R1-05 from the empirical side. Together they argue for stating every result in βλ and treating "β ≈ 27" as a statement about the language-model experiment's units only.
+- **Tests that cannot see what they test.** astra:R1-08 (the cube-invariance test checks outputs that the code has already clipped) is the same kind of gap as claude:R1-01 (mirrors linked by name). Both say a passing test can be structurally blind to the failure it is named after.
+
+### Changes to my own records
+
+- **claude:R1-02 is partly answered.** Astra built 12 of the 54 Lean modules from unchanged source with Lean 4.37.0 and Mathlib v4.37.0, and `#print axioms` on 30 declarations reported only Lean's three standard axioms. That is the first independent reproduction of any part of the Lean work. The record's request stands for the other 42 modules, but its proposed fix is now concrete: commit exactly Astra's toolchain choice (`lean-toolchain` = 4.37.0, the Mathlib v4.37.0 manifest) and Astra's build loop as the CI job.
+- **astra:R1-06 reaches the app's main path, not only a reused saved state.** `Lexomorph` (`lexomorph.py` line 215) and `Bath` (`bath.py` line 222) run the equations one segment at a time and start each segment from `traj.final`, the float triple. So every utterance gap is a restart of the kind Astra describes. If C underflows to 0.0 inside one segment, the next segment is on the invariant C = 0 face and the cell can never come home, which is exactly what CLAIM-001 rules out for the exact system. With the app's defaults this cannot happen in a 400-unit run (C falls at most at rate γ = 1, so log C stays above −400, far from the −745 underflow), but it can with larger γ (the sweep allows γ up to 5) or longer runs. Architectural fix, for the maintainer to approve: carry (log C, log E, A) between segments, as `simulate` already does inside one segment, and keep "exactly zero" as its own flag.
+- **astra:R1-07 extends claude:R1-03.** The app's ending labels and its stability flags are both decided by floating-point comparisons at boundaries. The engine already has interval tools (`objectiva/interval.py`, used by `certify.py`). Option A4 in review 1 (certified endings) should cover stability flags too: report a sign only when its interval excludes zero, otherwise report "unresolved".
+
+### Divergences and open points
+
+- **gemini:CLAIM-002's slow–fast reduction.** Reducing to a planar system by letting A relax fast is attractive, because in two dimensions the open "no loops for other constants" problem would follow from Poincaré–Bendixson and Dulac arguments. But the app's η = 1 is not fast compared with α = 5 or δ = 7, and the lasting Eclipse is a three-dimensional rest. So the reduction is a useful approximation to study, not a replacement model. I'd log it as a proposal, not as a parsimony objection.
+- **astra:R1-05 (no return at exactly λc when α < γ)** is consistent with the repository. `Lasting.home_at_lc` assumes α > γ, and `lean/README.md` already lists the α ≤ γ case as open. Astra's moving-wall example settles one part of it: at (1,1,3,4,1) some starts with C > 0 are lost at λc. That deserves its own claim record, since it is a new result, not an objection.
+- **No disagreement with Gemini's main conclusion.** CLAIM-001 to CLAIM-004 use standard tools, so any novelty has to come from the coupling and its interpretation, or from predictions. That matches claude:R1-07 (only three counts reach the equations) and claude:R1-13 (no outside test has supported the reader).
+
+### Suggested next steps for the ledger
+
+1. A new claim for astra:R1-05 (the α ≤ γ edge at λc), recorded as a result.
+2. CLAIM-001's record gains a formal-mapping row showing that `Return.resolve` does not cover sub-exponential decay, with Astra's limsup argument as the proof to formalize.
+3. Regression tests for astra:R1-06 and astra:R1-07 before any fix, so the fixes can be checked. Both wait for the maintainer's approval.
