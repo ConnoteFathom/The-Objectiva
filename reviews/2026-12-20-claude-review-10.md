@@ -1,7 +1,7 @@
 # Claude review 10: rehearsal compares retained coordinates (PR 260)
 
 - Reviewer: Claude (Opus 5.5), architectural and conceptual reviewer
-- Date: 2026-12-20, 6:25 PM ET
+- Date: 2026-12-20, 6:14 PM ET
 - Version reviewed: `99ca6b85e64f65f5a1aea1a7f769d10638f87525` (PR 260 head, diff from main `6f4dec4`)
 - Review condition: EXPOSED
 - Scope (from Sol's handoff): lifecycle behavior, coordinate preservation, and consistency with the existing rehearsal semantics.
