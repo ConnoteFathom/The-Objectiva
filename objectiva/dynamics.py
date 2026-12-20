@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import cmath
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable
 
 Force = float | Callable[[float], float]
@@ -370,13 +370,90 @@ _B5 = (35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84, 0)
 _B4 = (5179 / 57600, 0, 7571 / 16695, 393 / 640, -92097 / 339200, 187 / 2100, 1 / 40)
 
 
+def _log_or_zero(value: float) -> float | None:
+    return None if value == 0 else math.log(value)
+
+
+def _unit(value: float) -> float:
+    return min(max(value, 0.0), 1.0)
+
+
+@dataclass(frozen=True)
+class Checkpoint:
+    """Continuation state, not a displayed (C, E, A) triple.
+
+    For logarithmically integrated coordinates, None means the zero face;
+    every finite nonpositive logarithm represents a positive component, even
+    if exp rounds to zero. Restoration integrates C directly: in that mode
+    linear_c holds the represented C and log_c is None. It does not certify
+    an exact zero of the mathematical restored system.
+    """
+    log_c: float | None
+    log_e: float | None
+    a: float
+    linear_c: float | None = None
+
+    def __post_init__(self) -> None:
+        def valid(value, lo, hi) -> bool:
+            return (isinstance(value, (int, float)) and not isinstance(value, bool)
+                    and math.isfinite(value) and lo <= value <= hi)
+
+        for name in ("log_c", "log_e"):
+            value = getattr(self, name)
+            if value is not None and not valid(value, -math.inf, 0):
+                raise ValueError(f"{name} must be None or a finite nonpositive logarithm")
+        if not valid(self.a, 0, 1):
+            raise ValueError("checkpoint A must lie in [0, 1]")
+        if self.linear_c is not None:
+            if self.log_c is not None or not valid(self.linear_c, 0, 1):
+                raise ValueError("linear C must lie in [0, 1] and have no separate log C")
+
+    @classmethod
+    def from_state(cls, state: State, *, linear: bool = False) -> Checkpoint:
+        C, E, A = state
+        if not all(0 <= x <= 1 for x in state):
+            raise ValueError("initial state must lie in [0, 1]^3")
+        return cls(None if linear else _log_or_zero(C), _log_or_zero(E), A,
+                   C if linear else None)
+
+    @property
+    def state(self) -> State:
+        """The rounded triple for display and ordinary numerical comparisons."""
+        C = (self.linear_c if self.linear_c is not None else
+             0.0 if self.log_c is None else math.exp(self.log_c))
+        return C, 0.0 if self.log_e is None else math.exp(self.log_e), self.a
+
+    @property
+    def has_c(self) -> bool:
+        return self.linear_c > 0 if self.linear_c is not None else self.log_c is not None
+
+    def with_updates(self, *, c: float | None = None, e: float | None = None,
+                     a: float | None = None) -> Checkpoint:
+        """An intentional coordinate edit; retain unedited logarithms."""
+        if not all(0 <= x <= 1 for x in (c, e, a) if x is not None):
+            raise ValueError("updated coordinates must lie in [0, 1]")
+        changes = {}
+        if c is not None:
+            if self.linear_c is not None:
+                changes["linear_c"] = c
+            else:
+                changes["log_c"] = _log_or_zero(c)
+        if e is not None:
+            changes["log_e"] = _log_or_zero(e)
+        if a is not None:
+            changes["a"] = a
+        return replace(self, **changes)
+
+
 @dataclass
 class Trajectory:
     t: list[float]
     states: list[State]
+    checkpoint: Checkpoint | None = None
 
     @property
     def final(self) -> State:
+        """Rounded final triple; use checkpoint, not final, to resume a run."""
         return self.states[-1]
 
 
@@ -408,26 +485,49 @@ def _dopri(f: Callable[[float, list[float]], list[float]], y: list[float], t_end
     return ts, ys
 
 
-def _log_vars(s0: State) -> tuple[list[float], Callable[[list[float]], State], bool, bool]:
-    C0, E0, A0 = s0
-    if not all(0 <= x <= 1 for x in s0):
-        raise ValueError("initial state must lie in [0, 1]^3")
-    zc, ze = C0 == 0, E0 == 0
-    y = [math.log(C0) if not zc else 0.0, math.log(E0) if not ze else 0.0, A0]
+def _log_vars(s0: State | Checkpoint) -> tuple[list[float], Callable[[list[float]], State], bool, bool]:
+    cp = s0 if isinstance(s0, Checkpoint) else Checkpoint.from_state(s0)
+    lc = _log_or_zero(cp.linear_c) if cp.linear_c is not None else cp.log_c
+    le = cp.log_e
+    zc, ze = lc is None, le is None
+    y = [0.0 if zc else lc, 0.0 if ze else le, cp.a]
 
     def unpack(y: list[float]) -> State:
         return (0.0 if zc else math.exp(min(y[0], 0.0)),
                 0.0 if ze else math.exp(min(y[1], 0.0)),
-                min(max(y[2], 0.0), 1.0))
+                _unit(y[2]))
 
     return y, unpack, zc, ze
 
 
-def simulate(p: Params, s0: State, lam: Force, t_end: float, rtol: float = 1e-10,
+def _linear_vars(s0: State | Checkpoint) -> tuple[list[float], bool]:
+    """C is represented directly when restoration can revive the zero face."""
+    cp = s0 if isinstance(s0, Checkpoint) else Checkpoint.from_state(s0, linear=True)
+    C = cp.state[0]
+    if C == 0 and cp.log_c is not None:
+        raise ValueError("positive checkpoint C underflows in the direct-C restoration solver")
+    ze = cp.log_e is None
+    return [C, 0.0 if ze else cp.log_e, cp.a], ze
+
+
+def _checkpoint(y: list[float], zc: bool, ze: bool, *, linear: bool = False) -> Checkpoint:
+    # Use the same cube projection as the displayed output, but do not
+    # exponentiate the logarithms. The checkpoint belongs to t[-1].
+    if not all(math.isfinite(x) for x in y):
+        raise ValueError("cannot checkpoint a nonfinite integration state")
+    return Checkpoint(None if linear or zc else min(y[0], 0.0),
+                      None if ze else min(y[1], 0.0), _unit(y[2]),
+                      _unit(y[0]) if linear else None)
+
+
+def simulate(p: Params, s0: State | Checkpoint, lam: Force, t_end: float, rtol: float = 1e-10,
              atol: float = 1e-12, max_steps: int = 2_000_000) -> Trajectory:
     """Adaptive RK in the variables (ln C, ln E, A), as in the paper's numerical checks.
 
     The faces C = 0 and E = 0 are invariant, so a zero component stays exactly zero.
+    Pass a previous trajectory's checkpoint to continue without rounding its
+    logarithms. Force callbacks are still evaluated in local time from zero;
+    shift a moving force by the elapsed time when continuing that schedule.
     """
     y, unpack, zc, ze = _log_vars(s0)
 
@@ -441,7 +541,7 @@ def simulate(p: Params, s0: State, lam: Force, t_end: float, rtol: float = 1e-10
         ]
 
     ts, ys = _dopri(f, y, t_end, rtol, atol, max_steps)
-    return Trajectory(ts, [unpack(y) for y in ys])
+    return Trajectory(ts, [unpack(y) for y in ys], _checkpoint(ys[-1], zc, ze))
 
 
 # --- Rivals and rehearsal (optional extensions, not in the paper) --------------
@@ -502,7 +602,7 @@ def rhs_rivals(p: Params, states: list[State], lam: float, rivals: list[list[int
     return out
 
 
-def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, rivals: list[list[int]],
+def simulate_rivals(p: Params, states: list[State | Checkpoint], lam: Force, t_end: float, rivals: list[list[int]],
                     kappa: float = KAPPA, rho: float = RHO, rtol: float = 1e-10, atol: float = 1e-12,
                     max_steps: int = 2_000_000, links: list[list[int]] | None = None,
                     omega: float = OMEGA, kappa_r: float = KAPPA_R) -> list[Trajectory]:
@@ -532,15 +632,15 @@ def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, ri
     if len(links) != len(states) or any(j == i or not 0 <= j < len(states) or i not in links[j]
                                         for i, r in enumerate(links) for j in r):
         raise ValueError("links must list, for each cell, the other cells it is linked to, both ways")
+    if kappa_r > 0 and any(links):
+        return _simulate_shared(p, states, lam, t_end, rivals, kappa, rho, links, omega, kappa_r,
+                                rtol, atol, max_steps)
+
     packed = [_log_vars(s) for s in states]
     y0 = [x for y, *_ in packed for x in y]
 
     def cells(y: list[float]) -> list[State]:
         return [unpack(y[3 * k:3 * k + 3]) for k, (_, unpack, _, _) in enumerate(packed)]
-
-    if kappa_r > 0 and any(links):
-        return _simulate_shared(p, states, lam, t_end, rivals, kappa, rho, links, omega, kappa_r,
-                                rtol, atol, max_steps)
 
     def f(t: float, y: list[float]) -> list[float]:
         ss = cells(y)
@@ -558,7 +658,9 @@ def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, ri
 
     ts, ys = _dopri(f, y0, t_end, rtol, atol, max_steps)
     per_time = [cells(y) for y in ys]
-    return [Trajectory(ts, [row[k] for row in per_time]) for k in range(len(states))]
+    return [Trajectory(ts, [row[k] for row in per_time],
+                       _checkpoint(ys[-1][3 * k:3 * k + 3], packed[k][2], packed[k][3]))
+            for k in range(len(states))]
 
 
 
@@ -573,13 +675,14 @@ def simulate_rivals(p: Params, states: list[State], lam: Force, t_end: float, ri
 # restoration helps, rivals compete. With kappa_r = 0 each cell is the paper's.
 # Proved in lean/Confinite.lean.
 
-def _simulate_shared(p: Params, states: list[State], lam: Force, t_end: float, rivals: list[list[int]],
+def _simulate_shared(p: Params, states: list[State | Checkpoint], lam: Force, t_end: float, rivals: list[list[int]],
                      kappa: float, rho: float, links: list[list[int]], omega: float, kappa_r: float,
                      rtol: float, atol: float, max_steps: int) -> list[Trajectory]:
     """simulate_rivals with restoration on the links: C as it is (clamped to [0, 1]), E in ln E."""
     m = [[1.0 if j in links[i] else 0.0 for j in range(len(states))] for i in range(len(states))]
-    zero_e = [s[1] == 0 for s in states]
-    y0 = [x for s, ze in zip(states, zero_e) for x in (s[0], 0.0 if ze else math.log(s[1]), s[2])]
+    packed = [_linear_vars(s) for s in states]
+    zero_e = [ze for _, ze in packed]
+    y0 = [x for y, _ in packed for x in y]
 
     def cells(y: list[float]) -> list[State]:
         return [(min(max(y[3 * k], 0.0), 1.0), 0.0 if ze else math.exp(min(y[3 * k + 1], 0.0)),
@@ -600,7 +703,9 @@ def _simulate_shared(p: Params, states: list[State], lam: Force, t_end: float, r
 
     ts, ys = _dopri(f, y0, t_end, rtol, atol, max_steps)
     per_time = [cells(y) for y in ys]
-    return [Trajectory(ts, [row[k] for row in per_time]) for k in range(len(states))]
+    return [Trajectory(ts, [row[k] for row in per_time],
+                       _checkpoint(ys[-1][3 * k:3 * k + 3], False, zero_e[k], linear=True))
+            for k in range(len(states))]
 
 
 def restore(states: list[State], m: list[list[float]], kappa_r: float, i: int) -> float:
@@ -619,7 +724,7 @@ def rhs_restored(p: Params, states: list[State], lam: float, m: list[list[float]
     return out
 
 
-def simulate_restored(p: Params, states: list[State], lam: Force, t_end: float,
+def simulate_restored(p: Params, states: list[State | Checkpoint], lam: Force, t_end: float,
                       m: list[list[float]], kappa_r: float, rtol: float = 1e-10,
                       atol: float = 1e-12, max_steps: int = 2_000_000) -> list[Trajectory]:
     """Run a network of respectives with restoration; one trajectory per cell, on shared
@@ -629,10 +734,9 @@ def simulate_restored(p: Params, states: list[State], lam: Force, t_end: float,
         raise ValueError("kappa_r and every m[i][j] must be 0 or more")
     if len(m) != len(states) or any(len(row) != len(states) for row in m):
         raise ValueError("m must give a share for every pair of cells")
-    if not all(0 <= x <= 1 for s in states for x in s):
-        raise ValueError("initial states must lie in [0, 1]^3")
-    zero_e = [s[1] == 0 for s in states]
-    y0 = [x for s, ze in zip(states, zero_e) for x in (s[0], 0.0 if ze else math.log(s[1]), s[2])]
+    packed = [_linear_vars(s) for s in states]
+    zero_e = [ze for _, ze in packed]
+    y0 = [x for y, _ in packed for x in y]
 
     def cells(y: list[float]) -> list[State]:
         return [(min(max(y[3 * k], 0.0), 1.0), 0.0 if ze else math.exp(min(y[3 * k + 1], 0.0)),
@@ -652,7 +756,9 @@ def simulate_restored(p: Params, states: list[State], lam: Force, t_end: float,
 
     ts, ys = _dopri(f, y0, t_end, rtol, atol, max_steps)
     per_time = [cells(y) for y in ys]
-    return [Trajectory(ts, [row[k] for row in per_time]) for k in range(len(states))]
+    return [Trajectory(ts, [row[k] for row in per_time],
+                       _checkpoint(ys[-1][3 * k:3 * k + 3], False, zero_e[k], linear=True))
+            for k in range(len(states))]
 
 def net_fates(states: list[State], m: list[list[float]], kappa_r: float = 1.0) -> list[str]:
     """The three fates of lean/NetFates.lean, read off the links and the starting holds.

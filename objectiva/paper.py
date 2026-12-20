@@ -21,7 +21,7 @@ from typing import Callable, Iterable
 
 from .certify import certify, certify_outward
 from .dynamics import (
-    Params, State, classify, contradiction_entropy, eclipse_equilibria, eigenvalues3, in_no_return,
+    Checkpoint, Params, State, classify, contradiction_entropy, eclipse_equilibria, eigenvalues3, in_no_return,
     in_return_r1, in_return_r2, jacobian, lambda_c, pos, rhs, simulate, t_eps_a_posteriori, t_eps_a_priori,
 )
 
@@ -90,12 +90,22 @@ def _map(fn: Callable, args: Iterable, jobs: int) -> list:
 
 def end_state(p: Params, s0: State, lam, t_end: float = 2000.0, t_max: float = 200_000.0) -> tuple[State, str]:
     """Run until the field vanishes (an equilibrium is reached), extending the horizon if needed."""
-    s, t = s0, 0.0
+    start: State | Checkpoint = s0
+    t = 0.0
     while True:
-        s = simulate(p, s, lam, t_end).final
-        t += t_end
+        # A continued moving force uses the same absolute clock. Preserve
+        # positive log coordinates rather than restarting from a display zero.
+        shifted = (lambda local, offset=t: lam(offset + local)) if callable(lam) else lam
+        tr = simulate(p, start, shifted, t_end)
+        s = tr.final
+        if tr.checkpoint is None:
+            raise RuntimeError("integration did not provide a continuation checkpoint")
+        start = tr.checkpoint
+        t += tr.t[-1]
         if max(abs(x) for x in rhs(p, s, lam if not callable(lam) else lam(t))) < 1e-9 or t >= t_max:
             return s, classify(s, tol=1e-3)
+        if tr.t[-1] < t_end:
+            raise RuntimeError("integration stopped before the requested horizon")
         t_end *= 4
 
 
