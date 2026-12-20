@@ -69,6 +69,11 @@ class Cell:
     def has_hold(self) -> bool:
         return self._checkpoint.has_c if self._checkpoint is not None else self.state[0] > 0
 
+    @property
+    def c_exceeds_e(self) -> bool:
+        return (self._checkpoint.c_exceeds_e if self._checkpoint is not None
+                else self.state[0] > self.state[1])
+
     def finish(self, trajectory: Trajectory) -> None:
         self.state = trajectory.final
         self._checkpoint = trajectory.checkpoint
@@ -187,7 +192,7 @@ class Lexomorph:
 
     def rehearse(self) -> list[str]:
         """Hear each self-description the speaker holds (C > E) restated once."""
-        held = [a for a, c in self.cells.items() if c.state[0] > c.state[1]]
+        held = [a for a, c in self.cells.items() if c.c_exceeds_e]
         for a in held:
             cell = self.cells[a]
             self._move(cell, 1, 0, 0)

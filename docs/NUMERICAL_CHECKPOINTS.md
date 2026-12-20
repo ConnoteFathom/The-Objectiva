@@ -263,8 +263,9 @@ unchanged. The original [full run](../experiments/paper-checks.md) and any
 numerical results depending on the previous stopping method are potentially
 affected until rerun and reviewed.
 
-Rehearsal's hidden ordering (Astra:S3-02), the direct restoration solver
-limitation, and the full numerical rerun remain separate obligations.
+Rehearsal's hidden ordering (Astra:S3-02, addressed separately below),
+the direct restoration solver limitation, and the full numerical rerun
+were outside this correction.
 
 ### An attracting neighborhood, not just an equilibrium match (Astra:S3-01a)
 
@@ -333,6 +334,41 @@ Claude:R8-03 through R8-05 concern further reporting of unresolved checks
 and bisections; they remain separate nonblocking review proposals, not
 resolved by this change.
 
+## Rehearsal uses retained ordering (Astra:S3-02)
+
+Rehearsal's existing rule is strict C > E, not merely C > 0.
+At t = 800 in the moving-force example above, the displayed C and E
+are both zero, yet the retained log C is about -771.619 and log E
+about -793.351. The old comparison of rounded values returned no
+held attribute. The revised comparison selects the attribute and
+restates it once, applying the existing record increment to C.
+The E log, A, and conversation clock are unchanged by that record.
+
+When both coordinates use logs, ordering compares their retained
+logarithms directly. None denotes the zero face; any finite log
+represents a positive coordinate. Equal retained logs and two zero
+faces are not selected. This also distinguishes unequal positive
+coordinates that round to the same nonzero display value.
+
+In the direct-C restoration mode, C is the represented float, not a
+hidden log. A represented C of zero is not a hold, and a positive C
+exceeds an explicit zero E. For a positive C and finite E log, use
+the ordinary comparison if their displayed values differ. If the
+displayed values tie, compare log(C) with the retained log E;
+equality at that precision is not treated as strict inequality.
+This mixed-mode comparison is limited by the precision of the
+represented C and the floating-point logarithm. It cannot recover
+ordering already lost in the direct solver or discarded checkpoints.
+Cells without checkpoints continue to use their ordinary state triples.
+
+The same selection applies to the Bath's GOD operation and the web
+replay because both delegate to rehearsal. No equation, record
+increment, restoration integration, equilibrium classification,
+or other cell selection rule changes. This is a numerical behavior
+correction, not a claim about psychological holds. The direct
+restoration solver limitation and full published numerical rerun
+remain open, and Step 4 requires separate authorization.
+
 ## Regression evidence
 
 `python -m unittest -v tests.test_checkpoints` tests the original
@@ -344,6 +380,9 @@ mode change, the room's refusal and explicit retry, and the constant-force
 near-critical extension. The S3-01 regressions include all seven near-critical
 forces, a constrained horizon, moving-force recovery, explicit zero and
 positive hidden C, threshold equality branches, incomplete integration,
-and unresolved kick bisection. `tests.test_web` checks the HTTP error and new
-prediction with restoration disabled, in both playback and non-playback
-paths. Independent review and the full Python suite remain separate checks.
+and unresolved kick bisection. The S3-02 tests cover the original
+moving-force case, strict logarithmic ordering, ties including nonzero
+subnormals, exact zeros, direct-C mode, explicit state replacement and
+multi-speaker rehearsal. `tests.test_web` checks the HTTP error and new
+prediction with restoration disabled, and the GOD rehearsal of a
+hidden hold, in both playback and non-playback paths. Independent review and the full Python suite remain separate checks.

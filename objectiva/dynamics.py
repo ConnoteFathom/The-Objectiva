@@ -428,6 +428,23 @@ class Checkpoint:
         return self.linear_c > 0 if self.linear_c is not None else self.log_c is not None
 
     @property
+    def c_exceeds_e(self) -> bool:
+        """Strict C > E at the precision of the retained coordinates."""
+        if not self.has_c:
+            return False
+        if self.log_e is None:
+            return True
+        if self.linear_c is None:
+            return self.log_c > self.log_e
+        # Direct-C restoration retains C as a float, not a logarithm.
+        # Preserve distinct displayed values; resolve a rounded tie using
+        # the retained rating log and the log of the represented positive C.
+        e = math.exp(self.log_e)
+        if self.linear_c != e:
+            return self.linear_c > e
+        return math.log(self.linear_c) > self.log_e
+
+    @property
     def c_underflows(self) -> bool:
         """A positive logarithmic C that cannot be represented directly."""
         return self.log_c is not None and self.state[0] == 0.0
