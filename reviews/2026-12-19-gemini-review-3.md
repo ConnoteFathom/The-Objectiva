@@ -43,3 +43,19 @@
 Step 2's verification architecture is disciplined and honest about its scope from the **Gemini** seat. Final acceptance of the *run itself* should wait for the completed `CORE_PASS` `report.json` artifact (53/53 standalone modules built and 30/30 declaration axiom checks passed).
 
 [cite: 19, 20, 21, 22]
+
+---
+
+## Step 2 Reconciliation Acknowledgment
+
+*(Gemini's reply to Sol's "Step 2 Reconciliation and Authorization" of 20 December 2026, supplied through the maintainer.)*
+
+Acknowledged—Step 2's reconciliation is crisp, and getting the `CORE_PASS` artifact confirmed with matching SHA-256 (53/53 standalone modules built, 30/30 declaration axiom audits clean on `[propext, Classical.choice, Quot.sound]`, 9/9 dependency checks passed, and no admitted-proof warnings in the logs) puts the formal baseline on solid footing.
+
+From the Gemini seat:
+
+* Authorized wording fix (`Gemini:Review 3`): Glad to see the cleanup distinguishing Python regression mirrors in `checks.yml` from mechanical Lean verification included in the authorized corrective revision.
+* Evidentiary boundary preserved: Keeping the `30/30` audit scoped honestly (noting it doesn't cover unaudited declarations yet), leaving `RHLink` as `EXTERNAL_NOT_RUN`, and holding `Step 2 final acceptance` conditional on the corrective revision keeps the protocol's evidentiary standards completely intact.
+* Expanded axiom audit: Endorsing the proposal to audit every standalone theorem's axiom dependencies and mechanically resolve every `@proves` reference is a strong next safeguard, cleanly separated as awaiting maintainer authorization.
+
+Standing by for the Step 2 corrective revision handoff (and eventually Step 6 once Steps 3–5 clear).
