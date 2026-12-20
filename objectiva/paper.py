@@ -142,6 +142,90 @@ def _no_return_box(p: Params, cp: Checkpoint, lam: float) -> bool:
             and Fraction(p.delta) * (1 - a) * (1 - e) > Fraction(p.beta) * Fraction(lam))
 
 
+def _inside_box(state, box) -> bool:
+    return all(lo < x < hi for x, (lo, hi) in zip(state, box))
+
+
+def _eclipse_box(p: Params, state: State, lam: float):
+    """Find a contracting inward box containing the represented endpoint.
+
+    The candidate equilibrium is numerical. Check all box inequalities with
+    exact rationals of the supplied floats. Coordinates use the cooperative
+    order (C up, E down, A up), strictly inside 0 < C < E < 1, 0 < A < 1.
+    This does not enclose the error of the numerical trajectory.
+    """
+    a, b, g, d, eta = map(Fraction, (p.alpha, p.beta, p.gamma, p.delta, p.eta))
+    L = b * Fraction(lam)
+
+    def corner(s):
+        C, E, A = s
+        return (a * A * C * (1 - C) - g * E * C,
+                L * E - d * (1 - A) * (1 - E) * E,
+                eta * (1 - E + C - A))
+
+    def parabola_max(lo, hi):
+        if lo <= Fraction(1, 2) <= hi:
+            return Fraction(1, 4)
+        return max(lo * (1 - lo), hi * (1 - hi))
+
+    for root in eclipse_equilibria(p, lam):
+        if max(abs(x - y) for x, y in zip(state, root)) >= 1e-4:
+            continue
+        C, E, A = map(Fraction, root)
+        if not (0 < C < E < 1 and 0 < A < 1):
+            continue
+        # Positive-weight candidate from Lasting.eclipse_stable_of_neg.
+        # At an exact resting Eclipse these are the entries of kOrd.
+        P, Q = a * A * C, d * (1 - A) * E
+        K, G, U = d * E * (1 - E), g * C, a * C * (1 - C)
+        v = (U * eta + U * Q + eta * G + eta * (Q - K) + G * K,
+             eta * (K + P - U) + K * P,
+             eta * G + eta * P + eta * Q + P * Q)
+        if min(v) <= 0:
+            continue
+        scale = max(v)
+        v = tuple(x / scale for x in v)
+
+        for exponent in range(4, 13):
+            width = Fraction(1, 10 ** exponent)
+            box = tuple((x - width * w, x + width * w)
+                        for x, w in zip((C, E, A), v))
+            if not _inside_box(state, box):
+                break  # smaller boxes cannot contain this endpoint
+            (cl, ch), (el, eh), (al, ah) = box
+            if not (0 < cl < ch < el < eh < 1 and 0 < al < ah < 1):
+                continue
+            # Cooperative order bounds each face by its corresponding corner.
+            if not (all(x > 0 for x in corner((cl, eh, al)))
+                    and all(x < 0 for x in corner((ch, el, ah)))):
+                continue
+            # Entrywise upper bounds for the actual order-turned Jacobian
+            # throughout the entire box, not just at the estimated root.
+            M = (
+                (a * max(al * (1 - 2 * cl), ah * (1 - 2 * cl)) - g * el,
+                 g * ch, a * parabola_max(cl, ch)),
+                (0, -L + d * max((1 - al) * (1 - 2 * el),
+                                 (1 - ah) * (1 - 2 * el)),
+                 d * parabola_max(el, eh)),
+                (eta, eta, -eta),
+            )
+            if all(sum(m * w for m, w in zip(row, v)) < 0 for row in M):
+                # Strict negative weighted row sums imply contraction in
+                # the weighted maximum norm on this inward box.
+                return box
+    return None
+
+
+def _eclipse_persistence_sample(p: Params, end: State, lam: float) -> bool:
+    """Separate finite continuation from the accepted numerical endpoint."""
+    box = _eclipse_box(p, end, lam)
+    if box is None:
+        return False
+    followup = simulate(p, end, lam, 2000., rtol=1e-12, atol=1e-14)
+    return (followup.t[-1] >= 2000.
+            and all(_inside_box(s, box) for s in followup.states))
+
+
 def _numerical_end(p: Params, cp: Checkpoint, lam: float) -> str:
     """A candidate endpoint, with safeguards against false numerical endings.
 
@@ -168,11 +252,9 @@ def _numerical_end(p: Params, cp: Checkpoint, lam: float) -> str:
         if _no_return_box(p, cp, lam):
             return kind
     elif kind == "eclipse":
-        # Still a numerical equilibrium match, not a general stability
-        # certificate. Do not label a slowly moving saddle approach a
-        # resting Eclipse solely because E > C.
-        if any(max(abs(x - y) for x, y in zip(s, e)) < 1e-4
-               for e in eclipse_equilibria(p, lam)):
+        # Numerical proximity alone even accepts saddles. Require the
+        # represented state to be inside a checked attracting neighborhood.
+        if _eclipse_box(p, s, lam) is not None:
             return kind
     return "unresolved"
 
@@ -255,8 +337,9 @@ def _main_run(arg: tuple[int, int, int]) -> dict:
     out = {"above": lam >= lc, "kind": kind, "converged": kind != "unresolved",
            "H": contradiction_entropy(end) if end[0] + end[1] > 0 else None}
     if kind == "eclipse":
-        out["eclipse_match"] = any(max(abs(a - b) for a, b in zip(end, s)) < 1e-4
-                                   for s in eclipse_equilibria(p, lam))
+        # A separate continuation at tighter tolerances tests finite
+        # persistence, not convergence of the exact original trajectory.
+        out["eclipse_followup"] = _eclipse_persistence_sample(p, end, lam)
     cert = certify(p, s0, lam, h=1e-3, n_max=200_000)
     out["status"] = cert.status
     out["by"] = "theorem3" if cert.t_cert == 0.0 and "Theorem 3" in cert.reason else cert.reason[-3:-1]
@@ -293,17 +376,18 @@ def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
               all(r["converged"] for r in runs)),
         Check("Outcomes below the threshold", "Theorem 3, Prop. 3",
               "of 3,164 runs: 2,083 Asis, 1,076 Vanature, 5 persistent Eclipse",
-              f"of {len(below)} runs: {kinds['asis']} Asis, {kinds['vanature']} Vanature, {kinds['eclipse']} persistent Eclipse, {kinds['unresolved']} unresolved",
+              f"of {len(below)} runs: {kinds['asis']} Asis, {kinds['vanature']} Vanature, {kinds['eclipse']} attracting Eclipse candidates, {kinds['unresolved']} unresolved",
               None),
-        Check("Persistent Eclipses are the predicted equilibria", "Theorem 3",
+        Check("Attracting Eclipse candidates: separate finite continuation", "Theorem 3",
               "stable equilibria with C in 0.58-0.84, E in 0.95-0.98",
-              f"{len(eclipses)} found, {sum(r.get('eclipse_match', False) for r in eclipses)} match a computed equilibrium",
-              all(r.get("eclipse_match") for r in eclipses)),
+              f"{sum(r.get('eclipse_followup', False) for r in eclipses)} of {len(eclipses)} "
+              "remained in their checked boxes at sampled times for another 2000 units (tighter tolerances)",
+              all(r.get("eclipse_followup", False) for r in eclipses) if eclipses else None),
         Check("Entropy vanishes at resolved end states", "Prop. 2",
               "H < 1e-5 at Asis (once converged), < 1e-16 at Vanature",
               f"max H at Asis/Vanature ends = {max((r['H'] for r in resolved), default=0):.2g}",
               all(r["H"] < 1e-5 for r in resolved)),
-        Check("Entropy stays positive at persistent Eclipses", "Prop. 2",
+        Check("Entropy stays positive at classified Eclipse candidates", "Prop. 2",
               "H tends to 0.957-0.997 bits",
               f"H = {min(hs):.3f}-{max(hs):.3f} bits" if hs else "no persistent Eclipse in this sample",
               all(0 < h <= 1 for h in hs)),
@@ -317,9 +401,9 @@ def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
               f"Asis {statuses['Asis']} ({via['theorem3']} Theorem 3, {via['R2']} R2, {via['R1']} R1), "
               f"Vanature {statuses['Vanature']}, Undecided {statuses['Undecided']}",
               None),
-        Check("Undecided runs are the persistent Eclipses", "Step 3 §III",
+        Check("Undecided runs and attracting Eclipse candidates", "Step 3 §III",
               "the 5 Undecided runs were exactly the 5 persistent Eclipses",
-              f"{undecided_eclipse} of {statuses['Undecided']} Undecided are persistent Eclipses",
+              f"{undecided_eclipse} of {statuses['Undecided']} Undecided are attracting Eclipse candidates",
               None),
         Check("The certified box time T is honest", "Theorem 4 (b)",
               "exact time to the eps-box never exceeded T (median ratio 0.991)",

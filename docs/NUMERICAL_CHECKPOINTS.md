@@ -200,9 +200,9 @@ absolute derivative (less than 10⁻⁹) and also checks the proposed ending:
   displayed C is zero). The witness inequalities are checked rationally.
   An explicit zero C stays on its invariant face and is not promoted to a
   positive hold.
-- An Eclipse candidate needs a match within 10⁻⁴ of a computed Eclipse
-  equilibrium instead of E > C alone. This is still a numerical match,
-  **not** a nonlinear basin or stability certificate.
+- An Eclipse candidate needs more than a match within 10⁻⁴ of a
+  computed Eclipse equilibrium. The S3-01a correction below requires an
+  inward, contracting neighborhood containing the represented endpoint.
 
 These additional conditions are numerical checks on the represented
 trajectory, not certified enclosures of the exact path. In particular the
@@ -265,6 +265,73 @@ affected until rerun and reviewed.
 
 Rehearsal's hidden ordering (Astra:S3-02), the direct restoration solver
 limitation, and the full numerical rerun remain separate obligations.
+
+### An attracting neighborhood, not just an equilibrium match (Astra:S3-01a)
+
+The first submission of PR #258 accepted a small derivative and proximity
+to a computed Eclipse equilibrium. Claude:R8-02 and Astra:S3-01a showed why
+that was insufficient: the equilibrium finder also returns saddles. At
+`Params(.3, .1, .1, .4, .1)`, λ = .747, the resting candidate is
+approximately `(.001413308, .750794329, .250618978)` and has a positive
+stability eigenvalue of about .00059123. The two initial conditions found
+by adding ±10⁻⁷ to its C coordinate have different long-run outcomes.
+
+| Perturbation | First PR #258 submission at 2000 | Corrected, budget 2000 | Corrected, budget 60000 |
+| --- | --- | --- | --- |
+| +10⁻⁷ | Eclipse | unresolved | Asis |
+| −10⁻⁷ | Eclipse | unresolved | Vanature |
+
+The new Eclipse guard seeks a small rectangular box around a computed
+root, with the **represented endpoint strictly inside**. It uses the
+cooperative coordinate order (C, −E, A) on a box strictly inside the
+smooth region 0 < C < E < 1, 0 < A < 1. The positive-weight candidate
+is taken from the weight construction in `Lasting.eclipse_stable_of_neg`.
+For each proposed box:
+
+- The field at its lower corner must strictly point upward, and at its
+  upper corner strictly point downward in that coordinate order. By
+  cooperativity these imply inward-pointing faces.
+- Entrywise upper bounds on the actual order-turned Jacobian throughout
+  the box must have strictly negative row sums **after multiplication by
+  the positive weights**. This is a weighted maximum-norm contraction
+  check; an isolated estimate of an eigenvalue is not enough.
+- All these witness inequalities are calculated in exact rational
+  arithmetic on the supplied floats, including the approximate root
+  used as the box center. This checks a neighborhood, not whether a
+  numerical root is exactly an equilibrium.
+
+A bounded inward, uniformly contracting box supports attraction for an
+exact path **started inside that box**. The check does not enclose the
+integrator's accumulated error, so it is not a certificate that the exact
+trajectory from the original start reached the box; the reported
+classification remains numerical. The search is sufficient, not
+necessary: a legitimate attracting state may need more integration, or
+may remain unresolved if no witness is found. Marginal and saddle
+candidates without the strict witness do not authorize an ending. The
+general root finder, general app classifier, and Lean files are unchanged.
+
+The research summary now distinguishes the local witness from a separate
+finite persistence observation: after accepting an Eclipse candidate, it
+runs another 2000-unit numerical trajectory from the represented endpoint
+at relative tolerance 10⁻¹² and absolute tolerance 10⁻¹⁴, recording whether
+all accepted sampled states stayed inside the checked box. A repeated
+equilibrium proximity test would be circular. This additional observation
+does not prove infinite-time persistence or empirical validity. When there
+are no Eclipse candidates to check, the row is informational, not a
+passing persistence test.
+
+Regression tests cover both departing trajectories, a rounded marginal
+double-root candidate (C = 11/21, E = 20/21, A = 4/7 with
+`Params(3.5, 1, 1, 49, 1)`, λ = 1), the app constants at λ = .03
+(two saddle candidates and one attracting candidate), and a mocked
+continuation that leaves the box and returns. The 89-record sampled
+comparison and four kick estimates remained exactly identical to the
+first PR #258 submission. The full published sample remains potentially
+affected, including any cases formerly counted as persistent Eclipses.
+
+Claude:R8-03 through R8-05 concern further reporting of unresolved checks
+and bisections; they remain separate nonblocking review proposals, not
+resolved by this change.
 
 ## Regression evidence
 

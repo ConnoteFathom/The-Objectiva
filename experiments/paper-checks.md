@@ -2,8 +2,9 @@
 
 **Historical numerical record — December 20, 2026 qualification.**
 The table below is preserved as originally reported. Subsequent examination
-(Astra:R1-06, Astra:S3-01) reproduced incorrect numerical classifications
-caused by rounded restarts and premature termination of `paper.end_state`.
+(Astra:R1-06, Astra:S3-01, Astra:S3-01a) reproduced incorrect numerical classifications
+caused by rounded restarts and premature termination of `paper.end_state`,
+including transient proximity to an unstable Eclipse.
 The affected end-state, convergence, entropy, threshold, kick, basin-boundary,
 and numerical-versus-certified comparisons are potentially affected until
 the full sample is rerun and reviewed. This is not a finding against the

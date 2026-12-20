@@ -7,10 +7,12 @@ from unittest.mock import patch
 
 from objectiva import Checkpoint
 from objectiva.bath import Bath, SharedHoldUnderflowError
-from objectiva.dynamics import Params, Trajectory, simulate, simulate_restored, simulate_rivals
+from objectiva.dynamics import (Params, Trajectory, eclipse_equilibria, eigenvalues3, jacobian,
+                                simulate, simulate_restored, simulate_rivals)
 from objectiva.force import ramp
 from objectiva.lexomorph import Cell, Lexomorph
-from objectiva.paper import _global_return, end_state, smallest_relapse_kick
+from objectiva.paper import (_eclipse_box, _eclipse_persistence_sample, _global_return,
+                             end_state, smallest_relapse_kick)
 
 
 P = Params(1, 1, 3, 4, 1)
@@ -331,6 +333,48 @@ class PaperContinuation(unittest.TestCase):
         with patch("objectiva.paper.simulate", return_value=Trajectory([0., 1.], [cp.state, cp.state], cp)):
             with self.assertRaisesRegex(RuntimeError, "requested horizon"):
                 end_state(P, START, 2., t_end=3., t_max=8.)
+
+    def test_astra_s301a_near_saddle_diverging_outcomes(self):
+        p, lam = Params(.3, .1, .1, .4, .1), .747
+        c, e, a = eclipse_equilibria(p, lam)[0]
+        self.assertIsNone(_eclipse_box(p, (c, e, a), lam))
+        for dc, expected in ((1e-7, "asis"), (-1e-7, "vanature")):
+            with self.subTest(dc=dc):
+                start = (c + dc, e, a)
+                self.assertEqual(end_state(p, start, lam, t_max=2000.)[1], "unresolved")
+                self.assertEqual(end_state(p, start, lam, t_max=60000.)[1], expected)
+                self.assertEqual(end_state(p, start, lam, t_end=60000., t_max=60000.)[1],
+                                 expected)
+
+    def test_attracting_eclipse_has_box_and_separate_persistence_sample(self):
+        p, lam = Params(5, 1, 1, 7, 1), .03
+        attractors = []
+        for root in eclipse_equilibria(p, lam):
+            rates = eigenvalues3(jacobian(p, root, lam))
+            box = _eclipse_box(p, root, lam)
+            if all(z.real < 0 for z in rates):
+                self.assertIsNotNone(box)
+                attractors.append(root)
+            else:
+                self.assertIsNone(box)
+        self.assertEqual(len(attractors), 1)
+        end, kind = end_state(p, attractors[0], lam, t_max=2000.)
+        self.assertEqual(kind, "eclipse")
+        self.assertTrue(_eclipse_persistence_sample(p, end, lam))
+        # A later return to the same point is not evidence of remaining
+        # near it throughout; include an outside point in a mock followup.
+        with patch("objectiva.paper.simulate",
+                   return_value=Trajectory([0., 1000., 2000.], [end, (1., 0., 1.), end])):
+            self.assertFalse(_eclipse_persistence_sample(p, end, lam))
+
+    def test_marginal_eclipse_candidate_cannot_get_strict_box(self):
+        # Exact rational fold: E-C=3/7, alpha/gamma=7/2,
+        # beta*lambda/delta=1/49. Provide a rounded root explicitly,
+        # because the sign-change root search may miss a double root.
+        p, lam = Params(3.5, 1, 1, 49, 1), 1.
+        root = (11 / 21, 20 / 21, 4 / 7)
+        with patch("objectiva.paper.eclipse_equilibria", return_value=[root]):
+            self.assertIsNone(_eclipse_box(p, root, lam))
 
     def test_unresolved_kick_is_not_labeled_relapse(self):
         with patch("objectiva.paper.end_state", return_value=((0., 0., 1.), "unresolved")):
