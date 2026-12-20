@@ -22,6 +22,16 @@ ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 # The extra historical target from Astra's 30-declaration audit is not a
 # current ledger link. Keep it explicitly, even if ledger links change.
 HISTORICAL_EXTRA = {"Return.settles_back_full": "Return"}
+# RHLink explicitly requires a separate upstream workspace (public import Main).
+# This is a reviewed, named scope boundary, not a catch-all skip for build errors.
+EXTERNAL_MODULES = {
+    "RHLink": {
+        "reason": "Requires Main from the external riemann-hypothesis workspace",
+        "repository": "https://github.com/leanprover-community/riemann-hypothesis",
+        "documented_commit": "553801f96851068878976251e8da08c783103a41",
+        "separate_procedure": "lean/colab/check_rh_link.ipynb",
+    }
+}
 
 
 class VerificationError(RuntimeError):
@@ -184,23 +194,30 @@ def add_historical_targets(root: Path, targets: dict[str, str]) -> None:
         targets[name] = module
 
 
-def module_order(root: Path) -> list[str]:
-    """Require the Lake roots to enumerate all top-level source modules."""
+def module_order(root: Path, external: frozenset[str] = frozenset()) -> list[str]:
+    """Require every top-level source to be in exactly one declared scope."""
     modules = {p.stem: p for p in (root / "lean").glob("*.lean")}
     if not modules:
         raise VerificationError("No Lean sources")
+    if not external <= modules.keys():
+        raise VerificationError("Absent explicitly external module")
+    modules = {name: path for name, path in modules.items() if name not in external}
     # Our Lake TOML deliberately uses a single JSON-compatible array for roots.
     # This avoids requiring tomllib for Python 3.10, supported by the app.
     config = (root / "lakefile.toml").read_text(encoding="utf-8")
     match = re.search(r"^roots\s*=\s*(\[.*\])\s*$", config, re.M)
     roots = json.loads(match[1]) if match else []
     if sorted(roots) != sorted(modules):
-        raise VerificationError("Lake roots do not exactly enumerate lean/*.lean")
+        raise VerificationError("Lake roots do not exactly enumerate standalone lean/*.lean")
     deps = {}
     for mod, path in modules.items():
         code = mask_comments_and_strings(path.read_text(encoding="utf-8"))
-        imports = re.findall(r"^import\s+([^\n]+)", code, re.M)
-        deps[mod] = {item for line in imports for item in line.split() if item in modules}
+        imports = re.findall(r"^(?:(?:public|private|meta)\s+)*import\s+([^\n]+)", code, re.M)
+        imported = {item for line in imports for item in line.split()}
+        if imported & external:
+            raise VerificationError(f"Standalone module {mod} imports external module(s): "
+                                    f"{sorted(imported & external)}")
+        deps[mod] = imported & modules.keys()
     order = []
     while deps:
         ready = sorted(k for k, v in deps.items() if not v)
@@ -209,6 +226,27 @@ def module_order(root: Path) -> list[str]:
         order += ready
         deps = {k: v - set(ready) for k, v in deps.items() if k not in ready}
     return order
+
+
+def external_module_report(root: Path) -> dict:
+    """Document the existing separate verification path without asserting a pass."""
+    result = {}
+    for module, metadata in EXTERNAL_MODULES.items():
+        path = root / "lean" / (module + ".lean")
+        source = mask_comments_and_strings(path.read_text(encoding="utf-8"))
+        if not re.search(r"^public import Main\s*$", source, re.M):
+            raise VerificationError(f"External import changed; review scope for {module}")
+        if not (root / metadata["separate_procedure"]).is_file():
+            raise VerificationError(f"Missing separate verification procedure for {module}")
+        result[module] = {**metadata, "scope": "EXTERNAL", "status": "EXTERNAL_NOT_RUN",
+                          "source_sha256": sha256(path)}
+    return result
+
+
+def require_standalone_targets(targets: dict[str, str], modules: list[str]) -> None:
+    outside = {name: module for name, module in targets.items() if module not in modules}
+    if outside:
+        raise VerificationError(f"Ledger declarations outside standalone audit scope: {outside}")
 
 
 def locked_packages(root: Path) -> dict:
@@ -321,6 +359,8 @@ class Runner:
             log.write_text(p.stdout, encoding="utf-8")
             entry["returncode"] = p.returncode
             if p.returncode:
+                # Keep the complete artifact, plus the diagnostic tail in the CI log.
+                print(p.stdout[-6000:], file=sys.stderr, flush=True)
                 raise VerificationError(f"{label} failed; see {log.name}")
             entry["status"] = "PASS"
             return p.stdout
@@ -356,13 +396,17 @@ class Runner:
     def verify(self, links_only: bool, no_cache: bool) -> None:
         try:
             links, targets = ledger_links(self.root)
-            modules = module_order(self.root)
+            modules = module_order(self.root, frozenset(EXTERNAL_MODULES))
+            external = external_module_report(self.root)
             packages = locked_packages(self.root)
             add_historical_targets(self.root, targets)
             self.report["ledger_links"] = links
             self.report["ledger_declarations"] = len({r["declaration"] for r in links})
-            self.report["modules"] = {m: {"status": "NOT_RUN",
+            self.report["verification_scope"] = "STANDALONE_MATHLIB"
+            self.report["modules"] = {m: {"status": "NOT_RUN", "scope": "STANDALONE",
                 "source_sha256": sha256(self.root / "lean" / (m + ".lean"))} for m in modules}
+            self.report["modules"].update(external)
+            require_standalone_targets(targets, modules)
             self.report["declarations"] = {n: {"module": m, "status": "NOT_RUN",
                 "axioms": None, "claim_coverage": "NOT_AUTOMATED"} for n, m in targets.items()}
             self.report["manifest_sha256"] = sha256(self.root / "lake-manifest.json")
@@ -423,7 +467,7 @@ class Runner:
             if self.run("source-status-after", ["git", "status", "--porcelain",
                                                "--untracked-files=normal"]).strip():
                 raise VerificationError("Tracked source changed during verification")
-            self.report["status"] = "PASS"
+            self.report["status"] = "CORE_PASS"
         except (VerificationError, OSError, ValueError, KeyError) as exc:
             self.report["errors"].append(str(exc))
             print(f"Lean verification failed: {exc}", file=sys.stderr)
@@ -444,7 +488,7 @@ def main(argv=None) -> int:
     runner.verify(options.links_only, options.no_cache)
     report = runner.report
     print(f"Result: {report['status']}; report: {runner.output / 'report.json'}")
-    return 0 if report["status"] in {"PASS", "LINKS_ONLY_PASS"} else 1
+    return 0 if report["status"] in {"CORE_PASS", "LINKS_ONLY_PASS"} else 1
 
 
 if __name__ == "__main__":

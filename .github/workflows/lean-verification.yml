@@ -29,6 +29,7 @@ permissions:
 
 jobs:
   verify:
+    name: Standalone Mathlib verification
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -54,7 +55,7 @@ jobs:
           tar -xzf elan-x86_64-unknown-linux-gnu.tar.gz
           ./elan-init -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Rebuild project modules and audit declaration axioms
+      - name: Rebuild standalone modules and audit declaration axioms
         run: python tools/verify_lean.py --output lean-audit/full
       - name: Preserve verification logs and reports
         if: always()

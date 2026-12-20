@@ -70,6 +70,43 @@ class LinkChecks(unittest.TestCase):
             v.module_order(self.root)
 
 
+    def test_explicit_external_module_not_silently_built_or_omitted(self):
+        (self.root / "lean" / "RHLink.lean").write_text("public import Main\n")
+        (self.root / "lakefile.toml").write_text('roots = ["Fixture"]\n')
+        with self.assertRaises(v.VerificationError):
+            v.module_order(self.root)
+        self.assertEqual(v.module_order(self.root, frozenset({"RHLink"})), ["Fixture"])
+        (self.root / "lakefile.toml").write_text('roots = ["Fixture", "RHLink"]\n')
+        with self.assertRaises(v.VerificationError):
+            v.module_order(self.root, frozenset({"RHLink"}))
+
+    def test_standalone_cannot_import_external_module(self):
+        (self.root / "lean" / "RHLink.lean").write_text("public import Main\n")
+        (self.root / "lean" / "Fixture.lean").write_text("public import RHLink\n")
+        (self.root / "lakefile.toml").write_text('roots = ["Fixture"]\n')
+        with self.assertRaises(v.VerificationError):
+            v.module_order(self.root, frozenset({"RHLink"}))
+
+    def test_external_report_requires_original_separate_procedure(self):
+        path = self.root / "lean" / "RHLink.lean"
+        path.write_text("public import Main\n")
+        with self.assertRaises(v.VerificationError):
+            v.external_module_report(self.root)
+        notebook = self.root / "lean" / "colab" / "check_rh_link.ipynb"
+        notebook.parent.mkdir()
+        notebook.write_text("{}")
+        self.assertEqual(v.external_module_report(self.root)["RHLink"]["status"],
+                         "EXTERNAL_NOT_RUN")
+        path.write_text("import Mathlib\n")
+        with self.assertRaises(v.VerificationError):
+            v.external_module_report(self.root)
+
+    def test_external_ledger_target_cannot_pass_core_audit(self):
+        v.require_standalone_targets({"A.real": "Fixture"}, ["Fixture"])
+        with self.assertRaises(v.VerificationError):
+            v.require_standalone_targets({"RHLink.example": "RHLink"}, ["Fixture"])
+
+
 class AxiomChecks(unittest.TestCase):
     def test_actual_format_no_axioms_and_standard_axioms(self):
         output = ("Audit.lean:2:0: info: 'A.real' depends on axioms: "
