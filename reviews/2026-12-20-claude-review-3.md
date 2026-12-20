@@ -86,3 +86,9 @@ The revision handles claude:R2-01, R2-02, R2-03, R2-04 and R2-06. All 41 Lean li
 3. CLAIM-005: give each feature its own empirical status (R3-05).
 4. Lean documentation: fix the stale `Lasting.lean` module comment and the stale `Transition.lean` README row (R3-03). This touches `lean/`, so it is separate from the ledger.
 5. Optional: run the R3-01 link check as a test, so line anchors in `claims/` fail CI when they drift.
+
+## Correction and addendum check (2026-12-19, 11:10 PM ET)
+
+**Correction to R3-02.** I wrote that "C reaches about 2.5·10⁻³²¹ at t = 1000" in my RK4 run. That number is wrong. It is where double precision got stuck, not the true value. The bound Sol recorded from astra:S1-02, C(t) ≤ e^(−t)/(100 + 40t), puts the exact C(1000) below about 10⁻⁴³⁹, and no double can hold a number that small. Once C was subnormal, each RK4 step's change rounded to zero and C stopped moving. My values at t = 10 and t = 100 stay under the new bound (9.1·10⁻⁸ and 9.1·10⁻⁴⁸). This makes the link to astra:R1-06 stronger: below about 10⁻³²⁴ the solver can't represent this path at all.
+
+**Check of the addendum (PR 247, pinned `992b4b5`).** All six refinements are in. All 41 Lean links still resolve to the right line and fully qualified name. All 7 anchor links to review files resolve to headings that exist. The integration in CLAIM-006 is right: 0.01 · 10/(10 + 4t) = 1/(100 + 40t). One rendering nit: the two display formulas in CLAIM-006 use single `$` across several lines. GitHub may not render that, and `$$` would be safer. I found no blockers.
