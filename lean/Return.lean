@@ -3021,4 +3021,246 @@ theorem external_decay (α β γ δ η : ℝ) (lam : ℝ → ℝ) (C E A : ℝ �
   have hhome := resolve_external_decay_cube α γ η C E A hα hγ hη hC hA hbox hC0
   exact ⟨hpos, hhome, fun hn he => hn (hhome he)⟩
 
+/-- A strict inward derivative at every touching face also handles starts
+on the boundary. Enter all three positive margins at one small positive
+time, then apply the strictly interior barrier for the remaining interval. -/
+theorem barrier3_closed_strict (g1 g2 g3 g1' g2' g3' : ℝ → ℝ)
+    (hd1 : ∀ t, 0 ≤ t → HasDerivAt g1 (g1' t) t)
+    (hd2 : ∀ t, 0 ≤ t → HasDerivAt g2 (g2' t) t)
+    (hd3 : ∀ t, 0 ≤ t → HasDerivAt g3 (g3' t) t)
+    (h01 : 0 ≤ g1 0) (h02 : 0 ≤ g2 0) (h03 : 0 ≤ g3 0)
+    (hpush : ∀ t, 0 ≤ t → 0 ≤ g1 t → 0 ≤ g2 t → 0 ≤ g3 t →
+      (g1 t = 0 → 0 < g1' t) ∧ (g2 t = 0 → 0 < g2' t) ∧ (g3 t = 0 → 0 < g3' t))
+    (t1 : ℝ) (ht1 : 0 ≤ t1) : 0 ≤ g1 t1 ∧ 0 ≤ g2 t1 ∧ 0 ≤ g3 t1 := by
+  rcases ht1.lt_or_eq with htpos | htzero
+  · have hnear (g : ℝ → ℝ) (d : ℝ) (hg : HasDerivAt g d 0)
+        (h0 : 0 ≤ g 0) (hp : g 0 = 0 → 0 < d) :
+        ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < g t := by
+      rcases h0.lt_or_eq with h0p | hz
+      · exact nhdsWithin_le_nhds (hg.continuousAt.eventually (lt_mem_nhds h0p))
+      · have hpos := hp hz.symm
+        have hev : ∀ᶠ y in 𝓝[≠] (0 : ℝ), 0 < slope g 0 y :=
+          (hasDerivAt_iff_tendsto_slope.1 hg).eventually (lt_mem_nhds hpos)
+        have hsub : 𝓝[>] (0 : ℝ) ≤ 𝓝[≠] (0 : ℝ) :=
+          nhdsWithin_mono 0 (fun y (hy : 0 < y) => ne_of_gt hy)
+        filter_upwards [hsub hev, self_mem_nhdsWithin] with y hy hy0
+        change 0 < y at hy0
+        simp only [slope_def_field, ← hz, sub_zero] at hy
+        exact (div_pos_iff_of_pos_right hy0).1 hy
+    have hp := hpush 0 le_rfl h01 h02 h03
+    have h₁ := hnear g1 (g1' 0) (hd1 0 le_rfl) h01 hp.1
+    have h₂ := hnear g2 (g2' 0) (hd2 0 le_rfl) h02 hp.2.1
+    have h₃ := hnear g3 (g3' 0) (hd3 0 le_rfl) h03 hp.2.2
+    have hi : ∀ᶠ u in 𝓝[>] (0 : ℝ), u ∈ Set.Ioo 0 t1 := Ioo_mem_nhdsGT htpos
+    obtain ⟨u, hgu, hu⟩ := ((h₁.and (h₂.and h₃)).and hi).exists
+    have hs := barrier3 (fun t => g1 (t + u)) (fun t => g2 (t + u)) (fun t => g3 (t + u))
+      (fun t => g1' (t + u)) (fun t => g2' (t + u)) (fun t => g3' (t + u))
+      (shift_deriv g1 g1' u hu.1.le hd1) (shift_deriv g2 g2' u hu.1.le hd2)
+      (shift_deriv g3 g3' u hu.1.le hd3)
+      (by simpa only [zero_add] using hgu.1)
+      (by simpa only [zero_add] using hgu.2.1)
+      (by simpa only [zero_add] using hgu.2.2)
+      (fun t ht h1 h2 h3 => hpush (t + u) (by linarith [hu.1]) h1 h2 h3)
+      (t1 - u) (by linarith [hu.2])
+    rw [sub_add_cancel] at hs
+    exact ⟨hs.1.le, hs.2.1.le, hs.2.2.le⟩
+  · rw [← htzero]
+    exact ⟨h01, h02, h03⟩
+
+/-- The moving scale for the critical-force example of CLAIM-006. -/
+noncomputable def critical_q (t : ℝ) : ℝ := (10 + 4 * t)⁻¹
+
+/-- On the forward half-line the scale is positive, at most 1/10, and
+satisfies q' = -4q². -/
+theorem critical_q_bounds (t : ℝ) (ht : 0 ≤ t) :
+    0 < critical_q t ∧ critical_q t ≤ 1 / 10 ∧
+    (10 + 4 * t) * critical_q t = 1 ∧
+    HasDerivAt critical_q (-4 * critical_q t ^ 2) t := by
+  have hd : 0 < 10 + 4 * t := by linarith
+  have hq : 0 < critical_q t := inv_pos.mpr hd
+  have hq1 : critical_q t ≤ 1 / 10 := by
+    rw [critical_q, ← one_div]
+    exact (div_le_iff₀ hd).2 (by linarith)
+  have hprod : (10 + 4 * t) * critical_q t = 1 := by
+    unfold critical_q
+    field_simp [hd.ne']
+  have hlin : HasDerivAt (fun x : ℝ => 10 + 4 * x) 4 t := by
+    simpa only [zero_add, mul_one, Pi.add_def, id_eq] using
+      (hasDerivAt_const t (10 : ℝ)).add ((hasDerivAt_id t).const_mul 4)
+  refine ⟨hq, hq1, hprod, ?_⟩
+  have h := hlin.inv hd.ne'
+  change HasDerivAt critical_q (-(4 : ℝ) / (10 + 4 * t) ^ 2) t at h
+  convert h using 1
+  unfold critical_q
+  field_simp [hd.ne'] <;> ring
+
+/-- The stronger C differential inequality holds everywhere in the
+critical-force moving region, not just on its faces. -/
+theorem critical_c_rate (q C E A : ℝ) (hC : 0 ≤ C) (hA : 0 ≤ A)
+    (hElo : 1 / 2 + q ≤ E) (hAhi : A ≤ 1 / 2 - q) :
+    exoC 1 3 C E A ≤ (-1 - 4 * q) * C := by
+  have hAC : A * (1 - C) ≤ A := by nlinarith [mul_nonneg hA hC]
+  have hrate : A * (1 - C) - 3 * E ≤ -1 - 4 * q := by linarith
+  have h := mul_le_mul_of_nonneg_right hrate hC
+  unfold exoC
+  nlinarith
+
+/-- For the fixed parameter set (1,1,3,4,1) at force 1, all three moving
+walls point strictly inward whenever the state in the cube touches them. -/
+theorem critical_wall_push (q C E A : ℝ) (hq : 0 < q) (hq1 : q ≤ 1 / 10)
+    (hC0 : 0 ≤ C) (hE0 : 0 ≤ E) (hE1 : E ≤ 1) (hA0 : 0 ≤ A)
+    (hChi : C ≤ q ^ 2) (hElo : 1 / 2 + q ≤ E) (hAhi : A ≤ 1 / 2 - q) :
+    (C = q ^ 2 → exoC 1 3 C E A < -8 * q ^ 3) ∧
+    (E = 1 / 2 + q → -4 * q ^ 2 < exoE 1 4 1 E A) ∧
+    (A = 1 / 2 - q → exoA 1 C E A < 4 * q ^ 2) := by
+  have hq2 : 0 < q ^ 2 := pow_pos hq 2
+  refine ⟨?_, ?_, ?_⟩
+  · intro heq
+    have hc := critical_c_rate q C E A hC0 hA0 hElo hAhi
+    rw [heq] at hc ⊢
+    have h₁ : 0 < 1 - 8 * q := by linarith
+    nlinarith [mul_pos hq2 h₁, mul_nonneg hq.le hq2.le]
+  · intro heq
+    have ha : 1 / 2 + q ≤ 1 - A := by linarith
+    have hp := mul_le_mul_of_nonneg_right ha (mul_nonneg (sub_nonneg.2 hE1) hE0)
+    have hlow : -4 * q ^ 2 * E ≤ exoE 1 4 1 E A := by
+      calc
+        -4 * q ^ 2 * E = -E + 4 * ((1 / 2 + q) * ((1 - E) * E)) := by
+          rw [heq]
+          ring
+        _ ≤ exoE 1 4 1 E A := by unfold exoE; nlinarith
+    have he : 0 < 1 - E := by linarith
+    nlinarith [mul_pos hq2 he]
+  · intro heq
+    have hqsmall : q ^ 2 ≤ q := by nlinarith [mul_nonneg hq.le (show 0 ≤ 1 - q by linarith)]
+    have hEC : 0 ≤ E - C := by linarith
+    unfold exoA
+    rw [max_eq_left hEC]
+    nlinarith
+
+/-- The moving region is forward invariant for any cube-valued trajectory
+of the stated equations starting on or inside its three moving walls. -/
+theorem critical_region (C E A : ℝ → ℝ)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC 1 3 (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE 1 4 1 (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA 1 (C t) (E t) (A t)) t)
+    (hbox : ∀ t, 0 ≤ t → 0 ≤ C t ∧ C t ≤ 1 ∧ 0 ≤ E t ∧ E t ≤ 1 ∧ 0 ≤ A t ∧ A t ≤ 1)
+    (hC0 : C 0 ≤ 1 / 100) (hE0 : 3 / 5 ≤ E 0) (hA0 : A 0 ≤ 2 / 5) :
+    ∀ t, 0 ≤ t → C t ≤ critical_q t ^ 2 ∧
+      1 / 2 + critical_q t ≤ E t ∧ A t ≤ 1 / 2 - critical_q t := by
+  have hq (t : ℝ) (ht : 0 ≤ t) := (critical_q_bounds t ht).2.2.2
+  have hq2 (t : ℝ) (ht : 0 ≤ t) :
+      HasDerivAt (fun s => critical_q s ^ 2) (-8 * critical_q t ^ 3) t := by
+    convert (hq t ht).pow 2 using 1 <;> norm_num <;> ring
+  have hd1 : ∀ t, 0 ≤ t → HasDerivAt (fun s => critical_q s ^ 2 - C s)
+      (-8 * critical_q t ^ 3 - exoC 1 3 (C t) (E t) (A t)) t :=
+    fun t ht => (hq2 t ht).sub (hC t ht)
+  have hd2 : ∀ t, 0 ≤ t → HasDerivAt (fun s => E s - (1 / 2 + critical_q s))
+      (exoE 1 4 1 (E t) (A t) - (-4 * critical_q t ^ 2)) t := by
+    intro t ht
+    exact (hE t ht).sub (by
+      exact (hq t ht).const_add (1 / 2 : ℝ))
+  have hd3 : ∀ t, 0 ≤ t → HasDerivAt (fun s => 1 / 2 - critical_q s - A s)
+      (4 * critical_q t ^ 2 - exoA 1 (C t) (E t) (A t)) t := by
+    intro t ht
+    have hh : HasDerivAt (fun s => 1 / 2 - critical_q s) (4 * critical_q t ^ 2) t := by
+      convert (hasDerivAt_const t (1 / 2 : ℝ)).sub (hq t ht) using 1 <;> ring
+    exact hh.sub (hA t ht)
+  intro t ht
+  have hb := barrier3_closed_strict
+    (fun s => critical_q s ^ 2 - C s) (fun s => E s - (1 / 2 + critical_q s))
+    (fun s => 1 / 2 - critical_q s - A s)
+    (fun s => -8 * critical_q s ^ 3 - exoC 1 3 (C s) (E s) (A s))
+    (fun s => exoE 1 4 1 (E s) (A s) - (-4 * critical_q s ^ 2))
+    (fun s => 4 * critical_q s ^ 2 - exoA 1 (C s) (E s) (A s))
+    hd1 hd2 hd3
+    (by norm_num [critical_q]; linarith) (by norm_num [critical_q]; linarith)
+    (by norm_num [critical_q]; linarith)
+    (by
+      intro s hs h1 h2 h3
+      obtain ⟨hqpos, hqhi, _, _⟩ := critical_q_bounds s hs
+      obtain ⟨hc, _, he, he1, ha, _⟩ := hbox s hs
+      obtain ⟨p1, p2, p3⟩ := critical_wall_push (critical_q s) (C s) (E s) (A s)
+        hqpos hqhi hc he he1 ha (by linarith) (by linarith) (by linarith)
+      exact ⟨fun hz => sub_pos.2 (p1 (by linarith)),
+        fun hz => sub_pos.2 (p2 (by linarith)), fun hz => sub_pos.2 (p3 (by linarith))⟩)
+    t ht
+  exact ⟨sub_nonneg.1 hb.1, sub_nonneg.1 hb.2.1, sub_nonneg.1 hb.2.2⟩
+
+/-- CLAIM-006: at force 1 for constants (1,1,3,4,1), every full forward
+trajectory from (1/100,3/5,2/5) has positive C bounded above by
+exp(-t)/(100+40t), and C tends to zero. This is an upper bound,
+not an asymptotic equivalent. Path existence is in PathExists.path_exists. -/
+theorem critical_boundary (C E A : ℝ → ℝ)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC 1 3 (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE 1 4 1 (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA 1 (C t) (E t) (A t)) t)
+    (hC0 : C 0 = 1 / 100) (hE0 : E 0 = 3 / 5) (hA0 : A 0 = 2 / 5) :
+    (∀ t, 0 ≤ t → 0 < C t ∧ C t ≤ exp (-t) / (100 + 40 * t)) ∧
+    Tendsto C atTop (𝓝 0) ∧ ¬ Tendsto C atTop (𝓝 1) := by
+  have hw := walls (1 : ℝ) 1 3 4 1 1 C E A (by norm_num) (by norm_num)
+    hC hE hA (by rw [hE0]; norm_num) (by rw [hC0]; norm_num)
+    (by rw [hC0]; norm_num) (by rw [hA0]; norm_num)
+  have hw2 := walls2 (1 : ℝ) 1 3 4 1 1 C E A (by norm_num) (by norm_num)
+    (by norm_num) hC hE hA (by rw [hE0]; norm_num) (by rw [hE0]; norm_num)
+    (by rw [hC0]; norm_num) (by rw [hC0]; norm_num)
+    (by rw [hA0]; norm_num) (by rw [hA0]; norm_num)
+  have hbox : ∀ t, 0 ≤ t → 0 ≤ C t ∧ C t ≤ 1 ∧ 0 ≤ E t ∧ E t ≤ 1 ∧ 0 ≤ A t ∧ A t ≤ 1 := by
+    intro t ht
+    obtain ⟨he, hc, ha1, hc1⟩ := hw t ht
+    obtain ⟨he1, ha⟩ := hw2 t ht
+    exact ⟨hc, hc1, he, he1, ha, ha1⟩
+  have hpos := c_pos_cube 1 3 C E A (by norm_num) (by norm_num) hC hbox
+    (by rw [hC0]; norm_num)
+  have hreg := critical_region C E A hC hE hA hbox (le_of_eq hC0) (le_of_eq hE0.symm) (le_of_eq hA0)
+  let W : ℝ → ℝ := fun t => (10 + 4 * t) * C t
+  let W' : ℝ → ℝ := fun t => 4 * C t + (10 + 4 * t) * exoC 1 3 (C t) (E t) (A t)
+  have hW : ∀ t, 0 ≤ t → HasDerivAt W (W' t) t := by
+    intro t ht
+    have hlin : HasDerivAt (fun x : ℝ => 10 + 4 * x) 4 t := by
+      simpa only [zero_add, mul_one, Pi.add_def, id_eq] using
+        (hasDerivAt_const t (10 : ℝ)).add ((hasDerivAt_id t).const_mul 4)
+    exact hlin.mul (hC t ht)
+  have hd : ∀ t, 0 ≤ t → W' t ≤ -(1 : ℝ) * W t := by
+    intro t ht
+    obtain ⟨_, he, ha⟩ := hreg t ht
+    obtain ⟨hc, _, _, _, ha0, _⟩ := hbox t ht
+    have hrate := critical_c_rate (critical_q t) (C t) (E t) (A t) hc ha0 he ha
+    have hp : 0 ≤ 10 + 4 * t := by linarith
+    have hqprod := (critical_q_bounds t ht).2.2.1
+    have hscaled := mul_le_mul_of_nonneg_left hrate hp
+    have hrewrite : (10 + 4 * t) * ((-1 - 4 * critical_q t) * C t) =
+        -(10 + 4 * t) * C t - 4 * C t := by
+      calc
+        _ = -(10 + 4 * t) * C t - 4 * ((10 + 4 * t) * critical_q t) * C t := by ring
+        _ = _ := by rw [hqprod]; ring
+    rw [hrewrite] at hscaled
+    dsimp [W, W']
+    linarith
+  have hbound : ∀ t, 0 ≤ t → C t ≤ exp (-t) / (100 + 40 * t) := by
+    intro t ht
+    have h := decay W W' 1 hW hd t ht
+    dsimp [W] at h
+    rw [hC0] at h
+    have hden : 0 < 100 + 40 * t := by linarith
+    apply (le_div_iff₀ hden).2
+    norm_num at h
+    linarith
+  have hlim : Tendsto C atTop (𝓝 0) := by
+    rw [Metric.tendsto_atTop]
+    intro ε hε
+    obtain ⟨T, hT, hsmall⟩ := eventually_below (1 / 100) 1 ε (by norm_num) (by norm_num) hε
+    refine ⟨T, fun t ht => ?_⟩
+    have ht0 : 0 ≤ t := hT.trans ht
+    have hs := hsmall t ht
+    have hden : 0 < 100 + 40 * t := by linarith
+    have hle : exp (-t) / (100 + 40 * t) ≤ (1 / 100) * exp (-t) := by
+      apply (div_le_iff₀ hden).2
+      nlinarith [mul_nonneg ht0 (exp_pos (-t)).le]
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg (hpos t ht0).le]
+    norm_num at hs
+    exact lt_of_le_of_lt ((hbound t ht0).trans hle) hs
+  exact ⟨fun t ht => ⟨hpos t ht, hbound t ht⟩, hlim,
+    fun hh => zero_ne_one (tendsto_nhds_unique hlim hh)⟩
+
 end Return
