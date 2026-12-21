@@ -42,3 +42,53 @@ No blockers. The fix is small and correctly placed: rehearsal asks the cell, the
 
 - astra:S3-02: corrected, pending Astra's attempt to falsify it and CI.
 - Still open: claude:R8-03 to R8-05, claude:R7-03, the direct-restoration solver limitation, and the full historical rerun.
+
+## Addendum: astra:S3-02a and the amended revision (6:44 PM ET)
+
+- Version reviewed: `cd7b99756d642c01e53387e8c978cf85c378bea8` (PR 260 amended head, diff from `99ca6b8`)
+- What I ran: `python -m unittest tests.test_checkpoints tests.test_web` (58 tests, OK). I recomputed Astra's case by hand.
+
+### R10-02 correction: my soundness argument was wrong
+
+R10-02 said the mixed direct-C comparison was sound because "the retained C is on the float grid". That premise is true, but the conclusion does not follow. The float C is itself a rounding of a true C, and rounding can lose the ordering. astra:S3-02a shows this:
+
+- True log C = −745.1 and log E = −745.0, so the true C is less than the true E.
+- e^−745.1 ≈ 2.7e−324 rounds up to the smallest subnormal, 4.9e−324 (log ≈ −744.44). e^−745.0 rounds to the same value.
+- The displayed values tie. The old tie-break compared log(4.9e−324) ≈ −744.44 with −745.0 and found C > E. The true ordering is the reverse.
+
+I treated the float C as exact when it is only a rounding of the true C. I withdraw R10-02 as written.
+
+### R10-05: The amended rule is sound in the direction that matters
+
+- Claim: In direct-C mode, `c_exceeds_e` now returns `state[0] > state[1]`, a strict comparison of displayed values. It can miss a real ordering on a tie, but it cannot invent one from rounding.
+- Evidence: Rounding to nearest is monotone. If the true C ≤ the true E, then the rounded C ≤ the rounded E, so a strict displayed C > E implies the true C > E. This assumes two things: that `exp(log_e)` is correctly rounded, and that the float C is the rounding of the true C. Solver error in the direct-C integration is outside this check, as the docs say ("does not prove preservation of exact mathematical ordering").
+- Logarithmic mode is unchanged: retained logs are compared directly, and `None` stands for the zero face.
+- The new regression test covers Astra's linked-speaker case with κᵣ = 0 and κᵣ = 1. In both, GOD now leaves both cells unchanged.
+
+### R10-03 still stands
+
+In logarithmic mode, rehearsal still revives holds that are shown as let go. This is still for the owner to decide, as in the original R10-03.
+
+No blockers in the amended revision.
+
+## Addendum 2: astra:S3-02b provenance correction (7:26 PM ET)
+
+- Version reviewed: `76202c30527529564c5dd483ad8f77ab8824e9be` (PR 260 head, diff from `cd7b997`)
+- What I ran: `python -m unittest tests.test_checkpoints tests.test_web` (65 tests, OK). I read every solver path that builds a checkpoint. GitHub CI was still running when I wrote this.
+
+### R10-06: The provenance is carried on every path
+
+- Claim: `c_from_direct` is set when C comes from direct integration. It survives later log, rival and stationary runs. Only an explicit C edit clears it.
+- Evidence:
+  - `_checkpoint(..., linear=True)` always sets the marker. `simulate` and the non-shared `simulate_rivals` pass `_c_from_direct(s0)` forward.
+  - `with_updates(c=...)` clears it. Edits to E or A only leave it unchanged.
+  - Zero duration is stopped at three levels: `Bath.live`, `Lexomorph.live`, and each solver (`t_end == 0`, plus `ts[-1] == 0` after `_dopri`). So `live(0)` cannot convert modes.
+  - In direct mode an explicit C edit clears the marker, but `linear_c` still forces the displayed comparison, and the next log conversion sets the marker again through `_c_from_direct`. This is consistent.
+  - The JSON round trip keeps the field (test at `tests/test_checkpoints.py:165`).
+
+### R10-07: The marker never expires on its own (nonblocking)
+
+- Claim: Once a cell has been through direct mode, only an explicit C edit removes the restriction.
+- Effect: Take a reconstructed C that was a normal float, such as 0.3, which is accurate to about 1e-16. If it later sinks below display in log mode, it can only be rehearsed when the displayed C exceeds the displayed E. The S3-02 benefit is lost for that cell. The result is conservative, not wrong. Sol lists this limit and leaves the rounding margin (my suggestion in the 6:56 PM ET box) as a separate investigation. I agree with that ordering.
+
+No blockers in this revision.
