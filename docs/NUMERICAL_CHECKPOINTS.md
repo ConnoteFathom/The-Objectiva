@@ -344,8 +344,8 @@ held attribute. The revised comparison selects the attribute and
 restates it once, applying the existing record increment to C.
 The E log, A, and conversation clock are unchanged by that record.
 
-When both coordinates use logs, ordering compares their retained
-logarithms directly. None denotes the zero face; any finite log
+When both coordinates use logs that have not been reconstructed from
+direct C, ordering compares their retained logarithms directly. None denotes the zero face; any finite log
 represents a positive coordinate. Equal retained logs and two zero
 faces are not selected. This also distinguishes unequal positive
 coordinates that round to the same nonzero display value.
@@ -383,10 +383,61 @@ of the underlying mathematical path. Positive representability alone
 does not guarantee that ordering has survived. A more accurate
 restoration solver remains a separate obligation.
 
+### Provenance across mode transitions (Astra:S3-02b)
+
+Astra found a further case: after the symmetric restoration run above,
+disable restoration and invoke GOD. The preceding amendment selected
+neither speaker immediately, but both after `live(0.)` or `live(.01)`.
+Returning to the log solver reconstructed log C about -744.440072
+from 5e-324, even though the original log C was below log E.
+
+A zero-duration call to `Bath.live` or `Lexomorph.live` now leaves every
+cell, checkpoint, count and clock unchanged. Playback returns the current
+display at the requested times. The solver entry points also return an
+existing checkpoint unchanged for a zero-duration run, without evaluating
+the force or converting it into the requested mode. If no integration
+step is accepted, the solver retains the supplied checkpoint. The
+unrepresentable-C refusal still applies when a positive-duration advance
+attempts to enter direct restoration.
+
+For actual integration, checkpoints now carry the boolean
+`c_from_direct`: C has been carried from direct integration or
+reconstructed from direct C since its last explicit replacement.
+All direct integration endpoints carry it, and both the single-cell
+and grouped log solvers preserve it (or set it when entering from a
+direct checkpoint). The field is serialized with the other checkpoint
+fields. Older JSON without the field can still be read, defaulting to
+false; a direct checkpoint is identifiable by `linear_c`. Historical
+log-only checkpoints that already lost their provenance cannot be
+distinguished retrospectively.
+
+With either a direct C or a marked reconstructed C, rehearsal uses
+only the strict displayed comparison: ties remain unselected. Repeated
+positive-duration integrations, serialization, and mode changes do not
+remove this restriction. In the counterexample, immediate GOD, GOD
+after zero duration, and GOD after .01 of log integration now all
+select neither speaker. The original genuinely retained logarithmic
+ordering still works in independent log mode.
+
+An explicit edit of C (including a self-record, release or explicit
+replacement) starts new provenance for that coordinate. An E-only or
+A-only edit leaves the C marker intact. A direct checkpoint remains
+direct even after an explicit C edit, so another conversion from it
+to log mode marks the reconstructed coordinate again. Explicitly
+replacing the whole displayed triple deliberately discards its entire
+old checkpoint.
+
+This safeguard is conservative, not a numerical error enclosure:
+it can withhold rehearsal for a genuinely ordered pair whose display
+ties after direct-C integration. Distinct displayed values may still
+differ from exact mathematical ordering due to integration and
+conversion error. Claude proposed a rounding margin; that refinement
+would require separate examination of error propagation and is not
+implemented here. Nor does the marker recover any discarded value.
+
 The same selection applies to the Bath's GOD operation and the web
-replay because both delegate to rehearsal. No equation, record
-increment, restoration integration, equilibrium classification,
-or other cell selection rule changes. This is a numerical behavior
+replay because both delegate to rehearsal. No governing equation, record
+increment, equilibrium classification, or other cell selection rule changes. This is a numerical behavior
 correction, not a claim about psychological holds. The direct
 restoration solver limitation and full published numerical rerun
 remain open, and Step 4 requires separate authorization.
@@ -407,6 +458,10 @@ moving-force case, strict logarithmic ordering, ties including nonzero
 subnormals, exact zeros, direct-C mode, explicit state replacement and
 multi-speaker rehearsal. The S3-02a tests also cover the linked symmetric
 restoration counterexample and direct-C ties at subnormal and near-one
-values. `tests.test_web` checks the HTTP error and new
+values. The S3-02b tests cover zero-duration solver and conversation
+invariance, unaccepted steps, actual positive transitions, per-cell
+provenance across independent/rival/linked/restoration paths, JSON,
+repeated modes, playback, and deliberate coordinate edits.
+`tests.test_web` checks the HTTP error and new
 prediction with restoration disabled, and the GOD rehearsal of a
 hidden hold, in both playback and non-playback paths. Independent review and the full Python suite remain separate checks.

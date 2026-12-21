@@ -226,7 +226,10 @@ class Lexomorph:
 
         Cells with no held rival run on their own; rivals run together. With `at` (times
         from 0 to duration), also returns each cell's state at those times, read off the
-        same run, so watching a span never changes where it ends."""
+        same run, so watching a span never changes where it ends. With zero
+        duration, return the current display without converting checkpoints."""
+        if duration == 0.:
+            return {a: [c.state for _ in at] for a, c in self.cells.items()} if at else {}
         lam = from_clock(self.lam, self.clock)
         seen = {}
         done: set[str] = set()
