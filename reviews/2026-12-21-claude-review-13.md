@@ -24,8 +24,8 @@ The warnings at 2959 and 2986 (unused `<;> ring`) are in the merged Step 4.2 cod
 
 With (α, β, γ, δ, η) = (1, 1, 3, 4, 1), λ = 1 and q = 1/(10 + 4t), so that q′ = −4q²:
 - C-wall C = q² moves at −8q³. In the region, C′ ≤ (−1 − 4q)C, so at the wall C′ ≤ −q² − 4q³ < −8q³, because 4q < 1.
-- E-wall E = 1/2 + q moves at −4q². With 1 − A ≥ 1/2 + q, E′ ≥ −E + 4(1/2 + q)²(1/2 − q)... = −4q²E > −4q², because E < 1.
-- A-wall A = 1/2 − q moves at +4q². Since E > C, A′ = 1 − E + C − A = 1/2 + q − E + C ≤ C ≤ q² < 4q².
+- E-wall E = 1/2 + q moves at −4q². With 1 − A ≥ 1/2 + q, E′ ≥ −E + 4(1/2 + q)(1 − E)E = E(−1 + 4(1/2 + q)(1/2 − q)) = −4q²E > −4q², because E < 1.
+- A-wall A = 1/2 − q moves at +4q². Since E ≥ 1/2 + q > q² ≥ C, A′ = 1 − E + C − A = 1/2 + q − E + C ≤ C ≤ q² < 4q².
 - W = C/q gives W′ = C′/q + 4C ≤ −C/q = −W, so W ≤ W(0)e^(−t) and C ≤ q·W(0)e^(−t). With C(0) = 1/100 and q(0) = 1/10, W(0) = 1/10, which gives C ≤ e^(−t)/(100 + 40t).
 - A closed-start barrier is needed because the start (1/100, 3/5, 2/5) lies on all three walls. Handling that with `barrier3_closed_strict` is the right approach.
 
