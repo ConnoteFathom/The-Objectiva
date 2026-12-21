@@ -70,3 +70,25 @@ I treated the float C as exact when it is only a rounding of the true C. I withd
 In logarithmic mode, rehearsal still revives holds that are shown as let go. This is still for the owner to decide, as in the original R10-03.
 
 No blockers in the amended revision.
+
+## Addendum 2: astra:S3-02b provenance correction (7:26 PM ET)
+
+- Version reviewed: `76202c30527529564c5dd483ad8f77ab8824e9be` (PR 260 head, diff from `cd7b997`)
+- What I ran: `python -m unittest tests.test_checkpoints tests.test_web` (65 tests, OK). I read every solver path that builds a checkpoint. GitHub CI was still running when I wrote this.
+
+### R10-06: The provenance is carried on every path
+
+- Claim: `c_from_direct` is set when C comes from direct integration. It survives later log, rival and stationary runs. Only an explicit C edit clears it.
+- Evidence:
+  - `_checkpoint(..., linear=True)` always sets the marker. `simulate` and the non-shared `simulate_rivals` pass `_c_from_direct(s0)` forward.
+  - `with_updates(c=...)` clears it. Edits to E or A only leave it unchanged.
+  - Zero duration is stopped at three levels: `Bath.live`, `Lexomorph.live`, and each solver (`t_end == 0`, plus `ts[-1] == 0` after `_dopri`). So `live(0)` cannot convert modes.
+  - In direct mode an explicit C edit clears the marker, but `linear_c` still forces the displayed comparison, and the next log conversion sets the marker again through `_c_from_direct`. This is consistent.
+  - The JSON round trip keeps the field (test at `tests/test_checkpoints.py:165`).
+
+### R10-07: The marker never expires on its own (nonblocking)
+
+- Claim: Once a cell has been through direct mode, only an explicit C edit removes the restriction.
+- Effect: Take a reconstructed C that was a normal float, such as 0.3, which is accurate to about 1e-16. If it later sinks below display in log mode, it can only be rehearsed when the displayed C exceeds the displayed E. The S3-02 benefit is lost for that cell. The result is conservative, not wrong. Sol lists this limit and leaves the rounding margin (my suggestion in the 6:56 PM ET box) as a separate investigation. I agree with that ordering.
+
+No blockers in this revision.
