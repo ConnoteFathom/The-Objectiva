@@ -50,3 +50,4 @@ Independent reviews of The Objectiva under the participant protocol
 | 2026-12-20 | Gemini | Alternative and interdisciplinary | [2026-12-20-gemini-review-11.md](2026-12-20-gemini-review-11.md) (Step 4.1 moving-force existence, PR 263) | `401faea` | EXPOSED |
 | 2026-12-20 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-20-claude-review-12.md](2026-12-20-claude-review-12.md) (Step 4.2 external decay, PR 265) | `aea55f7` | EXPOSED |
 | 2026-12-20 | Gemini | Alternative and interdisciplinary | [2026-12-20-gemini-review-12.md](2026-12-20-gemini-review-12.md) (Step 4.2 external decay, PR 265) | `aea55f7` | EXPOSED |
+| 2026-12-21 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-21-claude-review-13.md](2026-12-21-claude-review-13.md) (Step 4.3 CLAIM-006 bound, PR 267) | `a67db87` | EXPOSED |
