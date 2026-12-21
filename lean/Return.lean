@@ -3068,7 +3068,7 @@ theorem barrier3_closed_strict (g1 g2 g3 g1' g2' g3' : ℝ → ℝ)
     exact ⟨h01, h02, h03⟩
 
 /-- The moving scale for the critical-force example of CLAIM-006. -/
-def critical_q (t : ℝ) : ℝ := (10 + 4 * t)⁻¹
+noncomputable def critical_q (t : ℝ) : ℝ := (10 + 4 * t)⁻¹
 
 /-- On the forward half-line the scale is positive, at most 1/10, and
 satisfies q' = -4q². -/
@@ -3085,7 +3085,7 @@ theorem critical_q_bounds (t : ℝ) (ht : 0 ≤ t) :
     unfold critical_q
     field_simp [hd.ne']
   have hlin : HasDerivAt (fun x : ℝ => 10 + 4 * x) 4 t := by
-    simpa only [zero_add] using
+    simpa only [zero_add, mul_one, Pi.add_def, id_eq] using
       (hasDerivAt_const t (10 : ℝ)).add ((hasDerivAt_id t).const_mul 4)
   refine ⟨hq, hq1, hprod, ?_⟩
   have h := hlin.inv hd.ne'
@@ -3117,7 +3117,7 @@ theorem critical_wall_push (q C E A : ℝ) (hq : 0 < q) (hq1 : q ≤ 1 / 10)
   refine ⟨?_, ?_, ?_⟩
   · intro heq
     have hc := critical_c_rate q C E A hC0 hA0 hElo hAhi
-    rw [heq] at hc
+    rw [heq] at hc ⊢
     have h₁ : 0 < 1 - 8 * q := by linarith
     nlinarith [mul_pos hq2 h₁, mul_nonneg hq.le hq2.le]
   · intro heq
@@ -3159,7 +3159,7 @@ theorem critical_region (C E A : ℝ → ℝ)
       (exoE 1 4 1 (E t) (A t) - (-4 * critical_q t ^ 2)) t := by
     intro t ht
     exact (hE t ht).sub (by
-      simpa only [zero_add] using (hasDerivAt_const t (1 / 2 : ℝ)).add (hq t ht))
+      exact (hq t ht).const_add (1 / 2 : ℝ))
   have hd3 : ∀ t, 0 ≤ t → HasDerivAt (fun s => 1 / 2 - critical_q s - A s)
       (4 * critical_q t ^ 2 - exoA 1 (C t) (E t) (A t)) t := by
     intro t ht
@@ -3218,7 +3218,7 @@ theorem critical_boundary (C E A : ℝ → ℝ)
   have hW : ∀ t, 0 ≤ t → HasDerivAt W (W' t) t := by
     intro t ht
     have hlin : HasDerivAt (fun x : ℝ => 10 + 4 * x) 4 t := by
-      simpa only [zero_add] using
+      simpa only [zero_add, mul_one, Pi.add_def, id_eq] using
         (hasDerivAt_const t (10 : ℝ)).add ((hasDerivAt_id t).const_mul 4)
     exact hlin.mul (hC t ht)
   have hd : ∀ t, 0 ≤ t → W' t ≤ -(1 : ℝ) * W t := by
