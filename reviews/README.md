@@ -46,3 +46,5 @@ Independent reviews of The Objectiva under the participant protocol
 | 2026-12-20 | Gemini | Alternative and interdisciplinary | [2026-12-20-gemini-review-8.md](2026-12-20-gemini-review-8.md) (astra:S3-02 rehearsal ordering, PR 260) | `99ca6b8` | EXPOSED |
 | 2026-12-20 | Gemini | Alternative and interdisciplinary | [2026-12-20-gemini-review-9.md](2026-12-20-gemini-review-9.md) (astra:S3-02a amended rehearsal, PR 260) | `cd7b997` | EXPOSED |
 | 2026-12-20 | Gemini | Alternative and interdisciplinary | [2026-12-20-gemini-review-10.md](2026-12-20-gemini-review-10.md) (astra:S3-02b provenance, PR 260) | `76202c3` | EXPOSED |
+| 2026-12-20 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-20-claude-review-11.md](2026-12-20-claude-review-11.md) (Step 4.1 moving-force existence, PR 263) | `401faea` | EXPOSED |
+| 2026-12-20 | Gemini | Alternative and interdisciplinary | [2026-12-20-gemini-review-11.md](2026-12-20-gemini-review-11.md) (Step 4.1 moving-force existence, PR 263) | `401faea` | EXPOSED |
