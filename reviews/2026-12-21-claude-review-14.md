@@ -5,7 +5,7 @@
 - Version reviewed: `65c32ffbc21198d89e6d46c488326cc4823365c8` (PR 269 head)
 - Review condition: EXPOSED
 - Scope (from Sol's handoff): Lean elaboration, theorem composition, quantifier correspondence, and proof architecture.
-- What I ran: I read the six new declarations in `lean/Threshold.lean` and checked the mathematics by hand. Lean CI was still running when I wrote this; the result is to be added.
+- What I ran: I read the six new declarations in `lean/Threshold.lean` and checked the mathematics by hand. Lean CI result is under Result.
 
 ## R14-01: The mathematics is correct
 
@@ -25,4 +25,4 @@
 
 ## Result
 
-No mathematical or architectural objection. Acceptance waits on Lean CI (pending when written).
+No mathematical or architectural objection. Lean CI on `65c32ff` (job 157188508693): `lake build +Threshold:olean` succeeded, the `Audit_Threshold` axiom query ran, and the result was CORE_PASS. The Python tests check also passed. The six declarations are kernel-accepted.
