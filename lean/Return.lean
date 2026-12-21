@@ -2855,4 +2855,170 @@ theorem above_reaches_asis (α β γ δ η lam s K T : ℝ) (C₁ E₁ A₁ C₂
   have h := hreach t ht
   nlinarith [mul_le_mul_of_nonneg_left ho.2.1 hK]
 
+/-- A nonnegative scalar with positive constant damping and a vanishing input
+tends to zero. The differential inequality need only hold eventually; the
+input need not be integrable, monotone or exponentially bounded. -/
+theorem vanishing_input (y y' b : ℝ → ℝ) (k T₀ : ℝ) (hk : 0 < k)
+    (hy : ∀ t, 0 ≤ t → HasDerivAt y (y' t) t)
+    (hy0 : ∀ t, 0 ≤ t → 0 ≤ y t)
+    (hb : Tendsto b atTop (𝓝 0))
+    (hd : ∀ t, 0 ≤ t → T₀ ≤ t → y' t ≤ -k * y t + b t) :
+    Tendsto y atTop (𝓝 0) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  have hsmall : 0 < k * (ε / 2) := mul_pos hk (by linarith)
+  obtain ⟨T₁, hT₁⟩ := eventually_atTop.1 (hb.eventually (gt_mem_nhds hsmall))
+  let T := max (max T₀ T₁) 0
+  have hT : 0 ≤ T := le_max_right _ _
+  have hT0 : T₀ ≤ T := le_trans (le_max_left _ _) (le_max_left _ _)
+  have hT1 : T₁ ≤ T := le_trans (le_max_right _ _) (le_max_left _ _)
+  have hz : ∀ u, 0 ≤ u → HasDerivAt (fun x => y (x + T) - ε / 2)
+      (y' (u + T) - 0) u := fun u hu =>
+    (shift_deriv y y' T hT hy u hu).sub (hasDerivAt_const u (ε / 2))
+  have hzd : ∀ u, 0 ≤ u → y' (u + T) - 0 ≤ -k * (y (u + T) - ε / 2) := by
+    intro u hu
+    have h₁ := hd (u + T) (by linarith) (by linarith)
+    have h₂ := hT₁ (u + T) (by linarith)
+    linarith
+  let B := max (y T - ε / 2) 0
+  have hB : 0 ≤ B := le_max_right _ _
+  obtain ⟨S, hS, hlim⟩ := eventually_below B k (ε / 2) hB hk (by linarith)
+  refine ⟨S + T, fun t ht => ?_⟩
+  have hu : 0 ≤ t - T := by linarith
+  have hbound := decay (fun x => y (x + T) - ε / 2)
+    (fun x => y' (x + T) - 0) k hz hzd (t - T) hu
+  rw [sub_add_cancel, zero_add] at hbound
+  have hBbound := mul_le_mul_of_nonneg_right (le_max_left (y T - ε / 2) 0)
+    (exp_pos (-k * (t - T))).le
+  have htail := hlim (t - T) (by linarith)
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (hy0 t (by linarith))]
+  change (y T - ε / 2) * exp (-k * (t - T)) ≤ B * exp (-k * (t - T)) at hBbound
+  linarith
+
+/-- Finite-time positivity of C on any cube-valued path, with arbitrary force.
+Only the C equation and the cube are needed. -/
+theorem c_pos_cube (α γ : ℝ) (C E A : ℝ → ℝ) (hα : 0 ≤ α) (hγ : 0 ≤ γ)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hbox : ∀ t, 0 ≤ t → 0 ≤ C t ∧ C t ≤ 1 ∧ 0 ≤ E t ∧ E t ≤ 1 ∧ 0 ≤ A t ∧ A t ≤ 1)
+    (hC0 : 0 < C 0) : ∀ t, 0 ≤ t → 0 < C t := by
+  intro t ht
+  refine stays_pos_upto C (fun s => exoC α γ (C s) (E s) (A s)) (fun _ => -γ)
+    t ht hC continuousOn_const ?_ hC0
+  intro s hs _
+  obtain ⟨hc, hc1, _, he1, ha, _⟩ := hbox s hs
+  unfold exoC
+  nlinarith [mul_nonneg (mul_nonneg (mul_nonneg hα ha) hc) (sub_nonneg.2 hc1),
+    mul_nonneg (mul_nonneg hγ hc) (sub_nonneg.2 he1)]
+
+/-- If E tends to zero, the A filter tends to one, without a rate assumption. -/
+theorem a_of_external_decay (η : ℝ) (C E A : ℝ → ℝ) (hη : 0 < η)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hbox : ∀ t, 0 ≤ t → 0 ≤ C t ∧ C t ≤ 1 ∧ 0 ≤ E t ∧ E t ≤ 1 ∧ 0 ≤ A t ∧ A t ≤ 1)
+    (hlim : Tendsto E atTop (𝓝 0)) : Tendsto A atTop (𝓝 1) := by
+  have hb : Tendsto (fun t => η * E t) atTop (𝓝 (η * 0)) :=
+    tendsto_const_nhds.mul hlim
+  rw [mul_zero] at hb
+  have hy := vanishing_input (fun t => 1 - A t) (fun t => 0 - exoA η (C t) (E t) (A t))
+    (fun t => η * E t) η 0 hη
+    (fun t ht => (hasDerivAt_const t (1 : ℝ)).sub (hA t ht))
+    (fun t ht => sub_nonneg.2 (hbox t ht).2.2.2.2.2) hb (by
+      intro t ht _
+      obtain ⟨hc, _, he, _, _, _⟩ := hbox t ht
+      have hmax : max (E t - C t) 0 ≤ E t := max_le (by linarith) he
+      unfold exoA
+      linarith [mul_le_mul_of_nonneg_left hmax hη.le])
+  have h : Tendsto (fun t => 1 - (1 - A t)) atTop (𝓝 (1 - 0)) :=
+    tendsto_const_nhds.sub hy
+  simpa only [sub_zero, sub_sub_cancel] using h
+
+/-- Theorem 2(b), scalar part, for a given cube-valued path. The E equation
+and force do not enter this argument: E → 0 is the premise. -/
+theorem resolve_external_decay_cube (α γ η : ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 < α) (hγ : 0 ≤ γ) (hη : 0 < η)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hbox : ∀ t, 0 ≤ t → 0 ≤ C t ∧ C t ≤ 1 ∧ 0 ≤ E t ∧ E t ≤ 1 ∧ 0 ≤ A t ∧ A t ≤ 1)
+    (hC0 : 0 < C 0) (hlim : Tendsto E atTop (𝓝 0)) :
+    Tendsto C atTop (𝓝 1) ∧ Tendsto E atTop (𝓝 0) ∧ Tendsto A atTop (𝓝 1) := by
+  have hpos := c_pos_cube α γ C E A hα.le hγ hC hbox hC0
+  have hAlim := a_of_external_decay η C E A hη hA hbox hlim
+  let w : ℝ → ℝ := fun t => (C t)⁻¹ - 1
+  have hw0 : ∀ t, 0 ≤ t → 0 ≤ w t := by
+    intro t ht
+    change 0 ≤ (C t)⁻¹ - 1
+    rw [← one_div]
+    exact sub_nonneg.2 ((le_div_iff₀ (hpos t ht)).2 (by simpa using (hbox t ht).2.1))
+  have hw : ∀ t, 0 ≤ t → HasDerivAt w
+      (-(α * A t - γ * E t) * w t + γ * E t) t := by
+    intro t ht
+    have h := ((hC t ht).inv (hpos t ht).ne').sub (hasDerivAt_const t (1 : ℝ))
+    change HasDerivAt w (-exoC α γ (C t) (E t) (A t) / C t ^ 2 - 0) t at h
+    convert h using 1
+    dsimp [w, exoC]
+    field_simp [(hpos t ht).ne']
+    <;> ring
+  have hb : Tendsto (fun t => γ * E t) atTop (𝓝 (γ * 0)) :=
+    tendsto_const_nhds.mul hlim
+  have hdamp : Tendsto (fun t => α * A t - γ * E t) atTop (𝓝 (α * 1 - γ * 0)) :=
+    (tendsto_const_nhds.mul hAlim).sub hb
+  rw [mul_zero] at hb
+  rw [mul_one, mul_zero, sub_zero] at hdamp
+  obtain ⟨T, hT⟩ := eventually_atTop.1
+    (hdamp.eventually (lt_mem_nhds (show α / 2 < α by linarith)))
+  have hWlim := vanishing_input w (fun t => -(α * A t - γ * E t) * w t + γ * E t)
+    (fun t => γ * E t) (α / 2) T (by linarith) hw hw0 hb (by
+      intro t ht hTt
+      have hbound := hT t hTt
+      nlinarith [mul_nonneg (sub_nonneg.2 hbound.le) (hw0 t ht)])
+  refine ⟨?_, hlim, hAlim⟩
+  rw [Metric.tendsto_atTop] at hWlim ⊢
+  intro ε hε
+  obtain ⟨S, hS⟩ := hWlim ε hε
+  refine ⟨max S 0, fun t ht => ?_⟩
+  have ht0 : 0 ≤ t := le_trans (le_max_right _ _) ht
+  have hts : S ≤ t := le_trans (le_max_left _ _) ht
+  have hsmall := hS t hts
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (hw0 t ht0)] at hsmall
+  have hc1 := (hbox t ht0).2.1
+  have heq : 1 - C t = C t * w t := by
+    dsimp [w]
+    field_simp [(hpos t ht0).ne']
+    <;> ring
+  rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.2 hc1)]
+  linarith [mul_le_mul_of_nonneg_right hc1 (hw0 t ht0)]
+
+/-- Theorem 2(a,b,c), scalar part, for every path with its initial state in the
+cube and continuous nonnegative product βλ on forward time. No limit of λ is
+assumed. The full derivative hypotheses apply from time zero; fixed density
+profiles and support are separate from this scalar statement. -/
+theorem external_decay (α β γ δ η : ℝ) (lam : ℝ → ℝ) (C E A : ℝ → ℝ)
+    (hα : 0 < α) (hγ : 0 ≤ γ) (hη : 0 < η)
+    (hlc : ContinuousOn lam (Set.Ici 0)) (hβlam : ∀ t, 0 ≤ t → 0 ≤ β * lam t)
+    (hC : ∀ t, 0 ≤ t → HasDerivAt C (exoC α γ (C t) (E t) (A t)) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ (lam t) (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (exoA η (C t) (E t) (A t)) t)
+    (hC0 : 0 < C 0) (hC1 : C 0 ≤ 1) (hE0 : 0 ≤ E 0) (hE1 : E 0 ≤ 1)
+    (hA0 : 0 ≤ A 0) (hA1 : A 0 ≤ 1) :
+    (∀ t, 0 ≤ t → 0 < C t) ∧
+    (Tendsto E atTop (𝓝 0) →
+      Tendsto C atTop (𝓝 1) ∧ Tendsto E atTop (𝓝 0) ∧ Tendsto A atTop (𝓝 1)) ∧
+    (¬ (Tendsto C atTop (𝓝 1) ∧ Tendsto E atTop (𝓝 0) ∧ Tendsto A atTop (𝓝 1)) →
+      ¬ Tendsto E atTop (𝓝 0)) := by
+  let l : ℝ → ℝ := fun t => lam (max t 0)
+  have hl : Continuous l :=
+    hlc.comp_continuous (continuous_id.max continuous_const) (fun t => le_max_right t 0)
+  have hl0 : ∀ t, 0 ≤ β * l t := fun t => hβlam (max t 0) (le_max_right t 0)
+  have hE' : ∀ t, 0 ≤ t → HasDerivAt E (exoE β δ (l t) (E t) (A t)) t := by
+    intro t ht
+    simpa only [l, max_eq_left ht] using hE t ht
+  have hwall := walls_t α β γ δ η l C E A hγ hη hl hl0 hC hE' hA hE0 hE1 hC0.le
+    hC1 hA0 hA1
+  have hbox : ∀ t, 0 ≤ t → 0 ≤ C t ∧ C t ≤ 1 ∧ 0 ≤ E t ∧ E t ≤ 1 ∧ 0 ≤ A t ∧ A t ≤ 1 := by
+    intro t ht
+    obtain ⟨he, hc, ha1, hc1, he1, ha⟩ := hwall t ht
+    exact ⟨hc, hc1, he, he1, ha, ha1⟩
+  have hpos := c_pos_cube α γ C E A hα.le hγ hC hbox hC0
+  have hhome := resolve_external_decay_cube α γ η C E A hα hγ hη hC hA hbox hC0
+  exact ⟨hpos, hhome, fun hn he => hn (hhome he)⟩
+
 end Return
