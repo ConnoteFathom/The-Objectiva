@@ -1404,6 +1404,52 @@ class Return(unittest.TestCase):
         self.assertLess(tr.final[0], 1e-12)
 
 
+    @proves("Return.critical_q_bounds", "Return.critical_c_rate", "Return.critical_wall_push")
+    def test_critical_wall_inequalities(self):
+        # Exact rational pointwise checks, including all simultaneous faces.
+        p = Params(1, 1, 3, 4, 1)
+        self.assertEqual(lambda_c(p), 1)
+        half = Fraction(1, 2)
+        for t in (Fraction(0), Fraction(1, 10), Fraction(1), Fraction(10), Fraction(4000)):
+            q = 1 / (10 + 4 * t)
+            self.assertTrue(0 < q <= Fraction(1, 10))
+            self.assertEqual((10 + 4 * t) * q, 1)
+            for c in (0, q**2 / 2, q**2):
+                for e in (half + q, (half + q + 1) / 2, 1):
+                    for a in (0, (half - q) / 2, half - q):
+                        dc, de, da = rhs(p, (c, e, a), 1)
+                        self.assertLessEqual(dc, (-1 - 4*q) * c)
+                        if c == q**2:
+                            self.assertLess(dc, -8*q**3)
+                        if e == half + q:
+                            self.assertGreater(de, -4*q**2)
+                        if a == half - q:
+                            self.assertLess(da, 4*q**2)
+                        self.assertLessEqual(4*c + (10 + 4*t)*dc, -(10 + 4*t)*c)
+
+    @proves("Return.barrier3_closed_strict", "Return.critical_region", "Return.critical_boundary")
+    def test_critical_boundary_log_checkpoints(self):
+        # The three margins start at equality. Check the exact expression in
+        # log coordinates at sampled times, even after displayed C underflows.
+        p = Params(1, 1, 3, 4, 1)
+        start = (0.01, 0.6, 0.4)
+        t = 0.
+        cp = start
+        for end in (0.001, .01, .1, 1, 10, 50, 100, 400, 800, 1600, 4000):
+            tr = simulate(p, cp, 1, end - t, rtol=1e-11)
+            self.assertAlmostEqual(tr.t[-1], end-t)
+            cp = tr.checkpoint
+            t = end
+            q = 1 / (10 + 4*t)
+            c, e, a = cp.state
+            self.assertIsNotNone(cp.log_c)
+            self.assertLessEqual(cp.log_c, 2*math.log(q) + 1e-9)
+            self.assertLessEqual(cp.log_c, -t-math.log(100+40*t) + 1e-9)
+            self.assertGreaterEqual(e, .5+q-1e-9)
+            self.assertLessEqual(a, .5-q+1e-9)
+        self.assertEqual(cp.state[0], 0.)
+        self.assertIsNotNone(cp.log_c)
+
     @proves("Return.corner_box")
     def test_corner_box(self):
         rnd = random.Random(161)

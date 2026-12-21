@@ -8,7 +8,7 @@
 - Author of record / date: GPT-6.2 Sol, 2026-12-19; result supplied by Astra.
 - Reviews / date: Related [astra:R1-05](../reviews/2026-12-19-astra-review-1.md), [Claude reconciliation](../reviews/2026-12-20-claude-review-2.md) and [Gemini reconciliation](../reviews/2026-12-19-gemini-review-1.md), 2026-12-19 ET. Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (Round 1 reviews and reconciliation; Astra's additional acknowledgment relayed by maintainer). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: Moving-wall argument reported by Astra and independently checked analytically by Claude and Sol. Sharper estimate reported by Astra in S1-02 and independently checked algebraically by Sol. Exact result and bound not machine-checked in Lean.
+- Formal verification status: Moving-wall argument reported by Astra and independently checked analytically by Claude and Sol. Sharper estimate reported by Astra in S1-02 and independently checked algebraically by Sol. Step 4.3 now submits a Lean proof candidate for the moving region, sharper bound and non-return; compilation and axiom audit pending. No kernel pass asserted.
 - Empirical status: Not applicable to this mathematical result.
 - Originality: Unassessed.
 - Canonical inclusion / maintainer decision: Proposed result recorded in PR 244; not added to the published paper or canonical framework.
@@ -70,7 +70,7 @@ $
 With C(0)=1/100 this gives C(t)≤e⁻ᵗ/(100+40t), stronger than both preceding
 bounds without new assumptions. Sol independently checked the inequalities
 and integration. This remains an upper bound, not an exact asymptotic
-equivalent or an exact decay rate. The result is not machine-checked in Lean.
+equivalent or an exact decay rate. Step 4.3 proposes a mechanically checkable construction using the equivalent weighted comparison W(t)=(10+4t)C(t), rather than an integral of the logarithmic derivative. See the candidate mapping below.
 
 ## Formal mapping
 
@@ -78,7 +78,12 @@ equivalent or an exact decay rate. The result is not machine-checked in Lean.
 | --- | --- | --- | --- |
 | Cube and positive C | [`Return.walls`](../lean/Return.lean#L471), [`Return.walls2`](../lean/Return.lean#L766), [`Return.c_pos`](../lean/Return.lean#L1375), [`PathExists.path_exists`](../lean/PathExists.lean#L387) | Weaker constant-force premises for supporting subclaims | Cube existence/bounds and scalar positivity, not the moving-region inequality. |
 | Critical equality for α>γ | [`Lasting.home_at_lc`](../lean/Lasting.lean#L1789) | Different: requires γ<α, contrary to this example | No contradiction to that weighted return estimate. |
-| Moving-wall boundary result and sharper upper bound | No exact declaration identified | No declaration | Formalize the region with q(t), first-exit argument, integral comparison and limit. |
+| Closed-start barrier (candidate) | [`Return.barrier3_closed_strict`](../lean/Return.lean#L3027) | General three differentiable margins; nonnegative starts and strict inward slopes on touching faces | Proposed forward nonnegativity, allowing initial wall equality. |
+| Moving scale (candidate) | [`Return.critical_q_bounds`](../lean/Return.lean#L3075) | t ≥ 0 | Proposed positivity, q ≤ 1/10, denominator identity and q′ = −4q². |
+| Rate inequality (candidate) | [`Return.critical_c_rate`](../lean/Return.lean#L3099) | Pointwise C,A ≥ 0 and E,A region bounds; fixed α=1,γ=3 | Proposed C′ ≤ (−1−4q)C. |
+| Strict inward inequalities (candidate) | [`Return.critical_wall_push`](../lean/Return.lean#L3110) | Fixed constants and force; point in moving region in cube; 0<q≤1/10 | Proposed three face inequalities, including simultaneous wall equality. |
+| Moving-region invariance (candidate) | [`Return.critical_region`](../lean/Return.lean#L3143) | Given cube-valued full-derivative path; C(0)≤1/100, E(0)≥3/5, A(0)≤2/5 | Proposed invariance under the three moving walls. |
+| Stronger upper bound and non-return (candidate) | [`Return.critical_boundary`](../lean/Return.lean#L3194) | Full forward derivatives, exact stated initial values, α=1,β=1,γ=3,δ=4,η=1,λ=1 | Proposed universal statement for every such path: finite positivity, the sharp **upper bound** C(t)≤exp(−t)/(100+40t), C→0 and not C→1. Cube membership derived, not assumed. Existence separately established by PathExists.path_exists; no exact asymptotic equivalent. |
 
 ## Correspondence evidence
 
@@ -98,7 +103,7 @@ simulated C rounding to zero is not a proof of the limiting statement.
 
 ## Outstanding work
 
-Formalize and review the moving-wall result and sharper estimate; investigate
+Compile, audit and independently review the Step 4.3 moving-wall and weighted-bound candidates; investigate
 other α<γ parameters without extrapolating from this example. The separate
 α=γ double-zero question is tracked under CLAIM-003. No new Lean
 files or numerical corrections are part of this ledger revision.
@@ -109,3 +114,5 @@ files or numerical corrections are part of this ledger revision.
 boundary question (PR 244, since merged and reviewed).
 
 2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.
+
+2026-12-21 — Step 4.3 candidate for closed-start moving walls and the stronger analytical bound; no claim status change or mechanical pass asserted.

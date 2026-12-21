@@ -51,6 +51,12 @@
     {"claim": "CLAIM-006", "module": "Lasting", "declaration": "Lasting.home_at_lc", "count": 1},
     {"claim": "CLAIM-006", "module": "PathExists", "declaration": "PathExists.path_exists", "count": 1},
     {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.c_pos", "count": 1},
+    {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.barrier3_closed_strict", "count": 1},
+    {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.critical_q_bounds", "count": 1},
+    {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.critical_c_rate", "count": 1},
+    {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.critical_wall_push", "count": 1},
+    {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.critical_region", "count": 1},
+    {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.critical_boundary", "count": 1},
     {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.walls", "count": 1},
     {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.walls2", "count": 1}
   ],
