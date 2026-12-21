@@ -1859,6 +1859,46 @@ class PathExists(unittest.TestCase):
                 g += 0.01 * rate
                 self.assertGreaterEqual(g, -1e-12)
 
+    @proves("PathExists.moving_bounds")
+    def test_moving_field_bounds_on_distinct_windows(self):
+        # The quadratic force is unbounded on the half-line, but on each
+        # compact window both the field and its state Lipschitz constant
+        # have finite bounds. These are numerical mirrors, not Lean proofs.
+        rnd = random.Random(2604)
+        for a, b in ((0., 1.), (1., 4.), (10., 20.)):
+            p = Params(1., 2., 3., 4., 1.)
+            lam = lambda t: .1 + t * t
+            B = p.beta * lam(b)
+            L = p.alpha + p.gamma + B + p.delta + p.eta
+            K = 3 * p.alpha + 2 * p.gamma + B + 3 * p.delta + 3 * p.eta
+            for _ in range(100):
+                t = rnd.uniform(a, b)
+                x = tuple(rnd.uniform(-2, 3) for _ in range(3))
+                y = tuple(rnd.uniform(-2, 3) for _ in range(3))
+                fx, fy = self.field(p, lam(t), x), self.field(p, lam(t), y)
+                self.assertLessEqual(max(abs(v) for v in fx), L + 1e-12)
+                self.assertLessEqual(max(abs(u - v) for u, v in zip(fx, fy)),
+                                     K * max(abs(u - v) for u, v in zip(x, y)) + 1e-12)
+
+    @proves("PathExists.clamped_path_moving", "PathExists.path_exists_moving",
+            "PathExists.path_unique_on_moving", "PathExists.path_extends_moving")
+    def test_moving_paths_and_finite_continuations(self):
+        p = Params(1., 1., 3., 4., 1.)
+        for force in (lambda t: .1 + .02 * t * t,
+                      lambda t: max(0., 2. - abs(t - 2.))):
+            for s0 in ((0., 0., 0.), (0., 1., 0.), (1., 1., 1.),
+                       (.01, .9, .1), (.5, .5, .4), (1., 0., 1.)):
+                with self.subTest(start=s0, force=force):
+                    whole = simulate(p, s0, force, 12.)
+                    first = simulate(p, s0, force, 5.)
+                    end = simulate(p, first.checkpoint, lambda t: force(5. + t), 7.)
+                    self.assertEqual(whole.t[-1], 12.)
+                    self.assertEqual(end.t[-1], 7.)
+                    for state in whole.states + first.states + end.states:
+                        self.assertTrue(all(0. <= v <= 1. for v in state))
+                    for u, v in zip(end.final, whole.final):
+                        self.assertAlmostEqual(u, v, places=7)
+
     @proves("PathExists.clamped_path", "PathExists.path_exists")
     def test_paths_exist(self):
         rnd = random.Random(205)
