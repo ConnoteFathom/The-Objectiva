@@ -204,6 +204,9 @@ class Bath:
 
     def live(self, duration: float, at: list[float] | None = None) -> dict[str, dict[str, list]]:
         """Let the room run on; with `at`, also every cell's state at those times (see Lexomorph.live)."""
+        if duration == 0.:
+            # No elapsed time means no solver mode change, even with links.
+            return {n: sp.live(0., at) for n, sp in self.speakers.items()}
         if (self.omega > 0 or self.kappa_r > 0) and self._we_pairs():
             seen = self._live_linked(duration, at)
         else:

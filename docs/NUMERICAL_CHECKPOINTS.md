@@ -263,8 +263,9 @@ unchanged. The original [full run](../experiments/paper-checks.md) and any
 numerical results depending on the previous stopping method are potentially
 affected until rerun and reviewed.
 
-Rehearsal's hidden ordering (Astra:S3-02), the direct restoration solver
-limitation, and the full numerical rerun remain separate obligations.
+Rehearsal's hidden ordering (Astra:S3-02, addressed separately below),
+the direct restoration solver limitation, and the full numerical rerun
+were outside this correction.
 
 ### An attracting neighborhood, not just an equilibrium match (Astra:S3-01a)
 
@@ -333,6 +334,114 @@ Claude:R8-03 through R8-05 concern further reporting of unresolved checks
 and bisections; they remain separate nonblocking review proposals, not
 resolved by this change.
 
+## Rehearsal uses retained ordering (Astra:S3-02)
+
+Rehearsal's existing rule is strict C > E, not merely C > 0.
+At t = 800 in the moving-force example above, the displayed C and E
+are both zero, yet the retained log C is about -771.619 and log E
+about -793.351. The old comparison of rounded values returned no
+held attribute. The revised comparison selects the attribute and
+restates it once, applying the existing record increment to C.
+The E log, A, and conversation clock are unchanged by that record.
+
+When both coordinates use logs that have not been reconstructed from
+direct C, ordering compares their retained logarithms directly. None denotes the zero face; any finite log
+represents a positive coordinate. Equal retained logs and two zero
+faces are not selected. This also distinguishes unequal positive
+coordinates that round to the same nonzero display value.
+
+In the direct-C restoration mode, C is the represented float, not a
+hidden log. Use the ordinary strict comparison of the displayed C and E
+in this mode. A displayed tie does not qualify for rehearsal, even if
+the retained E log differs from the log of the represented C. Cells
+without checkpoints likewise use their ordinary state triples.
+
+### Direct-C rounding and rehearsal (Astra:S3-02a)
+
+The first submission of PR #260 attempted to break a displayed tie in
+direct-C mode by comparing log(C) with the retained log E. Astra found
+that the conversion to direct C can round a positive C upward, making
+that reconstructed log misleading for the original ordering. With
+`Params(1, 1, 3, 4, 1)`, λ = 0, two identical linked speakers start
+at log C = -745.1, log E = -745, A = .4. Both C and E display as the
+smallest positive float (5e-324). After .01 time units the log-mode
+solution has log C about -745.095970 and log E about -744.976120.
+Mathematically the restoration contribution cancels for identical
+speakers. With restoration enabled, however, linear C is 5e-324 and
+its reconstructed log is about -744.440072. The first submission
+selected both attributes in this mode and raised their C to .5,
+even though the log-mode path did not select either.
+
+The amended comparison retains strict logarithmic ordering in log
+mode but leaves ties unselected in direct-C mode. In the reproduced
+case neither speaker rehearses with restoration disabled or enabled.
+This is a conservative rule: it can leave a genuinely ordered hidden
+pair unselected when direct-C rounding makes the display a tie. It
+does not restore lost information, refuse additional conversions, or
+guarantee that distinct displayed coordinates have the exact ordering
+of the underlying mathematical path. Positive representability alone
+does not guarantee that ordering has survived. A more accurate
+restoration solver remains a separate obligation.
+
+### Provenance across mode transitions (Astra:S3-02b)
+
+Astra found a further case: after the symmetric restoration run above,
+disable restoration and invoke GOD. The preceding amendment selected
+neither speaker immediately, but both after `live(0.)` or `live(.01)`.
+Returning to the log solver reconstructed log C about -744.440072
+from 5e-324, even though the original log C was below log E.
+
+A zero-duration call to `Bath.live` or `Lexomorph.live` now leaves every
+cell, checkpoint, count and clock unchanged. Playback returns the current
+display at the requested times. The solver entry points also return an
+existing checkpoint unchanged for a zero-duration run, without evaluating
+the force or converting it into the requested mode. If no integration
+step is accepted, the solver retains the supplied checkpoint. The
+unrepresentable-C refusal still applies when a positive-duration advance
+attempts to enter direct restoration.
+
+For actual integration, checkpoints now carry the boolean
+`c_from_direct`: C has been carried from direct integration or
+reconstructed from direct C since its last explicit replacement.
+All direct integration endpoints carry it, and both the single-cell
+and grouped log solvers preserve it (or set it when entering from a
+direct checkpoint). The field is serialized with the other checkpoint
+fields. Older JSON without the field can still be read, defaulting to
+false; a direct checkpoint is identifiable by `linear_c`. Historical
+log-only checkpoints that already lost their provenance cannot be
+distinguished retrospectively.
+
+With either a direct C or a marked reconstructed C, rehearsal uses
+only the strict displayed comparison: ties remain unselected. Repeated
+positive-duration integrations, serialization, and mode changes do not
+remove this restriction. In the counterexample, immediate GOD, GOD
+after zero duration, and GOD after .01 of log integration now all
+select neither speaker. The original genuinely retained logarithmic
+ordering still works in independent log mode.
+
+An explicit edit of C (including a self-record, release or explicit
+replacement) starts new provenance for that coordinate. An E-only or
+A-only edit leaves the C marker intact. A direct checkpoint remains
+direct even after an explicit C edit, so another conversion from it
+to log mode marks the reconstructed coordinate again. Explicitly
+replacing the whole displayed triple deliberately discards its entire
+old checkpoint.
+
+This safeguard is conservative, not a numerical error enclosure:
+it can withhold rehearsal for a genuinely ordered pair whose display
+ties after direct-C integration. Distinct displayed values may still
+differ from exact mathematical ordering due to integration and
+conversion error. Claude proposed a rounding margin; that refinement
+would require separate examination of error propagation and is not
+implemented here. Nor does the marker recover any discarded value.
+
+The same selection applies to the Bath's GOD operation and the web
+replay because both delegate to rehearsal. No governing equation, record
+increment, equilibrium classification, or other cell selection rule changes. This is a numerical behavior
+correction, not a claim about psychological holds. The direct
+restoration solver limitation and full published numerical rerun
+remain open, and Step 4 requires separate authorization.
+
 ## Regression evidence
 
 `python -m unittest -v tests.test_checkpoints` tests the original
@@ -344,6 +453,15 @@ mode change, the room's refusal and explicit retry, and the constant-force
 near-critical extension. The S3-01 regressions include all seven near-critical
 forces, a constrained horizon, moving-force recovery, explicit zero and
 positive hidden C, threshold equality branches, incomplete integration,
-and unresolved kick bisection. `tests.test_web` checks the HTTP error and new
-prediction with restoration disabled, in both playback and non-playback
-paths. Independent review and the full Python suite remain separate checks.
+and unresolved kick bisection. The S3-02 tests cover the original
+moving-force case, strict logarithmic ordering, ties including nonzero
+subnormals, exact zeros, direct-C mode, explicit state replacement and
+multi-speaker rehearsal. The S3-02a tests also cover the linked symmetric
+restoration counterexample and direct-C ties at subnormal and near-one
+values. The S3-02b tests cover zero-duration solver and conversation
+invariance, unaccepted steps, actual positive transitions, per-cell
+provenance across independent/rival/linked/restoration paths, JSON,
+repeated modes, playback, and deliberate coordinate edits.
+`tests.test_web` checks the HTTP error and new
+prediction with restoration disabled, and the GOD rehearsal of a
+hidden hold, in both playback and non-playback paths. Independent review and the full Python suite remain separate checks.

@@ -22,6 +22,18 @@ class Lines(unittest.TestCase):
             with self.assertRaises(ValueError):
                 parse_line(bad)
 
+    def test_god_rehearses_hidden_order_after_moving_force(self):
+        lines = ["Ben>Ana: You are what I say to be.", "GOD"]
+        lam = read_force("ramp:0.1,2,400,401")
+        for playback in (False, True):
+            with self.subTest(playback=playback):
+                out = run_lines(lines, params=[1, 1, 3, 4, 1], lam=lam,
+                                gap=800., t_end=0., playback=playback)
+                self.assertEqual(out["steps"][-1]["touched"], {"Ben": [], "Ana": ["self"]})
+                cell = out["steps"][-1]["cells"]["Ana"][0]
+                self.assertAlmostEqual(cell["state"][0], 1 / 3)
+                self.assertEqual(cell["state"][1:], [0., 1.])
+
     def test_matches_the_bath_it_replays(self):
         lines = ["Ana: I am kind.", "Ben>Ana: You are not kind.", "", "Ana>Ben: We are kind.", "DEMON", "GOD"]
         out = run_lines(lines, gap=1.0, t_end=50.0)

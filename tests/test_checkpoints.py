@@ -2,6 +2,7 @@
 import json
 import math
 import unittest
+from copy import deepcopy
 from dataclasses import asdict
 from unittest.mock import patch
 
@@ -111,6 +112,128 @@ class CheckpointTests(unittest.TestCase):
         changed = changed.with_updates(e=.2)
         self.assertAlmostEqual(changed.state[1], .2)
 
+    def test_retained_order_resolves_logarithmic_ties_in_display(self):
+        for c, e, expected in (
+            (-771., -793., True), (-793., -771., False),
+            (-1000., -1000., False), (-1000., None, True),
+            (None, -1000., False), (None, None, False),
+            (-744.9, -745., True), (-745., -744.9, False),
+            (-1e-17, -2e-17, True), (-2e-17, -1e-17, False),
+        ):
+            with self.subTest(c=c, e=e):
+                cp = Checkpoint(c, e, .5)
+                self.assertEqual(cp.state[0], cp.state[1])
+                self.assertEqual(cp.c_exceeds_e, expected)
+
+    def test_direct_c_order_uses_only_strict_displayed_comparison(self):
+        tiny = math.nextafter(0., 1.)
+        lt = math.log(tiny)
+        for c, e, expected in (
+            (0., None, False), (0., -1000., False),
+            (tiny, None, True), (tiny, -1000., True),
+            (tiny, lt - .1, False), (tiny, lt + .1, False),
+            (1., -1e-17, False), (1., 0., False),
+            (2 * tiny, lt, True), (tiny, math.log(2 * tiny), False),
+            (tiny, lt, False), (.5, math.log(.5), False),
+            (.8, math.log(.5), True), (.5, math.log(.8), False),
+        ):
+            with self.subTest(c=c, e=e):
+                cp = Checkpoint(None, e, .5, linear_c=c)
+                self.assertEqual(cp.c_exceeds_e, expected)
+                self.assertEqual(cp.c_exceeds_e, cp.state[0] > cp.state[1])
+        self.assertEqual(math.exp(lt - .1), tiny)
+        self.assertEqual(math.exp(lt + .1), tiny)
+
+    def test_zero_duration_solvers_keep_existing_checkpoint_in_either_mode(self):
+        # A hidden positive C must not be converted or refused if no time
+        # elapses. A direct-C checkpoint must not acquire a new log either.
+        for cp in (Checkpoint(-1000., -1200., .4),
+                   Checkpoint(None, -745., .4, linear_c=math.nextafter(0., 1.))):
+            with self.subTest(cp=cp):
+                def no_force(t):
+                    self.fail("zero-duration advance evaluated the force")
+                paths = [simulate(P, cp, no_force, 0.),
+                         *simulate_rivals(P, [cp, cp], no_force, 0., [[1], [0]]),
+                         *simulate_rivals(P, [cp, cp], no_force, 0., [[], []],
+                                          links=[[1], [0]], kappa_r=1.),
+                         *simulate_restored(P, [cp], no_force, 0., [[0.]], 1.)]
+                for tr in paths:
+                    self.assertEqual(tr.t, [0.])
+                    self.assertIs(tr.checkpoint, cp)
+                    self.assertEqual(tr.final, cp.state)
+
+    def test_reconstructed_c_provenance_survives_all_solver_paths_and_json(self):
+        tiny = math.nextafter(0., 1.)
+        direct = Checkpoint(None, -745., .4, linear_c=tiny)
+        cp = simulate(P, direct, 0., .01).checkpoint
+        self.assertTrue(cp.c_from_direct)
+        self.assertGreater(cp.log_c, cp.log_e)
+        self.assertEqual(cp.state[:2], (tiny, tiny))
+        self.assertFalse(cp.c_exceeds_e)
+        # Checkpoint JSON is the continuation format (old files without
+        # the optional field continue to load).
+        cp = Checkpoint(**json.loads(json.dumps(asdict(cp), allow_nan=False)))
+        self.assertTrue(cp.c_from_direct)
+        self.assertFalse(cp.c_exceeds_e)
+        self.assertFalse(Checkpoint(**{"log_c": -900., "log_e": -1000.,
+                                        "a": .4, "linear_c": None}).c_from_direct)
+        for _ in range(3):
+            cp = simulate_rivals(P, [cp, cp], 0., .01, [[1], [0]])[0].checkpoint
+            self.assertTrue(cp.c_from_direct)
+            self.assertFalse(cp.c_exceeds_e)
+            cp = simulate_restored(P, [cp], 0., .01, [[0.]], 1.)[0].checkpoint
+            self.assertTrue(cp.c_from_direct)
+            self.assertIsNotNone(cp.linear_c)
+            self.assertFalse(cp.c_exceeds_e)
+            cp = simulate_rivals(P, [cp, cp], 0., .01, [[], []],
+                                  links=[[1], [0]], omega=.5)[0].checkpoint
+            self.assertTrue(cp.c_from_direct)
+            self.assertIsNone(cp.linear_c)
+            self.assertFalse(cp.c_exceeds_e)
+        # A distinct represented C still qualifies; genuinely retained
+        # hidden positive ordering is still allowed on fresh log paths.
+        self.assertTrue(Checkpoint(-700., -1500., .4, c_from_direct=True).c_exceeds_e)
+        self.assertFalse(Checkpoint(-800., -1500., .4, c_from_direct=True).c_exceeds_e)
+        self.assertTrue(Checkpoint(-800., -1500., .4).c_exceeds_e)
+
+    def test_provenance_is_per_cell_and_unaccepted_steps_do_not_convert(self):
+        retained = Checkpoint(-900., -1000., .4)
+        direct = Checkpoint(None, -745., .4, linear_c=math.nextafter(0., 1.))
+        # No accepted step is not evidence for a new checkpoint mode.
+        stopped = simulate(P, direct, 0., 1., max_steps=0)
+        self.assertIs(stopped.checkpoint, direct)
+        stopped_group = simulate_rivals(P, [direct, retained], 0., 1., [[1], [0]],
+                                         max_steps=0)
+        self.assertIs(stopped_group[0].checkpoint, direct)
+        self.assertIs(stopped_group[1].checkpoint, retained)
+        stopped_direct = simulate_restored(P, [direct], 0., 1., [[0.]], 1., max_steps=0)
+        self.assertIs(stopped_direct[0].checkpoint, direct)
+        # Grouped log integration must not spread the marker to its neighbors.
+        result = simulate_rivals(P, [direct, retained], 0., .01, [[1], [0]])
+        self.assertTrue(result[0].checkpoint.c_from_direct)
+        self.assertFalse(result[0].checkpoint.c_exceeds_e)
+        self.assertFalse(result[1].checkpoint.c_from_direct)
+        self.assertTrue(result[1].checkpoint.c_exceeds_e)
+
+    def test_provenance_clears_only_on_intentional_c_replacement(self):
+        cp = Checkpoint(-900., -1000., .4, c_from_direct=True)
+        for updated in (cp.with_updates(e=.2), cp.with_updates(a=.9),
+                        cp.with_updates(e=0., a=.6)):
+            self.assertTrue(updated.c_from_direct)
+            self.assertEqual(updated.log_c, cp.log_c)
+        reset = cp.with_updates(c=.125)
+        self.assertFalse(reset.c_from_direct)
+        self.assertEqual(reset.log_e, cp.log_e)
+        self.assertEqual(reset.a, cp.a)
+        self.assertTrue(reset.c_exceeds_e)
+        released = cp.with_updates(c=0.)
+        self.assertFalse(released.c_from_direct)
+        self.assertIsNone(released.log_c)
+        self.assertEqual(released.log_e, cp.log_e)
+        self.assertFalse(released.c_exceeds_e)
+        with self.assertRaises(ValueError):
+            Checkpoint(-900., -1000., .4, c_from_direct="false")
+
     def test_rival_group_continues_without_promoting_exact_zeros(self):
         states = [START, (0., .8, .2)]
         rivals = [[1], [0]]
@@ -161,8 +284,9 @@ class CheckpointTests(unittest.TestCase):
         # A represented positive C or deliberate zero can enter the direct mode.
         for c in (0., .3):
             tr = simulate_restored(P, [Checkpoint.from_state((c, .9, .1))],
-                                   2., 0., [[0.]], 1.)[0]
-            self.assertAlmostEqual(tr.checkpoint.linear_c, c)
+                                   2., .01, [[0.]], 1.)[0]
+            self.assertEqual(tr.checkpoint.linear_c, tr.final[0])
+            self.assertEqual(tr.checkpoint.linear_c > 0, c > 0)
 
 
 class ConversationCheckpoints(unittest.TestCase):
@@ -178,6 +302,183 @@ class ConversationCheckpoints(unittest.TestCase):
         speaker.live(1400)
         self.assertEqual(cell.state, (1., 0., 1.))
         self.assertEqual(speaker.clock, 1800.)
+
+    def test_astra_s302_rehearsal_uses_hidden_order_after_live(self):
+        speaker = self.speaker()
+        speaker.live(400)
+        cell = speaker.cells["kind"]
+        self.assertFalse(cell.c_exceeds_e)
+        self.assertEqual(speaker.rehearse(), [])
+        speaker.live(400)
+        cp = cell.continuation
+        self.assertEqual(cell.state[:2], (0., 0.))
+        self.assertGreater(cp.log_c, cp.log_e)
+        self.assertEqual(speaker.rehearse(), ["kind"])
+        self.assertEqual(cell.told_true, 1)
+        self.assertEqual(cell.state, (.5, 0., cp.a))
+        self.assertEqual(cell.continuation.log_c, math.log(.5))
+        self.assertEqual(cell.continuation.log_e, cp.log_e)
+        self.assertEqual(cell.continuation.a, cp.a)
+        self.assertEqual((speaker.clock, speaker.said, speaker.trace), (800., [], []))
+
+    def test_bath_rehearsal_preserves_strict_selection_and_other_cells(self):
+        bath = Bath(P, FORCE)
+        ana, bob = bath.speaker("Ana"), bath.speaker("Bob")
+        for owner, attr, cp in (
+            (ana, "kind", Checkpoint(-900., -1000., .4)),
+            (ana, "calm", Checkpoint(-1000., -900., .4)),
+            (ana, "strong", Checkpoint(-900., -900., .4)),
+            (ana, "quiet", Checkpoint(None, None, .4)),
+            (bob, "kind", Checkpoint(-900., None, .3)),
+            (bob, "calm", Checkpoint(None, -1000., .3)),
+            (bob, "direct", Checkpoint(None, -1000., .3, linear_c=.1)),
+            (bob, "reset", Checkpoint(-900., -1000., .3)),
+        ):
+            cell = Cell(cp.state)
+            cell.finish(Trajectory([0.], [cp.state], cp))
+            owner.cells[attr] = cell
+        bob.cells["reset"].state = bob.cells["reset"].state
+        ana.cells["ordinary"] = Cell((.6, .2, .4), told_true=1)
+        ana.cells["tie"] = Cell((.5, .5, .4))
+        held = {("Ana", "kind"), ("Ana", "ordinary"), ("Bob", "kind"), ("Bob", "direct")}
+        before = {(n, a): (c.continuation, c.told_true, c.told_false, c.collective)
+                  for n, sp in bath.speakers.items() for a, c in sp.cells.items()}
+        self.assertEqual(bath.invoke_god(), {"Ana": ["kind", "ordinary"],
+                                            "Bob": ["kind", "direct"]})
+        for n, sp in bath.speakers.items():
+            for a, cell in sp.cells.items():
+                old = before[n, a]
+                if (n, a) not in held:
+                    self.assertEqual((cell.continuation, cell.told_true, cell.told_false,
+                                      cell.collective), old)
+                else:
+                    self.assertEqual(cell.told_true, old[1] + 1)
+                    self.assertEqual((cell.told_false, cell.collective), old[2:])
+                    if isinstance(old[0], Checkpoint):
+                        self.assertEqual(cell.continuation.log_e, old[0].log_e)
+                        self.assertEqual(cell.continuation.a, old[0].a)
+        self.assertEqual(bath.clock, 0.)
+
+    def test_astra_s302a_linked_restoration_rounding_does_not_trigger_rehearsal(self):
+        # Identical linked speakers have no net mathematical restoration.
+        # Conversion rounds positive C upward to the smallest subnormal,
+        # losing its original log. Reconstructing that log falsely ordered
+        # C above E and made GOD raise both holds from tiny to .5.
+        tiny = math.nextafter(0., 1.)
+        start = Checkpoint(-745.1, -745., .4)
+        self.assertLess(start.log_c, start.log_e)
+        self.assertEqual(start.state[:2], (tiny, tiny))
+        for kappa_r in (0., 1.):
+            with self.subTest(kappa_r=kappa_r):
+                bath = Bath(P, 0., kappa_r=kappa_r)
+                for name in ("Ana", "Bob"):
+                    cell = Cell(start.state)
+                    cell.finish(Trajectory([0.], [start.state], start))
+                    bath.speaker(name).cells["kind"] = cell
+                bath.links["kind"] = {frozenset(("Ana", "Bob"))}
+                bath.live(.01)
+                cells = [sp.cells["kind"] for sp in bath.speakers.values()]
+                for cell in cells:
+                    cp = cell.continuation
+                    self.assertEqual(cell.state[:2], (tiny, tiny))
+                    if kappa_r == 0.:
+                        self.assertLess(cp.log_c, cp.log_e)
+                    else:
+                        self.assertEqual(cp.linear_c, tiny)
+                        self.assertIsNone(cp.log_c)
+                        self.assertGreater(math.log(cp.linear_c), cp.log_e)
+                before = [(cell.state, cell.continuation, cell.told_true,
+                           cell.told_false, cell.collective) for cell in cells]
+                self.assertEqual(bath.invoke_god(), {"Ana": [], "Bob": []})
+                self.assertEqual([(cell.state, cell.continuation, cell.told_true,
+                                   cell.told_false, cell.collective) for cell in cells], before)
+                self.assertEqual(bath.clock, .01)
+
+    def test_astra_s302b_rehearsal_survives_zero_and_positive_mode_transitions(self):
+        tiny = math.nextafter(0., 1.)
+        bath = Bath(P, 0., kappa_r=1.)
+        start = Checkpoint(-745.1, -745., .4)
+        for name in ("Ana", "Bob"):
+            cell = Cell(start.state, told_true=2, told_false=3, collective=1)
+            cell.finish(Trajectory([0.], [start.state], start))
+            bath.speaker(name).cells["kind"] = cell
+        bath.links["kind"] = {frozenset(("Ana", "Bob"))}
+        bath.live(.01)
+        bath.kappa_r = 0.
+        for duration in (None, 0., .01):
+            with self.subTest(duration=duration):
+                room = deepcopy(bath)
+                cells = [sp.cells["kind"] for sp in room.speakers.values()]
+                before = [cell.continuation for cell in cells]
+                if duration is not None:
+                    seen = room.live(duration, at=[0., duration])
+                    self.assertEqual(seen["Ana"]["kind"][0], before[0].state)
+                if duration == 0.:
+                    self.assertEqual([cell.continuation for cell in cells], before)
+                if duration == .01:
+                    self.assertTrue(all(cell.continuation.c_from_direct for cell in cells))
+                self.assertEqual(room.invoke_god(), {"Ana": [], "Bob": []})
+                self.assertEqual(room.clock, .01 + (duration or 0.))
+                for cell in cells:
+                    self.assertEqual(cell.state[:2], (tiny, tiny))
+                    self.assertEqual((cell.told_true, cell.told_false, cell.collective), (2, 3, 1))
+        # Repeated changes, including independent and linked log solvers,
+        # cannot remove the restriction on ties.
+        for omega in (0., .5):
+            room = deepcopy(bath)
+            room.omega = omega
+            for k in (0., 1., 0., 1., 0.):
+                room.kappa_r = k
+                room.live(.01)
+                for sp in room.speakers.values():
+                    cp = sp.cells["kind"].continuation
+                    self.assertTrue(cp.c_from_direct)
+                    self.assertFalse(cp.c_exceeds_e)
+                self.assertEqual(room.invoke_god(), {"Ana": [], "Bob": []})
+
+    def test_deliberate_records_update_only_c_provenance(self):
+        cp = Checkpoint(-900., -1000., .4, c_from_direct=True)
+        cell = Cell(cp.state)
+        cell.finish(Trajectory([0.], [cp.state], cp))
+        speaker = Lexomorph("Ana", P, 0., cells={"kind": cell})
+        speaker.say("I am not kind.")
+        self.assertTrue(cell.continuation.c_from_direct)
+        self.assertEqual(cell.continuation.log_c, cp.log_c)
+        rating = cell.continuation.log_e
+        speaker.say("I am kind.")
+        self.assertFalse(cell.continuation.c_from_direct)
+        self.assertEqual(cell.continuation.log_e, rating)
+        self.assertEqual(cell.continuation.a, cp.a)
+        cell.state = (.6, .2, .4)
+        self.assertEqual(cell.continuation, (.6, .2, .4))
+        self.assertTrue(cell.c_exceeds_e)
+
+    def test_zero_duration_conversation_preserves_state_counts_and_playback(self):
+        bath = Bath(P, FORCE, kappa_r=1.)
+        hidden = Checkpoint(-900., -1000., .4)
+        for name in ("Ana", "Bob"):
+            sp = bath.speaker(name)
+            cell = Cell(hidden.state, told_true=3, told_false=2, collective=1)
+            cell.finish(Trajectory([0.], [hidden.state], hidden))
+            sp.cells["kind"] = cell
+            sp.cells["raw"] = Cell((.6, .2, .4))
+        bath.links["kind"] = {frozenset(("Ana", "Bob"))}
+        before = [(c.state, c.continuation, c.told_true, c.told_false, c.collective)
+                  for sp in bath.speakers.values() for c in sp.cells.values()]
+        for k in (1., 0., 1., 0.):
+            bath.kappa_r = k
+            seen = bath.live(0., at=[0., 0.])
+            for name, sp in bath.speakers.items():
+                self.assertEqual(seen[name], {a: [c.state, c.state] for a, c in sp.cells.items()})
+                self.assertEqual(sp.clock, 0.)
+                self.assertTrue(sp.cells["kind"].c_exceeds_e)
+            self.assertEqual(bath.clock, 0.)
+            self.assertEqual([(c.state, c.continuation, c.told_true, c.told_false, c.collective)
+                              for sp in bath.speakers.values() for c in sp.cells.values()], before)
+        self.assertEqual(bath.live(0.), {"Ana": {}, "Bob": {}})
+        bath.kappa_r = 1.
+        with self.assertRaises(SharedHoldUnderflowError):
+            bath.live(.01)
 
     def test_deliberate_release_and_direct_state_assignment_clear_hidden_hold(self):
         speaker = self.speaker()

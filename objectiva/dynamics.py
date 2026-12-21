@@ -386,14 +386,19 @@ class Checkpoint:
     every finite nonpositive logarithm represents a positive component, even
     if exp rounds to zero. Restoration integrates C directly: in that mode
     linear_c holds the represented C and log_c is None. It does not certify
-    an exact zero of the mathematical restored system.
+    an exact zero of the mathematical restored system. c_from_direct marks
+    C carried from a direct integration or reconstructed from a direct C
+    since the last explicit C edit; it is not an error bound.
     """
     log_c: float | None
     log_e: float | None
     a: float
     linear_c: float | None = None
+    c_from_direct: bool = False
 
     def __post_init__(self) -> None:
+        if not isinstance(self.c_from_direct, bool):
+            raise ValueError("c_from_direct must be a boolean")
         def valid(value, lo, hi) -> bool:
             return (isinstance(value, (int, float)) and not isinstance(value, bool)
                     and math.isfinite(value) and lo <= value <= hi)
@@ -428,6 +433,18 @@ class Checkpoint:
         return self.linear_c > 0 if self.linear_c is not None else self.log_c is not None
 
     @property
+    def c_exceeds_e(self) -> bool:
+        """Strict C > E; a direct or reconstructed C cannot break a displayed tie."""
+        if self.linear_c is not None or self.c_from_direct:
+            # Astra:S3-02a/b: conversion may have rounded away the original
+            # log C. Continuing in log mode does not recover that ordering.
+            c, e, _ = self.state
+            return c > e
+        if self.log_c is None:
+            return False
+        return self.log_e is None or self.log_c > self.log_e
+
+    @property
     def c_underflows(self) -> bool:
         """A positive logarithmic C that cannot be represented directly."""
         return self.log_c is not None and self.state[0] == 0.0
@@ -439,6 +456,10 @@ class Checkpoint:
             raise ValueError("updated coordinates must lie in [0, 1]")
         changes = {}
         if c is not None:
+            # A deliberate replacement is a new C, not continuation of the
+            # old one. In direct mode, a later log conversion still needs
+            # the provenance restriction, even for an explicitly set C.
+            changes["c_from_direct"] = False
             if self.linear_c is not None:
                 changes["linear_c"] = c
             else:
@@ -460,6 +481,16 @@ class Trajectory:
     def final(self) -> State:
         """Rounded final triple; use checkpoint, not final, to resume a run."""
         return self.states[-1]
+
+
+def _stationary(s0: State | Checkpoint, *, linear: bool = False) -> Trajectory:
+    """With no accepted advance, keep the existing checkpoint in its own mode."""
+    cp = s0 if isinstance(s0, Checkpoint) else Checkpoint.from_state(s0, linear=linear)
+    return Trajectory([0.], [cp.state], cp)
+
+
+def _c_from_direct(s0: State | Checkpoint) -> bool:
+    return isinstance(s0, Checkpoint) and (s0.linear_c is not None or s0.c_from_direct)
 
 
 def _dopri(f: Callable[[float, list[float]], list[float]], y: list[float], t_end: float, rtol: float,
@@ -515,14 +546,16 @@ def _linear_vars(s0: State | Checkpoint) -> tuple[list[float], bool]:
     return [C, 0.0 if ze else cp.log_e, cp.a], ze
 
 
-def _checkpoint(y: list[float], zc: bool, ze: bool, *, linear: bool = False) -> Checkpoint:
+def _checkpoint(y: list[float], zc: bool, ze: bool, *, linear: bool = False,
+                c_from_direct: bool = False) -> Checkpoint:
     # Use the same cube projection as the displayed output, but do not
     # exponentiate the logarithms. The checkpoint belongs to t[-1].
     if not all(math.isfinite(x) for x in y):
         raise ValueError("cannot checkpoint a nonfinite integration state")
     return Checkpoint(None if linear or zc else min(y[0], 0.0),
                       None if ze else min(y[1], 0.0), _unit(y[2]),
-                      _unit(y[0]) if linear else None)
+                      _unit(y[0]) if linear else None,
+                      c_from_direct=linear or c_from_direct)
 
 
 def simulate(p: Params, s0: State | Checkpoint, lam: Force, t_end: float, rtol: float = 1e-10,
@@ -534,6 +567,8 @@ def simulate(p: Params, s0: State | Checkpoint, lam: Force, t_end: float, rtol: 
     logarithms. Force callbacks are still evaluated in local time from zero;
     shift a moving force by the elapsed time when continuing that schedule.
     """
+    if t_end == 0.:
+        return _stationary(s0)
     y, unpack, zc, ze = _log_vars(s0)
 
     def f(t: float, y: list[float]) -> list[float]:
@@ -546,7 +581,10 @@ def simulate(p: Params, s0: State | Checkpoint, lam: Force, t_end: float, rtol: 
         ]
 
     ts, ys = _dopri(f, y, t_end, rtol, atol, max_steps)
-    return Trajectory(ts, [unpack(y) for y in ys], _checkpoint(ys[-1], zc, ze))
+    if ts[-1] == 0.:
+        return _stationary(s0)
+    return Trajectory(ts, [unpack(y) for y in ys],
+                      _checkpoint(ys[-1], zc, ze, c_from_direct=_c_from_direct(s0)))
 
 
 # --- Rivals and rehearsal (optional extensions, not in the paper) --------------
@@ -637,6 +675,8 @@ def simulate_rivals(p: Params, states: list[State | Checkpoint], lam: Force, t_e
     if len(links) != len(states) or any(j == i or not 0 <= j < len(states) or i not in links[j]
                                         for i, r in enumerate(links) for j in r):
         raise ValueError("links must list, for each cell, the other cells it is linked to, both ways")
+    if t_end == 0.:
+        return [_stationary(s, linear=kappa_r > 0 and any(links)) for s in states]
     if kappa_r > 0 and any(links):
         return _simulate_shared(p, states, lam, t_end, rivals, kappa, rho, links, omega, kappa_r,
                                 rtol, atol, max_steps)
@@ -662,9 +702,12 @@ def simulate_rivals(p: Params, states: list[State | Checkpoint], lam: Force, t_e
         return out
 
     ts, ys = _dopri(f, y0, t_end, rtol, atol, max_steps)
+    if ts[-1] == 0.:
+        return [_stationary(s) for s in states]
     per_time = [cells(y) for y in ys]
     return [Trajectory(ts, [row[k] for row in per_time],
-                       _checkpoint(ys[-1][3 * k:3 * k + 3], packed[k][2], packed[k][3]))
+                       _checkpoint(ys[-1][3 * k:3 * k + 3], packed[k][2], packed[k][3],
+                                   c_from_direct=_c_from_direct(states[k])))
             for k in range(len(states))]
 
 
@@ -707,6 +750,8 @@ def _simulate_shared(p: Params, states: list[State | Checkpoint], lam: Force, t_
         return out
 
     ts, ys = _dopri(f, y0, t_end, rtol, atol, max_steps)
+    if ts[-1] == 0.:
+        return [_stationary(s, linear=True) for s in states]
     per_time = [cells(y) for y in ys]
     return [Trajectory(ts, [row[k] for row in per_time],
                        _checkpoint(ys[-1][3 * k:3 * k + 3], False, zero_e[k], linear=True))
@@ -739,6 +784,8 @@ def simulate_restored(p: Params, states: list[State | Checkpoint], lam: Force, t
         raise ValueError("kappa_r and every m[i][j] must be 0 or more")
     if len(m) != len(states) or any(len(row) != len(states) for row in m):
         raise ValueError("m must give a share for every pair of cells")
+    if t_end == 0.:
+        return [_stationary(s, linear=True) for s in states]
     packed = [_linear_vars(s) for s in states]
     zero_e = [ze for _, ze in packed]
     y0 = [x for y, _ in packed for x in y]
@@ -760,6 +807,8 @@ def simulate_restored(p: Params, states: list[State | Checkpoint], lam: Force, t
         return out
 
     ts, ys = _dopri(f, y0, t_end, rtol, atol, max_steps)
+    if ts[-1] == 0.:
+        return [_stationary(s, linear=True) for s in states]
     per_time = [cells(y) for y in ys]
     return [Trajectory(ts, [row[k] for row in per_time],
                        _checkpoint(ys[-1][3 * k:3 * k + 3], False, zero_e[k], linear=True))
