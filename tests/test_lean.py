@@ -1340,6 +1340,70 @@ class Return(unittest.TestCase):
                 self.assertLess((1 + kappa) * E, bound * (1 + 1e-6) + 1e-9)
 
 
+    @proves("Return.vanishing_input")
+    def test_vanishing_input_tail(self):
+        # Analytic nonnegative, nonmonotonic y with b = y' + k*y -> 0.
+        # b need not have an exponential or integrable upper envelope.
+        k = 2.0
+        y = lambda t: (2 + math.sin(t)) / (1 + t)
+        for eps in (0.5, 0.1, 0.02, 0.001):
+            T = 2 * (3 * k + 1) / (k * eps)
+            B = max(y(T) - eps / 2, 0)
+            S = B / (k * (eps / 2))
+            for u in (0, .01, .5, 2, 10, S, S + 100):
+                t = T + u
+                dy = math.cos(t) / (1 + t) - y(t) / (1 + t)
+                b = dy + k * y(t)
+                self.assertLessEqual(b, k * eps / 2)
+                self.assertLessEqual(y(t), eps / 2 + B * math.exp(-k * u) + 1e-15)
+                if u >= S:
+                    self.assertLess(y(t), eps)
+
+    @proves("Return.c_pos_cube", "Return.a_of_external_decay",
+            "Return.resolve_external_decay_cube", "Return.external_decay")
+    def test_external_activation_decay(self):
+        # Numerical mirrors, not proof of an asymptotic or universal result.
+        p = Params(1, 1, 1, 1, 1)
+        cases = [
+            ((1, .25, 1), lambda t: 1 / (1 + t), 2000),
+            ((.5, .25, 0), lambda t: min(t, 1) * (2 + .5 * math.sin(t)), 60),
+            ((1e-6, 0, 0), lambda t: t * t, 60),
+        ]
+        for i, (start, force, horizon) in enumerate(cases):
+            with self.subTest(case=i):
+                tr = simulate(p, start, force, horizon)
+                for t, (c, e, a) in zip(tr.t, tr.states):
+                    self.assertTrue(0 < c <= 1 and 0 <= e <= 1 and 0 <= a <= 1)
+                    dc, _, da = rhs(p, (c, e, a), force(t))
+                    self.assertGreaterEqual(dc, -p.gamma * c - 1e-12)
+                    self.assertLessEqual(-da, -p.eta * (1-a) + p.eta * e + 1e-12)
+                    w = 1 / c - 1
+                    expected = -(p.alpha * a - p.gamma * e) * w + p.gamma * e
+                    self.assertTrue(math.isclose(-dc / c**2, expected,
+                                                 rel_tol=1e-9, abs_tol=1e-9))
+                    if i == 0:
+                        self.assertAlmostEqual(e, .25 / (1 + t), delta=1e-8)
+                self.assertEqual(classify(tr.final, tol=1e-3), "asis")
+                if i == 1:
+                    self.assertGreater(max(s[1] for s in tr.states), start[1])
+        # Exact zero is invariant even if E is already zero.
+        tr = simulate(p, (0, 0, 1), lambda t: t*t, 30)
+        self.assertEqual(tr.final, (0, 0, 1))
+
+    def test_force_decay_is_not_activation_decay(self):
+        # Astra:S4.2-01, analytic boundary result; this samples its inequalities.
+        p = Params(1, 1, 4, 1, 1)
+        tr = simulate(p, (1, 1, 1), lambda t: math.exp(-t), 60)
+        for t, (c, e, a) in zip(tr.t, tr.states):
+            self.assertGreaterEqual(e + 1e-10, math.exp(-(1 - math.exp(-t))))
+            self.assertLessEqual(c, math.exp(-(4 / math.e - 1) * t) + 1e-10)
+            dc, de, _ = rhs(p, (c, e, a), math.exp(-t))
+            self.assertGreaterEqual(de, -math.exp(-t) * e - 1e-12)
+            self.assertLessEqual(dc, (1 - 4 / math.e) * c + 1e-12)
+        self.assertGreaterEqual(tr.final[1], 1 / math.e)
+        self.assertLess(tr.final[0], 1e-12)
+
+
     @proves("Return.corner_box")
     def test_corner_box(self):
         rnd = random.Random(161)

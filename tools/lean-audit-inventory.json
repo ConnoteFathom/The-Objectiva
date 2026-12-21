@@ -4,6 +4,11 @@
   "claim_files": ["CLAIM-001", "CLAIM-002", "CLAIM-003", "CLAIM-004", "CLAIM-005", "CLAIM-006"],
   "links": [
     {"claim": "CLAIM-001", "module": "Return", "declaration": "Return.c_pos", "count": 1},
+    {"claim": "CLAIM-001", "module": "Return", "declaration": "Return.a_of_external_decay", "count": 1},
+    {"claim": "CLAIM-001", "module": "Return", "declaration": "Return.c_pos_cube", "count": 1},
+    {"claim": "CLAIM-001", "module": "Return", "declaration": "Return.external_decay", "count": 1},
+    {"claim": "CLAIM-001", "module": "Return", "declaration": "Return.resolve_external_decay_cube", "count": 1},
+    {"claim": "CLAIM-001", "module": "Return", "declaration": "Return.vanishing_input", "count": 1},
     {"claim": "CLAIM-001", "module": "Return", "declaration": "Return.global_quarter_t", "count": 1},
     {"claim": "CLAIM-001", "module": "Return", "declaration": "Return.resolve", "count": 1},
     {"claim": "CLAIM-001", "module": "Return", "declaration": "Return.stays_pos_upto", "count": 1},
