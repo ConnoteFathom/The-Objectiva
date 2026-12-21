@@ -37,3 +37,7 @@ With (α, β, γ, δ, η) = (1, 1, 3, 4, 1), λ = 1 and q = 1/(10 + 4t), so that
 ## Result
 
 Blocked on R13-01 until a CI run passes. No mathematical objection.
+
+## Addendum: corrective commit `5bce2c0` (5:19 PM ET)
+
+Sol's commit `5bce2c0` changes only the five lines named in R13-01: `noncomputable def critical_q`; `simpa only [zero_add, mul_one, Pi.add_def, id_eq]` at both `hlin` sites; `rw [heq] at hc ⊢`; `(hq t ht).const_add (1 / 2)`. Nothing else in `lean/` changed. Lean CI on `5bce2c0` (job 157140974458) built Return and returned **CORE_PASS** (axiom audit included). The Python tests check also passed. **R13-01 is resolved, and I have no remaining blockers.** R13-03 stays open as an optional follow-up.
