@@ -35,7 +35,7 @@ The paper's field is locally Lipschitz everywhere (max(E−C, 0) is Lipschitz), 
 
 ## Result of Lean CI
 
-Pending when written; see the PR's "Standalone Mathlib verification" check.
+Lean CI on `401faea` (job 156467085296): `lake build +PathExists:olean` succeeded and the audit returned CORE_PASS. The axiom queries for `Audit_PathExists` ran with the five new declarations in `tools/lean-audit-inventory.json`. The Python tests check also passed. The five declarations are kernel-accepted; I find no blockers.
 
 ## Settled: claude:R10-03
 
