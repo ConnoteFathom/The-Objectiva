@@ -66,6 +66,10 @@ force scale. This record does not claim a universal numerical threshold.
 | Critical-force equality for α>γ | [`Lasting.home_at_lc`](../lean/Lasting.lean#L1789) | Different: α>γ and equality, mutually exclusive with the strict-force inequalities | Equality result for that branch, outside this claim. Do not extrapolate to α≤γ. |
 | α=γ degeneracy (separate open question) | [`Transition.letgo_charpoly`](../lean/Transition.lean#L331) | Different: algebra at the Vanature rest at equality | At E₂=1/2 the polynomial is −z²(z+δ/4+η); a double zero counted with algebraic multiplicity. Nonlinear classification remains open. |
 
+| Equal-coupling critical spectrum (Step 4.4 candidate) | [`Threshold.equal_critical_charpoly`](../lean/Threshold.lean#L618) | Different: α=γ and βλ=δ/4 | Exact polynomial factor; δ,η>0 give algebraic multiplicity two at zero. |
+| Non-return at equal coupling (Step 4.4 candidate) | [`Threshold.equal_critical_region`](../lean/Threshold.lean#L630), [`Threshold.equal_critical_nonreturn`](../lean/Threshold.lean#L685) | Fixed (8,1,8,4,1), λ=1 and specified shifted starts | Positive C at every finite time, C≤q(t+s)² and C→0. No assertion about E or A limits. |
+| Return at equal coupling (Step 4.4 candidate) | [`Threshold.equal_decay_envelope`](../lean/Threshold.lean#L706), [`Threshold.equal_critical_return`](../lean/Threshold.lean#L764), [`Threshold.equal_critical_paired_paths`](../lean/Threshold.lean#L803) | Separate exponential-wall conditions; fixed parameters and reflected starts for the paired paths | E→0 implies Asis by the Step 4.2 theorem; existence of both families. No full basin or normal-form result. |
+
 ## Round 1 findings and obligations
 
 - The proof uses r=βλ. Calibration units in which β≈27 and app units with β=1 are not interchangeable without rescaling λ (claude:R1-05; gemini:CLAIM-003). No universal numerical λc is inferred.
@@ -100,7 +104,12 @@ Complete the two-branch theorem assembly with CLAIM-002 and a pinned Lean
 build. Keep the α<γ boundary example in CLAIM-006. Separately examine the
 α=γ double-zero equilibrium: specialize the characteristic polynomial in
 Lean and investigate the nonlinear normal form and equality behavior. No
-classification follows from the double zero alone. Keep empirical
+classification follows from the double zero alone. The [Step 4.4 candidate](../docs/STEP4_EQUAL_CRITICAL.md)
+specializes the polynomial and constructs two arbitrarily close families of
+positive-C starts with different limiting C at a fixed equal-coupling critical force.
+These are new boundary results outside the strict-inequality claim, pending Lean
+compilation, axiom audits and review; general parameter classification, full
+normal form and the numerical stability discrepancy Astra:R1-07 remain open. Keep empirical
 specification and data in CLAIM-005.
 
 ## Revision history
@@ -112,3 +121,5 @@ references and exact-scope formal mapping; no change to the claim statement
 or its status (PR 244, since merged).
 
 2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.
+
+2026-12-21 — Step 4.4 proposed spectral specialization and nonlinear boundary families; no change to the published claim or canonical status.
