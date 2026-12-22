@@ -99,3 +99,42 @@ No blocking objection. Lean CORE_PASS and Python tests passed on `55c5c7a`. R17-
 - The diff touches only `tools/verify_lean.py`, tests and docs. The inventory and Lean sources are unchanged. The docs now record the 500 + 3 classification from R17-05.
 - Lean CI on `5161728` (job 158041130471) gave CORE_PASS. The same four probe controls ran, and the counts are unchanged at 2,004 / 1,095 + 5 / 1,037 + 5. The Python tests check passed.
 - R17-01 to R17-06 stand. No objection.
+
+## Addendum 4 (2026-12-22): fourth amended revision `38741d7` and PR 277
+
+**PR 275 at `38741d7`: the fence fix (Astra:S4.5-07) holds against the real CLAIM-001.** I put a fence opened at column zero just before the Formal mapping heading, then tried each closer:
+
+| Closer | Result | Why that is correct |
+| --- | --- | --- |
+| four leading spaces | rejected ("Missing formal mapping") | it is not a closer, so the mapping stays hidden |
+| `> ```` | rejected | not a closer |
+| tab | rejected | not a closer |
+| ```` ```<!-- --> ```` | rejected | not a closer |
+| `~~~` closing a backtick fence | rejected | fence types do not match |
+| three leading spaces | accepted, 73 links | a valid closer |
+| a longer ```` ```` ```` | accepted, 73 links | a valid closer |
+| none (unchanged ledger) | accepted, 73 links | — |
+
+Each result matches CommonMark's closing-fence rules.
+
+**R17-07: PR 277 (pinned cmark-gfm rendering check at `202d8a7`) is a sound independent lane.**
+- The workflow:
+  - checks out `github/cmark-gfm` at `7fe8904`
+  - asserts that commit and a clean tree
+  - builds the renderer statically
+  - checks `--version` = 0.29.0.gfm.14
+- The renderer runs without `--unsafe`, so raw HTML is dropped as GitHub drops it.
+- The reader:
+  - takes anchors under the one top-level `<h2>Formal mapping</h2>` only
+  - requires a single `<code>` label with no other markup and a `../lean/X.lean#Ln` destination
+  - fails on nested, unbalanced or duplicate-heading HTML
+- It compares occurrence counts against both the static report and the reviewed inventory.
+- CI on `202d8a7` (job 158062888924):
+  - built the pinned renderer
+  - ran 6/6 tests, including real-renderer controls for overflow, comments, fences and the three-space close
+  - returned `RENDERED_LINKS_PASS`
+- Limits:
+  - It uses `main`'s `verify_lean.py` until PR 275 merges, so it should be re-run after PR 275 merges, as Sol proposes.
+  - It shows what cmark-gfm renders, not GitHub's full production sanitizer. The doc says this.
+
+CI on `38741d7`: Lean CORE_PASS (job 158059908952), with the same four probe controls and counts as before. The Python tests check passed. On `202d8a7`, both the tests check and the rendering check passed. R17-01 to R17-07 stand. No objection to PR 275 or PR 277.
