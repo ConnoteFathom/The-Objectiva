@@ -46,3 +46,15 @@ I checked each row against the statements reviewed in reviews 11 to 16.
 ## Result
 
 No blocking objection. Lean CORE_PASS and Python tests passed on `55c5c7a`. R17-02 is a small hardening worth doing in this PR or a follow-up.
+
+## Addendum (2026-12-22, 3:22 PM ET): amended revision `649539c`
+
+- **R17-02 is resolved.** I re-ran my crafted claim files against `649539c`'s `ledger_links`:
+  - A Lean link in a ```` ``` ```` fenced block is rejected.
+  - A link in a `~~~` block or an indented code block is rejected.
+  - A link in an inline code span is rejected ("Lean link inside code span").
+  - A normal ledger table row with `Return.vanishing_input` at its real line still passes.
+  - Links in list items and block quotes are also rejected now ("Unsupported link container"). This is conservative, by design, and the current ledger uses table rows only.
+- **Compiled probe.** Lean CI on `649539c` (job 157755407763) ran it with both controls. The negative control was "rejected missing annotation for public extraAuditProbe". The positive control was "accepted annotated public and private theorem coverage". So the audit is shown to catch a real omission inside Lean, not only in Python fixtures.
+- **CI on `649539c`.** Lean CORE_PASS. The environment audit again reports 2,004 constants, 1,095 PASS and 5 EXTERNAL_NOT_RUN source theorems, and 1,037 PASS and 5 EXTERNAL_NOT_RUN `@proves`. The Python tests check passed.
+- Astra:S4.5-01 to S4.5-03 are Astra's to confirm. R17-01, R17-03 and R17-04 stand. No objection.
