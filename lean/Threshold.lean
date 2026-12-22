@@ -1117,17 +1117,19 @@ theorem asymptotic_deriv_average (g g' : ℝ → ℝ) (l : ℝ)
     have h := hT₀ (u+T) (by linarith [hT0])
     rw [Real.dist_eq, abs_lt] at h
     constructor <;> linarith [h.1, h.2]
+  have hlin (k v : ℝ) : HasDerivAt (fun u : ℝ => k*u) k v := by
+    simpa only [mul_one] using (hasDerivAt_id' v).const_mul k
   have hup (u : ℝ) (hu : 0 ≤ u) : g (u+T)-(l+ε/2)*u ≤ g T := by
     have h := Return.decay (fun v => g (v+T)-(l+ε/2)*v)
       (fun v => g' (v+T)-(l+ε/2)) 0
       (fun v hv => (Return.shift_deriv g g' T hT hg v hv).sub
-        ((hasDerivAt_id' v).const_mul (l+ε/2)))
+        (hlin (l+ε/2) v))
       (fun v hv => by linarith [(hrate v hv).2]) u hu
     simpa using h
   have hlo (u : ℝ) (hu : 0 ≤ u) : (l-ε/2)*u-g (u+T) ≤ -g T := by
     have h := Return.decay (fun v => (l-ε/2)*v-g (v+T))
       (fun v => l-ε/2-g' (v+T)) 0
-      (fun v hv => ((hasDerivAt_id' v).const_mul (l-ε/2)).sub
+      (fun v hv => (hlin (l-ε/2) v).sub
         (Return.shift_deriv g g' T hT hg v hv))
       (fun v hv => by linarith [(hrate v hv).1]) u hu
     simpa using h
@@ -1309,7 +1311,7 @@ theorem equal_critical_asymptotics (s : ℝ) (hs : 0 ≤ s) (C E A : ℝ → ℝ
     simpa only [y, sub_self] using h
   have hHLim : Tendsto H atTop (𝓝 0) := by simpa [H] using hxLim.add hyLim
   let R : ℝ → ℝ := fun t => Z t/H t
-  let R' : ℝ → ℝ := fun t => -2*R t+(1+R t)*P t/H t+(R t-1)*C t/H t
+  let R' : ℝ → ℝ := fun t => -2*R t+(1+R t)*(P t/H t)+(R t-1)*(C t/H t)
   have hR (t : ℝ) (ht : 0 ≤ t) : HasDerivAt R (R' t) t := by
     convert (hZ t ht).div (hH t ht) (hH0 t ht).ne' using 1
     dsimp [R', R]
@@ -1334,9 +1336,9 @@ theorem equal_critical_asymptotics (s : ℝ) (hs : 0 ≤ s) (C E A : ℝ → ℝ
         (by norm_num : (0:ℝ) ≤ 2)
       have hn := mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (hR1 t ht))
         (div_nonneg (hbasic t ht).1.le (hH0 t ht).le)
-      dsimp [R']
-      rw [mul_div_assoc, mul_div_assoc]
-      nlinarith only [hm, hn])
+      change -2*R t+(1+R t)*(P t/H t)+(R t-1)*(C t/H t) ≤
+        -2*R t+8*H t
+      linarith only [hm, hn])
   have hXrel : Tendsto (fun t => x t/H t) atTop (𝓝 (1/2)) := by
     have h : Tendsto (fun t => (1-R t)/2) atTop (𝓝 ((1-0)/2)) :=
       (hRlim.const_sub 1).div_const 2
