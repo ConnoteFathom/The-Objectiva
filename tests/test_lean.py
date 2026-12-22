@@ -7015,5 +7015,61 @@ class EqualCritical(unittest.TestCase):
             self.assertTrue(any(c > .5 for c,_,_ in tr.states))
 
 
+    @proves("Threshold.asymptotic_deriv_average", "Threshold.asymptotic_envelope_limit")
+    def test_asymptotic_scalar_comparisons(self):
+        f = Fraction
+        # Exact finite-time mirrors, not attempts to verify limits by sampling.
+        for l,t in product((f(-3), f(0), f(1,2), f(5)), (f(1,7), f(1), f(10), f(10**15))):
+            g = l*t+t/(1+t)
+            gp = l+1/(1+t)**2
+            self.assertEqual(g/t-l, 1/(1+t))
+            self.assertEqual(gp-l, 1/(1+t)**2)
+            m = 1/(1+t)
+            mp = -1/(1+t)**2
+            fp = mp/2
+            self.assertLessEqual(mp, -abs(fp))
+            self.assertGreaterEqual(fp-mp, 0)
+            self.assertLessEqual(fp+mp, 0)
+
+    @proves("Threshold.equal_critical_normalized_rates", "Threshold.equal_critical_asymptotics")
+    def test_critical_asymptotic_inequalities(self):
+        f = Fraction
+        for s,t in product((0, f(1,7), 5, 20, 100), (0, f(1,11), 1, 10, 100, 10000)):
+            d = 10+4*s
+            q = 1/f(10+4*(t+s))
+            vals = [q+(f(1,2)-q)*f(i,8) for i in range(9)]
+            for x,y in product(vals, repeat=2):
+                if y < x:
+                    continue
+                for m in (f(1,10000), f(1,3), f(1)):
+                    c = m*min(q*q,d*d*q**4)
+                    e,a = f(1,2)+x,f(1,2)-y
+                    H,Z,V = x+y,y-x,x+y+y*y
+                    P = (2+4*y)*x*x
+                    dc = 8*a*c*(1-c)-8*e*c
+                    xp = -e+4*(1-a)*(1-e)*e
+                    yp = -(1-max(e-c,f(0))-a)
+                    hp,zp = xp+yp,yp-xp
+                    vp = hp+2*y*yp
+                    self.assertEqual(dc,c*(-8*H-8*a*c))
+                    self.assertEqual(xp,y-x-P)
+                    self.assertEqual(yp,x-y-c)
+                    self.assertEqual(hp,-P-c)
+                    self.assertEqual(zp,-2*Z+P-c)
+                    self.assertLessEqual(vp,-V*V/8)
+                    self.assertGreaterEqual(P,c)
+                    self.assertLessEqual(yp,-Z)
+                    r = Z/H
+                    rp = (zp*H-Z*hp)/(H*H)
+                    self.assertEqual(rp,-2*r+(1+r)*P/H+(r-1)*c/H)
+                    self.assertLessEqual(rp,-2*r+8*H)
+                    self.assertLessEqual(c/H**2,d*d*H*H/16)
+                    fp = dc/c-16*hp/H
+                    self.assertEqual(fp,-16*Z+8*Z*Z/H+64*y*x*x/H+16*c/H-8*a*c)
+                    B = 64+f(3,2)*d*d
+                    self.assertLessEqual(abs(fp),24*Z+B*H*H)
+                    self.assertLessEqual(24*yp+8*B*vp,-abs(fp))
+
+
 if __name__ == "__main__":
     unittest.main()
