@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLCHAIN = "leanprover/lean4:v4.37.0"
@@ -21,6 +22,7 @@ MATHLIB_COMMIT = "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
 MATHLIB_URL = "https://github.com/leanprover-community/mathlib4"
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 INVENTORY_PATH = "tools/lean-audit-inventory.json"
+ENVIRONMENT_INVENTORY_PATH = "tools/lean-environment-theorems.json"
 # The extra historical target from Astra's 30-declaration audit is not a
 # current ledger link. Keep it explicitly, even if ledger links change.
 HISTORICAL_EXTRA = {"Return.settles_back_full": "Return"}
@@ -47,8 +49,17 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+# A Lean character is one scalar or a supported escape, followed by a
+# closing apostrophe. Identifier primes are not character-literal openers.
+CHAR_LITERAL = re.compile(r"""'(?:[^\\\r\n]|\\(?:[\\"'rnt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}))'""")
+
+
+def identifier_continuation(char: str) -> bool:
+    return char in "_'!?" or unicodedata.category(char)[0] in "LMN"
+
+
 def mask_comments_and_strings(source: str) -> str:
-    """Mask Lean's nested block comments, line comments and strings; keep lines.
+    """Mask Lean comments, strings and character literals; keep lines.
 
     This is a deliberately narrow source locator, not a Lean parser. Actual
     declaration resolution is performed separately by Lean.
@@ -92,6 +103,15 @@ def mask_comments_and_strings(source: str) -> str:
             for j in range(i, end):
                 blank(j)
             i = end
+            continue
+        elif source[i] == "'" and (i == 0 or not identifier_continuation(source[i - 1])):
+            literal = CHAR_LITERAL.match(source, i)
+            if literal is None:
+                raise VerificationError("Unsupported character literal at line "
+                                        + str(source.count("\n", 0, i) + 1))
+            for j in range(i, literal.end()):
+                blank(j)
+            i = literal.end()
             continue
         elif source[i] == '"':
             quoted = True
@@ -230,6 +250,47 @@ def markdown_code_spans(text: str) -> list[tuple[int, int]]:
     return spans
 
 
+def mapping_table_body_lines(section: str, claim: str) -> set[int]:
+    """Accept only complete, rectangular pipe tables in the supported subset.
+
+    GFM drops excess body cells. Require a real header/delimiter, exact width,
+    explicit outer pipes and separate paragraph boundaries; reject escaped
+    pipes instead of attempting general Markdown cell parsing.
+    """
+    lines = section.splitlines(keepends=True)
+    body = set()
+    offset, i = 0, 0
+    while i < len(lines):
+        line = lines[i]
+        if not line.startswith("|"):
+            offset += len(line)
+            i += 1
+            continue
+        if i and lines[i - 1].strip():
+            raise VerificationError(f"Unsupported table boundary in {claim}")
+        header_width = None
+        row = 0
+        while i < len(lines) and lines[i].startswith("|"):
+            line = lines[i].rstrip()
+            if not line.endswith("|") or r"\|" in line:
+                raise VerificationError(f"Unsupported table cell syntax in {claim}")
+            cells = [cell.strip() for cell in line[1:-1].split("|")]
+            if row == 0:
+                header_width = len(cells)
+            elif len(cells) != header_width:
+                raise VerificationError(f"Table column count differs from header in {claim}")
+            if row == 1 and not all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+                raise VerificationError(f"Invalid table delimiter in {claim}")
+            if row >= 2:
+                body.add(offset)
+            offset += len(lines[i])
+            i += 1
+            row += 1
+        if row < 2 or (i < len(lines) and lines[i].strip()):
+            raise VerificationError(f"Unsupported table boundary in {claim}")
+    return body
+
+
 def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
     """Check each formal-mapping source anchor and its actual qualified name."""
     claims = sorted((root / "claims").glob("CLAIM-*.md"))
@@ -249,6 +310,7 @@ def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
         if not match:
             raise VerificationError(f"Missing formal mapping: {claim.name}")
         section = match[1]
+        table_body = mapping_table_body_lines(section, claim.name)
         code_spans = markdown_code_spans(section)
         for link in LINK.finditer(section):
             label, url = link.groups()
@@ -280,6 +342,8 @@ def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
             # non-navigable construct cannot masquerade as a valid cell.
             column = link.start() - line_begin
             if line.startswith("|"):
+                if line_begin not in table_body:
+                    raise VerificationError(f"Lean link outside table body in {claim.name}")
                 left = line.rfind("|", 0, column) + 1
                 right = line.find("|", column)
                 cell = line[left:right if right >= 0 else len(line)].strip()
@@ -768,8 +832,34 @@ def parse_environment_audit(output: str, module: str) -> dict[str, dict]:
     return records
 
 
+def load_environment_inventory(root: Path, modules: list[str]) -> tuple[dict[str, set[str]], dict]:
+    """Read exact candidate baseline exceptions. Changes require separate review."""
+    path = root / ENVIRONMENT_INVENTORY_PATH
+    inventory = json.loads(path.read_text(encoding="utf-8"))
+    if (inventory.get("schema") != 1 or
+            not re.fullmatch(r"[0-9a-f]{40}", inventory.get("baseline_revision", "")) or
+            not re.fullmatch(r"[0-9a-f]{40}", inventory.get("tested_merge_revision", "")) or
+            not re.fullmatch(r"[0-9a-f]{64}", inventory.get("artifact_sha256", "")) or
+            not isinstance(inventory.get("modules"), dict) or
+            set(inventory["modules"]) != set(modules)):
+        raise VerificationError("Invalid environment-only theorem inventory metadata or module set")
+    expected = {}
+    for module, names in inventory["modules"].items():
+        if (not isinstance(names, list) or
+                not all(isinstance(name, str) and name and name == name.strip() for name in names)
+                or names != sorted(set(names))):
+            raise VerificationError(f"{module}: invalid environment-only theorem inventory")
+        expected[module] = set(names)
+    return expected, {"status": "NOT_RUN", "sha256": sha256(path),
+                      "baseline_revision": inventory["baseline_revision"],
+                      "tested_merge_revision": inventory["tested_merge_revision"],
+                      "artifact_sha256": inventory["artifact_sha256"],
+                      "expected_theorems": sum(map(len, expected.values()))}
+
+
 def reconcile_environment(module: str, sources: dict, annotations: dict,
-                          records: dict[str, dict]) -> None:
+                          records: dict[str, dict],
+                          environment_only_theorems: set[str] | frozenset[str] = frozenset()) -> None:
     """Require each source theorem and annotation to resolve in its owning module."""
     check_axiom_policy({name: row["axioms"] for name, row in records.items()})
     # A custom axiom declaration is impermissible even if collector output
@@ -791,6 +881,14 @@ def reconcile_environment(module: str, sources: dict, annotations: dict,
         if len(matches) != 1:
             raise VerificationError(f"{module}: source theorem {name} has {len(matches)} environment matches")
         resolved[(name, private)] = matches[0]
+    authored = set(resolved.values())
+    observed = {name for name, row in records.items()
+                if row["kind"] == "theorem" and name not in authored}
+    if observed != environment_only_theorems:
+        raise VerificationError(
+            f"{module}: environment-only theorem inventory differs; "
+            f"unclassified={sorted(observed - environment_only_theorems)}, "
+            f"missing={sorted(environment_only_theorems - observed)}")
     for tag, row in annotations.items():
         if row["module"] != module:
             continue
@@ -802,7 +900,6 @@ def reconcile_environment(module: str, sources: dict, annotations: dict,
         if owner == module:
             source["lean_name"] = resolved[(name, private)]
             source["status"] = "PASS"
-    authored = set(resolved.values())
     for name, row in records.items():
         row["status"] = "PASS"
         row["source_correspondence"] = ("AUTHORED_THEOREM" if name in authored
@@ -824,7 +921,10 @@ def compiled_correspondence_probe(directory: Path) -> None:
     path = lean_dir / (module + ".lean")
     path.write_text("import Lean\ntheorem existing : True := trivial\n"
                     "public theorem extraAuditProbe : True := trivial\n"
-                    "private theorem secret : True := trivial\n", encoding="utf-8")
+                    "private theorem secret : True := trivial\n"
+                    "def quote1 : Char := '\"'\n"
+                    "public /- probe -/ theorem betweenQuotes : True := trivial\n"
+                    "def quote2 : Char := '\"'\n", encoding="utf-8")
     (lean_dir / "RHLink.lean").write_text("-- external fixture, not compiled\n", encoding="utf-8")
     query = lean_dir / "AuditProbe.lean"
     query.write_text(environment_query(module), encoding="utf-8")
@@ -844,7 +944,8 @@ def compiled_correspondence_probe(directory: Path) -> None:
 
     run("build", ["lean", "-o", module + ".olean", path.name])
     records = parse_environment_audit(run("audit", ["lean", query.name]), module)
-    if records.get("extraAuditProbe", {}).get("kind") != "theorem":
+    if any(records.get(name, {}).get("kind") != "theorem"
+           for name in ("extraAuditProbe", "betweenQuotes")):
         raise VerificationError("Compiled correspondence probe did not enumerate the added theorem")
 
     def annotations_with(*names):
@@ -862,13 +963,34 @@ def compiled_correspondence_probe(directory: Path) -> None:
         print("Compiled probe: rejected missing annotation for public extraAuditProbe", flush=True)
     else:
         raise VerificationError("Compiled public theorem escaped correspondence coverage")
+    annotations_with("existing", "extraAuditProbe")
+    try:
+        annotation_inventory(directory, [module])
+    except VerificationError as exc:
+        if "Missing @proves references" not in str(exc) or module + ".betweenQuotes" not in str(exc):
+            raise
+        print("Compiled probe: rejected missing annotation for betweenQuotes", flush=True)
+    else:
+        raise VerificationError("Compiled theorem between character literals escaped coverage")
     # Positive control: add the explicit reference and reconcile actual
     # environment output, including the private theorem and kernel axiom policy.
-    annotations_with("existing", "extraAuditProbe")
+    annotations_with("existing", "extraAuditProbe", "betweenQuotes")
     sources, annotations = annotation_inventory(directory, [module])
+    # Simulate a source-locator omission against actual compiled records.
+    omitted = {key: row for key, row in sources.items() if row["name"] != "betweenQuotes"}
+    omitted_annotations = {tag: row for tag, row in annotations.items()
+                           if row["name"] != "betweenQuotes"}
+    try:
+        reconcile_environment(module, omitted, omitted_annotations, records)
+    except VerificationError as exc:
+        if "environment-only theorem inventory differs" not in str(exc) or "betweenQuotes" not in str(exc):
+            raise
+        print("Compiled probe: rejected unclassified kernel theorem betweenQuotes", flush=True)
+    else:
+        raise VerificationError("Compiled unclassified theorem escaped the exception inventory")
     reconcile_environment(module, sources, annotations, records)
-    if len(sources) != 3 or not all(row["status"] == "PASS" for row in sources.values()):
-        raise VerificationError("Compiled probe positive control did not resolve all three theorems")
+    if len(sources) != 4 or not all(row["status"] == "PASS" for row in sources.values()):
+        raise VerificationError("Compiled probe positive control did not resolve all four theorems")
     print("Compiled probe: accepted annotated public and private theorem coverage", flush=True)
 
 
@@ -972,6 +1094,8 @@ class Runner:
             self.report["declarations"] = {n: {"module": m, "status": "NOT_RUN",
                 "axioms": None, "claim_coverage": "NOT_AUTOMATED"} for n, m in targets.items()}
             self.report["manifest_sha256"] = sha256(self.root / "lake-manifest.json")
+            expected_environment, inventory_report = load_environment_inventory(self.root, modules)
+            self.report["environment_only_theorem_inventory"] = inventory_report
             sources, annotations = annotation_inventory(self.root, modules)
             self.report["source_theorems"] = list(sources.values())
             self.report["annotation_resolution"] = annotations
@@ -1041,7 +1165,7 @@ class Runner:
                 out = self.run(f"environment-{module}", ["lake", "env", "lean", str(audit)])
                 records = parse_environment_audit(out, module)
                 entry["constants"] = records
-                reconcile_environment(module, sources, annotations, records)
+                reconcile_environment(module, sources, annotations, records, expected_environment[module])
                 # Independently check ledger query results against environment
                 # ownership and the same Lean transitive collector.
                 for name in grouped.get(module, []):
@@ -1057,6 +1181,7 @@ class Runner:
             if any(row["status"] not in {"PASS", "EXTERNAL_NOT_RUN"}
                    for row in [*sources.values(), *annotations.values()]):
                 raise VerificationError("Incomplete source theorem or @proves resolution")
+            inventory_report["status"] = "PASS"
             env_audit["status"] = "PASS"
             env_audit["constant_count"] = sum(e["constant_count"] for e in env_audit["modules"].values())
             self.report["source_theorem_counts"] = dict(Counter(r["status"] for r in sources.values()))

@@ -230,8 +230,36 @@ class LinkChecks(unittest.TestCase):
         with self.assertRaises(v.VerificationError):
             self.check_inventory()
         # Ordinary code labels are not an enclosing code span.
-        self.claim("| ordinary | " + real + ", " + global_ + " |")
+        self.claim("| kind | declaration |\n| --- | --- |\n| ordinary | " + real + ", " + global_ + " |")
         self.assertEqual(self.check_inventory()["link_occurrences"], 2)
+
+    def test_mapping_table_width_and_visibility(self):
+        real = "[`A.real`](../lean/Fixture.lean#L4)"
+        global_ = "[`_root_.global`](../lean/Fixture.lean#L7)"
+        self.inventory({"A.real": 1, "global": 1})
+        header = "| declaration | result | scope | evidence |\n| --- | --- | --- | --- |\n"
+        self.claim(header + f"| {real} | a | b | c |\n| {global_} | d | e | f |")
+        self.assertEqual(self.check_inventory()["link_occurrences"], 2)
+        for mutated in (
+                f"| x | y | z | w | {real} |",  # exact overflow class
+                f"| {real} | a | b |",
+                f"| {real} | a | b | c",
+                f"| {real} | a | b | c | extra |",
+                f"| {real} | a | b | c |\n\n| {global_} | d | e | f |",
+                f"| {real} | a | b | c \u005c| d |"):
+            with self.subTest(mutated=mutated):
+                self.claim(header + mutated + f"\n| {global_} | d | e | f |")
+                with self.assertRaises(v.VerificationError):
+                    self.check_inventory()
+        for bad_header in (
+                "| declaration | result | scope | evidence |\n| --- | --- | --- |\n",
+                "| declaration | result | scope | evidence |\n| -- | --- | --- | --- |\n",
+                f"| {real} | result | scope | evidence |\n| --- | --- | --- | --- |\n",
+                ""):
+            with self.subTest(bad_header=bad_header):
+                self.claim(bad_header + f"| {real} | a | b | c |\n| {global_} | d | e | f |")
+                with self.assertRaises(v.VerificationError):
+                    self.check_inventory()
 
     def test_public_theorem_links_resolve(self):
         p = self.root / "lean/Fixture.lean"
@@ -360,6 +388,40 @@ class EnvironmentAuditChecks(unittest.TestCase):
                 with self.subTest(form=form), self.assertRaisesRegex(v.VerificationError, "Unsupported theorem"):
                     v.source_theorems(form)
 
+    def test_character_literals_do_not_hide_authored_theorems(self):
+        from unittest.mock import patch
+        from tests import test_lean
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root, '@proves("Fixture.name\'", "RHLink.link")')
+            file = root / "lean/Fixture.lean"
+            probe = """def quote1 : Char := '"'
+public /- probe -/ theorem betweenQuotes : True := trivial
+def quote2 : Char := '"'
+"""
+            file.write_text(file.read_text() + probe)
+            located = v.source_theorems(file.read_text())
+            self.assertIn("betweenQuotes", [row["name"] for row in located.values()])
+            with self.assertRaisesRegex(v.VerificationError, "Fixture.betweenQuotes"):
+                v.annotation_inventory(root, ["Fixture"])
+            with patch.object(test_lean, "LEAN", root / "lean"):
+                names = test_lean.LeanCoverage().theorems()
+                self.assertIn("Fixture.betweenQuotes", names)
+                self.assertNotIn("Fixture.secret", names)
+            self.fixture(root, '@proves("Fixture.name\'", "RHLink.link", "Fixture.betweenQuotes")')
+            file.write_text(file.read_text() + probe)
+            sources, annotations = v.annotation_inventory(root, ["Fixture"])
+            self.assertEqual(annotations["Fixture.betweenQuotes"]["name"], "betweenQuotes")
+        # Valid escapes and Unicode scalar characters preserve line offsets.
+        for literal in (r"""'\n'""", r"""'\x22'""", r"""'\u0022'""",
+                        r"""'\''""", r"""'\"'""", "'λ'", """'"'""", r"""'\\'"""):
+            with self.subTest(literal=literal):
+                source = f"def x : Char := {literal}\ntheorem keep' : True := trivial\n"
+                self.assertEqual(v.source_theorems(source)[2]["name"], "keep'")
+                self.assertEqual(len(v.mask_comments_and_strings(source)), len(source))
+        with self.assertRaisesRegex(v.VerificationError, "Unsupported character literal"):
+            v.source_theorems("def bad := 'ab'\n")
+
     def test_duplicate_annotated_class_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -476,6 +538,45 @@ def proves(*names):
             records["Different.name'"]["module"] = "Other"
             with self.assertRaises(v.VerificationError):
                 v.reconcile_environment("Fixture", sources, annotations, records)
+
+    def test_environment_only_inventory_is_exact(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root, '@proves("Fixture.name\'", "RHLink.link")')
+            sources, annotations = v.annotation_inventory(root, ["Fixture"])
+            base = [self.row("Different.name'"),
+                    self.row("_private.Fixture.0.Different.secret", "Different.secret")]
+            generated = self.row("Different.helper.eq_1")
+            unknown = self.row("betweenQuotes", axioms=[])
+            expected = {"Different.helper.eq_1"}
+            for rows, matches in ((base + [generated, unknown], "unclassified=.*betweenQuotes"),
+                                  (base, "missing=.*Different.helper"),
+                                  (base + [unknown], "unclassified=.*betweenQuotes")):
+                with self.subTest(rows=rows):
+                    records = v.parse_environment_audit(self.output(*rows), "Fixture")
+                    with self.assertRaisesRegex(v.VerificationError, matches):
+                        v.reconcile_environment("Fixture", sources, annotations, records, expected)
+            records = v.parse_environment_audit(self.output(*base, generated), "Fixture")
+            v.reconcile_environment("Fixture", sources, annotations, records, expected)
+            self.assertEqual(records[generated["name"]]["source_correspondence"], "ENVIRONMENT_ONLY")
+
+    def test_environment_inventory_requires_exact_modules_and_unique_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / v.ENVIRONMENT_INVENTORY_PATH
+            path.parent.mkdir()
+            payload = {"schema": 1, "baseline_revision": "a" * 40,
+                       "tested_merge_revision": "b" * 40, "artifact_sha256": "c" * 64,
+                       "modules": {"Fixture": ["helper"]}}
+            path.write_text(json.dumps(payload))
+            expected, report = v.load_environment_inventory(root, ["Fixture"])
+            self.assertEqual(expected, {"Fixture": {"helper"}})
+            self.assertEqual(report["status"], "NOT_RUN")
+            for bad in ({}, {"Other": ["helper"]}, {"Fixture": ["helper", "helper"]},
+                        {"Fixture": ["z", "a"]}, {"Fixture": [""]}):
+                path.write_text(json.dumps({**payload, "modules": bad}))
+                with self.assertRaises(v.VerificationError):
+                    v.load_environment_inventory(root, ["Fixture"])
 
     def test_bad_environment_protocol_fails(self):
         row = self.row("A")

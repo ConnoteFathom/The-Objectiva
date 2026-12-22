@@ -6853,7 +6853,7 @@ class LeanCoverage(unittest.TestCase):
     def theorems(self) -> set[str]:
         found = set()
         for f in sorted(LEAN.glob("*.lean")):
-            for name in re.findall(r"^\s*(?:public\s+)?(?:theorem|lemma)\s+([^\s(:{\[]+)", f.read_text(encoding="utf-8"), re.M):
+            for name in re.findall(r"^\s*(?:public(?:[ \t]+|/-[^\n]*?-/)+)?(?:theorem|lemma)(?:[ \t]+|/-[^\n]*?-/)+([^\s(:{\[]+)", f.read_text(encoding="utf-8"), re.M):
                 found.add(f"{f.stem}.{name}")
         return found
 

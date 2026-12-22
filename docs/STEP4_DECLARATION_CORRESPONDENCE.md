@@ -75,3 +75,25 @@ and GFM parsers. In particular, the environment-only records are a separate
 audit category, not evidence of an authored theorem's corresponding mirror.
 No Lean source, claim status, model rule, or numerical assertion changes.
 Independent review and fresh CI on the amended revision remain required.
+
+## Second corrective amendment
+
+At `649539c5fab6491e04a417e93599c3bae36ca417`, the previous amendment
+received CORE_PASS. The downloaded verification artifact (run 51089472559,
+artifact 17563646289) matches recorded SHA-256
+`239e2b8407e0a735e6028dd900b6a6354baf649d8079c8bd5128c79929bd5ad9`.
+Its tested merge is `178ae7635d2e36871a8a7b1d1e34cf4159e65250`.
+Astra independently identified two further failure cases.
+
+| Finding | Correction | Acceptance evidence required |
+| --- | --- | --- |
+| Astra:S4.5-04 | Mask character literals without swallowing intervening declarations; retain identifier primes. Recognize inline comment whitespace in the separate lightweight public-theorem gate. Pin the exact environment-only theorem names per module from the prior audit; reject additions and removals. | Exact betweenQuotes negative and positive controls compiled in fresh CI; missing source-record control against actual compiled output; inspect the proposed 503-name exception inventory and repeat full audit. |
+| Astra:S4.5-05 | Require complete rectangular formal-mapping tables with matching delimiter and body widths, explicit boundaries and dedicated reference cells. Remove a blank line that split CLAIM-003's table. | Overflow, short/malformed row, header and delimiter regressions; all 73 ordinary links remain present. |
+
+The inventory is a proposed review baseline derived from actual prior kernel
+output, not an assertion that each of its 503 names is compiler-generated.
+It includes generated equation/proof helpers and structure projections.
+Any difference needs explicit review. Axiom checking is unchanged, and
+the check does not replace human inspection of mathematical correspondence.
+The only ledger edit is table formatting; no Lean source, model equation,
+empirical status or canonical claim status changed. Step 5 is not authorized.

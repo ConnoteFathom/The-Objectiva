@@ -53,8 +53,11 @@ proof of reviewer approval. The report records the inventory hash, baseline
 revision and checked counts. Step 4.5 masks HTML comments and fenced/indented code blocks and rejects
 escaped declaration links, links enclosed in inline code, image references,
 raw HTML anywhere in a claim and unsupported quote/list containers.
-Declaration links must appear in dedicated table cells or standalone
-comma-separated reference lists; ordinary backtick code labels remain valid. These safeguards address Astra:S2-04,
+Declaration links must appear in dedicated table body cells or standalone
+comma-separated reference lists. Tables require a header, delimiter, exact
+column count in every body row, explicit outer pipes and paragraph
+boundaries; escaped cell pipes are not supported. This rejects overflow
+rows whose extra cells GFM discards (Astra:S4.5-05); ordinary backtick code labels remain valid. These safeguards address Astra:S2-04,
 S4.5-03 and Claude:R17-02 within the supported ledger Markdown convention.
 This is a conservative syntax check, not a complete GitHub Markdown renderer:
 human review still checks that the mapping is readable and correctly scoped.
@@ -170,7 +173,7 @@ verification `CORE_PASS`. Update line anchors when a declaration moves.
 The source scanner is purposefully a narrow locator for current ledger
 links (column-zero theorem/lemma forms, including explicit public/private),
 not a general Lean parser. Every literal theorem/lemma keyword outside
-masked comments and strings must be accounted for by the supported
+masked comments, strings and character literals must be accounted for by the supported
 declaration syntax; other forms fail closed rather than being omitted. Mechanical name resolution is done separately by
 Lean. A missing, stale or unsupported link fails rather than being silently
 skipped. Module-build warnings indicating admitted proofs also fail, including the
@@ -222,6 +225,24 @@ audit, require rejection when its annotation is missing and then accept the
 annotated positive control. Kernel constants outside the explicit source
 inventory are labeled ENVIRONMENT_ONLY; these may be generated declarations,
 and their axiom dependencies are audited without claiming a Python mirror.
+The second corrective amendment recognizes character literals (including
+escaped quotes) without treating identifier primes as string delimiters.
+It tests the exact betweenQuotes reproduction with pinned Lean and requires
+rejection of missing annotation and of a deliberately omitted source record.
+
+The versioned `tools/lean-environment-theorems.json` lists the exact 503
+previously environment-only theorem names by standalone module from the
+digest-verified CORE_PASS artifact of run 51089472559 (artifact 17563646289;
+head 649539c5fab6491e04a417e93599c3bae36ca417, tested merge 178ae7635d2e36871a8a7b1d1e34cf4159e65250).
+The initial list is proposed for independent review, not a proof that every
+entry is compiler-generated. Both new and missing environment-only theorem
+names fail the full audit. Intentional changes, including generated names
+that change with source/toolchain edits, require an explicit inventory diff
+and review; there is no automatic expansion. Non-theorem constants remain
+subject to the same axiom/ownership audit without requiring theorem tags.
+This is a baseline-drift guard, not a general source parser or proof of
+reviewer approval. An existing exception must not be used to hide authored
+work. The character-literal and inventory checks address Astra:S4.5-04.
 The audit does not claim to parse arbitrary macro-generated declarations or
 enumerate non-kernel code, replay the Mathlib cache's compilation,
 audit all Mathlib declarations, or run the external RHLink workspace.
@@ -241,6 +262,8 @@ Additional report fields:
   registry and actual runnable method identities to the AST; it does not
   execute test bodies. The legacy Python coverage check also checks function
   identity against the loaded suite, independently of the CI verifier.
+- `environment_only_theorem_inventory`: expected count, provenance, file hash and
+  exact per-module reconciliation status. Static runs record NOT_RUN.
 - `environment_audit`: status, per-module constants with kind, axiom
   list and source-correspondence classification, and total count. A trailer checks completeness of the serialized
   output; source reconciliation independently checks the named theorems.
