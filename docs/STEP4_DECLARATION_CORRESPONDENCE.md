@@ -54,3 +54,24 @@ direct-restoration redesign, rounding-margin investigation, reporting
 refinements, exact mathematical composition and general classification,
 linguistic reader claims and empirical work. No change to equations or
 app behavior is proposed here.
+
+
+## Corrective amendment after independent review
+
+The initial submission at `55c5c7a3863b75e3f8544f8786743754f7f4d3a0`
+passed Lean and Python CI. The reported kernel scope is 2,004 constants,
+1,095 explicitly authored standalone theorems, and 1,037 standalone
+annotation references (five more external). These are audit and reference
+counts, not proven prose-claim counts.
+
+| Finding | Amendment | Acceptance evidence required |
+| --- | --- | --- |
+| Astra:S4.5-01 | Recognize explicit public theorem/lemma and conservatively reject unsupported literal theorem/lemma tokens; keep private/source and ENVIRONMENT_ONLY kernel records distinct. The legacy coverage check also recognizes public declarations. | Missing-annotation and unsupported-form regression tests; actual pinned-Lean compiled extra-public-theorem negative and positive controls. |
+| Astra:S4.5-02 | Reject duplicate annotated class definitions and reconcile the AST against fresh-process actual unittest discovery and named-suite loading, including runtime registry, class binding, source line and skip markers. The legacy coverage check separately tracks registered function identity. | Shadowed class, overwritten method, skipped method and custom load_tests tests. A positive discovery report is not an execution report. |
+| Astra:S4.5-03 / Claude:R17-02 | Mask comments and fenced/indented code blocks; reject inline-code-enclosed links, images, raw HTML and unsupported containers; require dedicated reference cells/lists while retaining plain navigable code-label links. | Mutation tests with each previously reproduced non-navigable reference, ordinary-link positive control and unchanged 73-link inventory. |
+
+The conservative source locator and Markdown subset are not general Lean
+and GFM parsers. In particular, the environment-only records are a separate
+audit category, not evidence of an authored theorem's corresponding mirror.
+No Lean source, claim status, model rule, or numerical assertion changes.
+Independent review and fresh CI on the amended revision remain required.

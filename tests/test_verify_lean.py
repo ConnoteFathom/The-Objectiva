@@ -204,6 +204,43 @@ class LinkChecks(unittest.TestCase):
         self.claim(real + "\n" + "\\\\" + global_)
         self.assertEqual(self.check_inventory()["link_occurrences"], 2)
 
+    def test_non_navigable_markdown_cannot_satisfy_inventory(self):
+        real = "[`A.real`](../lean/Fixture.lean#L4)"
+        global_ = "[`_root_.global`](../lean/Fixture.lean#L7)"
+        self.inventory({"A.real": 1, "global": 1})
+        for transformed in (
+                "`` " + global_ + " ``",
+                "```markdown\n" + global_ + "\n```",
+                "~~~\n" + global_ + "\n~~~~",
+                "    " + global_,
+                "!" + global_,
+                "| reference | !" + global_ + " |",
+                "> " + global_,
+                "<code>" + global_ + "</code>",
+                "[outer](https://example.org/" + global_ + ")",
+                "````\n## Formal mapping\n" + global_ + "\n````"):
+            with self.subTest(transformed=transformed):
+                self.claim(real + "\n" + transformed)
+                with self.assertRaises(v.VerificationError):
+                    self.check_inventory()
+        # An HTML block starting before the formal heading must not pass.
+        self.claim(real + "\n" + global_)
+        path = self.root / "claims/CLAIM-001.md"
+        path.write_text("<pre>\n" + path.read_text() + "</pre>\n")
+        with self.assertRaises(v.VerificationError):
+            self.check_inventory()
+        # Ordinary code labels are not an enclosing code span.
+        self.claim("| ordinary | " + real + ", " + global_ + " |")
+        self.assertEqual(self.check_inventory()["link_occurrences"], 2)
+
+    def test_public_theorem_links_resolve(self):
+        p = self.root / "lean/Fixture.lean"
+        p.write_text(p.read_text().replace("theorem real", "public theorem real")
+                     .replace("theorem global", "public lemma global"))
+        self.claim("[`A.real`](../lean/Fixture.lean#L4)\n"
+                   "[`_root_.global`](../lean/Fixture.lean#L7)")
+        self.assertEqual(len(v.ledger_links(self.root)[0]), 2)
+
     def test_inventory_catches_missing_claim_file_even_without_links(self):
         self.inventory({"A.real": 1})
         self.claim("[`A.real`](../lean/Fixture.lean#L4)")
@@ -298,6 +335,74 @@ class EnvironmentAuditChecks(unittest.TestCase):
             "import unittest\nclass Test(unittest.TestCase):\n"
             "    " + decorator + "\n"
             "    def test_example(self): pass\n")
+
+    def test_public_and_unsupported_explicit_theorems(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root, '@proves("Fixture.name\'", "RHLink.link")')
+            file = root / "lean/Fixture.lean"
+            original = file.read_text()
+            for decl in ("public theorem extraAuditProbe : True := trivial",
+                         "public lemma extraAuditProbe : True := trivial"):
+                file.write_text(original + decl + "\n")
+                self.assertEqual(list(v.source_theorems(file.read_text()).values())[-1]["name"],
+                                 "extraAuditProbe")
+                with self.assertRaisesRegex(v.VerificationError, "Missing @proves references"):
+                    v.annotation_inventory(root, ["Fixture"])
+            for form in ("protected theorem x : True := trivial",
+                         "@[simp] theorem x : True := trivial",
+                         "set_option pp.all true in theorem x : True := trivial",
+                         "  theorem x : True := trivial",
+                         "theorem «quoted name» : True := trivial",
+                         "theorem α : True := trivial",
+                         "public theorem\n  x : True := trivial",
+                         "theorem x : True := by trivial theorem y : True := by trivial"):
+                with self.subTest(form=form), self.assertRaisesRegex(v.VerificationError, "Unsupported theorem"):
+                    v.source_theorems(form)
+
+    def test_duplicate_annotated_class_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root, '@proves("Fixture.name\'", "RHLink.link")')
+            path = root / v.ANNOTATION_SOURCE
+            path.write_text(path.read_text() + "\nclass Test(unittest.TestCase): pass\n")
+            with self.assertRaisesRegex(v.VerificationError, "Duplicate annotated test class"):
+                v.annotation_inventory(root, ["Fixture"])
+
+    def test_runtime_discovery_and_rebinding_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root, '@proves("Fixture.name\'", "RHLink.link")')
+            (root / "tests/__init__.py").write_text("")
+            path = root / v.ANNOTATION_SOURCE
+            text = path.read_text()
+            text = text.replace("import unittest\n", """import unittest
+PROVED = {}
+def proves(*names):
+    def mark(fn):
+        for name in names:
+            PROVED[name] = fn.__name__
+        return fn
+    return mark
+""")
+            path.write_text(text)
+            _, annotations = v.annotation_inventory(root, ["Fixture"])
+            result = v.check_annotation_discovery(root, annotations)
+            self.assertEqual(result["annotated_test_methods"], 1)
+            self.assertEqual(result["annotation_references"], 2)
+            self.assertEqual(result["test_execution"], "NOT_RUN")
+            self.assertEqual(annotations["Fixture.name'"]["discovery"], "PASS")
+            # All of these retain the literal AST annotation and runtime
+            # PROVED entry but remove/replace/hide the actual runnable test.
+            for tail in ("\nTest = None\n",
+                         "\nTest.test_example = lambda self: None\n",
+                         "\nTest.test_example.__unittest_skip__ = True\n",
+                         "\ndef load_tests(loader, tests, pattern): return unittest.TestSuite()\n"):
+                with self.subTest(tail=tail):
+                    path.write_text(text + tail)
+                    _, annotations = v.annotation_inventory(root, ["Fixture"])
+                    with self.assertRaisesRegex(v.VerificationError, "Annotated test missing, replaced or skipped"):
+                        v.check_annotation_discovery(root, annotations)
 
     def test_annotation_mapping_and_external_scope(self):
         with tempfile.TemporaryDirectory() as directory:

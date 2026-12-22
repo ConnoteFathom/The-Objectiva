@@ -103,7 +103,11 @@ def mask_comments_and_strings(source: str) -> str:
 
 
 NAME = r"[A-Za-z_][A-Za-z0-9_'.]*"
-DECL = re.compile(r"^(?:(private)\s+)?(?:theorem|lemma)\s+(" + NAME + r")(?=\s|[(:{\[]|$)")
+DECL = re.compile(r"^(?:(private|public)\s+)?(?:theorem|lemma)\s+(" + NAME + r")(?=\s|[(:{\[]|$)")
+# In this repository every explicit theorem/lemma keyword must occur in a
+# recognized declaration. A conservative token check also catches new
+# modifiers, line continuations, quoted/unicode names and nested forms.
+THEOREM_TOKEN = re.compile(r"(?<![\w.'])\b(?:theorem|lemma)\b(?![\w.'])")
 NAMESPACE = re.compile(r"^namespace\s+(" + NAME + r")\s*$")
 SECTION = re.compile(r"^(?:noncomputable\s+)?section(?:\s+(" + NAME + r"))?\s*$")
 END = re.compile(r"^end(?:\s+(" + NAME + r"))?\s*$")
@@ -127,15 +131,16 @@ def source_theorems(source: str) -> dict[int, dict]:
             if m[1] and m[1] not in (name, name.rsplit(".", 1)[-1]):
                 raise VerificationError(f"Unmatched end {m[1]} at line {n}")
         elif m := DECL.match(s):
+            if len(THEOREM_TOKEN.findall(s)) != 1:
+                raise VerificationError(f"Unsupported theorem declaration syntax at line {n}")
             name = m[2]
             ns = ".".join(v for k, v in stack if k == "namespace")
             if name.startswith("_root_."):
                 full = name[len("_root_."):]
             else:
                 full = f"{ns}.{name}" if ns else name
-            result[n] = {"name": full, "source_name": name, "private": bool(m[1])}
-        elif re.match(r"^\s*(?:(?:private|protected|noncomputable|local|scoped|unsafe|partial)\s+"
-                      r"|@\[[^\]]*\]\s*)*(?:theorem|lemma)\b", s):
+            result[n] = {"name": full, "source_name": name, "private": m[1] == "private"}
+        elif THEOREM_TOKEN.search(s):
             raise VerificationError(f"Unsupported theorem declaration syntax at line {n}")
     if stack:
         raise VerificationError("Unclosed namespace/section in source locator")
@@ -150,6 +155,79 @@ def source_declarations(source: str) -> dict[int, str]:
 
 LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\n]+)\)")
 FORMAL_LINK = re.compile(r"\.\./lean/([A-Za-z][A-Za-z0-9_]*)\.lean#L([1-9][0-9]*)")
+# The formal-mapping declaration cells use only comma-separated exact
+# references; pairs of escaped backslashes before a link remain literal.
+REFERENCE_TOKEN = r"(?:\\\\)*\[`" + NAME + r"`\]\(\.\./lean/[A-Za-z][A-Za-z0-9_]*\.lean#L[1-9][0-9]*\)"
+REFERENCE_LIST = re.compile(REFERENCE_TOKEN + r"(?:,\s*" + REFERENCE_TOKEN + r")*")
+
+
+def mask_markdown_blocks(content: str) -> str:
+    """Mask HTML comments and fenced/indented code blocks, preserving offsets.
+
+    Formal mappings use a conservative subset of Markdown (ordinary links,
+    usually in table rows). We do not attempt full CommonMark/GFM rendering.
+    """
+    def blank(text: str) -> str:
+        return re.sub(r"[^\n]", " ", text)
+
+    # Mask comments before headings or fences can be interpreted. A malformed
+    # unclosed comment masks through EOF and cannot preserve link coverage.
+    content = re.sub(r"<!--.*?(?:-->|\Z)", lambda m: blank(m[0]), content, flags=re.S)
+    lines = []
+    fence = None
+    for line in content.splitlines(keepends=True):
+        # Recognize ordinary fences and conservatively block container fences.
+        # A fence nested in a quote/list need not be supported in the ledger.
+        start = re.match(r"^[ \t]*(?:(?:>[ \t]*|(?:[-+*]|\d+[.)])[ \t]+))*"
+                         r"(`{3,}|~{3,})([^\n]*)", line)
+        if fence:
+            if (start and start[1][0] == fence[0] and len(start[1]) >= fence[1]
+                    and not start[2].strip()):
+                fence = None
+            lines.append(blank(line))
+        elif start:
+            fence = (start[1][0], len(start[1]))
+            lines.append(blank(line))
+        elif line.startswith(("    ", "\t")):
+            lines.append(blank(line))
+        else:
+            lines.append(line)
+    return "".join(lines)
+
+
+def is_escaped(text: str, offset: int) -> bool:
+    before = text[:offset]
+    return bool((len(before) - len(before.rstrip("\\"))) % 2)
+
+
+def markdown_code_spans(text: str) -> list[tuple[int, int]]:
+    """Find matching unescaped opening backtick runs of equal length.
+
+    A code span can be the *label* of a real declaration link. Only rejecting
+    the opening bracket inside such a span preserves ordinary code labels.
+    """
+    runs = list(re.finditer(r"`+", text))
+    spans = []
+    i = 0
+    while i < len(runs):
+        opening = runs[i]
+        # An escaped first backtick is literal; any remaining run may open.
+        begin = opening.start() + int(is_escaped(text, opening.start()))
+        size = opening.end() - begin
+        if size:
+            j = i + 1
+            while j < len(runs):
+                closing = runs[j]
+                # Code spans do not cross paragraph boundaries.
+                if re.search(r"\n[ \t]*\n", text[opening.end():closing.start()]):
+                    break
+                if len(closing[0]) == size:
+                    spans.append((begin, closing.end()))
+                    i = j
+                    break
+                j += 1
+        i += 1
+    return spans
 
 
 def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
@@ -162,14 +240,16 @@ def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
     targets: dict[str, str] = {}
     for claim in claims:
         content = claim.read_text(encoding="utf-8")
-        # Mask comments before locating headings and links. Line positions
-        # remain unchanged; a hidden link cannot satisfy the inventory.
-        content = re.sub(r"<!--.*?(?:-->|\Z)",
-                         lambda m: re.sub(r"[^\n]", " ", m[0]), content, flags=re.S)
+        content = mask_markdown_blocks(content)
+        # An HTML block opened before a mapping could suppress its heading
+        # and links too. Claim documents use no raw HTML outside comments.
+        if re.search(r"</?[A-Za-z][A-Za-z0-9-]*(?=\s|/?>)[^>]*>", content):
+            raise VerificationError(f"Unsupported raw HTML in claim: {claim.name}")
         match = re.search(r"^## Formal mapping\s*$\n(.*?)(?=^## |\Z)", content, re.M | re.S)
         if not match:
             raise VerificationError(f"Missing formal mapping: {claim.name}")
         section = match[1]
+        code_spans = markdown_code_spans(section)
         for link in LINK.finditer(section):
             label, url = link.groups()
             # Every code-labeled declaration or Lean-looking destination must
@@ -178,14 +258,35 @@ def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
             if not (label.startswith("`") or ".lean" in url.lower()
                     or url.lower().startswith("../lean/")):
                 continue
-            # Odd backslash parity escapes the opening bracket in Markdown.
-            prefix = section[:link.start()]
-            if (len(prefix) - len(prefix.rstrip("\\"))) % 2:
+            if is_escaped(section, link.start()):
                 raise VerificationError(f"Escaped Lean link in {claim.name}: {link[0]}")
+            if any(begin <= link.start() < end for begin, end in code_spans):
+                raise VerificationError(f"Lean link inside code span in {claim.name}: {link[0]}")
+            if link.start() and section[link.start() - 1] == "!":
+                raise VerificationError(f"Lean reference is an image in {claim.name}: {link[0]}")
+            line_begin = section.rfind("\n", 0, link.start()) + 1
+            line_end = section.find("\n", link.end())
+            line = section[line_begin:line_end if line_end >= 0 else len(section)]
+            # The supported mapping carries a link in an ordinary table
+            # row or an unindented plain line, not a quote/list/container.
+            if re.match(r"^[ \t]*(?:>|[-+*]\s|\d+[.)]\s)", line):
+                raise VerificationError(f"Unsupported link container in {claim.name}: {link[0]}")
             dest = FORMAL_LINK.fullmatch(url)
             name = re.fullmatch(r"`(" + NAME + r")`", label)
             if not dest or not name:
                 raise VerificationError(f"Unsupported Lean link in {claim.name}: {link[0]}")
+            # Accept only a dedicated declaration-reference table cell or
+            # standalone reference list. A nested link/destination or other
+            # non-navigable construct cannot masquerade as a valid cell.
+            column = link.start() - line_begin
+            if line.startswith("|"):
+                left = line.rfind("|", 0, column) + 1
+                right = line.find("|", column)
+                cell = line[left:right if right >= 0 else len(line)].strip()
+            else:
+                cell = line.strip()
+            if not REFERENCE_LIST.fullmatch(cell):
+                raise VerificationError(f"Unsupported declaration reference cell in {claim.name}: {cell}")
             module, line = dest[1], int(dest[2])
             if module not in parsed:
                 file = root / "lean" / (module + ".lean")
@@ -430,8 +531,9 @@ CONSTANT_KINDS = {"theorem", "axiom", "definition", "opaque", "quotient",
 def annotation_inventory(root: Path, modules: list[str]) -> tuple[dict, dict]:
     """Cross-reference literal @proves decorators with actual source locations.
 
-    No execution of test source is needed. Only supported, discoverable test
-    methods are accepted; this is reference coverage, not proof equivalence.
+    This is the static stage; execution of module import and actual test
+    discovery is checked separately. These are reference-coverage checks,
+    not proof equivalence.
     """
     sources = {}
     public = {}
@@ -453,6 +555,7 @@ def annotation_inventory(root: Path, modules: list[str]) -> tuple[dict, dict]:
     tree = ast.parse((root / ANNOTATION_SOURCE).read_text(encoding="utf-8"))
     annotations = {}
     accepted_decorators = set()
+    class_counts = Counter(node.name for node in tree.body if isinstance(node, ast.ClassDef))
     for cls in tree.body:
         if not isinstance(cls, ast.ClassDef):
             continue
@@ -466,6 +569,8 @@ def annotation_inventory(root: Path, modules: list[str]) -> tuple[dict, dict]:
                 if not (isinstance(decorator, ast.Call) and
                         isinstance(decorator.func, ast.Name) and decorator.func.id == "proves"):
                     continue
+                if class_counts[cls.name] != 1:
+                    raise VerificationError(f"Duplicate annotated test class: {cls.name}")
                 if (not node.name.startswith("test_") or methods[node.name] != 1 or
                         not decorator.args or decorator.keywords):
                     raise VerificationError(f"Invalid @proves test at line {decorator.lineno}")
@@ -481,6 +586,8 @@ def annotation_inventory(root: Path, modules: list[str]) -> tuple[dict, dict]:
                                         "source_line": source["line"],
                                         "test": f"{cls.name}.{node.name}",
                                         "test_line": node.lineno, "annotation_line": decorator.lineno,
+                                        "test_first_line": min(d.lineno for d in node.decorator_list),
+                                        "discovery": "NOT_RUN",
                                         "status": source["status"],
                                         "claim_coverage": "NOT_AUTOMATED",
                                         "test_equivalence": "NOT_AUTOMATED"}
@@ -496,6 +603,97 @@ def annotation_inventory(root: Path, modules: list[str]) -> tuple[dict, dict]:
     if set(annotations) != set(public):
         raise VerificationError(f"Missing @proves references: {sorted(set(public) - set(annotations))}")
     return sources, annotations
+
+
+DISCOVERY_SCRIPT = r"""
+import importlib
+import json
+from pathlib import Path
+import unittest
+
+expected = Path("tests/test_lean.py").resolve()
+module = importlib.import_module("tests.test_lean")
+if Path(module.__file__).resolve() != expected:
+    raise RuntimeError("Loaded test module is not the audited source")
+
+def flatten(suite):
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            yield from flatten(test)
+        else:
+            yield test
+
+def inspect_suite(loader, suite):
+    if loader.errors:
+        raise RuntimeError("; ".join(loader.errors))
+    rows = {}
+    for test in flatten(suite):
+        cls = type(test)
+        method = getattr(test, "_testMethodName", "")
+        if cls.__module__ != module.__name__:
+            continue
+        name = cls.__name__ + "." + method
+        fn = getattr(cls, method, None)
+        code = getattr(fn, "__code__", None)
+        if name in rows:
+            raise RuntimeError("Duplicate discovered test: " + name)
+        rows[name] = {
+            "id": test.id(),
+            "bound": getattr(module, cls.__name__, None) is cls,
+            "source": Path(code.co_filename).resolve() == expected if code else False,
+            "first_line": code.co_firstlineno if code else None,
+            "skipped": bool(getattr(cls, "__unittest_skip__", False) or
+                            getattr(fn, "__unittest_skip__", False)),
+        }
+    return rows
+
+loader = unittest.TestLoader()
+discovered = inspect_suite(loader, loader.discover("tests", pattern="test_lean.py", top_level_dir="."))
+loader = unittest.TestLoader()
+named = inspect_suite(loader, loader.loadTestsFromName("tests.test_lean"))
+print("OBJECTIVA_DISCOVERY " + json.dumps({"discovered": discovered, "named": named,
+                                          "proved": module.PROVED}))
+"""
+
+
+def check_annotation_discovery(root: Path, annotations: dict) -> dict:
+    """Import the exact test module in a fresh process and inspect real suites.
+
+    Match class binding, test identity, source file and decorated function
+    line (not just names left in the runtime PROVED dictionary). Loading
+    tests does not execute the test bodies; CI checks execution separately.
+    """
+    env = {k: val for k, val in os.environ.items() if not k.startswith("PYTHON")}
+    try:
+        result = subprocess.run([sys.executable, "-B", "-c", DISCOVERY_SCRIPT],
+                                cwd=root, env=env, capture_output=True, text=True,
+                                timeout=60, check=True)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
+        raise VerificationError(f"Cannot discover annotated tests: {exc}; "
+                                f"{getattr(exc, 'stderr', '')}") from exc
+    outputs = [line.removeprefix("OBJECTIVA_DISCOVERY ") for line in result.stdout.splitlines()
+               if line.startswith("OBJECTIVA_DISCOVERY ")]
+    if len(outputs) != 1:
+        raise VerificationError("Expected exactly one annotation discovery report")
+    result = json.loads(outputs[0])
+    if result["proved"] != {tag: row["test"].rsplit(".", 1)[1]
+                            for tag, row in annotations.items()}:
+        raise VerificationError("Runtime PROVED registry differs from static @proves inventory")
+    tests = {row["test"]: row["test_first_line"] for row in annotations.values()}
+    for label in ("discovered", "named"):
+        suite = result[label]
+        for test, first_line in tests.items():
+            row = suite.get(test)
+            if (not row or not row["bound"] or not row["source"] or row["skipped"] or
+                    row["id"] != "tests.test_lean." + test or row["first_line"] != first_line):
+                raise VerificationError(f"Annotated test missing, replaced or skipped in {label}: {test}")
+    for row in annotations.values():
+        row["discovery"] = "PASS"
+    return {"status": "PASS", "annotated_test_methods": len(tests),
+            "annotation_references": len(annotations),
+            "discovered_test_methods": len(result["discovered"]),
+            "named_test_methods": len(result["named"]),
+            "test_execution": "NOT_RUN", "test_equivalence": "NOT_AUTOMATED"}
 
 
 def environment_query(module: str) -> str:
@@ -604,8 +802,74 @@ def reconcile_environment(module: str, sources: dict, annotations: dict,
         if owner == module:
             source["lean_name"] = resolved[(name, private)]
             source["status"] = "PASS"
-    for row in records.values():
+    authored = set(resolved.values())
+    for name, row in records.items():
         row["status"] = "PASS"
+        row["source_correspondence"] = ("AUTHORED_THEOREM" if name in authored
+                                        else "ENVIRONMENT_ONLY")
+
+
+def compiled_correspondence_probe(directory: Path) -> None:
+    """Compile isolated Lean declarations and exercise real audit output.
+
+    Called by pinned Lean CI, not by the Python-only unit tests. The generated
+    files live under lean-audit and never enter the authored project inventory.
+    """
+    directory = directory.resolve()
+    lean_dir = directory / "lean"
+    lean_dir.mkdir(parents=True, exist_ok=True)
+    tests = directory / "tests"
+    tests.mkdir(exist_ok=True)
+    module = "CorrespondenceProbe"
+    path = lean_dir / (module + ".lean")
+    path.write_text("import Lean\ntheorem existing : True := trivial\n"
+                    "public theorem extraAuditProbe : True := trivial\n"
+                    "private theorem secret : True := trivial\n", encoding="utf-8")
+    (lean_dir / "RHLink.lean").write_text("-- external fixture, not compiled\n", encoding="utf-8")
+    query = lean_dir / "AuditProbe.lean"
+    query.write_text(environment_query(module), encoding="utf-8")
+    env = os.environ.copy()
+    env["LEAN_PATH"] = str(lean_dir)
+    env.pop("LEAN_SRC_PATH", None)
+
+    def run(label, args):
+        result = subprocess.run(args, cwd=lean_dir, env=env, capture_output=True,
+                                text=True, timeout=120)
+        (directory / (label + ".log")).write_text(result.stdout + result.stderr, encoding="utf-8")
+        if result.returncode:
+            raise VerificationError(f"Compiled correspondence probe failed: {label}\n"
+                                    + result.stdout + result.stderr)
+        check_admitted_warnings(result.stdout + result.stderr, module)
+        return result.stdout
+
+    run("build", ["lean", "-o", module + ".olean", path.name])
+    records = parse_environment_audit(run("audit", ["lean", query.name]), module)
+    if records.get("extraAuditProbe", {}).get("kind") != "theorem":
+        raise VerificationError("Compiled correspondence probe did not enumerate the added theorem")
+
+    def annotations_with(*names):
+        (directory / ANNOTATION_SOURCE).write_text(
+            "import unittest\nclass Probe(unittest.TestCase):\n"
+            "    @proves(" + ", ".join(repr(module + "." + name) for name in names) + ")\n"
+            "    def test_probe(self): pass\n", encoding="utf-8")
+
+    annotations_with("existing")
+    try:
+        annotation_inventory(directory, [module])
+    except VerificationError as exc:
+        if "Missing @proves references" not in str(exc) or module + ".extraAuditProbe" not in str(exc):
+            raise
+        print("Compiled probe: rejected missing annotation for public extraAuditProbe", flush=True)
+    else:
+        raise VerificationError("Compiled public theorem escaped correspondence coverage")
+    # Positive control: add the explicit reference and reconcile actual
+    # environment output, including the private theorem and kernel axiom policy.
+    annotations_with("existing", "extraAuditProbe")
+    sources, annotations = annotation_inventory(directory, [module])
+    reconcile_environment(module, sources, annotations, records)
+    if len(sources) != 3 or not all(row["status"] == "PASS" for row in sources.values()):
+        raise VerificationError("Compiled probe positive control did not resolve all three theorems")
+    print("Compiled probe: accepted annotated public and private theorem coverage", flush=True)
 
 
 def check_lean_version(output: str) -> None:
@@ -712,6 +976,9 @@ class Runner:
             self.report["source_theorems"] = list(sources.values())
             self.report["annotation_resolution"] = annotations
             self.report["annotation_source_sha256"] = sha256(self.root / ANNOTATION_SOURCE)
+            self.report["annotation_discovery"] = {"status": "FAIL"}
+            self.report["annotation_discovery"] = check_annotation_discovery(self.root, annotations)
+            print(f"Test discovery: {self.report['annotation_discovery']}", flush=True)
             self.report["environment_audit"] = {"status": "NOT_RUN", "modules": {},
                                                  "scope": "IMPORTED_STANDALONE_KERNEL_CONSTANTS"}
             self.report["source_checks"] = "PASS"
@@ -783,6 +1050,9 @@ class Runner:
                         raise VerificationError(f"{module}: ledger/environment disagreement for {name}")
                 entry["status"] = "PASS"
                 entry["constant_count"] = len(records)
+                entry["environment_only_theorems"] = sum(
+                    r["kind"] == "theorem" and r["source_correspondence"] == "ENVIRONMENT_ONLY"
+                    for r in records.values())
                 self.save()
             if any(row["status"] not in {"PASS", "EXTERNAL_NOT_RUN"}
                    for row in [*sources.values(), *annotations.values()]):
@@ -812,7 +1082,7 @@ class Runner:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--links-only", action="store_true",
-                        help="Static anchors and pins only; no Lean compilation")
+                        help="Source anchors, pins and Python test discovery; no Lean compilation or test bodies")
     parser.add_argument("--no-cache", action="store_true",
                         help="Skip the Mathlib cache download (potentially much slower)")
     parser.add_argument("--output", type=Path, default=Path("lean-audit"),

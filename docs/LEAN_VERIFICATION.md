@@ -50,10 +50,14 @@ inventory regeneration command. This check detects drift from the **checked-in**
 inventory; as with the rest of the verifier, a simultaneous deliberate edit
 to the code or inventory is subject to human PR review, not an automated
 proof of reviewer approval. The report records the inventory hash, baseline
-revision and checked counts. Step 4.5 masks HTML comments and rejects
-escaped declaration links, closing Astra:S2-04's two observed visibility
-failures. This is not a complete GitHub Markdown renderer: human review
-still checks that the mapping is readable and correctly scoped.
+revision and checked counts. Step 4.5 masks HTML comments and fenced/indented code blocks and rejects
+escaped declaration links, links enclosed in inline code, image references,
+raw HTML anywhere in a claim and unsupported quote/list containers.
+Declaration links must appear in dedicated table cells or standalone
+comma-separated reference lists; ordinary backtick code labels remain valid. These safeguards address Astra:S2-04,
+S4.5-03 and Claude:R17-02 within the supported ledger Markdown convention.
+This is a conservative syntax check, not a complete GitHub Markdown renderer:
+human review still checks that the mapping is readable and correctly scoped.
 
 ### Explicit external-workspace boundary
 
@@ -142,11 +146,13 @@ dependencies from source may be much slower. Do not place output inside a
 tracked source directory. This tooling is for verification, not the app's
 runtime or self-updater.
 
-The static-only run is usable without Lean, Lake or network access.
+The links-only run is usable without Lean, Lake or network access.
 It checks the source anchors, qualified namespaces, root module list and
 lock structure, reviewed declaration inventory and external procedure
 integrity, and statically pairs literal `@proves` annotations with named
-source theorems. It does not run the tests or resolve names in Lean.
+source theorems. It then imports the exact Python test module in a fresh
+subprocess and checks actual unittest discovery and named-suite loading;
+it does not execute the test bodies or resolve names in Lean.
 It exits with `LINKS_ONLY_PASS` if successful, not a Lean
 verification `CORE_PASS`. Update line anchors when a declaration moves.
 
@@ -157,11 +163,15 @@ verification `CORE_PASS`. Update line anchors when a declaration moves.
 | Source declaration exists | The ledger's source line and actual namespace agree in the supported declaration syntax; historical extra query is located. |
 | Compilation and Lean resolution | Every standalone top-level project module built, and each queried name resolved by Lean in its owning module's import environment. |
 | Axiom dependencies | Exact reported list for each ledger query and environment constant, allowing only `propext`, `Classical.choice` and `Quot.sound` (an empty list or subset is also acceptable). Additional axioms, including `sorryAx`, fail. |
-| Python annotation resolution | Each literal `@proves` reference names an actual public theorem owned by the specified standalone module (or is explicitly external). The test is not itself a proof. |
+| Python annotation resolution | Each literal `@proves` reference names an actual public theorem owned by the specified standalone module (or is explicitly external). |
+| Test discoverability | Each annotated method is loaded in both unittest discovery and named-suite loading, with its original class binding, source and function line; duplicate annotated classes, replacements and skip markers fail. This checks availability, not the execution or mathematical meaning of the assertions. |
 | Correspondence to claim | **NOT_AUTOMATED.** Mathematical comparison of each theorem's hypotheses and conclusion to the intended claim remains a review task. |
 
 The source scanner is purposefully a narrow locator for current ledger
-links (column-zero theorem/lemma forms), not a general Lean parser. Mechanical name resolution is done separately by
+links (column-zero theorem/lemma forms, including explicit public/private),
+not a general Lean parser. Every literal theorem/lemma keyword outside
+masked comments and strings must be accounted for by the supported
+declaration syntax; other forms fail closed rather than being omitted. Mechanical name resolution is done separately by
 Lean. A missing, stale or unsupported link fails rather than being silently
 skipped. Module-build warnings indicating admitted proofs also fail, including the
 literal Lean 4.37 backtick form. The workflow additionally exercises the
@@ -187,8 +197,13 @@ The reviewed base `43b460ec4e22897c51a28826da3ced761c475083` contains
 58 standalone private, and five external public. The 1,042 literal test
 annotations match the public source names, including the five external
 ones. The source scanner preserves terminal apostrophes and distinguishes
-module filenames from actual namespaces and root declarations. These counts
-are static baseline observations, not a result from the new Lean audit.
+module filenames from actual namespaces and root declarations. The initial Step 4.5 submission at `55c5c7a3863b75e3f8544f8786743754f7f4d3a0`
+also passed [Lean CI](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/51038023025)
+with 2,004 environment constants, 1,095 standalone authored theorems
+and 1,037 standalone annotation resolutions, plus five explicitly external
+references. [Python CI](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/51038022881)
+passed. Independent review identified the three failure-detection gaps
+addressed by the amendment. Fresh CI is required for the amended revision.
 
 The new generated `Environment_<module>.lean` queries use the pinned Lean
 API: imported kernel constants, their originating module indices, and
@@ -198,9 +213,17 @@ imported kernel environment, including explicitly private theorems,
 definitions, opaque constants and compiler-generated declarations. A
 missing or ambiguous authored theorem, duplicate or incomplete result,
 unexpected axiom, or disagreement with a ledger query makes the run fail.
-The source locator supports the repository's explicit theorem forms; new
-unsupported forms must be handled deliberately. The audit does not claim
-to enumerate non-kernel code, replay the Mathlib cache's compilation,
+The source locator recognizes plain and explicit public/private theorem and
+lemma forms. It rejects unsupported literal declaration syntax, rather than
+assuming that additional environment theorems are generated. The first
+corrective revision adds a real pinned-Lean CI probe: compile a module
+containing an extra public theorem, confirm the extra theorem in the kernel
+audit, require rejection when its annotation is missing and then accept the
+annotated positive control. Kernel constants outside the explicit source
+inventory are labeled ENVIRONMENT_ONLY; these may be generated declarations,
+and their axiom dependencies are audited without claiming a Python mirror.
+The audit does not claim to parse arbitrary macro-generated declarations or
+enumerate non-kernel code, replay the Mathlib cache's compilation,
 audit all Mathlib declarations, or run the external RHLink workspace.
 
 Additional report fields:
@@ -212,8 +235,14 @@ Additional report fields:
   Lean name, resolution status, and `test_equivalence: NOT_AUTOMATED`.
   Only literal, nonduplicate annotations on discoverable test methods
   within the existing `tests/test_lean.py` convention qualify.
-- `environment_audit`: status, per-module constants with kind and axiom
-  list, and total count. A trailer checks completeness of the serialized
+- `annotation_discovery`: discovery result, counts of unique annotated
+  methods and literal references, and both suite sizes. Each annotation
+  records a separate discovery status. The subprocess compares the live
+  registry and actual runnable method identities to the AST; it does not
+  execute test bodies. The legacy Python coverage check also checks function
+  identity against the loaded suite, independently of the CI verifier.
+- `environment_audit`: status, per-module constants with kind, axiom
+  list and source-correspondence classification, and total count. A trailer checks completeness of the serialized
   output; source reconciliation independently checks the named theorems.
 - `source_theorem_counts` and `annotation_counts`: counts by status after a
   successful full audit. The five external tags remain `EXTERNAL_NOT_RUN`.
