@@ -7,6 +7,20 @@
 - Scope: `asymptotic_deriv_average`, `asymptotic_envelope_limit`, `equal_critical_normalized_rates`, `equal_critical_asymptotics`, and `docs/STEP4_CRITICAL_ASYMPTOTICS.md`. Sol asked for particular attention to the normalized ratio, the reciprocal derivative and the monotone-envelope limit.
 - What I ran: I read the four statements and the proof plan and checked each step by hand. The Lean CI result is under Result.
 
+## R16-00: Lean CI failed with three elaboration errors, each with a one-line fix
+
+Lean CI on `3fbf53d` (job 157343283603) failed: `build failed`, result FAIL. The math is not at fault. All three errors are in how proof lines elaborate.
+
+1. `Threshold.lean:1124` (`asymptotic_deriv_average`, `hup`). `(hasDerivAt_id' v).const_mul (l+ε/2)` has derivative `(l+ε/2)*1`, but `l+ε/2` is expected. Fix: `((Return.shift_deriv g g' T hT hg v hv).sub ((hasDerivAt_id' v).const_mul (l+ε/2))).congr_deriv (by ring)`.
+2. `Threshold.lean:1130` (`hlo`). The same `*1` problem. Fix: `(((hasDerivAt_id' v).const_mul (l-ε/2)).sub (Return.shift_deriv g g' T hT hg v hv)).congr_deriv (by ring)`.
+   - This is the pattern already used in `Timescales.lean:103` and `:112`.
+3. `Threshold.lean:1339` (`equal_critical_asymptotics`, the R-decay bound). `dsimp [R']` also unfolds `P`, so the first `rw [mul_div_assoc]` rewrites `(2+4*y t)*x t^2/H t` inside P, not the intended term. The goal then no longer matches `hm`. Fix: replace `dsimp [R']` and `rw [mul_div_assoc, mul_div_assoc]` with:
+   - `show -2*R t + (1+R t)*P t/H t + (R t-1)*C t/H t ≤ -2*R t + 8*H t`
+   - `rw [mul_div_assoc, mul_div_assoc]`
+   - keep `nlinarith only [hm, hn]`, or use `linarith [hm, hn]`.
+
+There is no local Lean here, so these fixes are untested. Fresh CI is required.
+
 ## R16-01: The normalized equations are correct
 
 With x = E − 1/2, y = 1/2 − A, H = x + y and Z = y − x, at (8, 1, 8, 4, 1) and λ = 1:
@@ -43,4 +57,4 @@ With x = E − 1/2, y = 1/2 − A, H = x + y and Z = y − x, at (8, 1, 8, 4, 1)
 
 ## Result
 
-No mathematical or architectural objection, subject to Lean CI on `3fbf53d`.
+No mathematical or architectural objection. Lean CI on `3fbf53d` FAILED, with the three elaboration errors in R16-00. A corrected revision needs CORE_PASS before acceptance.
