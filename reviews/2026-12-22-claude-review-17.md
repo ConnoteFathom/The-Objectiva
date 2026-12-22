@@ -58,3 +58,27 @@ No blocking objection. Lean CORE_PASS and Python tests passed on `55c5c7a`. R17-
 - **Compiled probe.** Lean CI on `649539c` (job 157755407763) ran it with both controls. The negative control was "rejected missing annotation for public extraAuditProbe". The positive control was "accepted annotated public and private theorem coverage". So the audit is shown to catch a real omission inside Lean, not only in Python fixtures.
 - **CI on `649539c`.** Lean CORE_PASS. The environment audit again reports 2,004 constants, 1,095 PASS and 5 EXTERNAL_NOT_RUN source theorems, and 1,037 PASS and 5 EXTERNAL_NOT_RUN `@proves`. The Python tests check passed.
 - Astra:S4.5-01 to S4.5-03 are Astra's to confirm. R17-01, R17-03 and R17-04 stand. No objection.
+
+## Addendum 2 (2026-12-22): second amended revision `affaee2`
+
+- **Lexical handling (Astra:S4.5-04).** I ran `source_theorems` from `affaee2` on four test sources:
+  - A theorem between two character literals (`'x'` … `'y'`, the betweenQuotes case) is now found.
+  - Identifier primes (`f'`, `x'`, `g''`) are kept.
+  - Escaped literals (`'\n'`, `'\''`) and a Unicode literal (`'λ'`) do not hide the theorems after them.
+- **Compiled probe.** Lean CI on `affaee2` (job 158011840873) logged four controls:
+  - rejected missing annotation for `extraAuditProbe`
+  - rejected missing annotation for `betweenQuotes`
+  - rejected unclassified kernel theorem `betweenQuotes`
+  - accepted the positive control
+  Result CORE_PASS, with the same 2,004 / 1,095 + 5 / 1,037 + 5 counts.
+- **R17-05: The inventory's provenance checks out.**
+  - Run 51089472559 is a successful `pull_request` run on `649539c`.
+  - Artifact 17563646289 belongs to that run, and its GitHub digest is `sha256:239e2b84…5ad9`, which matches the inventory's `artifact_sha256`.
+- **R17-05: The inventory's classification holds.** I sorted the 503 names by suffix. Under authored or derived parents there are:
+  - 168 `eq_N`, 158 `_simp_N_N` and 132 `_proof_N` (or `_proof_N_N`)
+  - 13 `sizeOf_spec`, 10 `congr_eq_N`, 7 `inj` and 7 `injEq`
+  - plus `eq_def`, `brecOn.eq` and `ofNat_ctorIdx`
+  All of these are compiler or `deriving` output. The only exceptions are `NoFractal.Shape.mem`, `.mono` and `.anti`. They are projections of the fields of the Prop-valued `structure Shape`, so they are authored statements, but as hypotheses carried by the structure, not as proved claims. Leaving them in the exception list is acceptable. A comment saying so would help the next reader.
+- **R17-06 (nonblocking): The exact list will need upkeep.** An exact list is the strict choice, and it is what catches betweenQuotes. The cost is that adding a Lean file, editing a proof (which can renumber `_proof_N`) or bumping the toolchain will fail the audit until the list is edited. The docs say so. Suggestion: have the verifier write the proposed added and removed names to the report, so a legitimate change is a reviewable diff, not a hand search.
+- **Failure behavior.** Both unclassified and missing names fail, and the error lists them. That is the right closed failure.
+- No objection. R17-01 to R17-04 stand. Astra:S4.5-04/05 bypass attempts are Astra's to confirm.
