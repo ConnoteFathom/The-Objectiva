@@ -1,7 +1,8 @@
-"""Reproduce the ledger declaration audit; never decide claim equivalence."""
+"""Audit standalone Lean declarations and test references; never decide claim equivalence."""
 from __future__ import annotations
 
 import argparse
+import ast
 from collections import Counter, defaultdict
 import hashlib
 import json
@@ -102,14 +103,14 @@ def mask_comments_and_strings(source: str) -> str:
 
 
 NAME = r"[A-Za-z_][A-Za-z0-9_'.]*"
-DECL = re.compile(r"^(?:theorem|lemma)\s+(" + NAME + r")\b")
+DECL = re.compile(r"^(?:(private)\s+)?(?:theorem|lemma)\s+(" + NAME + r")(?=\s|[(:{\[]|$)")
 NAMESPACE = re.compile(r"^namespace\s+(" + NAME + r")\s*$")
 SECTION = re.compile(r"^(?:noncomputable\s+)?section(?:\s+(" + NAME + r"))?\s*$")
 END = re.compile(r"^end(?:\s+(" + NAME + r"))?\s*$")
 
 
-def source_declarations(source: str) -> dict[int, str]:
-    """Locate the supported top-level theorem/lemma forms, with namespaces."""
+def source_theorems(source: str) -> dict[int, dict]:
+    """Locate current public/private theorem forms; preserve exact names."""
     stack: list[tuple[str, str]] = []
     result = {}
     for n, line in enumerate(mask_comments_and_strings(source).splitlines(), 1):
@@ -126,16 +127,25 @@ def source_declarations(source: str) -> dict[int, str]:
             if m[1] and m[1] not in (name, name.rsplit(".", 1)[-1]):
                 raise VerificationError(f"Unmatched end {m[1]} at line {n}")
         elif m := DECL.match(s):
-            name = m[1]
+            name = m[2]
             ns = ".".join(v for k, v in stack if k == "namespace")
             if name.startswith("_root_."):
                 full = name[len("_root_."):]
             else:
                 full = f"{ns}.{name}" if ns else name
-            result[n] = full if "." in full else "_root_." + full
+            result[n] = {"name": full, "source_name": name, "private": bool(m[1])}
+        elif re.match(r"^\s*(?:(?:private|protected|noncomputable|local|scoped|unsafe|partial)\s+"
+                      r"|@\[[^\]]*\]\s*)*(?:theorem|lemma)\b", s):
+            raise VerificationError(f"Unsupported theorem declaration syntax at line {n}")
     if stack:
         raise VerificationError("Unclosed namespace/section in source locator")
     return result
+
+
+def source_declarations(source: str) -> dict[int, str]:
+    """Public declarations suitable for explicit Lean source links."""
+    return {n: row["name"] if "." in row["name"] else "_root_." + row["name"]
+            for n, row in source_theorems(source).items() if not row["private"]}
 
 
 LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\n]+)\)")
@@ -152,6 +162,10 @@ def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
     targets: dict[str, str] = {}
     for claim in claims:
         content = claim.read_text(encoding="utf-8")
+        # Mask comments before locating headings and links. Line positions
+        # remain unchanged; a hidden link cannot satisfy the inventory.
+        content = re.sub(r"<!--.*?(?:-->|\Z)",
+                         lambda m: re.sub(r"[^\n]", " ", m[0]), content, flags=re.S)
         match = re.search(r"^## Formal mapping\s*$\n(.*?)(?=^## |\Z)", content, re.M | re.S)
         if not match:
             raise VerificationError(f"Missing formal mapping: {claim.name}")
@@ -164,6 +178,10 @@ def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
             if not (label.startswith("`") or ".lean" in url.lower()
                     or url.lower().startswith("../lean/")):
                 continue
+            # Odd backslash parity escapes the opening bracket in Markdown.
+            prefix = section[:link.start()]
+            if (len(prefix) - len(prefix.rstrip("\\"))) % 2:
+                raise VerificationError(f"Escaped Lean link in {claim.name}: {link[0]}")
             dest = FORMAL_LINK.fullmatch(url)
             name = re.fullmatch(r"`(" + NAME + r")`", label)
             if not dest or not name:
@@ -402,6 +420,194 @@ def check_axiom_policy(found: dict[str, list[str]]) -> None:
             raise VerificationError(f"{name}: unexpected axioms {sorted(unexpected)}")
 
 
+ANNOTATION_SOURCE = "tests/test_lean.py"
+AUDIT_PREFIX = "OBJECTIVA_CONST "
+AUDIT_END = "OBJECTIVA_END "
+CONSTANT_KINDS = {"theorem", "axiom", "definition", "opaque", "quotient",
+                  "inductive", "constructor", "recursor"}
+
+
+def annotation_inventory(root: Path, modules: list[str]) -> tuple[dict, dict]:
+    """Cross-reference literal @proves decorators with actual source locations.
+
+    No execution of test source is needed. Only supported, discoverable test
+    methods are accepted; this is reference coverage, not proof equivalence.
+    """
+    sources = {}
+    public = {}
+    for module in [*modules, *sorted(EXTERNAL_MODULES)]:
+        for line, row in source_theorems(
+                (root / "lean" / (module + ".lean")).read_text(encoding="utf-8")).items():
+            key = (module, row["name"], row["private"])
+            if key in sources:
+                raise VerificationError(f"Ambiguous source theorem: {key}")
+            entry = {**row, "module": module, "line": line,
+                     "status": "EXTERNAL_NOT_RUN" if module in EXTERNAL_MODULES else "NOT_RUN"}
+            sources[key] = entry
+            if not row["private"]:
+                tag = module + "." + row["source_name"]
+                if tag in public:
+                    raise VerificationError(f"Ambiguous theorem tag: {tag}")
+                public[tag] = entry
+
+    tree = ast.parse((root / ANNOTATION_SOURCE).read_text(encoding="utf-8"))
+    annotations = {}
+    accepted_decorators = set()
+    for cls in tree.body:
+        if not isinstance(cls, ast.ClassDef):
+            continue
+        if not any(ast.unparse(base) == "unittest.TestCase" for base in cls.bases):
+            continue
+        methods = Counter(node.name for node in cls.body if isinstance(node, ast.FunctionDef))
+        for node in cls.body:
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            for decorator in node.decorator_list:
+                if not (isinstance(decorator, ast.Call) and
+                        isinstance(decorator.func, ast.Name) and decorator.func.id == "proves"):
+                    continue
+                if (not node.name.startswith("test_") or methods[node.name] != 1 or
+                        not decorator.args or decorator.keywords):
+                    raise VerificationError(f"Invalid @proves test at line {decorator.lineno}")
+                accepted_decorators.add(id(decorator))
+                for arg in decorator.args:
+                    if not isinstance(arg, ast.Constant) or not isinstance(arg.value, str):
+                        raise VerificationError(f"Nonliteral @proves at line {decorator.lineno}")
+                    tag = arg.value
+                    if tag in annotations or tag not in public:
+                        raise VerificationError(f"Duplicate or unknown @proves reference: {tag}")
+                    source = public[tag]
+                    annotations[tag] = {"module": source["module"], "name": source["name"],
+                                        "source_line": source["line"],
+                                        "test": f"{cls.name}.{node.name}",
+                                        "test_line": node.lineno, "annotation_line": decorator.lineno,
+                                        "status": source["status"],
+                                        "claim_coverage": "NOT_AUTOMATED",
+                                        "test_equivalence": "NOT_AUTOMATED"}
+    # Reject misplaced/dynamic uses of the existing decorator API rather than
+    # silently trusting the runtime dictionary (which overwrites duplicates).
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "proves":
+            if id(node) not in accepted_decorators:
+                raise VerificationError(f"Unsupported proves call at line {node.lineno}")
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if any(isinstance(d, ast.Name) and d.id == "proves" for d in node.decorator_list):
+                raise VerificationError(f"Missing reference in @proves at line {node.lineno}")
+    if set(annotations) != set(public):
+        raise VerificationError(f"Missing @proves references: {sorted(set(public) - set(annotations))}")
+    return sources, annotations
+
+
+def environment_query(module: str) -> str:
+    """Ask Lean itself for constants owned by exactly this imported module.
+
+    Includes private and generated constants present in the imported kernel
+    environment. Lean's own transitive axiom collector handles dependencies.
+    The explicit source-theorem reconciliation prevents a missing private
+    theorem or partial enumeration from silently passing.
+    """
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", module):
+        raise VerificationError(f"Unsupported module name: {module}")
+    return f"""import {module}
+import Lean
+
+open Lean Elab Command
+
+set_option maxHeartbeats 0 in
+run_cmd do
+  let env := (← getEnv).setExporting false
+  let owner : Name := `{module}
+  let mut count : Nat := 0
+  for (name, info) in env.constants do
+    if let some idx := env.getModuleIdxFor? name then
+      if env.header.moduleNames[idx.toNat]! == owner then
+        let kind : String := match info with
+          | .thmInfo _ => "theorem"
+          | .axiomInfo _ => "axiom"
+          | .defnInfo _ => "definition"
+          | .opaqueInfo _ => "opaque"
+          | .quotInfo _ => "quotient"
+          | .inductInfo _ => "inductive"
+          | .ctorInfo _ => "constructor"
+          | .recInfo _ => "recursor"
+        let axioms ← Lean.collectAxioms name
+        let payload := Json.mkObj [
+          ("name", Json.str name.toString),
+          ("user_name", Json.str (privateToUserName name).toString),
+          ("kind", Json.str kind),
+          ("axioms", Json.arr (axioms.map fun ax => Json.str ax.toString))]
+        IO.println ("{AUDIT_PREFIX}" ++ payload.compress)
+        count := count + 1
+  IO.println ("{AUDIT_END}" ++ toString count)
+"""
+
+
+def parse_environment_audit(output: str, module: str) -> dict[str, dict]:
+    """Read structured Lean results and fail on duplicate, partial or invalid output."""
+    records = {}
+    ends = []
+    for line in output.splitlines():
+        if line.startswith(AUDIT_PREFIX):
+            if ends:
+                raise VerificationError(f"{module}: constant result after audit trailer")
+            try:
+                row = json.loads(line[len(AUDIT_PREFIX):])
+            except ValueError as exc:
+                raise VerificationError(f"{module}: malformed constant result") from exc
+            if (not isinstance(row, dict) or set(row) != {"name", "user_name", "kind", "axioms"}
+                    or not all(isinstance(row[k], str) and row[k] for k in ("name", "user_name", "kind"))
+                    or row["kind"] not in CONSTANT_KINDS
+                    or not isinstance(row["axioms"], list)
+                    or not all(isinstance(ax, str) and ax for ax in row["axioms"])
+                    or len(row["axioms"]) != len(set(row["axioms"]))
+                    or row["name"] in records):
+                raise VerificationError(f"{module}: invalid or duplicate constant row: {row}")
+            records[row["name"]] = {**row, "module": module, "status": "NOT_RUN"}
+        elif line.startswith(AUDIT_END):
+            ends.append(line[len(AUDIT_END):])
+    if not records or ends != [str(len(records))]:
+        raise VerificationError(f"{module}: missing or inconsistent audit trailer ({ends}, {len(records)} rows)")
+    return records
+
+
+def reconcile_environment(module: str, sources: dict, annotations: dict,
+                          records: dict[str, dict]) -> None:
+    """Require each source theorem and annotation to resolve in its owning module."""
+    check_axiom_policy({name: row["axioms"] for name, row in records.items()})
+    # A custom axiom declaration is impermissible even if collector output
+    # for it were empty. Project-owned theorem dependencies are all audited.
+    for name, row in records.items():
+        if row["kind"] == "axiom" and name not in ALLOWED_AXIOMS:
+            raise VerificationError(f"{module}: project-owned axiom {name}")
+        if row["module"] != module:
+            raise VerificationError(f"{module}: incorrect owner for {name}")
+    actual = defaultdict(list)
+    for name, row in records.items():
+        if row["kind"] == "theorem":
+            actual[(row["user_name"], name != row["user_name"])].append(name)
+    resolved = {}
+    for (owner, name, private), source in sources.items():
+        if owner != module:
+            continue
+        matches = actual[(name, private)]
+        if len(matches) != 1:
+            raise VerificationError(f"{module}: source theorem {name} has {len(matches)} environment matches")
+        resolved[(name, private)] = matches[0]
+    for tag, row in annotations.items():
+        if row["module"] != module:
+            continue
+        if resolved.get((row["name"], False)) != row["name"]:
+            raise VerificationError(f"{module}: @proves {tag} does not resolve to a public theorem")
+        row["status"] = "PASS"
+        row["lean_name"] = row["name"]
+    for (owner, name, private), source in sources.items():
+        if owner == module:
+            source["lean_name"] = resolved[(name, private)]
+            source["status"] = "PASS"
+    for row in records.values():
+        row["status"] = "PASS"
+
+
 def check_lean_version(output: str) -> None:
     version = re.search(r"\bversion\s+4\.37\.0(?:[,\s]|$)", output)
     commit = re.search(r"\bcommit\s+([0-9a-f]{12,40})\b", output)
@@ -502,6 +708,12 @@ class Runner:
             self.report["declarations"] = {n: {"module": m, "status": "NOT_RUN",
                 "axioms": None, "claim_coverage": "NOT_AUTOMATED"} for n, m in targets.items()}
             self.report["manifest_sha256"] = sha256(self.root / "lake-manifest.json")
+            sources, annotations = annotation_inventory(self.root, modules)
+            self.report["source_theorems"] = list(sources.values())
+            self.report["annotation_resolution"] = annotations
+            self.report["annotation_source_sha256"] = sha256(self.root / ANNOTATION_SOURCE)
+            self.report["environment_audit"] = {"status": "NOT_RUN", "modules": {},
+                                                 "scope": "IMPORTED_STANDALONE_KERNEL_CONSTANTS"}
             self.report["source_checks"] = "PASS"
             if links_only:
                 self.report["status"] = "LINKS_ONLY_PASS"
@@ -552,6 +764,37 @@ class Runner:
                     self.report["declarations"][name]["status"] = "PASS"
                 self.save()
 
+            env_audit = self.report["environment_audit"]
+            env_audit["status"] = "FAIL"
+            for module in modules:
+                audit = self.output / f"Environment_{module}.lean"
+                audit.write_text(environment_query(module), encoding="utf-8")
+                entry = {"status": "FAIL", "constants": {}}
+                env_audit["modules"][module] = entry
+                out = self.run(f"environment-{module}", ["lake", "env", "lean", str(audit)])
+                records = parse_environment_audit(out, module)
+                entry["constants"] = records
+                reconcile_environment(module, sources, annotations, records)
+                # Independently check ledger query results against environment
+                # ownership and the same Lean transitive collector.
+                for name in grouped.get(module, []):
+                    if (name not in records or records[name]["kind"] != "theorem" or
+                            set(records[name]["axioms"]) != set(self.report["declarations"][name]["axioms"])):
+                        raise VerificationError(f"{module}: ledger/environment disagreement for {name}")
+                entry["status"] = "PASS"
+                entry["constant_count"] = len(records)
+                self.save()
+            if any(row["status"] not in {"PASS", "EXTERNAL_NOT_RUN"}
+                   for row in [*sources.values(), *annotations.values()]):
+                raise VerificationError("Incomplete source theorem or @proves resolution")
+            env_audit["status"] = "PASS"
+            env_audit["constant_count"] = sum(e["constant_count"] for e in env_audit["modules"].values())
+            self.report["source_theorem_counts"] = dict(Counter(r["status"] for r in sources.values()))
+            self.report["annotation_counts"] = dict(Counter(r["status"] for r in annotations.values()))
+            print(f"Environment constants: {env_audit['constant_count']}; "
+                  f"source theorems: {self.report['source_theorem_counts']}; "
+                  f"@proves: {self.report['annotation_counts']}", flush=True)
+
             self.dependencies(packages, "after")
             if sha256(self.root / "lake-manifest.json") != self.report["manifest_sha256"]:
                 raise VerificationError("Lake rewrote the dependency lock")
@@ -559,7 +802,7 @@ class Runner:
                                                "--untracked-files=normal"]).strip():
                 raise VerificationError("Tracked source changed during verification")
             self.report["status"] = "CORE_PASS"
-        except (VerificationError, OSError, ValueError, KeyError) as exc:
+        except (VerificationError, OSError, ValueError, KeyError, SyntaxError) as exc:
             self.report["errors"].append(str(exc))
             print(f"Lean verification failed: {exc}", file=sys.stderr)
         finally:

@@ -11,6 +11,7 @@ on:
       - 'tools/verify_lean.py'
       - 'tools/lean-audit-inventory.json'
       - 'tests/test_verify_lean.py'
+      - 'tests/test_lean.py'
       - '.github/workflows/lean-verification.yml'
   push:
     branches: [main]
@@ -23,6 +24,7 @@ on:
       - 'tools/verify_lean.py'
       - 'tools/lean-audit-inventory.json'
       - 'tests/test_verify_lean.py'
+      - 'tests/test_lean.py'
       - '.github/workflows/lean-verification.yml'
   workflow_dispatch:
 

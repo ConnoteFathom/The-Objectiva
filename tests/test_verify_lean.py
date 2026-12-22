@@ -191,6 +191,19 @@ class LinkChecks(unittest.TestCase):
         self.claim(real.replace("#L4", "#L5") + "\n" + global_.replace("#L7", "#L8"))
         self.assertEqual(self.check_inventory()["link_occurrences"], 2)
 
+    def test_commented_or_escaped_links_cannot_satisfy_inventory(self):
+        real = "[`A.real`](../lean/Fixture.lean#L4)"
+        global_ = "[`_root_.global`](../lean/Fixture.lean#L7)"
+        self.inventory({"A.real": 1, "global": 1})
+        self.claim(real + "\n<!-- " + global_ + " -->")
+        with self.assertRaisesRegex(v.VerificationError, "inventory differs"):
+            self.check_inventory()
+        self.claim(real + "\n" + "\\" + global_)
+        with self.assertRaisesRegex(v.VerificationError, "Escaped Lean link"):
+            self.check_inventory()
+        self.claim(real + "\n" + "\\\\" + global_)
+        self.assertEqual(self.check_inventory()["link_occurrences"], 2)
+
     def test_inventory_catches_missing_claim_file_even_without_links(self):
         self.inventory({"A.real": 1})
         self.claim("[`A.real`](../lean/Fixture.lean#L4)")
@@ -256,6 +269,120 @@ class AxiomChecks(unittest.TestCase):
                     "Lean (version 4.37.0)"):
             with self.assertRaises(v.VerificationError):
                 v.check_lean_version(bad)
+
+
+class EnvironmentAuditChecks(unittest.TestCase):
+    def test_source_private_root_and_apostrophe(self):
+        text = ("namespace Different\n"
+                "theorem name' : True := by trivial\n"
+                "private lemma secret : True := by trivial\n"
+                "theorem _root_.root : True := by trivial\nend Different\n")
+        rows = v.source_theorems(text)
+        self.assertEqual(rows[2]["name"], "Different.name'")
+        self.assertTrue(rows[3]["private"])
+        self.assertEqual(rows[4]["name"], "root")
+        self.assertEqual(v.source_declarations(text),
+                         {2: "Different.name'", 4: "_root_.root"})
+        with self.assertRaisesRegex(v.VerificationError, "Unsupported theorem"):
+            v.source_theorems("@[simp] theorem altered : True := by trivial\n")
+
+    def fixture(self, root, decorator):
+        (root / "lean").mkdir(exist_ok=True)
+        (root / "tests").mkdir(exist_ok=True)
+        (root / "lean/Fixture.lean").write_text(
+            "namespace Different\ntheorem name' : True := by trivial\n"
+            "private lemma secret : True := by trivial\nend Different\n")
+        (root / "lean/RHLink.lean").write_text(
+            "namespace Outside\ntheorem link : True := by trivial\nend Outside\n")
+        (root / v.ANNOTATION_SOURCE).write_text(
+            "import unittest\nclass Test(unittest.TestCase):\n"
+            "    " + decorator + "\n"
+            "    def test_example(self): pass\n")
+
+    def test_annotation_mapping_and_external_scope(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root, '@proves("Fixture.name\'", "RHLink.link")')
+            sources, annotations = v.annotation_inventory(root, ["Fixture"])
+            self.assertEqual(len(sources), 3)
+            self.assertEqual(annotations["Fixture.name'"]["name"], "Different.name'")
+            self.assertEqual(annotations["Fixture.name'"]["test"], "Test.test_example")
+            self.assertEqual(annotations["RHLink.link"]["status"], "EXTERNAL_NOT_RUN")
+            self.assertEqual(annotations["Fixture.name'"]["status"], "NOT_RUN")
+
+    def test_invalid_annotations_fail(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for decorator in ('@proves("Fixture.name\'")',
+                              '@proves("Fixture.name\'", "Fixture.name\'", "RHLink.link")',
+                              '@proves("Fixture.secret", "RHLink.link")',
+                              '@proves("Different.name\'", "RHLink.link")',
+                              '@proves("Fixture.name\'", variable)',
+                              '@proves("Fixture.name\'", "RHLink.link", extra=True)',
+                              '@proves'):
+                with self.subTest(decorator=decorator):
+                    self.fixture(root, decorator)
+                    with self.assertRaises(v.VerificationError):
+                        v.annotation_inventory(root, ["Fixture"])
+
+    @staticmethod
+    def row(name, user_name=None, kind="theorem", axioms=None):
+        return {"name": name, "user_name": user_name or name, "kind": kind,
+                "axioms": axioms if axioms is not None else ["propext"]}
+
+    def output(self, *rows):
+        return "\n".join([*(v.AUDIT_PREFIX + json.dumps(r) for r in rows),
+                          v.AUDIT_END + str(len(rows))])
+
+    def test_structured_environment_and_reconciliation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root, '@proves("Fixture.name\'", "RHLink.link")')
+            sources, annotations = v.annotation_inventory(root, ["Fixture"])
+            rows = [self.row("Different.name'"),
+                    self.row("_private.Fixture.0.Different.secret", "Different.secret"),
+                    self.row("Different.helper", kind="definition", axioms=[])]
+            records = v.parse_environment_audit(self.output(*rows), "Fixture")
+            v.reconcile_environment("Fixture", sources, annotations, records)
+            self.assertEqual(annotations["Fixture.name'"]["status"], "PASS")
+            self.assertEqual(annotations["RHLink.link"]["status"], "EXTERNAL_NOT_RUN")
+            self.assertEqual(sources[("Fixture", "Different.secret", True)]["status"], "PASS")
+            self.assertTrue(all(r["status"] == "PASS" for r in records.values()))
+
+    def test_incomplete_wrong_kind_wrong_owner_and_unaudited_axioms_fail(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root, '@proves("Fixture.name\'", "RHLink.link")')
+            sources, annotations = v.annotation_inventory(root, ["Fixture"])
+            public = self.row("Different.name'")
+            private = self.row("_private.Fixture.0.Different.secret", "Different.secret")
+            cases = [
+                [public], [private], [public, {**private, "kind": "definition"}],
+                [public, private, self.row("Other.unlinked", axioms=["sorryAx"])],
+                [public, private, self.row("Other.unused", kind="axiom", axioms=[])],
+                [public, private, self.row("_private.Fixture.1.Different.secret", "Different.secret")],
+            ]
+            for rows in cases:
+                with self.subTest(rows=rows):
+                    records = v.parse_environment_audit(self.output(*rows), "Fixture")
+                    with self.assertRaises(v.VerificationError):
+                        v.reconcile_environment("Fixture", sources, annotations, records)
+            records = v.parse_environment_audit(self.output(public, private), "Fixture")
+            records["Different.name'"]["module"] = "Other"
+            with self.assertRaises(v.VerificationError):
+                v.reconcile_environment("Fixture", sources, annotations, records)
+
+    def test_bad_environment_protocol_fails(self):
+        row = self.row("A")
+        for output in (self.output(), self.output(row).splitlines()[0],
+                       self.output(row, row), self.output(row) + "\n" + v.AUDIT_END + "1",
+                       self.output(row).replace(v.AUDIT_END + "1", v.AUDIT_END + "2"),
+                       self.output({**row, "axioms": "propext"}),
+                       self.output({**row, "axioms": ["propext", "propext"]}),
+                       self.output({**row, "kind": "unknown"}),
+                       v.AUDIT_PREFIX + "{}\n" + v.AUDIT_END + "1"):
+            with self.subTest(output=output), self.assertRaises(v.VerificationError):
+                v.parse_environment_audit(output, "Fixture")
 
 
 class RunnerChecks(unittest.TestCase):

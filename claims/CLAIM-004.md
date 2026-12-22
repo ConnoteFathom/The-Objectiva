@@ -9,10 +9,10 @@
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
 - Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-004, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-01, astra:R1-08). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: Full claim unestablished in Lean. Path-level cube bounds are covered; general continuous moving-force existence, cube-path uniqueness and continuation now have proposed declaration links below, pending mechanical verification and independent review. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
+- Formal verification status: Step 4.1 moving-force existence, uniqueness in the cube-valued class and continuation passed Lean and axiom audits at `401faea2c7671f895fe18ab03cf38ed96b764e15`; PR #263 accepted. Universal cube invariance is separately covered by Return.walls_t under its hypotheses and the half-line extension in Return.external_decay (Step 4.2). Exact standalone quantifier/endpoint correspondence and composition with moving-force verdicts remain open.
 - Empirical status: Not applicable to the purely mathematical proposition; measuring real inputs requires a separate claim.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Claim status remains PROPOSED; addendum pending merge.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Claim status remains PROPOSED.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -59,11 +59,11 @@ coupling terms are used. Invariance concerns exact solutions.
 | Constant-force path invariance | [`Return.walls`](../lean/Return.lean#L471), [`Return.walls2`](../lean/Return.lean#L766) | Different: constant-force path, separate component bounds | Combined obligations yield cube bounds on assumed paths. |
 | Moving-force path invariance | [`Return.walls_t`](../lean/Return.lean#L1553) | Stronger whole-real-line continuity/nonnegative product, given differentiable paths | All six cube bounds. Half-line force extends by λ(max(t,0)); the path may be extended linearly to the left using its initial derivative. Formalize the extension to satisfy two-sided derivative at zero. |
 | Constant-force existence | [`PathExists.path_exists`](../lean/PathExists.lean#L387) | Stronger: constant force; weaker nonnegative parameters | Constructs an all-forward-time path in the cube. Does not construct arbitrary moving-force paths or state uniqueness. |
-| Compact-window clamped-field bounds (Step 4 candidate) | [`PathExists.moving_bounds`](../lean/PathExists.lean#L493) | Continuous force on the window; nonnegative product; nonnegative α, γ, δ, η | Proposed uniform norm and state-Lipschitz bounds on each compact window; no global force bound. |
-| Global clamped path (Step 4 candidate) | [`PathExists.clamped_path_moving`](../lean/PathExists.lean#L525) | Continuous force on ℝ; nonnegative product on ℝ | Proposed all-forward-time clamped path, with compatible finite-window solutions. |
-| Moving-force existence (Step 4 candidate) | [`PathExists.path_exists_moving`](../lean/PathExists.lean#L605) | Continuous force on [0,∞), nonnegative product; nonnegative α, γ, δ, η; cube start | Proposed all-forward-time scalar path in the cube; force extended constantly to the left of zero. |
-| Finite-window uniqueness (Step 4 candidate) | [`PathExists.path_unique_on_moving`](../lean/PathExists.lean#L722) | Same force and start, both paths cube-valued and continuous on [0,T], right derivatives on [0,T) | Proposed equality on the whole window; not a uniqueness claim for discontinuous inputs or an unspecified solution class. |
-| Finite-window continuation (Step 4 candidate) | [`PathExists.path_extends_moving`](../lean/PathExists.lean#L751) | A continuous cube-valued finite-window solution as above; T≥0 | Proposed all-forward-time extension agreeing with the original path. See [Step 4 construction](../docs/STEP4_MOVING_FORCE.md); mechanical results and independent examination pending. |
+| Compact-window clamped-field bounds (Step 4.1 verified) | [`PathExists.moving_bounds`](../lean/PathExists.lean#L493) | Continuous force on the window; nonnegative product; nonnegative α, γ, δ, η | Uniform norm and state-Lipschitz bounds on each compact window; no global force bound. |
+| Global clamped path (Step 4.1 verified) | [`PathExists.clamped_path_moving`](../lean/PathExists.lean#L525) | Continuous force on ℝ; nonnegative product on ℝ | All-forward-time clamped path, with compatible finite-window solutions. |
+| Moving-force existence (Step 4.1 verified) | [`PathExists.path_exists_moving`](../lean/PathExists.lean#L605) | Continuous force on [0,∞), nonnegative product; nonnegative α, γ, δ, η; cube start | All-forward-time scalar path in the cube; force extended constantly to the left of zero. |
+| Finite-window uniqueness (Step 4.1 verified) | [`PathExists.path_unique_on_moving`](../lean/PathExists.lean#L722) | Same force and start, both paths cube-valued and continuous on [0,T], right derivatives on [0,T) | Equality on the whole window; not a uniqueness claim for discontinuous inputs or an unspecified solution class. |
+| Finite-window continuation (Step 4.1 verified) | [`PathExists.path_extends_moving`](../lean/PathExists.lean#L751) | A continuous cube-valued finite-window solution as above; T≥0 | All-forward-time extension agreeing with the original path. See [Step 4 construction](../docs/STEP4_MOVING_FORCE.md); compilation, five axiom audits and independent review passed. |
 
 ## Round 1 findings and obligations
 
@@ -94,8 +94,8 @@ forces and extra coupling terms are outside the stated proposition.
 
 ## Outstanding work
 
-Reproduce the reported partial build using repository-pinned tooling.
-Review and mechanically verify the proposed moving-force declarations.
+Preserve Astra:S4.1-01 and Claude:R11-02/03: exact standalone quantifier/endpoint
+correspondence, composition with soundness/verdicts, and uniqueness beyond the cube class.
 Preserve the cube-path uniqueness hypothesis and distinguish the continuous-force
 case from piecewise-continuous or merely measurable forcing. Check numerical
 handling of the boundary separately.
@@ -111,3 +111,5 @@ or its status (PR 244, since merged).
 2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.
 
 2026-12-20 — Step 4 candidate for continuous moving-force existence, finite-window cube uniqueness and continuation. No claim status change or mechanical pass asserted.
+
+2026-12-22 — Evidence reconciliation (Step 4.5): Step 4.1 continuous moving-force, PR #263, pinned `401faea2c7671f895fe18ab03cf38ed96b764e15`, [Lean verification run 50706500530](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/50706500530): 5 new declarations accepted in the scoped construction. The previously pending evidence is recorded as passed; canonical PROPOSED status, empirical status and originality are unchanged.
