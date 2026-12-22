@@ -62,7 +62,12 @@ interpret pipes inside HTML comments as table delimiters before interpreting
 the comment, the entire formal-mapping section, including its heading, must
 be comment-free (Astra:S4.5-06). The verifier checks comment intersections
 against original source offsets before validating the masked table. Comments
-outside the mapping are still allowed and masked. Ordinary backtick code labels remain valid. These safeguards address Astra:S2-04,
+outside the mapping are still allowed and masked. For fenced code blocks,
+the supported subset requires column-zero openers, matching raw closing
+fences at indentation zero to three spaces, no trailing non-whitespace,
+and no ambiguous comment/fence or container-opening combinations
+(Astra:S4.5-07). A four-space, tab-indented or quote-prefixed apparent
+closer remains code content until a valid closer. Ordinary backtick code labels remain valid. These safeguards address Astra:S2-04,
 S4.5-03 and Claude:R17-02 within the supported ledger Markdown convention.
 This is a conservative syntax check, not a complete GitHub Markdown renderer:
 human review still checks that the mapping is readable and correctly scoped.

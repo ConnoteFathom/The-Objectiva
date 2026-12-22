@@ -127,3 +127,28 @@ The 73-link inventory and Lean/annotation audit remain unchanged.
 Fresh CI and renewed independent review are required for this amendment.
 No Lean source, equations, claims, statuses or inventory names have been
 changed. Step 5 remains unauthorized.
+
+## Fourth corrective amendment
+
+Both workflows passed on `516172858b969e31c81061332248111148c98f89`
+(Lean 51171180942; Python 51171180788). Astra resolved S4.5-06 and
+reproduced S4.5-07: four-space and blockquote-prefixed apparent fence
+closers could mask the opener while exposing a formal mapping that GFM
+actually displays as code. A raw closing fence must use the same character
+and at least the opening length, with at most three leading spaces and
+only trailing spaces/tabs. It cannot acquire closing status through
+comment masking. Supported openers are intentionally limited to
+column zero; ambiguous indented/container openers or comment/fence
+interactions fail closed. These restrictions are not a general GFM parser.
+
+Regression controls cover the exact four-space and quote cases, tabs,
+list prefixes, mismatched/short fences, trailing text/comments, and
+valid zero-to-three-space and longer closing fences for both fence
+characters. The original claim files, 73-link inventory, 503-name
+exception inventory, Lean sources, and canonical and empirical statuses
+are unchanged. Fresh CI and independent examination remain required.
+
+A separate independently rendered GFM visibility check is proposed, not
+introduced by this amendment. It would reconcile heading, labels,
+destinations/anchors and multiplicity against the reviewed inventory
+using a pinned external renderer. Step 5 remains unauthorized.

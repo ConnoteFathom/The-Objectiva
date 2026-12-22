@@ -301,6 +301,52 @@ class LinkChecks(unittest.TestCase):
                         + "\n<!-- outside | " + global_ + " -->\n")
         self.assertEqual(self.check_inventory()["link_occurrences"], 2)
 
+    def test_formal_mapping_cannot_escape_fence_with_invalid_closer(self):
+        # S4.5-07: a column-zero opener remains active at an apparent
+        # closer that GFM treats as literal code (including a blockquote).
+        real = "[`A.real`](../lean/Fixture.lean#L4)"
+        global_ = "[`_root_.global`](../lean/Fixture.lean#L7)"
+        self.inventory({"A.real": 1, "global": 1})
+        self.claim(real + "\n" + global_)
+        path = self.root / "claims/CLAIM-001.md"
+        clean = path.read_text()
+        for fence in ("~~~", "```"):
+            for invalid in ("    " + fence, "> " + fence, "\t" + fence,
+                            "- " + fence, fence + " text",
+                            fence + " <!-- comment -->", fence[:2],
+                            "```" if fence == "~~~" else "~~~"):
+                with self.subTest(fence=fence, invalid=invalid):
+                    path.write_text(clean.replace("## Formal mapping",
+                                                   fence + "\n" + invalid + "\n## Formal mapping")
+                                    .replace("## Notes", fence + "\n## Notes"))
+                    with self.assertRaisesRegex(v.VerificationError,
+                                                "Missing formal mapping|Unsupported comment/fence interaction"):
+                        self.check_inventory()
+            # A real closing fence may have 0–3 leading spaces and
+            # enough matching delimiters, with trailing spaces/tabs.
+            for valid in (fence, " " + fence, "   " + fence,
+                          fence + fence[0] + " \t"):
+                with self.subTest(fence=fence, valid=valid):
+                    path.write_text(clean.replace("## Formal mapping",
+                                                   fence + "text\nexample\n" + valid + "\n## Formal mapping"))
+                    self.assertEqual(self.check_inventory()["link_occurrences"], 2)
+
+    def test_unsupported_fence_openers_and_comment_interactions_fail_closed(self):
+        real = "[`A.real`](../lean/Fixture.lean#L4)"
+        self.inventory({"A.real": 1})
+        self.claim(real)
+        path = self.root / "claims/CLAIM-001.md"
+        clean = path.read_text()
+        for prefix in ("> ~~~\n", "- ~~~\n", "   ~~~\n",
+                       "```bad`info\n",
+                       "~~~ <!-- comment -->\n",
+                       "<!--\n~~~\n-->\n",
+                       "~~~\n<!-- literal comment in code\n~~~\n-->\n"):
+            with self.subTest(prefix=prefix):
+                path.write_text(prefix + clean)
+                with self.assertRaisesRegex(v.VerificationError, "Unsupported"):
+                    self.check_inventory()
+
     def test_public_theorem_links_resolve(self):
         p = self.root / "lean/Fixture.lean"
         p.write_text(p.read_text().replace("theorem real", "public theorem real")

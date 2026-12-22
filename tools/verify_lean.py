@@ -195,22 +195,45 @@ def mask_markdown_blocks(content: str) -> str:
 
     # Mask comments before headings or fences can be interpreted. A malformed
     # unclosed comment masks through EOF and cannot preserve link coverage.
+    raw_content = content
     content = HTML_COMMENT.sub(lambda m: blank(m[0]), content)
+    # A top-level opener must be unindented in the supported subset.
+    # A GFM closer may have up to three spaces, but never a quote/list
+    # prefix, tab/four-space indentation, or non-whitespace trailing text.
+    # Do not interpret comments as whitespace for fence delimiters.
+    opening = re.compile(r"^(`{3,}|~{3,})([^\n]*)$")
+    closing = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
+    fence_like = re.compile(
+        r"^[ \t]*(?:(?:>[ \t]*|(?:[-+*]|\d+[.)])[ \t]+))*"
+        r"(`{3,}|~{3,})")
     lines = []
     fence = None
-    for line in content.splitlines(keepends=True):
-        # Recognize ordinary fences and conservatively block container fences.
-        # A fence nested in a quote/list need not be supported in the ledger.
-        start = re.match(r"^[ \t]*(?:(?:>[ \t]*|(?:[-+*]|\d+[.)])[ \t]+))*"
-                         r"(`{3,}|~{3,})([^\n]*)", line)
+    offset = 0
+    for raw_line in raw_content.splitlines(keepends=True):
+        line = content[offset:offset + len(raw_line)]
+        offset += len(raw_line)
+        raw = raw_line.removesuffix("\n")
+        masked = line.removesuffix("\n")
         if fence:
-            if (start and start[1][0] == fence[0] and len(start[1]) >= fence[1]
-                    and not start[2].strip()):
+            end = closing.fullmatch(raw)
+            if (end and end[1][0] == fence[0] and len(end[1]) >= fence[1]):
+                if raw != masked:
+                    raise VerificationError("Unsupported comment/fence interaction")
                 fence = None
-            lines.append(blank(line))
-        elif start:
+            lines.append(blank(raw_line))
+            continue
+
+        # Outside a fence, reject ambiguous container/indented openers and
+        # comment masking that could hide a real opener or manufacture one.
+        # In-fence lines use the raw closing rule above, not this locator.
+        if fence_like.match(raw) or fence_like.match(masked):
+            if raw != masked:
+                raise VerificationError("Unsupported comment/fence interaction")
+            start = opening.fullmatch(raw)
+            if start is None or (start[1][0] == "`" and "`" in start[2]):
+                raise VerificationError("Unsupported fenced code block opening")
             fence = (start[1][0], len(start[1]))
-            lines.append(blank(line))
+            lines.append(blank(raw_line))
         elif line.startswith(("    ", "\t")):
             lines.append(blank(line))
         else:
