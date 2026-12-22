@@ -1100,4 +1100,450 @@ theorem equal_critical_unstable :
     exact ⟨t, ht0, by linarith [hc.1]⟩
 
 
+
+/-- If a differentiable function's derivative tends to l, its value divided
+by time tends to l. No integrability or rate of derivative decay is needed. -/
+theorem asymptotic_deriv_average (g g' : ℝ → ℝ) (l : ℝ)
+    (hg : ∀ t, 0 ≤ t → HasDerivAt g (g' t) t)
+    (hl : Tendsto g' atTop (𝓝 l)) :
+    Tendsto (fun t => g t / t) atTop (𝓝 l) := by
+  rw [Metric.tendsto_atTop] at hl ⊢
+  intro ε hε
+  obtain ⟨T₀, hT₀⟩ := hl (ε/2) (by linarith)
+  let T := max T₀ 0
+  have hT : 0 ≤ T := le_max_right _ _
+  have hT0 : T₀ ≤ T := le_max_left _ _
+  have hrate (u : ℝ) (hu : 0 ≤ u) : l-ε/2 ≤ g' (u+T) ∧ g' (u+T) ≤ l+ε/2 := by
+    have h := hT₀ (u+T) (by linarith [hT0])
+    rw [Real.dist_eq, abs_lt] at h
+    constructor <;> linarith [h.1, h.2]
+  have hup (u : ℝ) (hu : 0 ≤ u) : g (u+T)-(l+ε/2)*u ≤ g T := by
+    have h := Return.decay (fun v => g (v+T)-(l+ε/2)*v)
+      (fun v => g' (v+T)-(l+ε/2)) 0
+      (fun v hv => (Return.shift_deriv g g' T hT hg v hv).sub
+        ((hasDerivAt_id' v).const_mul (l+ε/2)))
+      (fun v hv => by linarith [(hrate v hv).2]) u hu
+    simpa using h
+  have hlo (u : ℝ) (hu : 0 ≤ u) : (l-ε/2)*u-g (u+T) ≤ -g T := by
+    have h := Return.decay (fun v => (l-ε/2)*v-g (v+T))
+      (fun v => l-ε/2-g' (v+T)) 0
+      (fun v hv => ((hasDerivAt_id' v).const_mul (l-ε/2)).sub
+        (Return.shift_deriv g g' T hT hg v hv))
+      (fun v hv => by linarith [(hrate v hv).1]) u hu
+    simpa using h
+  let B := |g T-l*T|
+  refine ⟨max T (1+2*B/ε), fun t ht => ?_⟩
+  have htT : T ≤ t := (le_max_left _ _).trans ht
+  have htB : 1+2*B/ε ≤ t := (le_max_right _ _).trans ht
+  have hB : 0 ≤ B := abs_nonneg _
+  have htpos : 0 < t := by
+    have := div_nonneg (mul_nonneg (by norm_num : (0:ℝ) ≤ 2) hB) hε.le
+    linarith
+  have hBsmall : B < ε/2*t := by
+    have h := (div_le_iff₀ hε).mp (show 2*B/ε ≤ t-1 by linarith)
+    nlinarith only [h, hε]
+  have hu := hup (t-T) (sub_nonneg.2 htT)
+  have hd := hlo (t-T) (sub_nonneg.2 htT)
+  rw [sub_add_cancel] at hu hd
+  have hb₁ : g T-l*T ≤ B := le_abs_self _
+  have hb₂ : -(g T-l*T) ≤ B := neg_le_abs _
+  rw [Real.dist_eq, abs_lt]
+  constructor
+  · have h : -ε*t < g t-l*t := by
+      nlinarith only [hd, hb₂, hBsmall, mul_nonneg hε.le hT]
+    have h' := (lt_div_iff₀ htpos).2 (show (l-ε)*t < g t by linarith)
+    linarith
+  · have h : g t-l*t < ε*t := by
+      nlinarith only [hu, hb₁, hBsmall, mul_nonneg hε.le hT]
+    have h' := (div_lt_iff₀ htpos).2 (show g t < (l+ε)*t by linarith)
+    linarith
+
+/-- A shrinking nonnegative derivative envelope traps a function between
+monotone bounds and supplies a finite limit, without improper integration. -/
+theorem asymptotic_envelope_limit (F F' M M' : ℝ → ℝ)
+    (hF : ∀ t, 0 ≤ t → HasDerivAt F (F' t) t)
+    (hM : ∀ t, 0 ≤ t → HasDerivAt M (M' t) t)
+    (hM0 : ∀ t, 0 ≤ t → 0 ≤ M t)
+    (hlim : Tendsto M atTop (𝓝 0))
+    (hbound : ∀ t, 0 ≤ t → M' t ≤ -|F' t|) :
+    ∃ L : ℝ, Tendsto F atTop (𝓝 L) := by
+  have hmono : MonotoneOn (fun t => F t-M t) (Ici 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg
+      (f' := fun t => F' t-M' t) (convex_Ici 0) ?_ ?_ ?_
+    · exact fun t ht => ((hF t ht).sub (hM t ht)).continuousAt.continuousWithinAt
+    · intro t ht
+      rw [interior_Ici] at ht
+      exact ((hF t (le_of_lt ht)).sub (hM t (le_of_lt ht))).hasDerivWithinAt
+    · intro t ht
+      rw [interior_Ici] at ht
+      linarith [hbound t (le_of_lt ht), neg_le_abs (F' t)]
+  have hanti : AntitoneOn (fun t => F t+M t) (Ici 0) := by
+    refine antitoneOn_of_hasDerivWithinAt_nonpos
+      (f' := fun t => F' t+M' t) (convex_Ici 0) ?_ ?_ ?_
+    · exact fun t ht => ((hF t ht).add (hM t ht)).continuousAt.continuousWithinAt
+    · intro t ht
+      rw [interior_Ici] at ht
+      exact ((hF t (le_of_lt ht)).add (hM t (le_of_lt ht))).hasDerivWithinAt
+    · intro t ht
+      rw [interior_Ici] at ht
+      linarith [hbound t (le_of_lt ht), le_abs_self (F' t)]
+  let g : ℝ → ℝ := fun t => F (max t 0)-M (max t 0)
+  have hgm : Monotone g := fun s t hst =>
+    hmono (mem_Ici.2 (le_max_right s 0)) (mem_Ici.2 (le_max_right t 0))
+      (max_le_max hst le_rfl)
+  have hbdd : BddAbove (range g) := ⟨F 0+M 0, by
+    rintro _ ⟨t, rfl⟩
+    have h := hanti (mem_Ici.2 le_rfl) (mem_Ici.2 (le_max_right t 0)) (le_max_right t 0)
+    dsimp [g]
+    linarith [hM0 (max t 0) (le_max_right t 0)]⟩
+  let L := ⨆ t, g t
+  have hg : Tendsto g atTop (𝓝 L) := tendsto_atTop_ciSup hgm hbdd
+  have hsub : Tendsto (fun t => F t-M t) atTop (𝓝 L) := hg.congr' (by
+    filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+    simp [g, max_eq_left ht])
+  refine ⟨L, ?_⟩
+  have hsum : Tendsto (fun t => F t-M t+M t) atTop (𝓝 (L+0)) := hsub.add hlim
+  simpa only [sub_add_cancel, add_zero] using hsum
+
+/-- Exact normalized rates in the critical non-return region. -/
+theorem equal_critical_normalized_rates (c e a : ℝ) (hce : c ≤ e) :
+    let x := e-1/2
+    let y := 1/2-a
+    let H := x+y
+    let P := (2+4*y)*x^2
+    Return.exoC 8 8 c e a = c*(-8*H-8*a*c) ∧
+      Return.exoE 1 4 1 e a = y-x-P ∧
+      -Return.exoA 1 c e a = x-y-c := by
+  dsimp
+  unfold Return.exoC Return.exoE Return.exoA
+  rw [max_eq_left (sub_nonneg.2 hce)]
+  constructor
+  · ring
+  constructor <;> ring
+
+set_option maxHeartbeats 2000000 in
+/-- Astra:S4.4-03. At the specified non-return family, the two deviations
+are asymptotic to 1/t and C is asymptotic to K/t^16 for some K>0.
+The result is specific to the fixed critical example and shifted starts. -/
+theorem equal_critical_asymptotics (s : ℝ) (hs : 0 ≤ s) (C E A : ℝ → ℝ)
+    (hp : IsPath 8 1 8 4 1 1 (Return.critical_q s ^ 2) (1/2 + Return.critical_q s)
+      (1/2 - Return.critical_q s) C E A) :
+    Tendsto (fun t => t*(E t-1/2)) atTop (𝓝 1) ∧
+    Tendsto (fun t => t*(1/2-A t)) atTop (𝓝 1) ∧
+    ∃ K : ℝ, 0 < K ∧ Tendsto (fun t => t^16*C t) atTop (𝓝 K) := by
+  have hreg := equal_critical_region s hs C E A hp
+  have hquart := equal_critical_quartic s hs C E A hp
+  obtain ⟨hcLim, heLim, haLim⟩ := equal_critical_vanature s hs C E A hp
+  obtain ⟨hq, hq1, _, _⟩ := Return.critical_q_bounds s hs
+  have hsq : Return.critical_q s ^ 2 ≤ Return.critical_q s := by
+    nlinarith [mul_nonneg hq.le (show 0 ≤ 1-Return.critical_q s by linarith)]
+  have hbox := stays_cube 8 1 8 4 1 1 _ _ _ C E A (by norm_num) (by norm_num)
+    (by norm_num) hp ⟨sq_nonneg _, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+  obtain ⟨_, hE0, hA0, hC, hE, hA⟩ := hp
+  let x : ℝ → ℝ := fun t => E t-1/2
+  let y : ℝ → ℝ := fun t => 1/2-A t
+  let H : ℝ → ℝ := fun t => x t+y t
+  let Z : ℝ → ℝ := fun t => y t-x t
+  let V : ℝ → ℝ := fun t => H t+y t^2
+  let P : ℝ → ℝ := fun t => (2+4*y t)*x t^2
+  let d : ℝ := 10+4*s
+  have hbasic (t : ℝ) (ht : 0 ≤ t) : 0 < C t ∧ 0 < x t ∧ 0 < y t ∧
+      x t ≤ 1/2 ∧ y t ≤ 1/2 ∧ C t ≤ (x t)^2 ∧ C t ≤ E t := by
+    obtain ⟨hc, hcu, he, ha⟩ := hreg t ht
+    obtain ⟨qt, qt1, _, _⟩ := Return.critical_q_bounds (t+s) (by linarith)
+    obtain ⟨_, _, _, he1, ha0, _⟩ := hbox t ht
+    have hxq : Return.critical_q (t+s) ≤ x t := by dsimp [x]; linarith
+    have hq2 : Return.critical_q (t+s)^2 ≤ Return.critical_q (t+s) := by
+      nlinarith [mul_nonneg qt.le (show 0 ≤ 1-Return.critical_q (t+s) by linarith)]
+    have hcx : C t ≤ (x t)^2 := by
+      have hh := mul_le_mul hxq hxq qt.le (qt.le.trans hxq)
+      nlinarith only [hh, hcu]
+    exact ⟨hc, qt.trans_le hxq, by dsimp [y]; linarith, by dsimp [x]; linarith,
+      by dsimp [y]; linarith, hcx, by linarith⟩
+  have hH0 (t : ℝ) (ht : 0 ≤ t) : 0 < H t := by
+    dsimp [H]
+    exact add_pos (hbasic t ht).2.1 (hbasic t ht).2.2.1
+  have hH1 (t : ℝ) (ht : 0 ≤ t) : H t ≤ 1 := by
+    dsimp [H]
+    linarith [(hbasic t ht).2.2.2.1, (hbasic t ht).2.2.2.2.1]
+  have hrate (t : ℝ) (ht : 0 ≤ t) :
+      Return.exoC 8 8 (C t) (E t) (A t) = C t*(-8*H t-8*A t*C t) ∧
+      Return.exoE 1 4 1 (E t) (A t) = y t-x t-P t ∧
+      -Return.exoA 1 (C t) (E t) (A t) = x t-y t-C t :=
+    equal_critical_normalized_rates (C t) (E t) (A t) (hbasic t ht).2.2.2.2.2.2
+  have hx (t : ℝ) (ht : 0 ≤ t) : HasDerivAt x (y t-x t-P t) t := by
+    rw [← (hrate t ht).2.1]
+    exact (hE t ht).sub_const (1/2)
+  have hy (t : ℝ) (ht : 0 ≤ t) : HasDerivAt y (x t-y t-C t) t := by
+    rw [← (hrate t ht).2.2]
+    exact (hA t ht).const_sub (1/2)
+  have hH (t : ℝ) (ht : 0 ≤ t) : HasDerivAt H (-P t-C t) t := by
+    convert (hx t ht).add (hy t ht) using 1 <;> ring
+  have hZ (t : ℝ) (ht : 0 ≤ t) : HasDerivAt Z (-2*Z t+P t-C t) t := by
+    convert (hy t ht).sub (hx t ht) using 1 <;> dsimp [Z] <;> ring
+  have hP0 (t : ℝ) (ht : 0 ≤ t) : 0 ≤ P t := by
+    have hy0 := (hbasic t ht).2.2.1.le
+    dsimp [P]
+    positivity
+  have hPc (t : ℝ) (ht : 0 ≤ t) : C t ≤ P t := by
+    have hb := hbasic t ht
+    have hh := mul_nonneg (show 0 ≤ 4*y t by linarith [hb.2.2.1]) (sq_nonneg (x t))
+    dsimp [P]
+    nlinarith only [hb.2.2.2.2.2.1, hh, sq_nonneg (x t)]
+  have hZ0 (t : ℝ) (ht : 0 ≤ t) : 0 ≤ Z t := by
+    have hz := Return.decay (fun u => -Z u) (fun u => -(-2*Z u+P u-C u)) 2
+      (fun u hu => (hZ u hu).neg) (fun u hu => by linarith [hPc u hu]) t ht
+    have hz0 : Z 0 = 0 := by dsimp [Z, x, y]; rw [hA0, hE0]; ring
+    rw [hz0, neg_zero, zero_mul] at hz
+    linarith
+  have hZH (t : ℝ) (ht : 0 ≤ t) : Z t ≤ H t := by
+    dsimp [Z, H]
+    linarith [(hbasic t ht).2.1]
+  have hxLim : Tendsto x atTop (𝓝 0) := by
+    have h : Tendsto (fun t => E t-1/2) atTop (𝓝 ((1/2:ℝ)-1/2)) :=
+      heLim.sub tendsto_const_nhds
+    simpa only [x, sub_self] using h
+  have hyLim : Tendsto y atTop (𝓝 0) := by
+    have h : Tendsto (fun t => 1/2-A t) atTop (𝓝 ((1/2:ℝ)-1/2)) :=
+      tendsto_const_nhds.sub haLim
+    simpa only [y, sub_self] using h
+  have hHLim : Tendsto H atTop (𝓝 0) := by simpa [H] using hxLim.add hyLim
+  let R : ℝ → ℝ := fun t => Z t/H t
+  let R' : ℝ → ℝ := fun t => -2*R t+(1+R t)*P t/H t+(R t-1)*C t/H t
+  have hR (t : ℝ) (ht : 0 ≤ t) : HasDerivAt R (R' t) t := by
+    convert (hZ t ht).div (hH t ht) (hH0 t ht).ne' using 1
+    dsimp [R', R]
+    field_simp [(hH0 t ht).ne'] <;> ring
+  have hR0 (t : ℝ) (ht : 0 ≤ t) : 0 ≤ R t := div_nonneg (hZ0 t ht) (hH0 t ht).le
+  have hR1 (t : ℝ) (ht : 0 ≤ t) : R t ≤ 1 :=
+    (div_le_iff₀ (hH0 t ht)).2 (by simpa using hZH t ht)
+  have hPH (t : ℝ) (ht : 0 ≤ t) : P t/H t ≤ 4*H t := by
+    have hb := hbasic t ht
+    have hxH : x t ≤ H t := by dsimp [H]; linarith [hb.2.2.1]
+    have hxx := mul_le_mul hxH hxH hb.2.1.le (hH0 t ht).le
+    have hpp := mul_le_mul_of_nonneg_right (show 2+4*y t ≤ 4 by linarith [hb.2.2.2.2.1])
+      (sq_nonneg (x t))
+    apply (div_le_iff₀ (hH0 t ht)).2
+    dsimp [P]
+    nlinarith only [hxx, hpp]
+  have hRlim := Return.vanishing_input R R' (fun t => 8*H t) 2 0 (by norm_num)
+    hR hR0 (by simpa using hHLim.const_mul (8:ℝ)) (by
+      intro t ht _
+      have hm := mul_le_mul (show 1+R t ≤ 2 by linarith [hR1 t ht])
+        (hPH t ht) (div_nonneg (hP0 t ht) (hH0 t ht).le)
+        (by norm_num : (0:ℝ) ≤ 2)
+      have hn := mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (hR1 t ht))
+        (div_nonneg (hbasic t ht).1.le (hH0 t ht).le)
+      dsimp [R']
+      rw [mul_div_assoc, mul_div_assoc]
+      nlinarith only [hm, hn])
+  have hXrel : Tendsto (fun t => x t/H t) atTop (𝓝 (1/2)) := by
+    have h : Tendsto (fun t => (1-R t)/2) atTop (𝓝 ((1-0)/2)) :=
+      (hRlim.const_sub 1).div_const 2
+    rw [sub_zero] at h
+    apply h.congr'
+    filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+    dsimp [R, Z, H]
+    have hn := (hH0 t ht).ne'
+    change x t+y t ≠ 0 at hn
+    field_simp [hn] <;> ring
+  have hYrel : Tendsto (fun t => y t/H t) atTop (𝓝 (1/2)) := by
+    have h : Tendsto (fun t => (1+R t)/2) atTop (𝓝 ((1+0)/2)) :=
+      (hRlim.const_add 1).div_const 2
+    rw [add_zero] at h
+    apply h.congr'
+    filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+    dsimp [R, Z, H]
+    have hn := (hH0 t ht).ne'
+    change x t+y t ≠ 0 at hn
+    field_simp [hn] <;> ring
+  have hC4 (t : ℝ) (ht : 0 ≤ t) : C t ≤ d^2*(H t)^4/16 := by
+    let q := Return.critical_q (t+s)
+    have hq0 : 0 < q := (Return.critical_q_bounds (t+s) (by linarith)).1
+    have hqH : q ≤ H t/2 := by
+      obtain ⟨_, _, he, ha⟩ := hreg t ht
+      dsimp [q, H, x, y]
+      linarith
+    have hq2 := mul_le_mul hqH hqH hq0.le (div_nonneg (hH0 t ht).le (by norm_num))
+    have hq4 : q^4 ≤ (H t/2)^4 := by
+      have hq2' : q^2 ≤ (H t/2)^2 := by nlinarith only [hq2]
+      have hh := mul_le_mul hq2' hq2' (sq_nonneg q) (sq_nonneg (H t/2))
+      nlinarith only [hh]
+    have hqeq : q = 1/(10+4*(t+s)) := by rw [show q = Return.critical_q (t+s) by rfl, Return.critical_q, one_div]
+    have hcq : C t ≤ d^2*q^4 := by
+      rw [hqeq, div_pow, one_pow]
+      calc C t ≤ d^2/(10+4*(t+s))^4 := (hquart t ht).2
+           _ = d^2*(1/(10+4*(t+s))^4) := by ring
+    have hh := mul_le_mul_of_nonneg_left hq4 (sq_nonneg d)
+    calc C t ≤ d^2*q^4 := hcq
+      _ ≤ d^2*(H t/2)^4 := hh
+      _ = d^2*(H t)^4/16 := by ring
+  have hCrel (t : ℝ) (ht : 0 ≤ t) : C t/(H t)^2 ≤ d^2*(H t)^2/16 := by
+    apply (div_le_iff₀ (pow_pos (hH0 t ht) 2)).2
+    nlinarith only [hC4 t ht]
+  have hCrelLim : Tendsto (fun t => C t/(H t)^2) atTop (𝓝 0) := by
+    have h : Tendsto (fun t => d^2*(H t)^2/16) atTop (𝓝 0) := by
+      have hh : Tendsto (fun t => d^2*(H t)^2/16) atTop (𝓝 (d^2*(0:ℝ)^2/16)) :=
+        ((hHLim.pow 2).const_mul (d^2)).div_const 16
+      simpa using hh
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h ?_ ?_
+    · filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+      exact div_nonneg (hbasic t ht).1.le (sq_nonneg _)
+    · filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+      exact hCrel t ht
+  let G : ℝ → ℝ := fun t => (H t)⁻¹
+  let G' : ℝ → ℝ := fun t => (2+4*y t)*(x t/H t)^2+C t/(H t)^2
+  have hG (t : ℝ) (ht : 0 ≤ t) : HasDerivAt G (G' t) t := by
+    convert (hH t ht).inv (hH0 t ht).ne' using 1
+    dsimp [G', P]
+    field_simp [(hH0 t ht).ne'] <;> ring
+  have hG'Lim : Tendsto G' atTop (𝓝 (1/2)) := by
+    have hh : Tendsto (fun t => 2+4*y t) atTop (𝓝 (2+4*0)) :=
+      (hyLim.const_mul 4).const_add 2
+    have h := (hh.mul (hXrel.pow 2)).add hCrelLim
+    norm_num at h
+    exact h
+  have hGlim := asymptotic_deriv_average G G' (1/2) hG hG'Lim
+  have htH : Tendsto (fun t => t*H t) atTop (𝓝 2) := by
+    have hh : Tendsto (fun t => 1/(G t/t)) atTop (𝓝 ((1:ℝ)/(1/2))) :=
+      tendsto_const_nhds.div hGlim (by norm_num)
+    norm_num at hh
+    apply hh.congr'
+    filter_upwards [eventually_ge_atTop (1:ℝ)] with t ht
+    have ht0 : 0 ≤ t := by linarith
+    have htn : t ≠ 0 := by linarith
+    dsimp [G]
+    field_simp [(hH0 t ht0).ne', htn] <;> ring
+  have htx : Tendsto (fun t => t*x t) atTop (𝓝 1) := by
+    have hh := htH.mul hXrel
+    norm_num at hh
+    apply hh.congr'
+    filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+    field_simp [(hH0 t ht).ne'] <;> ring
+  have hty : Tendsto (fun t => t*y t) atTop (𝓝 1) := by
+    have hh := htH.mul hYrel
+    norm_num at hh
+    apply hh.congr'
+    filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+    field_simp [(hH0 t ht).ne'] <;> ring
+  refine ⟨htx, hty, ?_⟩
+  let F : ℝ → ℝ := fun t => Real.log (C t)-16*Real.log (H t)
+  let F' : ℝ → ℝ := fun t => -8*H t-8*A t*C t+16*(P t+C t)/H t
+  have hF (t : ℝ) (ht : 0 ≤ t) : HasDerivAt F (F' t) t := by
+    have hc := (hC t ht).log (hbasic t ht).1.ne'
+    rw [(hrate t ht).1] at hc
+    convert hc.sub (((hH t ht).log (hH0 t ht).ne').const_mul 16) using 1
+    dsimp [F']
+    field_simp [(hbasic t ht).1.ne', (hH0 t ht).ne'] <;> ring
+  let B : ℝ := 64+(3/2)*d^2
+  have hB : 0 ≤ B := by dsimp [B]; positivity
+  have hFbound (t : ℝ) (ht : 0 ≤ t) : |F' t| ≤ 24*Z t+B*(H t)^2 := by
+    have hb := hbasic t ht
+    have hh := hH0 t ht
+    have hz := hZ0 t ht
+    have hzh := hZH t ht
+    have hxH : x t ≤ H t := by dsimp [H]; linarith [hb.2.2.1]
+    have hyH : y t ≤ H t := by dsimp [H]; linarith [hb.2.1]
+    have hiden : F' t = -16*Z t+8*((Z t)^2/H t)+64*(y t*(x t)^2/H t)+
+        16*(C t/H t)-8*(A t*C t) := by
+      have hn := hh.ne'
+      change x t+y t ≠ 0 at hn
+      dsimp [F', P, H, Z]
+      field_simp [hn] <;> ring
+    have hzz : (Z t)^2/H t ≤ Z t := by
+      apply (div_le_iff₀ (hH0 t ht)).2
+      nlinarith [mul_le_mul_of_nonneg_left hzh hz]
+    have hxx : y t*(x t)^2/H t ≤ (H t)^2 := by
+      have hm := mul_le_mul hxH hxH hb.2.1.le (hH0 t ht).le
+      have hn := mul_le_mul hyH (show (x t)^2 ≤ (H t)^2 by nlinarith only [hm])
+        (sq_nonneg (x t)) (hH0 t ht).le
+      apply (div_le_iff₀ (hH0 t ht)).2
+      nlinarith only [hn]
+    have hcH : C t/H t ≤ d^2*(H t)^2/16 := by
+      have hc₁ := hC4 t ht
+      -- use H^4 <= H^3 and divide by H
+      have hh₃ := mul_le_mul_of_nonneg_left (hH1 t ht) (pow_nonneg (hH0 t ht).le 3)
+      have hh₄ := mul_le_mul_of_nonneg_left (show (H t)^4 ≤ (H t)^3 by nlinarith only [hh₃]) (sq_nonneg d)
+      apply (div_le_iff₀ (hH0 t ht)).2
+      nlinarith only [hc₁, hh₄]
+    have hc0 : 0 ≤ C t/H t := div_nonneg hb.1.le (hH0 t ht).le
+    have hAC0 : 0 ≤ A t*C t := mul_nonneg (hbox t ht).2.2.2.2.1 hb.1.le
+    have hAC : A t*C t ≤ C t/H t := by
+      have hh₁ : A t*C t ≤ C t := by
+        nlinarith [mul_le_mul_of_nonneg_right (hbox t ht).2.2.2.2.2 hb.1.le]
+      have hh₂ : C t ≤ C t/H t := (le_div_iff₀ (hH0 t ht)).2
+        (by nlinarith [mul_le_mul_of_nonneg_left (hH1 t ht) hb.1.le])
+      exact hh₁.trans hh₂
+    have hzz0 : 0 ≤ (Z t)^2/H t := div_nonneg (sq_nonneg _) (hH0 t ht).le
+    have hxx0 : 0 ≤ y t*(x t)^2/H t :=
+      div_nonneg (mul_nonneg hb.2.2.1.le (sq_nonneg _)) (hH0 t ht).le
+    rw [hiden, abs_le]
+    dsimp [B]
+    constructor <;> nlinarith only [hz, hzz, hxx, hcH, hc0, hAC0, hAC, hzz0, hxx0]
+  let V' : ℝ → ℝ := fun t => -P t-C t+2*y t*(x t-y t-C t)
+  have hV (t : ℝ) (ht : 0 ≤ t) : HasDerivAt V (V' t) t := by
+    have hy2 : HasDerivAt (fun u => y u^2) (2*y t*(x t-y t-C t)) t := by
+      convert (hy t ht).pow 2 using 1 <;> norm_num <;> ring
+    exact (hH t ht).add hy2
+  have hV0 (t : ℝ) (ht : 0 ≤ t) : 0 ≤ V t := by
+    dsimp [V]
+    exact add_nonneg (hH0 t ht).le (sq_nonneg _)
+  have hVdec (t : ℝ) (ht : 0 ≤ t) : V' t ≤ -(V t)^2/8 := by
+    have hb := hbasic t ht
+    have he : 1/2 ≤ E t := by
+      have hh := hb.2.1
+      dsimp [x] at hh
+      linarith
+    have ha : A t ≤ 1/2 := by
+      have hh := hb.2.2.1
+      dsimp [y] at hh
+      linarith
+    have h := (equal_critical_dissipation (C t) (E t) (A t) hb.1.le
+      hb.2.2.2.2.2.2 he ha (hbox t ht).2.2.2.2.1).2.2.2
+    change Return.exoE 1 4 1 (E t) (A t)-Return.exoA 1 (C t) (E t) (A t)+
+      2*y t*(-Return.exoA 1 (C t) (E t) (A t)) ≤ -(V t)^2/8 at h
+    have hr := hrate t ht
+    have haeq : Return.exoA 1 (C t) (E t) (A t) = -(x t-y t-C t) := by
+      linarith [hr.2.2]
+    rw [hr.2.1, haeq] at h
+    dsimp [V']
+    nlinarith only [h]
+  let M : ℝ → ℝ := fun t => 24*y t+8*B*V t
+  let M' : ℝ → ℝ := fun t => 24*(x t-y t-C t)+8*B*V' t
+  have hM (t : ℝ) (ht : 0 ≤ t) : HasDerivAt M (M' t) t :=
+    ((hy t ht).const_mul 24).add ((hV t ht).const_mul (8*B))
+  have hM0 (t : ℝ) (ht : 0 ≤ t) : 0 ≤ M t := by
+    dsimp [M]
+    exact add_nonneg (mul_nonneg (by norm_num) (hbasic t ht).2.2.1.le)
+      (mul_nonneg (mul_nonneg (by norm_num) hB) (hV0 t ht))
+  have hMlim : Tendsto M atTop (𝓝 0) := by
+    have hv : Tendsto V atTop (𝓝 0) := by simpa [V] using hHLim.add (hyLim.pow 2)
+    simpa [M] using (hyLim.const_mul 24).add (hv.const_mul (8*B))
+  have hMbound (t : ℝ) (ht : 0 ≤ t) : M' t ≤ -|F' t| := by
+    have hHV : H t ≤ V t := by dsimp [V]; nlinarith [sq_nonneg (y t)]
+    have hh := mul_le_mul hHV hHV (hH0 t ht).le (hV0 t ht)
+    have hh₂ := mul_le_mul_of_nonneg_left (show (H t)^2 ≤ (V t)^2 by nlinarith only [hh]) hB
+    have hh₃ := mul_le_mul_of_nonneg_left (hVdec t ht) (mul_nonneg (by norm_num : (0:ℝ) ≤ 8) hB)
+    have hf := hFbound t ht
+    dsimp [Z] at hf
+    dsimp [M']
+    nlinarith only [hh₂, hh₃, hf, (hbasic t ht).1.le]
+  obtain ⟨L, hLim⟩ := asymptotic_envelope_limit F F' M M' hF hM hM0 hMlim hMbound
+  have hExp : Tendsto (fun t => Real.exp (F t)) atTop (𝓝 (Real.exp L)) :=
+    Real.continuous_exp.continuousAt.tendsto.comp hLim
+  have hratio : Tendsto (fun t => C t/(H t)^16) atTop (𝓝 (Real.exp L)) := by
+    apply hExp.congr'
+    filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+    have hc := (hbasic t ht).1
+    have hh := hH0 t ht
+    have hlog : Real.log (C t/(H t)^16) = F t := by
+      rw [Real.log_div hc.ne' (pow_pos hh 16).ne', Real.log_pow]
+      norm_num [F]
+    rw [← hlog, Real.exp_log (div_pos hc (pow_pos hh 16))]
+  refine ⟨(2:ℝ)^16*Real.exp L, mul_pos (by positivity) (Real.exp_pos _), ?_⟩
+  have hfin := (htH.pow 16).mul hratio
+  apply hfin.congr'
+  filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+  field_simp [(hH0 t ht).ne'] <;> ring
+
 end Threshold

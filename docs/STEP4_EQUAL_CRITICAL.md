@@ -161,3 +161,7 @@ review. The exact rational checks and finite simulations are mirrors
 only. The general normal form, basin classification, Astra:R1-07,
 empirical warrant and originality remain open; no engine behavior or
 canonical claim status changes.
+
+## Accepted addendum verification
+
+PR #271 at `7739bc48bf3d5da50c5e40e4b9f1034ca0a4010c` (one derivative elaboration correction to 65a2554) passed [Lean CORE_PASS](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/50946984215) and [793/793 Python tests](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/50946984198). Astra independently compiled all six new declarations and reported only propext, Classical.choice, Quot.sound; Claude and Gemini approved. Review records PR #272 merged first; the maintainer merged PR #271 at d5a3d1bf259319bd023cff9d48d739778793eab2. The pending-at-submission wording above describes the historical submission, not the accepted result. See [Step 4.4c](STEP4_CRITICAL_ASYMPTOTICS.md) for the separate exact asymptotic investigation.
