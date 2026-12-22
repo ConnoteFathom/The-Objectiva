@@ -6933,5 +6933,87 @@ class EqualCritical(unittest.TestCase):
                 self.assertAlmostEqual(actual, limit, delta=1e-8)
 
 
+    @proves("Threshold.equal_critical_kernel")
+    def test_defective_double_zero_kernel(self):
+        f = Fraction
+        for delta, eta in product((f(1, 3), f(1), f(8)), repeat=2):
+            J = [[0, 0, 0], [0, -delta/4, -delta/4], [eta, -eta, -eta]]
+            for v in product((f(-2), f(-1, 2), f(0), f(1, 2), f(2)), repeat=3):
+                jv = tuple(sum(a*b for a,b in zip(row, v)) for row in J)
+                self.assertEqual(jv == (0,0,0), v[0] == 0 and v[1] == -v[2])
+            # A nonzero 2x2 minor makes the kernel dimension exactly one.
+            self.assertNotEqual(J[1][0]*J[2][1]-J[1][1]*J[2][0], 0)
+
+    @proves("Threshold.equal_critical_quartic")
+    def test_quartic_upper_bound(self):
+        p = Params(8, 1, 8, 4, 1)
+        f = Fraction
+        for s,t in product((0, 5, 20, 100, 10**100), (0, 1, 10, 4000)):
+            d = f(10+4*(s+t))
+            q = 1/d
+            c,e,a = q*q, f(1,2)+q, f(1,2)-q
+            dc,_,_ = rhs(p, (c,e,a), 1)
+            self.assertLessEqual(dc*d**4+16*c*d**3, 0)
+            quartic = f((10+4*s)**2)/d**4
+            self.assertLessEqual(quartic, q*q)
+        for s in (0, 5, 20, 100):
+            q = 1/(10+4*s)
+            tr = simulate(p, (q*q,.5+q,.5-q), 1, 4000, rtol=1e-11)
+            for t, (c,_,_) in zip(tr.t, tr.states):
+                bound = (10+4*s)**2/(10+4*(s+t))**4
+                self.assertGreater(c, 0)
+                self.assertLessEqual(c, bound*(1+1e-7))
+
+    @proves("Threshold.equal_critical_dissipation", "Threshold.equal_critical_square_decay",
+            "Threshold.equal_critical_vanature")
+    def test_nonreturn_full_limit_dissipation(self):
+        f = Fraction
+        p = Params(8, 1, 8, 4, 1)
+        vals = (f(0), f(1,100), f(1,4), f(1,2))
+        for x,y in product(vals, repeat=2):
+            e,a = f(1,2)+x, f(1,2)-y
+            for c in (f(0), e/2, e):
+                # Evaluate the polynomial branch exactly; the engine uses a
+                # floating zero in max at equality, so compare it separately.
+                de = -e+4*(1-a)*(1-e)*e
+                da = 1-max(e-c, f(0))-a
+                _, de_num, da_num = rhs(p, (c,e,a), 1)
+                self.assertAlmostEqual(de_num, float(de), delta=1e-12)
+                self.assertAlmostEqual(da_num, float(da), delta=1e-12)
+                V = x+y+y*y
+                self.assertEqual(de-da, -c-4*(1-a)*x*x)
+                self.assertGreaterEqual(V, max(x,y))
+                self.assertLessEqual(de-da-2*y*da, -V*V/8)
+        # Exact scalar example with V' = -V^2/8 and V(0)=1.
+        for t in (0, 1, 8, 80, 8000):
+            v = f(8)/(8+t)
+            self.assertEqual(-f(8)/(8+t)**2, -v*v/8)
+        for s in (0, 5, 20, 100):
+            q = 1/(10+4*s)
+            tr = simulate(p, (q*q,.5+q,.5-q), 1, 4000, rtol=1e-11)
+            v = [(e-.5)+(.5-a)+(.5-a)**2 for _,e,a in tr.states]
+            self.assertTrue(all(b <= a+1e-9 for a,b in zip(v, v[1:])))
+            c,e,a = tr.states[-1]
+            self.assertLess(c, 1e-14)
+            self.assertAlmostEqual(e, .5, delta=1e-3)
+            self.assertAlmostEqual(a, .5, delta=1e-3)
+
+    @proves("Threshold.equal_critical_unstable")
+    def test_fixed_neighborhood_escape(self):
+        p = Params(8, 1, 8, 4, 1)
+        self.assertEqual(rhs(p, (0, .5, .5), 1), (0,0,0))
+        # Exact closeness for arbitrarily small sample radii; float simulation
+        # is used only for three representable starts, not the universal claim.
+        for eps in (Fraction(1,10), Fraction(1,100), Fraction(1,10**100)):
+            s = 1/eps
+            q = 1/(10+4*s)
+            self.assertTrue(0 < q*q <= q < eps)
+        for s in (0, 5, 20):
+            q = 1/(10+4*s)
+            tr = simulate(p, (q*q,.5-q,.5+q), 1, 4000, rtol=1e-11)
+            self.assertTrue(all(0 <= x <= 1 for state in tr.states for x in state))
+            self.assertTrue(any(c > .5 for c,_,_ in tr.states))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -822,4 +822,282 @@ theorem equal_critical_paired_paths (s : ℝ) (hs : 0 ≤ s) :
     ⟨D, F, B, hpath, equal_critical_nonreturn s hs D F B hpath⟩⟩
 
 
+/-- Complex zero eigenspace at the equal critical rest: exactly the line
+spanned by (0,1,-1). With the characteristic factor this is a defective double zero. -/
+theorem equal_critical_kernel (a β δ η lam : ℝ) (hcrit : β * lam = δ / 4)
+    (hδ : 0 < δ) (hη : 0 < η) (v : Fin 3 → ℂ) :
+    (Transition.toC (Transition.jacW a β a δ η lam 0 (1/2) (1/2))).mulVec v = 0
+      ↔ ∃ k : ℂ, v = ![0, k, -k] := by
+  have hr : Transition.jacW a β a δ η lam 0 (1/2) (1/2) =
+      !![0, 0, 0; 0, -δ/4, -δ/4; η, -η, -η] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> norm_num [Transition.jacW, hcrit] <;> ring
+  have hj : Transition.toC (Transition.jacW a β a δ η lam 0 (1/2) (1/2)) =
+      !![0, 0, 0; 0, -(δ : ℂ)/4, -(δ : ℂ)/4; (η : ℂ), -(η : ℂ), -(η : ℂ)] := by
+    rw [hr]
+    ext i j
+    fin_cases i <;> fin_cases j <;> norm_num [Transition.toC] <;> push_cast <;> ring
+  rw [hj]
+  constructor
+  · intro hv
+    have hrow1 := congrFun hv (1 : Fin 3)
+    have hrow2 := congrFun hv (2 : Fin 3)
+    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three] at hrow1 hrow2
+    have hδc : (δ : ℂ) ≠ 0 := by exact_mod_cast hδ.ne'
+    have hηc : (η : ℂ) ≠ 0 := by exact_mod_cast hη.ne'
+    have hrow : (-(δ : ℂ)/4) * (v 1 + v 2) = 0 := by
+      linear_combination hrow1
+    have hsum : v 1 + v 2 = 0 :=
+      (mul_eq_zero.mp hrow).resolve_left (div_ne_zero (neg_ne_zero.mpr hδc) (by norm_num))
+    have hc : (η : ℂ) * v 0 = 0 := by
+      linear_combination hrow2 + (η : ℂ) * hsum
+    have hv0 := (mul_eq_zero.mp hc).resolve_left hηc
+    have hv2 : v 2 = -v 1 := by linear_combination hsum
+    refine ⟨v 1, ?_⟩
+    funext i
+    fin_cases i <;> simp [hv0, hv2]
+  · rintro ⟨k, rfl⟩
+    funext i
+    fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three] <;> ring
+
+/-- Astra:S4.4-01. A weighted C is nonincreasing on the non-return family.
+The resulting quartic estimate is an upper bound, not an asymptotic equivalent. -/
+theorem equal_critical_quartic (s : ℝ) (hs : 0 ≤ s) (C E A : ℝ → ℝ)
+    (hp : IsPath 8 1 8 4 1 1 (Return.critical_q s ^ 2) (1/2 + Return.critical_q s)
+      (1/2 - Return.critical_q s) C E A) :
+    ∀ t, 0 ≤ t → 0 < C t ∧ C t ≤ (10+4*s)^2 / (10+4*(t+s))^4 := by
+  have hreg := equal_critical_region s hs C E A hp
+  obtain ⟨hq, hq1, hqprod, _⟩ := Return.critical_q_bounds s hs
+  have hsq : Return.critical_q s ^ 2 ≤ Return.critical_q s := by
+    nlinarith [mul_nonneg hq.le (show 0 ≤ 1-Return.critical_q s by linarith)]
+  have hbox := stays_cube 8 1 8 4 1 1 _ _ _ C E A (by norm_num) (by norm_num)
+    (by norm_num) hp ⟨sq_nonneg _, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+  obtain ⟨hC0, _, _, hC, _, _⟩ := hp
+  let d : ℝ → ℝ := fun t => 10+4*(t+s)
+  let W : ℝ → ℝ := fun t => C t * d t ^ 4
+  let W' : ℝ → ℝ := fun t => Return.exoC 8 8 (C t) (E t) (A t) * d t ^ 4 +
+    C t * (4 * d t ^ 3 * 4)
+  have hW : ∀ t, 0 ≤ t → HasDerivAt W (W' t) t := by
+    intro t ht
+    have hd : HasDerivAt d 4 t := by
+      simpa [d] using (((hasDerivAt_id t).add_const s).const_mul (4 : ℝ)).const_add 10
+    have hd4 : HasDerivAt (fun u => d u ^ 4) (4 * d t ^ 3 * 4) t := by
+      convert hd.pow 4 using 1 <;> norm_num <;> ring
+    exact (hC t ht).mul hd4
+  have hdec : ∀ t, 0 ≤ t → W' t ≤ -(0 : ℝ) * W t := by
+    intro t ht
+    obtain ⟨hc, _, he, ha⟩ := hreg t ht
+    have ha0 := (hbox t ht).2.2.2.2.1
+    let q := Return.critical_q (t+s)
+    have hprod : d t * q = 1 := (Return.critical_q_bounds (t+s) (by linarith)).2.2.1
+    have hAC : A t * (1 - C t) ≤ A t := by nlinarith [mul_nonneg ha0 hc.le]
+    have hrate : 8 * A t * (1 - C t) - 8 * E t ≤ -16*q := by
+      change 1/2+q ≤ E t at he
+      change A t ≤ 1/2-q at ha
+      linarith
+    have hm := mul_le_mul_of_nonneg_right hrate hc.le
+    have hr : Return.exoC 8 8 (C t) (E t) (A t) ≤ -16*q*C t := by
+      unfold Return.exoC
+      nlinarith only [hm]
+    have hmul := mul_le_mul_of_nonneg_right hr (by positivity : 0 ≤ d t ^ 4)
+    have hz : (-16*q*C t) * d t ^ 4 + C t * (4 * d t ^ 3 * 4) = 0 := by
+      calc
+        _ = 16*C t*d t^3*(1-d t*q) := by ring
+        _ = 0 := by rw [hprod]; ring
+    change Return.exoC 8 8 (C t) (E t) (A t) * d t ^ 4 + C t * (4*d t^3*4) ≤ -(0 : ℝ)*W t
+    nlinarith only [hmul, hz]
+  intro t ht
+  have hb := Return.decay W W' 0 hW hdec t ht
+  simp only [neg_zero, zero_mul, exp_zero, mul_one] at hb
+  have hstart : W 0 = (10+4*s)^2 := by
+    change C 0 * (10+4*(0+s))^4 = (10+4*s)^2
+    rw [hC0, zero_add]
+    calc
+      _ = (10+4*s)^2 * ((10+4*s)*Return.critical_q s)^2 := by ring
+      _ = _ := by rw [hqprod] <;> ring
+  rw [hstart] at hb
+  have hdpos : 0 < 10+4*(t+s) := by linarith
+  refine ⟨(hreg t ht).1, (le_div_iff₀ (pow_pos hdpos 4)).2 ?_⟩
+  exact hb
+
+/-- The decreasing quantity from Astra:S4.4-02, augmented by the square of
+the coherence deficit, has a closed scalar dissipation inequality. -/
+theorem equal_critical_dissipation (c e a : ℝ) (hc : 0 ≤ c) (hce : c ≤ e)
+    (he : 1/2 ≤ e) (ha : a ≤ 1/2) (ha0 : 0 ≤ a) :
+    let x := e-1/2
+    let y := 1/2-a
+    let V := x+y+y^2
+    0 ≤ V ∧ x ≤ V ∧ y ≤ V ∧
+      Return.exoE 1 4 1 e a - Return.exoA 1 c e a +
+        2*y*(-Return.exoA 1 c e a) ≤ -V^2/8 := by
+  let x : ℝ := e-1/2
+  let y : ℝ := 1/2-a
+  let V : ℝ := x+y+y^2
+  change 0 ≤ V ∧ x ≤ V ∧ y ≤ V ∧
+    Return.exoE 1 4 1 e a - Return.exoA 1 c e a + 2*y*(-Return.exoA 1 c e a) ≤ -V^2/8
+  have hx : 0 ≤ x := by dsimp [x]; linarith
+  have hy : 0 ≤ y := by dsimp [y]; linarith
+  have hy1 : y ≤ 1 := by dsimp [y]; linarith
+  have hV : 0 ≤ V := by dsimp [V]; nlinarith only [hx, hy, sq_nonneg y]
+  have hxV : x ≤ V := by dsimp [V]; nlinarith [sq_nonneg y]
+  have hyV : y ≤ V := by dsimp [V]; nlinarith [sq_nonneg y]
+  refine ⟨hV, hxV, hyV, ?_⟩
+  have hH : Return.exoE 1 4 1 e a - Return.exoA 1 c e a = -c-4*(1-a)*x^2 := by
+    unfold Return.exoE Return.exoA x
+    rw [max_eq_left (sub_nonneg.2 hce)]
+    ring
+  have hY : -Return.exoA 1 c e a = x-y-c := by
+    unfold Return.exoA x y
+    rw [max_eq_left (sub_nonneg.2 hce)]
+    ring
+  have hB : 2*x^2 ≤ 4*(1-a)*x^2 :=
+    mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg x)
+  have hD : -c-4*(1-a)*x^2+2*y*(x-y-c) ≤ -(x^2+y^2) := by
+    nlinarith only [hc, hB, sq_nonneg (x-y), mul_nonneg hy hc]
+  have hy2 : y^2 ≤ y := by nlinarith only [mul_nonneg hy (sub_nonneg.2 hy1)]
+  have hVle : V ≤ 2*(x+y) := by dsimp [V]; linarith
+  have hvprod := mul_le_mul hVle hVle hV (by linarith : 0 ≤ 2*(x+y))
+  have hV2 : V^2 ≤ 8*(x^2+y^2) := by nlinarith only [hvprod, sq_nonneg (x-y)]
+  rw [hH, hY]
+  nlinarith only [hD, hV2]
+
+/-- Positive damping of the square suffices for convergence on the half-line.
+Reuse the exponential comparison with an arbitrary positive offset. -/
+theorem equal_critical_square_decay (V V' : ℝ → ℝ)
+    (hV : ∀ t, 0 ≤ t → HasDerivAt V (V' t) t)
+    (hpos : ∀ t, 0 ≤ t → 0 ≤ V t)
+    (hdec : ∀ t, 0 ≤ t → V' t ≤ -(V t)^2/8) :
+    Tendsto V atTop (𝓝 0) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  let k := ε/8
+  have hk : 0 < k := by dsimp [k]; positivity
+  have hz : ∀ t, 0 ≤ t → HasDerivAt (fun u => V u-ε/2) (V' t-0) t :=
+    fun t ht => (hV t ht).sub (hasDerivAt_const t (ε/2))
+  have hzd : ∀ t, 0 ≤ t → V' t-0 ≤ -k*(V t-ε/2) := by
+    intro t ht
+    dsimp [k]
+    nlinarith only [hdec t ht, sq_nonneg (V t-ε/2), sq_nonneg ε]
+  let B := max (V 0-ε/2) 0
+  obtain ⟨T, hT, htail⟩ := Return.eventually_below B k (ε/2) (le_max_right _ _) hk (by linarith)
+  refine ⟨T, fun t ht => ?_⟩
+  have ht0 := hT.trans ht
+  have hbound := Return.decay (fun u => V u-ε/2) (fun u => V' u-0) k hz hzd t ht0
+  have hB := mul_le_mul_of_nonneg_right (le_max_left (V 0-ε/2) 0) (exp_pos (-k*t)).le
+  change (V 0-ε/2)*exp (-k*t) ≤ B*exp (-k*t) at hB
+  have htail' := htail t ht
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (hpos t ht0)]
+  linarith only [hbound, hB, htail']
+
+/-- Astra:S4.4-02. The non-return paths have the full vector limit Vanature,
+not only disappearance of C. All hypotheses are at the fixed example. -/
+theorem equal_critical_vanature (s : ℝ) (hs : 0 ≤ s) (C E A : ℝ → ℝ)
+    (hp : IsPath 8 1 8 4 1 1 (Return.critical_q s ^ 2) (1/2 + Return.critical_q s)
+      (1/2 - Return.critical_q s) C E A) :
+    Tendsto C atTop (𝓝 0) ∧ Tendsto E atTop (𝓝 (1/2)) ∧ Tendsto A atTop (𝓝 (1/2)) := by
+  have hCdec := equal_critical_nonreturn s hs C E A hp
+  have hreg := equal_critical_region s hs C E A hp
+  obtain ⟨hq, hq1, _, _⟩ := Return.critical_q_bounds s hs
+  have hsq : Return.critical_q s ^ 2 ≤ Return.critical_q s := by
+    nlinarith [mul_nonneg hq.le (show 0 ≤ 1-Return.critical_q s by linarith)]
+  have hbox := stays_cube 8 1 8 4 1 1 _ _ _ C E A (by norm_num) (by norm_num)
+    (by norm_num) hp ⟨sq_nonneg _, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+  obtain ⟨_, _, _, _, hE, hA⟩ := hp
+  let y : ℝ → ℝ := fun t => 1/2-A t
+  let V : ℝ → ℝ := fun t => E t-1/2+y t+y t^2
+  let V' : ℝ → ℝ := fun t => Return.exoE 1 4 1 (E t) (A t) -
+    Return.exoA 1 (C t) (E t) (A t) + 2*y t*(-Return.exoA 1 (C t) (E t) (A t))
+  have hV : ∀ t, 0 ≤ t → HasDerivAt V (V' t) t := by
+    intro t ht
+    have hy : HasDerivAt y (-Return.exoA 1 (C t) (E t) (A t)) t := by
+      simpa only [y, zero_sub] using (hasDerivAt_const t (1/2 : ℝ)).sub (hA t ht)
+    have hx := (hE t ht).sub (hasDerivAt_const t (1/2 : ℝ))
+    have hy2 : HasDerivAt (fun u => y u^2) (2*y t*(-Return.exoA 1 (C t) (E t) (A t))) t := by
+      convert hy.pow 2 using 1 <;> norm_num <;> ring
+    convert (hx.add hy).add hy2 using 1 <;> dsimp [V, V'] <;> ring
+  have hD (t : ℝ) (ht : 0 ≤ t) :
+      0 ≤ V t ∧ E t-1/2 ≤ V t ∧ y t ≤ V t ∧ V' t ≤ -(V t)^2/8 := by
+    obtain ⟨hc, hcu, he, ha⟩ := hreg t ht
+    obtain ⟨qt, qt1, _, _⟩ := Return.critical_q_bounds (t+s) (by linarith)
+    have hq2 : Return.critical_q (t+s)^2 ≤ Return.critical_q (t+s) := by
+      nlinarith [mul_nonneg qt.le (show 0 ≤ 1-Return.critical_q (t+s) by linarith)]
+    exact equal_critical_dissipation (C t) (E t) (A t) hc.le (by linarith)
+      (by linarith) (by linarith) (hbox t ht).2.2.2.2.1
+  have hlim := equal_critical_square_decay V V' hV (fun t ht => (hD t ht).1)
+    (fun t ht => (hD t ht).2.2.2)
+  refine ⟨hCdec, ?_, ?_⟩
+  · rw [Metric.tendsto_atTop]
+    intro ε hε
+    obtain ⟨T, hT⟩ := (Metric.tendsto_atTop.1 hlim) ε hε
+    refine ⟨max T 0, fun t ht => ?_⟩
+    have ht0 := (le_max_right T 0).trans ht
+    have hev := hT t ((le_max_left T 0).trans ht)
+    have hElo : 0 ≤ E t-1/2 := by
+      have h := (hreg t ht0).2.2.1
+      have hq := (Return.critical_q_bounds (t+s) (by linarith)).1
+      linarith
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg (hD t ht0).1] at hev
+    rw [Real.dist_eq, abs_of_nonneg hElo]
+    exact lt_of_le_of_lt (hD t ht0).2.1 hev
+  · rw [Metric.tendsto_atTop]
+    intro ε hε
+    obtain ⟨T, hT⟩ := (Metric.tendsto_atTop.1 hlim) ε hε
+    refine ⟨max T 0, fun t ht => ?_⟩
+    have ht0 := (le_max_right T 0).trans ht
+    have hev := hT t ((le_max_left T 0).trans ht)
+    have hAhi : A t-1/2 ≤ 0 := by
+      have h := (hreg t ht0).2.2.2
+      have hq := (Return.critical_q_bounds (t+s) (by linarith)).1
+      linarith
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg (hD t ht0).1] at hev
+    rw [Real.dist_eq, abs_of_nonpos hAhi]
+    have hb := (hD t ht0).2.2.1
+    dsimp [y] at hb
+    linarith
+
+/-- Instability relative to the invariant cube, in the coordinate maximum norm.
+Every positive-radius neighborhood of the rest contains a cube path that
+leaves the fixed radius 1/2, as witnessed by C(t)>1/2. -/
+theorem equal_critical_unstable :
+    Return.exoC 8 8 0 (1/2) (1/2) = 0 ∧ Return.exoE 1 4 1 (1/2) (1/2) = 0 ∧
+    Return.exoA 1 0 (1/2) (1/2) = 0 ∧
+    ∀ ε : ℝ, 0 < ε → ∃ c e a : ℝ, Cube c e a ∧ 0 < c ∧
+      |c| < ε ∧ |e-1/2| < ε ∧ |a-1/2| < ε ∧
+      ∃ C E A : ℝ → ℝ, IsPath 8 1 8 4 1 1 c e a C E A ∧
+        (∀ t, 0 ≤ t → Cube (C t) (E t) (A t)) ∧ ∃ t, 0 ≤ t ∧ 1/2 < C t := by
+  refine ⟨by norm_num [Return.exoC], by norm_num [Return.exoE],
+    by norm_num [Return.exoA, max_def], ?_⟩
+  intro ε hε
+  let s := 1/ε
+  have hs : 0 ≤ s := by dsimp [s]; positivity
+  let q := Return.critical_q s
+  obtain ⟨hq, hq1, _, _⟩ := Return.critical_q_bounds s hs
+  change 0 < q at hq
+  change q ≤ 1/10 at hq1
+  have hqsmall : q < ε := by
+    change Return.critical_q (1/ε) < ε
+    rw [Return.critical_q, ← one_div]
+    apply (div_lt_iff₀ (by positivity : 0 < 10+4*(1/ε))).2
+    have hprod : ε*(1/ε) = 1 := by field_simp [hε.ne']
+    nlinarith only [hprod, hε]
+  have hq2 : q^2 ≤ q := by nlinarith [mul_nonneg hq.le (show 0 ≤ 1-q by linarith)]
+  have hinit : Cube (q^2) (1/2-q) (1/2+q) :=
+    ⟨sq_nonneg _, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+  obtain ⟨C, E, A, hp, hC, _, _⟩ := (equal_critical_paired_paths s hs).1
+  refine ⟨q^2, 1/2-q, 1/2+q, hinit, pow_pos hq 2, ?_, ?_, ?_, C, E, A, hp,
+    stays_cube 8 1 8 4 1 1 _ _ _ C E A (by norm_num) (by norm_num) (by norm_num) hp hinit, ?_⟩
+  · rw [abs_of_nonneg (sq_nonneg q)]
+    exact lt_of_le_of_lt hq2 hqsmall
+  · rw [show 1/2-q-1/2 = -q by ring, abs_neg, abs_of_nonneg hq.le]
+    exact hqsmall
+  · rw [show 1/2+q-1/2 = q by ring, abs_of_nonneg hq.le]
+    exact hqsmall
+  · obtain ⟨T, hT⟩ := (Metric.tendsto_atTop.1 hC) (1/4) (by norm_num)
+    let t := max T 0
+    have ht0 : 0 ≤ t := le_max_right _ _
+    have hc := hT t (le_max_left _ _)
+    rw [Real.dist_eq, abs_lt] at hc
+    exact ⟨t, ht0, by linarith [hc.1]⟩
+
+
 end Threshold

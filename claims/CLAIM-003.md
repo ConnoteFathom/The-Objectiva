@@ -65,10 +65,13 @@ force scale. This record does not claim a universal numerical threshold.
 | Strictly above / below threshold | [`Return.global_between`](../lean/Return.lean#L2213), [`Return.v_exists`](../lean/Return.lean#L2622), [`Transition.bistable`](../lean/Transition.lean#L696) | Same strict branch conditions after algebra; related distinct conclusions | Weighted return estimate and a trap region/start construction; see CLAIM-002 for exact global and nonlinear stability mapping. |
 | Critical-force equality for α>γ | [`Lasting.home_at_lc`](../lean/Lasting.lean#L1789) | Different: α>γ and equality, mutually exclusive with the strict-force inequalities | Equality result for that branch, outside this claim. Do not extrapolate to α≤γ. |
 | α=γ degeneracy (separate open question) | [`Transition.letgo_charpoly`](../lean/Transition.lean#L331) | Different: algebra at the Vanature rest at equality | At E₂=1/2 the polynomial is −z²(z+δ/4+η); a double zero counted with algebraic multiplicity. Nonlinear classification remains open. |
-
-| Equal-coupling critical spectrum (Step 4.4 candidate) | [`Threshold.equal_critical_charpoly`](../lean/Threshold.lean#L618) | Different: α=γ and βλ=δ/4 | Exact polynomial factor; δ,η>0 give algebraic multiplicity two at zero. |
-| Non-return at equal coupling (Step 4.4 candidate) | [`Threshold.equal_critical_region`](../lean/Threshold.lean#L630), [`Threshold.equal_critical_nonreturn`](../lean/Threshold.lean#L685) | Fixed (8,1,8,4,1), λ=1 and specified shifted starts | Positive C at every finite time, C≤q(t+s)² and C→0. No assertion about E or A limits. |
-| Return at equal coupling (Step 4.4 candidate) | [`Threshold.equal_decay_envelope`](../lean/Threshold.lean#L706), [`Threshold.equal_critical_return`](../lean/Threshold.lean#L764), [`Threshold.equal_critical_paired_paths`](../lean/Threshold.lean#L803) | Separate exponential-wall conditions; fixed parameters and reflected starts for the paired paths | E→0 implies Asis by the Step 4.2 theorem; existence of both families. No full basin or normal-form result. |
+| Equal-coupling critical spectrum (Step 4.4 verified at 65c32ff) | [`Threshold.equal_critical_charpoly`](../lean/Threshold.lean#L618) | Different: α=γ and βλ=δ/4 | Exact polynomial factor; δ,η>0 give algebraic multiplicity two at zero. |
+| Non-return at equal coupling (Step 4.4 verified at 65c32ff) | [`Threshold.equal_critical_region`](../lean/Threshold.lean#L630), [`Threshold.equal_critical_nonreturn`](../lean/Threshold.lean#L685) | Fixed (8,1,8,4,1), λ=1 and specified shifted starts | Positive C at every finite time, C≤q(t+s)² and C→0. No assertion about E or A limits. |
+| Return at equal coupling (Step 4.4 verified at 65c32ff) | [`Threshold.equal_decay_envelope`](../lean/Threshold.lean#L706), [`Threshold.equal_critical_return`](../lean/Threshold.lean#L764), [`Threshold.equal_critical_paired_paths`](../lean/Threshold.lean#L803) | Separate exponential-wall conditions; fixed parameters and reflected starts for the paired paths | E→0 implies Asis by the Step 4.2 theorem; existence of both families. No full basin or normal-form result. |
+| Defective double zero (addendum candidate) | [`Threshold.equal_critical_kernel`](../lean/Threshold.lean#L827) | General equal coupling at βλ=δ/4, δ,η>0 | Explicit complex kernel is one line; geometric multiplicity one, algebraic multiplicity two from the accepted factorization. No general nonlinear classification. |
+| Quartic non-return envelope (addendum candidate; Astra:S4.4-01) | [`Threshold.equal_critical_quartic`](../lean/Threshold.lean#L865) | Fixed non-return family from Step 4.4 | Positive C and C≤(10+4s)²/(10+4(t+s))⁴; upper bound only. |
+| Full non-return limit (addendum candidate; Astra:S4.4-02) | [`Threshold.equal_critical_dissipation`](../lean/Threshold.lean#L925), [`Threshold.equal_critical_square_decay`](../lean/Threshold.lean#L966), [`Threshold.equal_critical_vanature`](../lean/Threshold.lean#L994) | Region conditions and a scalar square-decay lemma; fixed parameters and starts for the limit | Complete vector convergence to the critical Vanature rest; no assertion for arbitrary non-return starts. |
+| Relative Lyapunov instability (addendum candidate) | [`Threshold.equal_critical_unstable`](../lean/Threshold.lean#L1061) | Fixed (8,1,8,4,1), force 1 | Every positive-radius maximum-norm neighborhood has a positive-C cube path escaping radius 1/2. No basin geometry or full normal form. |
 
 ## Round 1 findings and obligations
 
@@ -104,12 +107,14 @@ Complete the two-branch theorem assembly with CLAIM-002 and a pinned Lean
 build. Keep the α<γ boundary example in CLAIM-006. Separately examine the
 α=γ double-zero equilibrium: specialize the characteristic polynomial in
 Lean and investigate the nonlinear normal form and equality behavior. No
-classification follows from the double zero alone. The [Step 4.4 candidate](../docs/STEP4_EQUAL_CRITICAL.md)
+classification follows from the double zero alone. The [Step 4.4 verified at 65c32ff](../docs/STEP4_EQUAL_CRITICAL.md)
 specializes the polynomial and constructs two arbitrarily close families of
 positive-C starts with different limiting C at a fixed equal-coupling critical force.
-These are new boundary results outside the strict-inequality claim, pending Lean
-compilation, axiom audits and review; general parameter classification, full
-normal form and the numerical stability discrepancy Astra:R1-07 remain open. Keep empirical
+The six original boundary declarations outside the strict-inequality claim passed Lean,
+axiom audits and independent review and were accepted. The proposed addendum
+adds an explicit complex kernel, relative instability, quartic bound and full
+non-return limit; these six new candidates await compilation and review. General
+parameter classification, full normal form and Astra:R1-07 remain open. Keep empirical
 specification and data in CLAIM-005.
 
 ## Revision history
@@ -123,3 +128,5 @@ or its status (PR 244, since merged).
 2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.
 
 2026-12-21 — Step 4.4 proposed spectral specialization and nonlinear boundary families; no change to the published claim or canonical status.
+
+2026-12-21 — Step 4.4 accepted at 65c32ff (PR #269); three independent approvals and CORE_PASS. Proposed addendum: Astra:S4.4-01/02, defective kernel and relative instability; six new proof candidates pending CI and independent review. No change to the published claim or canonical status.
