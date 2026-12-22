@@ -6870,5 +6870,68 @@ class LeanCoverage(unittest.TestCase):
         self.assertFalse(missing, f"lean/README.md does not list: {missing}")
 
 
+
+
+class EqualCritical(unittest.TestCase):
+    """Step 4.4 analytical mirrors: finite checks, not proof of convergence."""
+
+    @proves("Threshold.equal_critical_charpoly")
+    def test_double_zero_factor(self):
+        f = Fraction
+        for a, delta, eta in product((f(1, 3), f(1), f(8)), repeat=3):
+            J = [[0, 0, 0], [0, -delta/4, -delta/4], [eta, -eta, -eta]]
+            for z in (f(-7, 3), f(-1), f(0), f(1, 2), f(3), -delta/4-eta):
+                M = [[J[i][j] - (z if i == j else 0) for j in range(3)] for i in range(3)]
+                self.assertEqual(det3(M), -z*z*(z+delta/4+eta))
+            numerical = jacobian(Params(float(a), 1, float(a), float(delta), float(eta)),
+                                 (0, .5, .5), float(delta/4))
+            for i, j in product(range(3), repeat=2):
+                self.assertAlmostEqual(numerical[i][j], float(J[i][j]), delta=1e-5)
+
+    @proves("Threshold.equal_decay_envelope")
+    def test_moving_wall_inequalities(self):
+        f = Fraction
+        p = Params(8, 1, 8, 4, 1)
+        for s in range(100):
+            q = 1/f(10+4*s)
+            e, m, r = f(1,2)-q, f(1,2)-q+q*q/2, q*q/4
+            self.assertLess(r, 1-4*m*(1-e))
+            self.assertLess(r*m, m-e)
+            for x in (f(1,100), f(1,4), f(1,2), f(1)):
+                E, A = e*x, 1-m*x
+                # Worst case at each touched wall.
+                _, de, da = rhs(p, (f(0), E, A), 1)
+                self.assertLess(de, -r*E)
+                self.assertGreater(da, r*m*x)
+            C,E,A = q*q, f(1,2)+q, f(1,2)-q
+            dc,de,da = rhs(p, (C,E,A), 1)
+            self.assertLess(dc, -8*q**3)
+            self.assertGreater(de, -4*q*q)
+            self.assertLess(da, 4*q*q)
+
+    @proves("Threshold.equal_critical_region", "Threshold.equal_critical_nonreturn",
+            "Threshold.equal_critical_return", "Threshold.equal_critical_paired_paths")
+    def test_paired_forward_paths(self):
+        p = Params(8, 1, 8, 4, 1)
+        self.assertEqual(lambda_c(p), 1)
+        for s in (0, 5, 20):
+            q = 1/(10+4*s)
+            away = simulate(p, (q*q, .5+q, .5-q), 1, 4000, rtol=1e-11)
+            home = simulate(p, (q*q, .5-q, .5+q), 1, 4000, rtol=1e-11)
+            for t, (c,e,a) in zip(away.t, away.states):
+                wall = 1/(10+4*(t+s))
+                self.assertGreater(c, 0)
+                self.assertLessEqual(c, wall*wall+1e-10)
+                self.assertGreaterEqual(e, .5+wall-1e-9)
+                self.assertLessEqual(a, .5-wall+1e-9)
+            e0, m, r = .5-q, .5-q+q*q/2, q*q/4
+            for t, (_,e,a) in zip(home.t, home.states):
+                self.assertLessEqual(e, e0*math.exp(-r*t)+1e-9)
+                self.assertGreaterEqual(a, 1-m*math.exp(-r*t)-1e-9)
+            self.assertLess(away.states[-1][0], 1e-20)
+            for actual, limit in zip(home.states[-1], (1,0,1)):
+                self.assertAlmostEqual(actual, limit, delta=1e-8)
+
+
 if __name__ == "__main__":
     unittest.main()

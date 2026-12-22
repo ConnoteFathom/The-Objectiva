@@ -1,0 +1,81 @@
+# Step 4.4 — At the equal-coupling critical force
+
+December 21, 2026. Maintainer-authorized construction; review condition EXPOSED.
+Accepted base: `115265185fd775e57207860bf79777403723d645`.
+All six new Lean declarations in Threshold.lean are proof candidates until
+the pinned Lean build, axiom queries and independent reviews pass.
+
+## Exact spectrum and nonlinear example
+
+At α=γ, βλ=δ/4, V=(0,1/2,1/2) is a rest of the uncoupled system.
+Transition.letgo_charpoly specializes to
+
+    det(J−zI) = −z²(z+δ/4+η).
+
+When δ,η>0 this has a double zero and a strictly negative remaining
+root. A spectral factor alone does not decide nonlinear stability.
+
+Fix the positive parameters (α,β,γ,δ,η)=(8,1,8,4,1), with λ=1=λc.
+For every s≥0 let q(t)=1/(10+4(t+s)). Two forward paths start at
+
+    return:     (q(0)², 1/2−q(0), 1/2+q(0))
+    non-return: (q(0)², 1/2+q(0), 1/2−q(0)).
+
+These are cube-valued starts with C>0 and the same C coordinate. They
+approach V as s→∞ by the explicit formula for q(0).
+The candidate proves the first path converges to Asis (1,0,1),
+while the second has C→0. It uses existing global path existence and
+cube-invariance theorems. It neither claims that every non-return path
+converges to V, nor proves a full local phase portrait or normal form.
+
+## Non-return construction
+
+The shifted Step 4.3 region C≤q², E≥1/2+q, A≤1/2−q has the
+same E and A wall inequalities as before, independent of the
+C-equation constants. Here
+
+    C′≤8(A−E)C≤−16q C.
+
+At C=q² this is strictly below (q²)′=−8q³.
+The closed-start barrier handles all simultaneous initial contacts.
+Finite-time positivity and C≤q² imply C→0, without an exact decay
+law or a claim about the limiting E and A.
+
+## Return construction
+
+Let q0=q(0), e=1/2−q0, m=e+q0²/2, r=q0²/4, x=exp(−rt).
+The two inward walls are E≤e x and A≥1−m x. Because e≤1/2
+and 0<x≤1,
+
+    x(1−ex) ≤ 1−e.
+
+At the E wall E′≤E(−1+4mx(1−ex))<−rE, using
+r<1−4m(1−e). At the A wall A′≥(m−e)x>rmx,
+using max(E−C,0)≤E in the cube and rm<m−e.
+Both scalar parameter inequalities hold for 0<q0≤1/10.
+The closed-start barrier, with a third constant positive margin,
+gives E≤e exp(−rt). Step 4.2's general external-activation
+decay theorem then gives Asis.
+
+The pair provides a nonlinear distinction at the very same critical
+force and constants. In particular the returning family provides
+arbitrarily near starts that subsequently leave any sufficiently
+small fixed neighborhood of V, so linear neutrality is not a
+guarantee of Lyapunov stability at this parameter point. This last
+interpretation is an analytical consequence, not a separately
+encoded Lyapunov-stability theorem.
+
+## Evidence boundaries
+
+- Exact rational wall and determinant checks plus sampled numerical
+  integrations are regression mirrors, not theorems or validation of
+  infinite-time dynamics. The simulation code is unchanged.
+- Six candidates are mapped individually to CLAIM-003 and included
+  in the reviewed declaration inventory. Kernel acceptance and axiom
+  reports are outstanding at submission.
+- The published strict-force claim and its canonical status are
+  unchanged. CLAIM-006 remains restricted to its distinct α<γ case.
+- The full double-zero nonlinear classification (including other equal
+  parameter values), normal form, basin boundary and numerical
+  stability issue Astra:R1-07 remain open. No empirical or originality
+  claim is strengthened.

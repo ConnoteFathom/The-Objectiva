@@ -612,4 +612,214 @@ theorem thr_high_lasting (lam e a : ℝ) (hlo : 3 / 80 < 27 * lam) (hhi : 27 * l
     (by rw [hE0]; exact he2) (by rw [hA0]; exact ha1) (by rw [hA0]; exact ha2)
   exact hnot hhome.2.1
 
+/-- At the equal-coupling critical force the Vanature characteristic polynomial
+has a double zero, with remaining root -(δ/4+η). This is not a nonlinear
+stability classification. -/
+theorem equal_critical_charpoly (a β δ η lam : ℝ) (hcrit : β * lam = δ / 4) (z : ℂ) :
+    (Transition.toC (Transition.jacW a β a δ η lam 0 (1/2) (1/2)) -
+      z • (1 : Matrix (Fin 3) (Fin 3) ℂ)).det =
+      -z ^ 2 * (z + (δ : ℂ) / 4 + η) := by
+  have hr : δ * (1/2 : ℝ) * (1 - 1/2) = β * lam := by linarith
+  have h := Transition.letgo_charpoly a β a δ η lam (1/2) hr z
+  rw [show (1 : ℝ) - 1/2 = 1/2 by norm_num] at h
+  rw [h]
+  push_cast <;> ring
+
+/-- At (8,1,8,4,1), force 1, the translated moving region persists.
+The E and A wall inequalities are independent of the C-equation parameters. -/
+theorem equal_critical_region (s : ℝ) (hs : 0 ≤ s) (C E A : ℝ → ℝ)
+    (hp : IsPath 8 1 8 4 1 1 (Return.critical_q s ^ 2) (1/2 + Return.critical_q s)
+      (1/2 - Return.critical_q s) C E A) :
+    ∀ t, 0 ≤ t → 0 < C t ∧ C t ≤ Return.critical_q (t+s) ^ 2 ∧
+      1/2 + Return.critical_q (t+s) ≤ E t ∧ A t ≤ 1/2 - Return.critical_q (t+s) := by
+  obtain ⟨hsq, hsq1, _, _⟩ := Return.critical_q_bounds s hs
+  have hsq2 : Return.critical_q s ^ 2 ≤ Return.critical_q s := by
+    nlinarith [mul_nonneg hsq.le (show 0 ≤ 1 - Return.critical_q s by linarith)]
+  have hbox := stays_cube 8 1 8 4 1 1 _ _ _ C E A (by norm_num) (by norm_num)
+    (by norm_num) hp ⟨sq_nonneg _, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+  obtain ⟨hC0, hE0, hA0, hC, hE, hA⟩ := hp
+  have hpos := Return.c_pos_cube 8 8 C E A (by norm_num) (by norm_num) hC hbox
+    (by rw [hC0]; exact pow_pos hsq 2)
+  let q : ℝ → ℝ := fun t => Return.critical_q (t+s)
+  have hq : ∀ t, 0 ≤ t → HasDerivAt q (-4 * q t ^ 2) t :=
+    Return.shift_deriv Return.critical_q (fun t => -4 * Return.critical_q t ^ 2) s hs
+      (fun t ht => (Return.critical_q_bounds t ht).2.2.2)
+  have hq2 (t : ℝ) (ht : 0 ≤ t) : HasDerivAt (fun x => q x ^ 2) (-8 * q t ^ 3) t := by
+    convert (hq t ht).pow 2 using 1 <;> norm_num <;> ring
+  have hd1 (t : ℝ) (ht : 0 ≤ t) := (hq2 t ht).sub (hC t ht)
+  have hd2 (t : ℝ) (ht : 0 ≤ t) := (hE t ht).sub ((hq t ht).const_add (1/2 : ℝ))
+  have hd3 (t : ℝ) (ht : 0 ≤ t) :
+      HasDerivAt (fun x => 1/2 - q x - A x) (4 * q t ^ 2 - Return.exoA 1 (C t) (E t) (A t)) t := by
+    have h : HasDerivAt (fun x => 1/2 - q x) (4 * q t ^ 2) t := by
+      convert (hasDerivAt_const t (1/2 : ℝ)).sub (hq t ht) using 1 <;> ring
+    exact h.sub (hA t ht)
+  intro t ht
+  have hb := Return.barrier3_closed_strict
+    (fun x => q x ^ 2 - C x) (fun x => E x - (1/2 + q x)) (fun x => 1/2 - q x - A x)
+    (fun x => -8 * q x ^ 3 - Return.exoC 8 8 (C x) (E x) (A x))
+    (fun x => Return.exoE 1 4 1 (E x) (A x) - (-4 * q x ^ 2))
+    (fun x => 4 * q x ^ 2 - Return.exoA 1 (C x) (E x) (A x))
+    hd1 hd2 hd3
+    (by simp [q, hC0]) (by simp [q, hE0]) (by simp [q, hA0])
+    (by
+      intro x hx h1 h2 h3
+      have hqx : 0 < q x := (Return.critical_q_bounds (x+s) (by linarith)).1
+      have hqx1 : q x ≤ 1/10 := (Return.critical_q_bounds (x+s) (by linarith)).2.1
+      obtain ⟨hc, _, he, he1, ha, _⟩ := hbox x hx
+      obtain ⟨_, p2, p3⟩ := Return.critical_wall_push (q x) (C x) (E x) (A x)
+        hqx hqx1 hc he he1 ha (by linarith) (by linarith) (by linarith)
+      refine ⟨?_, fun hz => sub_pos.2 (p2 (by linarith)), fun hz => sub_pos.2 (p3 (by linarith))⟩
+      intro hz
+      have hAC : A x * (1 - C x) ≤ A x := by nlinarith [mul_nonneg ha hc]
+      have hrate : 8 * A x * (1 - C x) - 8 * E x ≤ -16 * q x := by linarith
+      have hmul := mul_le_mul_of_nonneg_right hrate hc
+      have hwall : C x = q x ^ 2 := by linarith
+      rw [hwall] at hmul
+      unfold Return.exoC
+      rw [hwall]
+      nlinarith [pow_pos hqx 3])
+    t ht
+  exact ⟨hpos t ht, sub_nonneg.1 hb.1, sub_nonneg.1 hb.2.1, sub_nonneg.1 hb.2.2⟩
+
+/-- The non-return family has C → 0 despite positive C at every finite time. -/
+theorem equal_critical_nonreturn (s : ℝ) (hs : 0 ≤ s) (C E A : ℝ → ℝ)
+    (hp : IsPath 8 1 8 4 1 1 (Return.critical_q s ^ 2) (1/2 + Return.critical_q s)
+      (1/2 - Return.critical_q s) C E A) : Tendsto C atTop (𝓝 0) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  refine ⟨1 / ε, fun t ht => ?_⟩
+  have ht0 : 0 ≤ t := (div_nonneg (by norm_num) hε.le).trans ht
+  obtain ⟨hc, hbound, _, _⟩ := equal_critical_region s hs C E A hp t ht0
+  obtain ⟨hq, hq1, _, _⟩ := Return.critical_q_bounds (t+s) (by linarith)
+  have hsq : Return.critical_q (t+s) ^ 2 ≤ Return.critical_q (t+s) := by
+    nlinarith [mul_nonneg hq.le (show 0 ≤ 1 - Return.critical_q (t+s) by linarith)]
+  have hsmall : Return.critical_q (t+s) < ε := by
+    rw [Return.critical_q, ← one_div]
+    apply (div_lt_iff₀ (by linarith : 0 < 10 + 4 * (t+s))).2
+    have hte : 1 ≤ t * ε := (div_le_iff₀ hε).1 ht
+    nlinarith [mul_nonneg hs hε.le]
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg hc.le]
+  exact lt_of_le_of_lt (hbound.trans hsq) hsmall
+
+/-- An exponential E envelope. The hypotheses are checked below for the
+family on the other side of the same critical equilibrium. -/
+theorem equal_decay_envelope (C E A : ℝ → ℝ) (e m r : ℝ)
+    (he : 0 < e) (he1 : e ≤ 1/2) (hem : e < m) (hr : 0 < r)
+    (hforce : r < 1 - 4*m*(1-e)) (hroom : r*m < m-e)
+    (hE : ∀ t, 0 ≤ t → HasDerivAt E (Return.exoE 1 4 1 (E t) (A t)) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivAt A (Return.exoA 1 (C t) (E t) (A t)) t)
+    (hbox : ∀ t, 0 ≤ t → Cube (C t) (E t) (A t))
+    (hE0 : E 0 ≤ e) (hA0 : 1-m ≤ A 0) :
+    ∀ t, 0 ≤ t → E t ≤ e * exp (-r*t) ∧ 1-m*exp (-r*t) ≤ A t := by
+  let x : ℝ → ℝ := fun t => exp (-r*t)
+  have hx (t : ℝ) : HasDerivAt x (x t * (-r)) t := by
+    simpa [x] using (((hasDerivAt_id' t).const_mul (-r)).exp)
+  have hd1 (t : ℝ) (ht : 0 ≤ t) := ((hx t).const_mul e).sub (hE t ht)
+  have hd2 (t : ℝ) (ht : 0 ≤ t) :=
+    (hA t ht).sub ((hasDerivAt_const t (1 : ℝ)).sub ((hx t).const_mul m))
+  intro t ht
+  have hb := Return.barrier3_closed_strict
+    (fun u => e*x u-E u) (fun u => A u-(1-m*x u)) (fun _ => 1)
+    (fun u => e*(x u*(-r))-Return.exoE 1 4 1 (E u) (A u))
+    (fun u => Return.exoA 1 (C u) (E u) (A u)-(0-m*(x u*(-r)))) (fun _ => 0)
+    hd1 hd2 (fun u _ => hasDerivAt_const u (1 : ℝ))
+    (by simp [x]; linarith) (by simp [x]; linarith) (by norm_num)
+    (by
+      intro u hu h1 h2 _
+      have xp : 0 < x u := exp_pos _
+      have x1 : x u ≤ 1 := by
+        change exp (-r*u) ≤ 1
+        exact exp_le_one_iff.mpr (by nlinarith [mul_nonneg hr.le hu])
+      obtain ⟨hc, _, hEu, hEu1, _, _⟩ := hbox u hu
+      have hm : 0 < m := he.trans hem
+      refine ⟨?_, ?_, by norm_num⟩
+      · intro hz
+        have hw : E u = e*x u := by linarith
+        have hAx : 1 - A u ≤ m*x u := by linarith
+        have hprod := mul_le_mul_of_nonneg_right hAx (mul_nonneg (sub_nonneg.2 hEu1) hEu)
+        have hk : x u * (1-e*x u) ≤ 1-e := by
+          have hh : 0 ≤ 1-e*(1+x u) := by nlinarith [mul_nonneg he.le (sub_nonneg.2 x1)]
+          nlinarith [mul_nonneg (sub_nonneg.2 x1) hh]
+        have hk' := mul_le_mul_of_nonneg_left hk hm.le
+        have hrate : -1 + 4*m*x u*(1-E u) < -r := by rw [hw]; nlinarith
+        have hstrict := mul_lt_mul_of_pos_right hrate (show 0 < E u by rw [hw]; exact mul_pos he xp)
+        have hupper : Return.exoE 1 4 1 (E u) (A u) ≤
+            (-1 + 4*m*x u*(1-E u))*E u := by
+          unfold Return.exoE
+          nlinarith
+        have hstrict' := lt_of_le_of_lt hupper hstrict
+        rw [hw] at hstrict' ⊢
+        nlinarith only [hstrict']
+      · intro hz
+        have hw : A u = 1-m*x u := by linarith
+        have hmax : max (E u-C u) 0 ≤ E u := max_le (by linarith) hEu
+        have hh := mul_lt_mul_of_pos_right hroom xp
+        unfold Return.exoA
+        rw [hw]
+        nlinarith)
+    t ht
+  exact ⟨sub_nonneg.1 hb.1, sub_nonneg.1 hb.2.1⟩
+
+/-- At the same force and parameters, the reflected family comes home. -/
+theorem equal_critical_return (s : ℝ) (hs : 0 ≤ s) (C E A : ℝ → ℝ)
+    (hp : IsPath 8 1 8 4 1 1 (Return.critical_q s ^ 2) (1/2 - Return.critical_q s)
+      (1/2 + Return.critical_q s) C E A) :
+    Tendsto C atTop (𝓝 1) ∧ Tendsto E atTop (𝓝 0) ∧ Tendsto A atTop (𝓝 1) := by
+  let q := Return.critical_q s
+  have hq : 0 < q := (Return.critical_q_bounds s hs).1
+  have hq1 : q ≤ 1/10 := (Return.critical_q_bounds s hs).2.1
+  have hq2 : q^2 ≤ q := by nlinarith [mul_nonneg hq.le (show 0 ≤ 1-q by linarith)]
+  have hinit : Cube (q^2) (1/2-q) (1/2+q) :=
+    ⟨sq_nonneg _, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+  have hbox := stays_cube 8 1 8 4 1 1 _ _ _ C E A (by norm_num) (by norm_num)
+    (by norm_num) hp hinit
+  obtain ⟨hC0, hE0, hA0, hC, hE, hA⟩ := hp
+  let e : ℝ := 1/2-q
+  let m : ℝ := e+q^2/2
+  let r : ℝ := q^2/4
+  have he : 0 < e := by dsimp [e]; linarith
+  have he1 : e ≤ 1/2 := by dsimp [e]; linarith
+  have hem : e < m := by dsimp [m]; linarith [pow_pos hq 2]
+  have hr : 0 < r := by dsimp [r]; positivity
+  have hforce : r < 1-4*m*(1-e) := by
+    dsimp [r, m, e]
+    nlinarith [pow_pos hq 2, mul_nonneg (sq_nonneg q) (show 0 ≤ 1/10-q by linarith)]
+  have hroom : r*m < m-e := by
+    have hm : m ≤ 1 := by dsimp [m, e]; linarith
+    have hh := mul_le_mul_of_nonneg_left hm hr.le
+    dsimp [r, m] at hh ⊢
+    linarith [pow_pos hq 2]
+  have henv := equal_decay_envelope C E A e m r he he1 hem hr hforce hroom hE hA hbox
+    (by rw [hE0] <;> exact le_rfl) (by rw [hA0]; change 1-m ≤ 1/2+q; dsimp [m, e]; nlinarith [sq_nonneg q])
+  have hlim := tendsto_of_exp E 0 e r 0 he.le hr (by
+    intro t ht
+    rw [add_zero, sub_zero, abs_of_nonneg (hbox t ht).2.2.1]
+    exact (henv t ht).1)
+  exact Return.resolve_external_decay_cube 8 8 1 C E A (by norm_num) (by norm_num)
+    (by norm_num) hC hA hbox (by rw [hC0]; exact pow_pos hq 2) hlim
+
+/-- Both families are realized by forward paths; s is arbitrary and their
+initial states tend to the same critical rest as s grows. -/
+theorem equal_critical_paired_paths (s : ℝ) (hs : 0 ≤ s) :
+    (∃ C E A : ℝ → ℝ, IsPath 8 1 8 4 1 1 (Return.critical_q s ^ 2)
+      (1/2 - Return.critical_q s) (1/2 + Return.critical_q s) C E A ∧
+      Tendsto C atTop (𝓝 1) ∧ Tendsto E atTop (𝓝 0) ∧ Tendsto A atTop (𝓝 1)) ∧
+    (∃ C E A : ℝ → ℝ, IsPath 8 1 8 4 1 1 (Return.critical_q s ^ 2)
+      (1/2 + Return.critical_q s) (1/2 - Return.critical_q s) C E A ∧
+      Tendsto C atTop (𝓝 0)) := by
+  obtain ⟨hq, hq1, _, _⟩ := Return.critical_q_bounds s hs
+  have hq2 : Return.critical_q s ^ 2 ≤ Return.critical_q s := by
+    nlinarith [mul_nonneg hq.le (show 0 ≤ 1-Return.critical_q s by linarith)]
+  have hbox (e a : ℝ) (he : 0 ≤ e) (he1 : e ≤ 1) (ha : 0 ≤ a) (ha1 : a ≤ 1) :
+      Cube (Return.critical_q s ^ 2) e a := ⟨sq_nonneg _, by linarith, he, he1, ha, ha1⟩
+  obtain ⟨C, E, A, hp⟩ := path_of 8 1 8 4 1 1 (Return.critical_q s ^ 2) (1/2 - Return.critical_q s)
+    (1/2 + Return.critical_q s) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (hbox _ _ (by linarith) (by linarith) (by linarith) (by linarith))
+  obtain ⟨D, F, B, hpath⟩ := path_of 8 1 8 4 1 1 (Return.critical_q s ^ 2) (1/2 + Return.critical_q s)
+    (1/2 - Return.critical_q s) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (hbox _ _ (by linarith) (by linarith) (by linarith) (by linarith))
+  exact ⟨⟨C, E, A, hp, equal_critical_return s hs C E A hp⟩,
+    ⟨D, F, B, hpath, equal_critical_nonreturn s hs D F B hpath⟩⟩
+
+
 end Threshold
