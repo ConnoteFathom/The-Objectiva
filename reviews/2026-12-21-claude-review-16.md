@@ -58,3 +58,11 @@ With x = E − 1/2, y = 1/2 − A, H = x + y and Z = y − x, at (8, 1, 8, 4, 1)
 ## Result
 
 No mathematical or architectural objection. Lean CI on `3fbf53d` FAILED, with the three elaboration errors in R16-00. A corrected revision needs CORE_PASS before acceptance.
+
+## Addendum (2026-12-22, 12:05 AM ET): corrected revision `de2b1ba`
+
+- `de2b1bab701f3317bfecc450c90bfd2b6cd8b8b6` changes only proof lines in `lean/Threshold.lean`, plus ledger and proof-map hash updates. No theorem statement changed.
+  - Errors 1 and 2 are fixed with a local `hlin : HasDerivAt (fun u => k*u) k v`, proved by `simpa only [mul_one]`.
+  - Error 3 is fixed by writing `R′` in the grouped form `(1+R)*(P/H) + (R−1)*(C/H)` and closing with `change` and `linarith only [hm, hn]`. This is equivalent to the R16-00 suggestion.
+- Lean CI on `de2b1ba` (job 157367028665): CORE_PASS. The Python tests check passed.
+- R16-00 is resolved. R16-01 to R16-05 stand. No objection.
