@@ -1010,7 +1010,7 @@ theorem equal_critical_vanature (s : ℝ) (hs : 0 ≤ s) (C E A : ℝ → ℝ)
   have hV : ∀ t, 0 ≤ t → HasDerivAt V (V' t) t := by
     intro t ht
     have hy : HasDerivAt y (-Return.exoA 1 (C t) (E t) (A t)) t := by
-      simpa only [y, zero_sub] using (hasDerivAt_const t (1/2 : ℝ)).sub (hA t ht)
+      exact (hA t ht).const_sub (1/2 : ℝ)
     have hx := (hE t ht).sub (hasDerivAt_const t (1/2 : ℝ))
     have hy2 : HasDerivAt (fun u => y u^2) (2*y t*(-Return.exoA 1 (C t) (E t) (A t))) t := by
       convert hy.pow 2 using 1 <;> norm_num <;> ring
