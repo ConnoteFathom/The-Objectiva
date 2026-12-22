@@ -97,4 +97,5 @@ No blocking objection. Lean CORE_PASS and Python tests passed on `55c5c7a`. R17-
   | A comment before the mapping section | Accepted, as intended |
 
 - The diff touches only `tools/verify_lean.py`, tests and docs. The inventory and Lean sources are unchanged. The docs now record the 500 + 3 classification from R17-05.
-- R17-01 to R17-06 stand. No objection, pending fresh CI on `5161728`.
+- Lean CI on `5161728` (job 158041130471) gave CORE_PASS. The same four probe controls ran, and the counts are unchanged at 2,004 / 1,095 + 5 / 1,037 + 5. The Python tests check passed.
+- R17-01 to R17-06 stand. No objection.
