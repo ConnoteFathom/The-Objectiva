@@ -82,3 +82,19 @@ No blocking objection. Lean CORE_PASS and Python tests passed on `55c5c7a`. R17-
 - **R17-06 (nonblocking): The exact list will need upkeep.** An exact list is the strict choice, and it is what catches betweenQuotes. The cost is that adding a Lean file, editing a proof (which can renumber `_proof_N`) or bumping the toolchain will fail the audit until the list is edited. The docs say so. Suggestion: have the verifier write the proposed added and removed names to the report, so a legitimate change is a reviewable diff, not a hand search.
 - **Failure behavior.** Both unclassified and missing names fail, and the error lists them. That is the right closed failure.
 - No objection. R17-01 to R17-04 stand. Astra:S4.5-04/05 bypass attempts are Astra's to confirm.
+
+## Addendum 3 (2026-12-22): third amended revision `5161728`
+
+- **The comment fix (Astra:S4.5-06) holds against the real CLAIM-001.** I ran `ledger_links` from `5161728` on the real `claims/` directory with these edits:
+
+  | Edit | Result |
+  | --- | --- |
+  | Unchanged | Accepted, 73 links |
+  | A comment inside the Formal mapping section | Rejected ("HTML comment intersects formal mapping") |
+  | A comment opened at the end of the mapping and closed after the next heading | Rejected |
+  | A comment that hides the mapping heading | Rejected ("Missing formal mapping") |
+  | An unterminated comment before the heading | Rejected ("Missing formal mapping") |
+  | A comment before the mapping section | Accepted, as intended |
+
+- The diff touches only `tools/verify_lean.py`, tests and docs. The inventory and Lean sources are unchanged. The docs now record the 500 + 3 classification from R17-05.
+- R17-01 to R17-06 stand. No objection, pending fresh CI on `5161728`.
