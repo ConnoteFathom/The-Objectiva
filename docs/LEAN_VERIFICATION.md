@@ -57,7 +57,12 @@ Declaration links must appear in dedicated table body cells or standalone
 comma-separated reference lists. Tables require a header, delimiter, exact
 column count in every body row, explicit outer pipes and paragraph
 boundaries; escaped cell pipes are not supported. This rejects overflow
-rows whose extra cells GFM discards (Astra:S4.5-05); ordinary backtick code labels remain valid. These safeguards address Astra:S2-04,
+rows whose extra cells GFM discards (Astra:S4.5-05). Because GFM can
+interpret pipes inside HTML comments as table delimiters before interpreting
+the comment, the entire formal-mapping section, including its heading, must
+be comment-free (Astra:S4.5-06). The verifier checks comment intersections
+against original source offsets before validating the masked table. Comments
+outside the mapping are still allowed and masked. Ordinary backtick code labels remain valid. These safeguards address Astra:S2-04,
 S4.5-03 and Claude:R17-02 within the supported ledger Markdown convention.
 This is a conservative syntax check, not a complete GitHub Markdown renderer:
 human review still checks that the mapping is readable and correctly scoped.

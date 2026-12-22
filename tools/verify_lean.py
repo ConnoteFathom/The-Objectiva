@@ -181,6 +181,9 @@ REFERENCE_TOKEN = r"(?:\\\\)*\[`" + NAME + r"`\]\(\.\./lean/[A-Za-z][A-Za-z0-9_]
 REFERENCE_LIST = re.compile(REFERENCE_TOKEN + r"(?:,\s*" + REFERENCE_TOKEN + r")*")
 
 
+HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
+
+
 def mask_markdown_blocks(content: str) -> str:
     """Mask HTML comments and fenced/indented code blocks, preserving offsets.
 
@@ -192,7 +195,7 @@ def mask_markdown_blocks(content: str) -> str:
 
     # Mask comments before headings or fences can be interpreted. A malformed
     # unclosed comment masks through EOF and cannot preserve link coverage.
-    content = re.sub(r"<!--.*?(?:-->|\Z)", lambda m: blank(m[0]), content, flags=re.S)
+    content = HTML_COMMENT.sub(lambda m: blank(m[0]), content)
     lines = []
     fence = None
     for line in content.splitlines(keepends=True):
@@ -300,8 +303,8 @@ def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
     rows = []
     targets: dict[str, str] = {}
     for claim in claims:
-        content = claim.read_text(encoding="utf-8")
-        content = mask_markdown_blocks(content)
+        raw_content = claim.read_text(encoding="utf-8")
+        content = mask_markdown_blocks(raw_content)
         # An HTML block opened before a mapping could suppress its heading
         # and links too. Claim documents use no raw HTML outside comments.
         if re.search(r"</?[A-Za-z][A-Za-z0-9-]*(?=\s|/?>)[^>]*>", content):
@@ -309,6 +312,16 @@ def ledger_links(root: Path) -> tuple[list[dict], dict[str, str]]:
         match = re.search(r"^## Formal mapping\s*$\n(.*?)(?=^## |\Z)", content, re.M | re.S)
         if not match:
             raise VerificationError(f"Missing formal mapping: {claim.name}")
+        # GFM splits table cells before interpreting inline HTML comments.
+        # Masking a comment can therefore hide a delimiter or change a row
+        # boundary. Use the original offsets, not just the masked row width.
+        # The supported formal mapping (heading included) is comment-free;
+        # comments elsewhere remain permitted and masked as before.
+        for comment in HTML_COMMENT.finditer(raw_content):
+            if comment.start() < match.end() and comment.end() > match.start():
+                line = raw_content.count("\n", 0, comment.start()) + 1
+                raise VerificationError(
+                    f"HTML comment intersects formal mapping in {claim.name}:{line}")
         section = match[1]
         table_body = mapping_table_body_lines(section, claim.name)
         code_spans = markdown_code_spans(section)

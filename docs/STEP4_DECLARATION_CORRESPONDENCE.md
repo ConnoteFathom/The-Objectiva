@@ -97,3 +97,33 @@ Any difference needs explicit review. Axiom checking is unchanged, and
 the check does not replace human inspection of mathematical correspondence.
 The only ledger edit is table formatting; no Lean source, model equation,
 empirical status or canonical claim status changed. Step 5 is not authorized.
+
+## Third corrective amendment
+
+The candidate at `affaee2bfcf1fa2127e07dd08f1d1e7234082478` passed both
+GitHub workflows (Lean run 51162700527 and Python run 51162700462).
+The independent examinations resolved the character-literal reproduction,
+the original table-overflow reproduction, and the environment-only
+inventory objections. Claude and Astra inspected the 503-name baseline:
+500 names were identified as compiler/deriving helpers by their patterns,
+and `NoFractal.Shape.mem`, `NoFractal.Shape.mono` and
+`NoFractal.Shape.anti` are proposition-structure field projections, not
+separately authored theorem declarations. This is a reviewed correspondence
+baseline, not a proof of the generation history of every exception. Future
+differences remain subject to explicit review (Claude:R17-05/R17-06).
+
+Astra:S4.5-06 reproduces a different source/rendering discrepancy:
+inserting `<!-- x | y | z | -->` into a table cell can hide excess pipes
+from the masked source-width check, although GFM treats them as delimiters.
+The supported formal-mapping section, including its heading, is now
+comment-free; intersections with raw HTML comment spans cause verification
+failure before table validation. This intentionally excludes even harmless
+comments inside a mapping rather than guessing their rendering effects.
+Comments elsewhere remain permitted. Regression tests include the exact
+inline-comment pattern, multiline comments, header/delimiter comments,
+standalone comments within a mapping, and normal comment-free mappings.
+The 73-link inventory and Lean/annotation audit remain unchanged.
+
+Fresh CI and renewed independent review are required for this amendment.
+No Lean source, equations, claims, statuses or inventory names have been
+changed. Step 5 remains unauthorized.

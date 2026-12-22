@@ -196,7 +196,7 @@ class LinkChecks(unittest.TestCase):
         global_ = "[`_root_.global`](../lean/Fixture.lean#L7)"
         self.inventory({"A.real": 1, "global": 1})
         self.claim(real + "\n<!-- " + global_ + " -->")
-        with self.assertRaisesRegex(v.VerificationError, "inventory differs"):
+        with self.assertRaisesRegex(v.VerificationError, "HTML comment intersects formal mapping"):
             self.check_inventory()
         self.claim(real + "\n" + "\\" + global_)
         with self.assertRaisesRegex(v.VerificationError, "Escaped Lean link"):
@@ -260,6 +260,46 @@ class LinkChecks(unittest.TestCase):
                 self.claim(bad_header + f"| {real} | a | b | c |\n| {global_} | d | e | f |")
                 with self.assertRaises(v.VerificationError):
                     self.check_inventory()
+
+    def test_formal_mapping_comments_cannot_conceal_table_delimiters(self):
+        # S4.5-06: GFM uses the raw pipes in the HTML comment to split the
+        # row, whereas the old masked row appeared to have four cells.
+        real = "[`A.real`](../lean/Fixture.lean#L4)"
+        global_ = "[`_root_.global`](../lean/Fixture.lean#L7)"
+        self.inventory({"A.real": 1, "global": 1})
+        header = "| Claim part | Lean declaration | Scope | Evidence |\n"
+        delimiter = "| --- | --- | --- | --- |\n"
+        first = f"| (a) Constant-force finite-time positivity | {real} | a | b |"
+        second = f"| other | {global_} | c | d |"
+        mapping = header + delimiter + first + "\n" + second
+        self.claim(mapping)
+        self.assertEqual(self.check_inventory()["link_occurrences"], 2)
+        mutations = (
+            mapping.replace("positivity |", "positivity <!-- x | y | z | --> |"),
+            mapping.replace("positivity |", "positivity <!-- x | y\n| z | --> |"),
+            mapping.replace("positivity |", "positivity <!-- plain comment --> |"),
+            mapping.replace(header, header.replace("Claim part", "Claim part <!-- x | -->")),
+            mapping.replace(delimiter, delimiter.replace("---", "--- <!-- | -->", 1)),
+            mapping.replace("\n" + second, "\n<!-- hidden row boundary -->\n" + second),
+            mapping + "\n<!-- comment running into next section",
+        )
+        for mutated in mutations:
+            with self.subTest(mutated=mutated):
+                self.claim(mutated)
+                with self.assertRaisesRegex(v.VerificationError, "HTML comment intersects formal mapping"):
+                    self.check_inventory()
+        # Comment masking may also make the heading appear well-formed.
+        self.claim(mapping)
+        path = self.root / "claims/CLAIM-001.md"
+        clean = path.read_text()
+        path.write_text(clean.replace("## Formal mapping", "## Formal mapping <!-- hidden -->"))
+        with self.assertRaisesRegex(v.VerificationError, "HTML comment intersects formal mapping"):
+            self.check_inventory()
+        # Non-mapping comments are still permitted; hidden links there
+        # neither contribute to nor alter the formal mapping inventory.
+        path.write_text("<!-- outside | \n" + real + " -->\n" + clean
+                        + "\n<!-- outside | " + global_ + " -->\n")
+        self.assertEqual(self.check_inventory()["link_occurrences"], 2)
 
     def test_public_theorem_links_resolve(self):
         p = self.root / "lean/Fixture.lean"
