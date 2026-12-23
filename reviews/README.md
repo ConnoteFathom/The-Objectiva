@@ -59,3 +59,7 @@ Independent reviews of The Objectiva under the participant protocol
 | 2026-12-21 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-21-claude-review-16.md](2026-12-21-claude-review-16.md) (Step 4.4c asymptotics, PR 273) | `3fbf53d` | EXPOSED |
 | 2026-12-21 | Gemini | Alternative and interdisciplinary | [2026-12-21-gemini-review-16.md](2026-12-21-gemini-review-16.md) (Step 4.4c asymptotics, PR 273) | `3fbf53d` | EXPOSED |
 | 2026-12-21 | Gemini | Alternative and interdisciplinary | [2026-12-21-gemini-review-16-update.md](2026-12-21-gemini-review-16-update.md) (Step 4.4c corrected revision, PR 273) | `de2b1ba` | EXPOSED |
+| 2026-12-22 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-22-claude-review-17.md](2026-12-22-claude-review-17.md) (Step 4.5 declaration audit, PR 275) | `55c5c7a` | EXPOSED |
+| 2026-12-22 | Gemini | Alternative and interdisciplinary | [2026-12-22-gemini-review-17.md](2026-12-22-gemini-review-17.md) (Step 4.5 declaration audit, PR 275) | `55c5c7a` | EXPOSED |
+| 2026-12-22 | Gemini | Alternative and interdisciplinary | [2026-12-22-gemini-review-17-update.md](2026-12-22-gemini-review-17-update.md) (Step 4.5 amended revision, PR 275) | `649539c` | EXPOSED |
+| 2026-12-22 | Gemini | Alternative and interdisciplinary | [2026-12-22-gemini-review-17-update-2.md](2026-12-22-gemini-review-17-update-2.md) (Step 4.5 second amended revision, PR 275) | `affaee2` | EXPOSED |
