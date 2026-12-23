@@ -9,10 +9,10 @@
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
 - Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-001, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-02, astra:R1-06). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: Full claim unestablished in Lean. Step 4.2 submits a candidate for the complete scalar parts (a), (b), and (c); build and audit pending. Fixed-profile support remains a separate obligation. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
+- Formal verification status: The scalar parts (a), (b), (c) passed Step 4.2 Lean compilation and axiom audits at `aea55f7dc8636350048997c97b49e669236f7687`; PR #265 accepted. Fixed-density realization and pointwise support remain separate, so the full paper claim is not yet link-exact.
 - Empirical status: Human applicability unestablished; the claim is a mathematical implication about stipulated dynamics.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Claim status remains PROPOSED; addendum pending merge.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Claim status remains PROPOSED.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -52,11 +52,11 @@ for arbitrary force from Theorem 2 alone.
 | (a) Moving-force scalar positivity | [`Return.stays_pos_upto`](../lean/Return.lean#L800), [`Return.walls_t`](../lean/Return.lean#L1553) | Different (general differential inequality and cube bounds) | On the cube, C′ ≥ −γC supplies the lemma's inequality, k = −γ. Instantiate and compose; general existence is tracked in CLAIM-004. |
 | (b) Convergence of C under external decay | [`Return.resolve`](../lean/Return.lean#L1696) | Stronger: E ≤ B exp(−rt), fixed room/box and positive lower C at start | Exponential bound for 1−C under those hypotheses; does not cover arbitrary E → 0. |
 | (b) Sufficient moving force | [`Return.global_quarter_t`](../lean/Return.lean#L1776) | Stronger force bound, different route | All three coordinate decay estimates with βλ₀ > δ/4. Not Theorem 2's general premise. |
-| (b) Rate-free scalar comparison (Step 4.2 candidate) | [`Return.vanishing_input`](../lean/Return.lean#L2861) | Nonnegative scalar, positive damping, input tending to zero, eventual differential inequality | Proposed convergence to zero without a decay-rate or integrability assumption. |
-| (a) Finite-time scalar positivity in cube (candidate) | [`Return.c_pos_cube`](../lean/Return.lean#L2900) | Given cube-valued path and C equation; α, γ ≥ 0 | Candidate proof of C(t) > 0 at every finite t≥0. |
-| (b) A convergence (candidate) | [`Return.a_of_external_decay`](../lean/Return.lean#L2914) | Given cube-valued path, η > 0 and E → 0 | Candidate A → 1 via vanishing input, independent of the C or E equation. |
-| (b) Coordinate convergence (candidate) | [`Return.resolve_external_decay_cube`](../lean/Return.lean#L2936) | Given cube path, C and A equations, α,η > 0, γ ≥ 0, C(0)>0 and E → 0 | Candidate C → 1, E → 0, A → 1, using reciprocal coordinate 1/C − 1. |
-| (a), (b), (c) Combined scalar result (candidate) | [`Return.external_decay`](../lean/Return.lean#L2994) | All three equations from 0 with full derivatives; cube start, C(0)>0, force continuous on [0,∞), βλ(t) ≥ 0, α,η > 0 and γ ≥ 0 | Extends force constantly left of 0, composes universal cube bounds, positivity, convergence under E → 0 and its contrapositive. No limit of λ is assumed. No support result. |
+| (b) Rate-free scalar comparison (Step 4.2 verified) | [`Return.vanishing_input`](../lean/Return.lean#L2861) | Nonnegative scalar, positive damping, input tending to zero, eventual differential inequality | Convergence to zero without a decay-rate or integrability assumption. |
+| (a) Finite-time scalar positivity in cube (verified at aea55f7) | [`Return.c_pos_cube`](../lean/Return.lean#L2900) | Given cube-valued path and C equation; α, γ ≥ 0 | Finite-time proof of C(t) > 0 at every finite t≥0. |
+| (b) A convergence (verified at aea55f7) | [`Return.a_of_external_decay`](../lean/Return.lean#L2914) | Given cube-valued path, η > 0 and E → 0 | A → 1 via vanishing input, independent of the C or E equation. |
+| (b) Coordinate convergence (verified at aea55f7) | [`Return.resolve_external_decay_cube`](../lean/Return.lean#L2936) | Given cube path, C and A equations, α,η > 0, γ ≥ 0, C(0)>0 and E → 0 | C → 1, E → 0, A → 1, using reciprocal coordinate 1/C − 1. |
+| (a), (b), (c) Combined scalar result (verified at aea55f7) | [`Return.external_decay`](../lean/Return.lean#L2994) | All three equations from 0 with full derivatives; cube start, C(0)>0, force continuous on [0,∞), βλ(t) ≥ 0, α,η > 0 and γ ≥ 0 | Extends force constantly left of 0, composes universal cube bounds, positivity, convergence under E → 0 and its contrapositive. No limit of λ is assumed. No support result. |
 | Fixed-profile support | No exact combined declaration identified | No declaration | Formalize fixed representative support. L¹ equivalence alone does not determine pointwise support. |
 
 ## Round 1 findings and obligations
@@ -97,10 +97,10 @@ density; finite-time supports of eₜ need not become empty before the limit.
 
 ## Outstanding work
 
-Build and independently review the Step 4.2 candidates for cube bounds, finite
-positivity, arbitrary vanishing-input convergence and contraposition. Formalize
+Step 4.2 covers scalar cube bounds, finite positivity, arbitrary vanishing-input
+convergence and contraposition. Formalize
 the density representative argument separately. Preserve the force-decay
-boundary and its open mechanical verification; checkpoint correction awaits separate approval.
+boundary and its open mechanical verification; checkpoint corrections are accepted in Step 3; the historical numerical rerun remains open.
 Any empirical interpretation needs separate operational definitions.
 
 ## Revision history
@@ -114,3 +114,5 @@ or its status (PR 244, since merged).
 2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.
 
 2026-12-20 — Step 4.2 construction candidate: original E → 0 premise restored after Astra and Claude corrected the proposed handoff; candidate scalar proof and boundary result documented. No canonical status or empirical status change.
+
+2026-12-22 — Evidence reconciliation (Step 4.5): Step 4.2 scalar, PR #265, pinned `aea55f7dc8636350048997c97b49e669236f7687`, [Lean verification run 50717184906](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/50717184906): 5 new declarations accepted in the scoped construction. The previously pending evidence is recorded as passed; canonical PROPOSED status, empirical status and originality are unchanged.

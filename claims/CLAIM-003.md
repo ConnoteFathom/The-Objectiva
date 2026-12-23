@@ -9,10 +9,10 @@
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
 - Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-003, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-03–R1-05, astra:R1-07). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: Full claim unestablished in Lean. The exact root and branch ingredients have audited leads; full convergence and nonlinear stability inherit CLAIM-002's obligations. Equality is outside this claim. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
+- Formal verification status: Full claim unestablished in Lean. The exact root and branch ingredients have audited leads; full convergence and nonlinear stability inherit CLAIM-002's obligations. Equality is outside the original strict-force claim; Steps 4.4–4.4c verify scoped separate critical results below. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
 - Empirical status: Unestablished for people. This record covers the model-internal formula; a measurable threshold in real data is a separate hypothesis.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Claim status remains PROPOSED; addendum pending merge.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Claim status remains PROPOSED.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (formula and paraphrase)
@@ -72,8 +72,7 @@ force scale. This record does not claim a universal numerical threshold.
 | Quartic non-return envelope (addendum verified at 7739bc4; Astra:S4.4-01) | [`Threshold.equal_critical_quartic`](../lean/Threshold.lean#L865) | Fixed non-return family from Step 4.4 | Positive C and C≤(10+4s)²/(10+4(t+s))⁴; upper bound only. |
 | Full non-return limit (addendum verified at 7739bc4; Astra:S4.4-02) | [`Threshold.equal_critical_dissipation`](../lean/Threshold.lean#L925), [`Threshold.equal_critical_square_decay`](../lean/Threshold.lean#L966), [`Threshold.equal_critical_vanature`](../lean/Threshold.lean#L994) | Region conditions and a scalar square-decay lemma; fixed parameters and starts for the limit | Complete vector convergence to the critical Vanature rest; no assertion for arbitrary non-return starts. |
 | Relative Lyapunov instability (addendum verified at 7739bc4) | [`Threshold.equal_critical_unstable`](../lean/Threshold.lean#L1061) | Fixed (8,1,8,4,1), force 1 | Every positive-radius maximum-norm neighborhood has a positive-C cube path escaping radius 1/2. No basin geometry or full normal form. |
-
-| Critical asymptotics (Step 4.4c candidates; Astra:S4.4-03) | [`Threshold.asymptotic_deriv_average`](../lean/Threshold.lean#L1106), [`Threshold.asymptotic_envelope_limit`](../lean/Threshold.lean#L1165), [`Threshold.equal_critical_normalized_rates`](../lean/Threshold.lean#L1211), [`Threshold.equal_critical_asymptotics`](../lean/Threshold.lean#L1230) | Same fixed non-return family, s≥0; scalar helper lemmas are general | Candidate proof of t(E−1/2)→1, t(1/2−A)→1 and t¹⁶C→K>0 via normalized rates and a shrinking logarithmic envelope. Kernel checks pending; no general normal form or empirical consequence. |
+| Critical asymptotics (Step 4.4c verified at de2b1ba; Astra:S4.4-03) | [`Threshold.asymptotic_deriv_average`](../lean/Threshold.lean#L1106), [`Threshold.asymptotic_envelope_limit`](../lean/Threshold.lean#L1165), [`Threshold.equal_critical_normalized_rates`](../lean/Threshold.lean#L1211), [`Threshold.equal_critical_asymptotics`](../lean/Threshold.lean#L1230) | Same fixed non-return family, s≥0; scalar helper lemmas are general | Proof of t(E−1/2)→1, t(1/2−A)→1 and t¹⁶C→K>0 via normalized rates and a shrinking logarithmic envelope. Kernel and axiom checks passed; no general normal form or empirical consequence. |
 
 ## Round 1 findings and obligations
 
@@ -117,8 +116,8 @@ axiom audits and independent review and were accepted. The accepted addendum
 adds an explicit complex kernel, relative instability, quartic bound and full
 non-return limit; six new declarations passed CORE_PASS at 7739bc4 and
 independent review, and PR #271 merged. Step 4.4c investigates Astra:S4.4-03
-with the proposed [exact critical asymptotics](../docs/STEP4_CRITICAL_ASYMPTOTICS.md);
-its four new declarations await compilation, axiom audits and review. General
+with the verified [exact critical asymptotics](../docs/STEP4_CRITICAL_ASYMPTOTICS.md);
+its four new declarations passed compilation, axiom audits and independent review (PR #273 accepted). General
 parameter classification, full normal form and Astra:R1-07 remain open. Keep empirical
 specification and data in CLAIM-005.
 
@@ -137,3 +136,5 @@ or its status (PR 244, since merged).
 2026-12-21 — Step 4.4 accepted at 65c32ff (PR #269); three independent approvals and CORE_PASS. Proposed addendum: Astra:S4.4-01/02, defective kernel and relative instability; six new proof candidates pending CI and independent review. No change to the published claim or canonical status.
 
 2026-12-21 — Maintainer accepted PR #271 at 7739bc4 after PR #272; Lean CORE_PASS (50946984215), Python 793/793 (50946984198), all three reviewing seats approved and Astra independently compiled/audited six declarations. Accepted main d5a3d1bf259319bd023cff9d48d739778793eab2. Step 4.4c proposed (four new proof candidates); no canonical status change.
+
+2026-12-22 — Evidence reconciliation (Step 4.5): Step 4.4c exact critical asymptotics, PR #273, pinned `de2b1bab701f3317bfecc450c90bfd2b6cd8b8b6`, [Lean verification run 50974313330](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/50974313330): 4 new declarations accepted in the scoped construction. The previously pending evidence is recorded as passed; canonical PROPOSED status, empirical status and originality are unchanged.

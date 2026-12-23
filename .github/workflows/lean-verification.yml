@@ -10,7 +10,9 @@ on:
       - 'lake-manifest.json'
       - 'tools/verify_lean.py'
       - 'tools/lean-audit-inventory.json'
+      - 'tools/lean-environment-theorems.json'
       - 'tests/test_verify_lean.py'
+      - 'tests/test_lean.py'
       - '.github/workflows/lean-verification.yml'
   push:
     branches: [main]
@@ -22,7 +24,9 @@ on:
       - 'lake-manifest.json'
       - 'tools/verify_lean.py'
       - 'tools/lean-audit-inventory.json'
+      - 'tools/lean-environment-theorems.json'
       - 'tests/test_verify_lean.py'
+      - 'tests/test_lean.py'
       - '.github/workflows/lean-verification.yml'
   workflow_dispatch:
 
@@ -81,6 +85,8 @@ jobs:
                   else:
                       raise SystemExit("Admitted-proof diagnostic escaped detection")
           PYTEST
+      - name: Test compiled theorem correspondence failure detection
+        run: python -c "from pathlib import Path; from tools import verify_lean as v; v.compiled_correspondence_probe(Path('lean-audit/correspondence-probe'))"
       - name: Rebuild standalone modules and audit declaration axioms
         run: python tools/verify_lean.py --output lean-audit/full
       - name: Preserve verification logs and reports

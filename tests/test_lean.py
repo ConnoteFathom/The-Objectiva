@@ -16,6 +16,7 @@ import itertools
 import math
 import random
 import re
+import sys
 import unittest
 from itertools import product
 from fractions import Fraction
@@ -55,12 +56,14 @@ DEFAULTS = Params(5.0, 27.0, 1.0, 7.0, 1.0)
 LAMS = (0.001, 0.05, 0.3, 1.0, 4.0)
 
 PROVED: dict[str, str] = {}  # "File.theorem" -> the check's name
+PROVED_FUNCTIONS = {}  # keep identity even if a class or method is later replaced
 
 
 def proves(*names: str):
     def mark(fn):
         for name in names:
             PROVED[name] = fn.__name__
+            PROVED_FUNCTIONS[name] = fn
         return fn
     return mark
 
@@ -6850,7 +6853,7 @@ class LeanCoverage(unittest.TestCase):
     def theorems(self) -> set[str]:
         found = set()
         for f in sorted(LEAN.glob("*.lean")):
-            for name in re.findall(r"^\s*(?:theorem|lemma)\s+([^\s(:{\[]+)", f.read_text(encoding="utf-8"), re.M):
+            for name in re.findall(r"^\s*(?:public(?:[ \t]+|/-[^\n]*?-/)+)?(?:theorem|lemma)(?:[ \t]+|/-[^\n]*?-/)+([^\s(:{\[]+)", f.read_text(encoding="utf-8"), re.M):
                 found.add(f"{f.stem}.{name}")
         return found
 
@@ -6863,6 +6866,25 @@ class LeanCoverage(unittest.TestCase):
     def test_every_check_names_a_theorem(self):
         stale = sorted(set(PROVED) - self.theorems())
         self.assertFalse(stale, f"these checks name theorems that are not in lean/: {stale}")
+
+    def test_annotated_checks_remain_discoverable(self):
+        # Keep the updater's own lightweight gate independent of the CI
+        # verifier. Registration alone cannot establish test discovery.
+        def each(suite):
+            for test in suite:
+                if isinstance(test, unittest.TestSuite):
+                    yield from each(test)
+                else:
+                    yield test
+
+        loader = unittest.TestLoader()
+        suite = loader.loadTestsFromModule(sys.modules[__name__])
+        self.assertFalse(loader.errors)
+        methods = {getattr(type(test), test._testMethodName) for test in each(suite)
+                   if not getattr(type(test), "__unittest_skip__", False)
+                   and not getattr(getattr(type(test), test._testMethodName), "__unittest_skip__", False)}
+        missing = sorted(tag for tag, fn in PROVED_FUNCTIONS.items() if fn not in methods)
+        self.assertFalse(missing, f"annotated checks no longer discoverable: {missing}")
 
     def test_readme_lists_every_theorem(self):
         readme = (LEAN / "README.md").read_text(encoding="utf-8")
