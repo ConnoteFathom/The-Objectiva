@@ -1,0 +1,75 @@
+name: Rendered claim links
+on:
+  pull_request:
+    paths:
+      - 'claims/**'
+      - 'lean/**'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - 'tools/**'
+      - 'tests/test_lean.py'
+      - 'tests/test_rendered_claims.py'
+      - '.github/workflows/rendered-claim-links.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'claims/**'
+      - 'lean/**'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+      - 'tools/**'
+      - 'tests/test_lean.py'
+      - 'tests/test_rendered_claims.py'
+      - '.github/workflows/rendered-claim-links.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Pinned GFM declaration-link visibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: github/cmark-gfm
+          ref: 7fe8904ee31fa24b772ae565c4908b1394850de6 # 0.29.0.gfm.14
+          path: .gfm-renderer
+          persist-credentials: false
+      - name: Build the pinned renderer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .gfm-renderer rev-parse HEAD)" = 7fe8904ee31fa24b772ae565c4908b1394850de6
+          test -z "$(git -C .gfm-renderer status --porcelain)"
+          cmake -S .gfm-renderer -B "$RUNNER_TEMP/cmark-gfm-build" -DCMAKE_BUILD_TYPE=Release -DCMARK_TESTS=OFF -DCMARK_SHARED=OFF
+          cmake --build "$RUNNER_TEMP/cmark-gfm-build" --parallel 2
+          "$RUNNER_TEMP/cmark-gfm-build/src/cmark-gfm" --version
+          echo "CMARK_GFM=$RUNNER_TEMP/cmark-gfm-build/src/cmark-gfm" >> "$GITHUB_ENV"
+      - name: Run actual rendering controls
+        run: |
+          test -x "$CMARK_GFM"
+          python -m unittest -v tests.test_rendered_claims
+      - name: Generate source-side mapping report
+        run: python tools/verify_lean.py --links-only --output rendered-claim-audit/static
+      - name: Reconcile rendered links
+        run: |
+          python tools/verify_rendered_claims.py --renderer "$CMARK_GFM" --static-report rendered-claim-audit/static/report.json --output rendered-claim-audit/report.json
+      - name: Preserve visibility reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rendered-claim-links-${{ github.run_id }}-${{ github.run_attempt }}
+          path: rendered-claim-audit/
+          if-no-files-found: warn
+          retention-days: 30
