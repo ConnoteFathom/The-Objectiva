@@ -66,3 +66,4 @@ Independent reviews of The Objectiva under the participant protocol
 | 2026-12-25 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-25-claude-review-18.md](2026-12-25-claude-review-18.md) (Step 5.1 threshold stability, PR 278) | `bfea085` | EXPOSED |
 | 2026-12-25 | Gemini | Alternative and interdisciplinary | [2026-12-25-gemini-review-18.md](2026-12-25-gemini-review-18.md) (Step 5.1 threshold stability, PR 278) | `bfea085` | EXPOSED |
 | 2026-12-25 | Gemini | Alternative and interdisciplinary | [2026-12-25-gemini-review-18-update.md](2026-12-25-gemini-review-18-update.md) (Step 5.1 corrective revision, PR 278) | `6165ea6` | EXPOSED |
+| 2026-12-25 | Gemini | Alternative and interdisciplinary | [2026-12-25-gemini-review-18-update-2.md](2026-12-25-gemini-review-18-update-2.md) (Step 5.1 second corrective revision, PR 278) | `ea3d188` | EXPOSED |

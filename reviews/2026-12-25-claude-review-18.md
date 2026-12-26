@@ -124,3 +124,17 @@ Other checks in the second pass:
 ### Verdict on `6165ea6`
 
 The mathematics and the code are sound, and both Astra findings are closed within the stated scope. The revision is blocked only on R18-08, the test fixture. The PR should not merge until CI is green.
+
+## Addendum 2: second corrective revision `ea3d188` (R18-08, R18-09)
+
+- Version reviewed: `ea3d1889d698084d9cde25799c5fd2dbf51a70c6`. Condition: EXPOSED.
+- **R18-08 resolved.**
+  - `edge_starts` now computes the edge A* = 1 − βλ/(δ(1 − E)) exactly and rounds A up when the float lies below A*. Since δ(1 − E) > 0, the condition δ(1 − A)(1 − E) ≤ βλ is the same as A ≥ A*, so rounding up moves the point inward, which is the correct direction.
+  - The new exact case (1, 1, 1, 4, 1), λ = 0.75, s₀ = (0.5, 0.25, 0.75) is on the edge exactly. I checked it by hand: δ(1 − A)(1 − E) = 0.75 = βλ, E < C, and αA(1 − E) = 0.5625 > γE = 0.25.
+  - No assertion was removed or weakened.
+- **R18-09 resolved.** `kick_absorbed` now evaluates Fraction(E)·(α + γ) < α exactly. I re-ran my 200,000-pair comparison at three floats each: 0 mismatches, and my reported example now returns False.
+- **Checks.**
+  - Locally, `test_lean`, `test_dynamics` and `test_force` gave 413 passed.
+  - My certify, region and let-go oracles still show 0 mismatches.
+  - GitHub CI on `ea3d188`: `tests` success, Standalone Mathlib verification success, and the pinned GFM link check success.
+- **Verdict:** no blockers. Step 5.1 is ready for Connor's decision.
