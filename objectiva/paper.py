@@ -349,8 +349,7 @@ def _main_run(arg: tuple[int, int, int]) -> dict:
     cert = certify(p, s0, lam, h=1e-3, n_max=200_000)
     out["status"] = cert.status
     out["by"] = "theorem3" if cert.t_cert == 0.0 and "Theorem 3" in cert.reason else cert.reason[-3:-1]
-    out["wrong"] = kind != "unresolved" and ((cert.status == "Asis" and kind != "asis")
-                    or (cert.status == "Vanature" and kind != "vanature"))
+    out["wrong"] = _main_disagreement(kind, cert.status)
     if math.isfinite(cert.t_box) and i % 15 == 0:
         at_T = simulate(p, s0, lam, cert.t_box).final if cert.t_box > 0 else s0
         out["box_ok"] = in_box(at_T)
@@ -364,7 +363,61 @@ def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
     return summarize_main(runs)
 
 
+def _main_disagreement(kind: str, status: str) -> bool:
+    """An issued verdict contradicts a resolved numerical ending."""
+    if kind not in ("asis", "vanature", "eclipse", "unresolved"):
+        raise ValueError(f"unknown numerical destination: {kind!r}")
+    if status not in ("Asis", "Vanature", "Undecided"):
+        raise ValueError(f"unknown certificate status: {status!r}")
+    return kind != "unresolved" and ((status == "Asis" and kind != "asis")
+                                     or (status == "Vanature" and kind != "vanature"))
+
+
+def validate_main_result(result: dict) -> bool:
+    """Validate report fields and return the independently derived disagreement.
+
+    Cached Boolean flags are not evidence; an inconsistent record is invalid.
+    This checks report consistency, not the numerical trajectory itself.
+    """
+    if not isinstance(result, dict):
+        raise ValueError("main result must be an object")
+    required = {"kind", "status", "threshold_relation", "converged", "wrong", "H", "by"}
+    if missing := required - result.keys():
+        raise ValueError(f"main result missing fields: {sorted(missing)}")
+    kind, status = result["kind"], result["status"]
+    wrong = _main_disagreement(kind, status)
+    if result["wrong"] is not wrong:
+        raise ValueError("cached wrong disagrees with destination and certificate status")
+    if result["converged"] is not (kind != "unresolved"):
+        raise ValueError("cached converged disagrees with destination")
+    relation = result["threshold_relation"]
+    if type(relation) is not int or relation not in (-1, 0, 1):
+        raise ValueError("invalid threshold relation")
+    by = result["by"]
+    if not isinstance(by, str) or ((status == "Asis") != (by in ("theorem3", "R1", "R2"))):
+        raise ValueError("invalid certificate source for status")
+    if (kind == "eclipse") != ("eclipse_followup" in result):
+        raise ValueError("Eclipse follow-up missing or unexpected")
+    if "eclipse_followup" in result and type(result["eclipse_followup"]) is not bool:
+        raise ValueError("invalid Eclipse follow-up")
+    if ("box_ok" in result) != ("box_ratio" in result):
+        raise ValueError("incomplete finite-box record")
+    if "box_ok" in result:
+        if (status != "Asis" or type(result["box_ok"]) is not bool
+                or type(result["box_ratio"]) not in (float, int)
+                or math.isnan(result["box_ratio"]) or result["box_ratio"] < 0):
+            raise ValueError("invalid finite-box record")
+    h = result["H"]
+    if h is None:
+        if kind != "unresolved":
+            raise ValueError("resolved ending lacks entropy")
+    elif type(h) not in (float, int) or not math.isfinite(h) or h < 0:
+        raise ValueError("invalid entropy")
+    return wrong
+
+
 def summarize_main(runs: list[dict]) -> list[Check]:
+    disagreements = [validate_main_result(r) for r in runs]
     above = [r for r in runs if r["threshold_relation"] > 0]
     equal = [r for r in runs if r["threshold_relation"] == 0]
     below = [r for r in runs if r["threshold_relation"] < 0]
@@ -409,9 +462,9 @@ def summarize_main(runs: list[dict]) -> list[Check]:
               all(0 < h <= 1 for h in hs)),
         Check("Algorithm 1 agrees with resolved numerical comparisons", "Theorem 4",
               "agreed with the exact trajectory in every certified run",
-              f"{sum(r['wrong'] for r in runs)} disagreements; "
+              f"{sum(disagreements)} disagreements; "
               f"{unresolved_certified} certified runs lack a numerical ending",
-              False if any(r["wrong"] for r in runs) else None if unresolved_certified else True),
+              False if any(disagreements) else None if unresolved_certified else True),
         Check("Algorithm 1 verdict counts", "Step 3 §III",
               "Asis 4,919 (2,836 Theorem 3, 2,009 R2, 74 R1), Vanature 1,076, Undecided 5",
               f"Asis {statuses['Asis']} ({via['theorem3']} Theorem 3, {via['R2']} R2, {via['R1']} R1), "

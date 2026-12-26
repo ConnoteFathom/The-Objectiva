@@ -63,6 +63,31 @@ def database(path):
     return db
 
 
+def validate_record(i, record):
+    """Regenerate the seeded inputs and validate one stored report record."""
+    if type(i) is not int or not 0 <= i < paper.FULL.main:
+        raise ValueError(f"unexpected case ID: {i!r}")
+    try:
+        row = json.loads(record)
+        p, s, lam = paper._main_inputs((0, i, paper.FULL.main))
+        expected = {"params": asdict(p), "state": list(s), "force": lam}
+        actual = {key: row[key] for key in expected}
+        # Canonical JSON preserves the represented float values and types.
+        if json.dumps(actual, sort_keys=True, allow_nan=False) != json.dumps(expected, sort_keys=True):
+            raise ValueError("represented inputs differ from seeded case")
+        result = row["result"]
+        if not isinstance(result, dict):
+            raise ValueError("main result must be an object")
+        if result.get("box_ratio") == "inf":
+            result["box_ratio"] = math.inf
+        paper.validate_main_result(result)
+        if result["threshold_relation"] != paper.threshold_relation(p, lam):
+            raise ValueError("cached threshold relation disagrees with seeded inputs")
+        return result
+    except (ValueError, KeyError, TypeError, OverflowError) as exc:
+        raise ValueError(f"invalid case {i}: {exc}") from exc
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", required=True)
@@ -71,13 +96,18 @@ def main():
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     with database(args.db) as db:
-        done = {i for i, in db.execute("SELECT id FROM cases")}
         expected = set(range(paper.FULL.main))
-        if not done <= expected:
-            raise ValueError("unexpected case ID")
+        done = set()
+        # Validate cached cases before treating them as completed or skipping work.
+        for i, record in db.execute("SELECT id, record FROM cases"):
+            if i in done:
+                raise ValueError(f"duplicate case ID: {i}")
+            validate_record(i, record)
+            done.add(i)
         print(f"Starting with {len(done)}/{len(expected)} cases", flush=True)
         with Pool(args.jobs) as pool:
             for i, record in pool.imap_unordered(run_case, sorted(expected - done), chunksize=1):
+                validate_record(i, record)
                 db.execute("INSERT INTO cases VALUES (?, ?)", (i, record))
                 db.commit()
                 done.add(i)
@@ -87,14 +117,17 @@ def main():
             raise RuntimeError("incomplete main sample")
         digest = hashlib.sha256()
         results = []
+        final_ids = set()
         for i, record in db.execute("SELECT id, record FROM cases ORDER BY id"):
+            if i in final_ids:
+                raise ValueError(f"duplicate case ID: {i}")
+            final_ids.add(i)
+            results.append(validate_record(i, record))
             digest.update(f"{i}\t{record}\n".encode())
-            result = json.loads(record)["result"]
-            if isinstance(result.get("box_ratio"), str):
-                result["box_ratio"] = float(result["box_ratio"])
-            results.append(result)
-        print(f"Ordered case records SHA-256: {digest.hexdigest()}")
+        if final_ids != expected:
+            raise RuntimeError("incomplete main sample")
         checks = paper.summarize_main(results)
+        print(f"Ordered case records SHA-256: {digest.hexdigest()}")
         print(paper.report(checks))
         return int(any(c.passed is False for c in checks))
 

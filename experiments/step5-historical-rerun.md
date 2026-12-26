@@ -1,6 +1,6 @@
 # Step 5.2 — historical numerical rerun
 
-**Status: FULL NUMERICAL RERUN COMPLETED — independent review and CI pending.** December 25–26, 2026 (ET).
+**Status: FULL NUMERICAL RERUN INDEPENDENTLY REPRODUCED — corrective record-validation review and fresh CI pending.** December 25–26, 2026 (ET).
 
 The original [October 25 report](paper-checks.md) remains unchanged, including
 its December qualification. The source commit that introduced the original
@@ -35,7 +35,10 @@ than yielding an empty successful report.
 
 For the main sample, the resumable runner stores each exact represented input
 and result by case ID, committing each case to SQLite. A source/runtime
-fingerprint mismatch requires a fresh database. An interruption does not
+fingerprint mismatch requires a fresh database. Cached, newly calculated, and
+final records are validated against the regenerated seeded input tuple and
+exact threshold relation. The report recomputes disagreements from the
+recorded destination and certificate status, never solely from cached flags. An interruption does not
 establish a result; only all 6,000 cases produce the aggregate and a SHA-256 of
 the ordered case records. The historical replay independently reconstructs the
 same 6,000 input tuples using the pinned historical source and compares its
@@ -84,7 +87,7 @@ rigorous enclosure of accumulated integration error.
 | Boundary | 485 placements, 0 disagreements; coarse 321 certified, fine 479 certified | Identical aggregate; 0 unresolved searches, endings or missing brackets |
 | Main | 6000 outcomes and certificates | All 6000 paired endpoint labels identical; 0 disagreements, 0 unresolved |
 
-The October endpoint replay completed all 6,000 cases with 4,895 Asis, 1,099 Vanature, and 6 Eclipse, reproducing the historical aggregate. The completed current-engine main sample matches every one of the replayed outputs, with identical represented parameters, initial state and force for all 6,000 cases. The source blobs of the historical runner, dynamics and certificate implementation were independently matched to the pinned Git tree.
+The October endpoint replay completed all 6,000 cases with 4,895 Asis, 1,099 Vanature, and 6 Eclipse, reproducing the historical aggregate. The completed current-engine main sample matches every one of the replayed destination labels, with identical represented parameters, initial state and force for all 6,000 cases. The source blobs of the historical runner, dynamics and certificate implementation were independently matched to the pinned Git tree.
 
 The equality of reported summaries is not equality of all underlying results.
 All eleven groups have completed (22 passed, 0 failed, 8 informational rows in the revised report). The historical qualification stays in place until independent review and maintainer acceptance. The full rerun does not establish exact integration error bounds. Explicitly distinguish numerical evidence, formal theorem statements,
@@ -131,7 +134,7 @@ known failure cases as definitive false endpoints; the absence of label
 changes in this particular seed-zero sample does not negate those separately
 reproduced counterexamples.
 
-Candidate `objectiva/paper.py` SHA-256:
+Reviewed initial candidate `objectiva/paper.py` SHA-256:
 `f63703a0388ed18dde14c6553a135797a5ee134e507e7421c781433e91865e57`.
 The underlying Python engine sources other than the research helper were
 unchanged from accepted Step 5.1. The survey, decay, finite, between, regions and timescale groups were repeated against the final helper; the comparison group began on the same helper's earlier reporting-only revision (its computation and report were unchanged by later amendments).
@@ -139,3 +142,62 @@ unchanged from accepted Step 5.1. The survey, decay, finite, between, regions an
 All 485 requested adaptive boundary placements were obtained, with no unresolved searches or missing brackets. There were zero numerical-versus-certificate disagreements and zero unresolved endings. At step size 0.01, 321 were certified and 164 undecided; at 0.001, 479 were certified and 6 undecided. These reproduce the October aggregate; we did not pair the adaptive boundary inputs to the historical generated points.
 
 The full local regression suite was started before the seventh focused reporting test was added; all seven focused tests passed separately. Fresh GitHub CI and independent reviews are still required.
+
+## Independent examination and record-validation correction
+
+Astra independently reproduced all eleven groups and the 6,000-case ordered
+record digest at review revision
+[`4abcf37c78e4f6610c80b784e72c8f670785edc1`](https://github.com/ConnoteFathom/The-Objectiva/commit/4abcf37c78e4f6610c80b784e72c8f670785edc1).
+Gemini approved the evidentiary boundaries and interpretation of that revision
+within its stated review access, conditional on the remaining verification and
+reviews. Python and rendered-link CI subsequently passed for that revision.
+
+**Astra:S5.2-01 (informational).** Astra reports 17 differing final
+floating-point coordinates, all classified as Asis by both engines; the
+largest absolute difference was approximately 2.386e-13 in case 3339.
+Thus agreement of destination labels is not agreement of all final coordinates.
+
+**Astra:S5.2-02 (blocking on the reviewed revision).** Changing only the
+stored certificate status from Asis to Vanature in case 0 left a stale
+`wrong: false` and allowed the old runner to report success. The corrected
+aggregation derives disagreement from the actual reported categories,
+rejects inconsistent cached Booleans and malformed report fields, and
+preserves the distinction between contradictory and unresolved comparisons.
+The runner reconstructs expected parameters, state and force per case ID,
+checks the exact threshold relation, and validates existing cases before
+skipping them, new records before committing them, and all records before
+printing the final report. Tests cover the exact mutation, truthful
+contradictions, unresolved cases, category and flag corruption, changed
+inputs and threshold relations, finite-box reporting, and a clean resume.
+
+This is internal consistency validation, not authentication of the database
+or independent verification of numerical trajectories. A coordinated change
+to otherwise consistent results may require replay to detect; a digest
+change is evidence of changed records, not proof of their correctness.
+The equations, integrator, certificate implementation, sample generator and
+record serialization remain unchanged. The source/runtime fingerprint
+continues to require a fresh database for a changed runner or paper helper.
+
+### Corrective replay results
+
+The corrected runner regenerated all 6,000 cases from a fresh database with
+CPython 3.12.16, seven workers. The ordered digest again matched the original
+submission and Astra's independent replay exactly:
+
+`a8aaada33f6d1c1ceb6b0edf0858abab5a3698592bac0f480e6b2f0718e866c6`
+
+| Examination | Corrected result |
+| --- | --- |
+| Fresh main sample | 6,000/6,000; 7 passed, 0 failed, 4 informational |
+| Destination labels | 4,895 Asis; 1,099 Vanature; 6 Eclipse candidates; 0 unresolved |
+| Issued verdict comparisons | 5,990/5,990; 0 disagreements |
+| Clean resume of completed database | Exit 0; same digest and report |
+| Astra's exact status-only mutation on an isolated copy of the completed database | Exit 1; invalid case 0; cached wrong disagrees with destination and certificate status; no digest or success summary emitted |
+| Focused reporting and resume regression tests | 13/13 passed |
+
+The amended paper helper SHA-256 is
+`bfcc5a0d140a0dd46c937a15bba84ecfeccd1cde530ff491a55b17d4b8bbdb0d`.
+The other ten full-scale group computations and reports are unchanged from
+the independently reproduced revision; this corrective replay exercised the
+affected main sample again. Fresh CI and independent examination of the
+record-validation correction remain required before final acceptance.
