@@ -63,3 +63,37 @@ It also says that agreement between numerical runs is not an enclosure of integr
 ## Verdict
 
 No blockers. The rerun reproduces the October sample exactly where it can be paired, and R18-04 is closed. R19-03 lists four small nonblocking items for Sol.
+
+## Addendum 1: corrective revision `6daa9fc` (Astra:S5.2-01, S5.2-02)
+
+- Version reviewed: `6daa9fc55a0da95d22d4e31f082afa90ad2cda1a`. Condition: EXPOSED (prior refs: astra:S5.2-01, astra:S5.2-02, Sol's corrective handoff, Gemini review 19).
+- **I did not catch S5.2-02 in review 19.** R19-04 called the runner fail-closed, but I checked only its inputs and completeness, not whether the cached result fields were consistent with each other.
+
+### R19-06: Record validation is sound, within its stated scope
+
+- **Inputs are checked.** `validate_record` regenerates each case's seeded inputs and compares them in canonical JSON, then re-derives the exact `threshold_relation` from those inputs.
+- **Results are checked.** `validate_main_result` recomputes the disagreement from `kind` and `status`, then checks the consistency of `converged`, `by`, the Eclipse follow-up, the finite-box pair and the entropy.
+- **It runs at three points:** on resume, before each commit, and before reporting.
+- **I fed it corrupted records.** I generated five real records with `run_case` (cases 0, 15, 3001, 3002 and 4500) and applied mutations. Each of these was rejected:
+  - a flipped `wrong`;
+  - a changed `kind`;
+  - `wrong` stored as integer 0;
+  - the force moved by one ulp;
+  - a flipped threshold relation;
+  - an unknown kind;
+  - a negative entropy;
+  - a `"nan"` box ratio;
+  - a malformed state;
+  - case ID 6000.
+- **A fully consistent relabel still passes.** Changing an Asis case to `kind` = vanature, `status` = Vanature and `by` = "(V", with no finite-box record, is accepted. This is expected, and Sol states it: the check gives internal consistency, not authentication. A forgery of that kind is caught only by the published ordered-records SHA-256 (`a8aaada3…66c6`), so that digest is the reference a later reproduction should compare against.
+- **Cross-field checks are left to the summary.** For example, a strictly above-threshold case labeled Vanature is not rejected per record. The Theorem 3 row of the summary reports it as False instead, which is the right place for it.
+
+### R19-07: The other items
+
+- S5.2-01 (17 endpoints that differ by at most about 2.4e-13 in case 3339) is documented, and identical labels are kept separate from identical coordinates.
+- The R19-03 items are not yet addressed. The above-threshold check still uses `all(kind == "asis")`, the "Step 5.2 initial result" column header remains, and the "definitive false endpoints" sentence remains. They are still nonblocking.
+- Focused tests: `tests/test_historical_rerun.py` gave 13 passed.
+
+### Verdict on `6daa9fc`
+
+No blockers. GitHub CI on `6daa9fc` passed: `tests` and the pinned GFM link check both succeeded.
