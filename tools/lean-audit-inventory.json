@@ -74,7 +74,8 @@
     {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.critical_region", "count": 1},
     {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.critical_boundary", "count": 1},
     {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.walls", "count": 1},
-    {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.walls2", "count": 1}
+    {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.walls2", "count": 1},
+    {"claim": "CLAIM-006", "module": "Threshold", "declaration": "Threshold.critical_boundary_claim006", "count": 1}
   ],
   "historical_targets": {"Return.settles_back_full": "Return"}
 }

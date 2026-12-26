@@ -20,15 +20,17 @@ and [review rules](../reviews/README.md).
 | [CLAIM-005](CLAIM-005.md) | Step 3, IV, Hypothesis 2 | Empirical phase-transition prediction (separate from the ODE theorem) |
 | [CLAIM-006](CLAIM-006.md) | astra:R1-05, astra:S1-02 | Critical-force boundary non-return for one α<γ parameter set (proposed mathematical result and sharper upper bound) |
 
-Both new entries are PROPOSED ledger records. This is not authorization to resume empirical experiments, adopt new theorems into the paper, or change claim status.
+CLAIM-005 remains PROPOSED. CLAIM-006 was originally PROPOSED and is the first formal-promotion candidate in Step 6.2. Ledger promotion does not authorize empirical experiments or adoption of new theorems into the paper.
 
 ## Step 6.1 promotion examination
 
 The [claim-promotion audit](../docs/STEP6_CLAIM_PROMOTION.md) reviews all
 six records against accepted mathematical and implementation evidence,
 proposes CLAIM-006 as the first formal-promotion candidate, and records
-separate linguistic and empirical research lanes. This is a review
-proposal, not a change to any claim status.
+separate linguistic and empirical research lanes. Step 6.1 itself did
+not change any claim status. The Step 6.2 status-changing proposal
+requires fresh CI and independent review of the combined declaration,
+followed by maintainer acceptance.
 
 ## Source provenance and review snapshots
 
@@ -89,6 +91,20 @@ examination. This addendum introduces no infrastructure or empirical research.
   INCONCLUSIVE, REVISED, REJECTED. Use unestablished or not applicable
   to identify a missing or irrelevant evidential dimension. Retain
   negative and inconclusive findings.
+- A composite claim proposed for formal promotion must have a compiled
+  combined declaration with the required quantifiers and hypothesis
+  conversions, explicitly inventoried and axiom-audited on the proposed
+  revision. Independent review checks the prose against its statement.
+- Verification evidence is revision- and dependency-specific. A change
+  to a promoted declaration, transitive proof dependencies, toolchain,
+  dependency manifest, axiom policy or verification infrastructure
+  requires re-examination of the affected evidence; mark the affected
+  verification as pending revalidation if it is stale. Restore the
+  status only after successful fresh checks and scope review. Unchanged
+  blobs and toolchain can carry identified source evidence forward, but
+  are not fresh compilation. Preserve the previous acceptance record
+  and the reason for reopening; unrelated claims are not automatically
+  demoted.
 - For cross-domain claims, identify the level supported by evidence:
   resemblance (observed similarity), formal (specified relation-preserving
   mapping), explanatory (additional explanatory value), or predictive
