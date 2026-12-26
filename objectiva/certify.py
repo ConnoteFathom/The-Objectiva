@@ -124,17 +124,21 @@ def certify(p: Params, s0: State, lam: float | Schedule, eps: float = 1e-3, h: f
     hi = (math.log(C0), E0, A0)
     t, n, t_box = 0.0, 0, math.inf
     while True:
-        s_lo, s_hi = as_state(lo), as_state(hi)
+        # The n=0 witness is the supplied point, not a log/exp round trip.
+        s_lo, s_hi = (s0, s0) if n == 0 else (as_state(lo), as_state(hi))
         floor, ceil = force.tail(max(0.0, t - 1e-9 * (1 + t))) if status is None else (0.0, 0.0)
         if status is None and floor > lc:
             status, t_cert, reason = ASIS_STATUS, t, "force stays above lambda_c from here on (Theorem 3)"
         # R1 counts only off its edge E = 1, A = 0 (Soundness.lean: verdict_r1); the lower
         # point leaves that edge a step later
-        r1 = in_return_r1(p, s_lo, floor) and s_lo[1] < 1 and s_lo[2] > 0
+        r1 = status is None and s_lo[1] < 1 and s_lo[2] > 0 and in_return_r1(p, s_lo, floor)
         if status is None and (r1 or in_return_r2(p, s_lo, floor)):
             status, t_cert = ASIS_STATUS, t
             reason = "lower enclosure entered region of return (" + ("R1" if r1 else "R2") + ")"
-        if status is None and in_no_return(p, s_hi, ceil):
+        # Return.v_needs_low_force: V requires a strictly subcritical
+        # constant comparison force. Do not accept V at/above lambda_c,
+        # even if a numerical enclosure has drifted across a boundary.
+        if status is None and ceil < lc and in_no_return(p, s_hi, ceil):
             status, t_cert, reason = VANATURE_STATUS, t, "upper enclosure entered region of no return (V)"
             break
         if status == ASIS_STATUS and lo[1] <= eps and 1 - s_lo[0] <= eps and 1 - lo[2] <= eps:

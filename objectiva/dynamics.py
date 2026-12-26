@@ -99,6 +99,13 @@ def _vanature_geometry(p: Params, lam: float) -> _VanatureGeometry | None:
     return _VanatureGeometry(disc, gap, 2 * q / (1 + gap), (1 + gap) / 2)
 
 
+def _face_state(geo: _VanatureGeometry, upper: bool) -> State:
+    # The exact roots are complements. Using the rationalized small root
+    # for the small coordinate avoids subtracting a rounded 1 from 1.
+    E, A = (geo.upper, geo.lower) if upper else (geo.lower, geo.upper)
+    return (0.0, float(E), float(A))
+
+
 def vanature_roots(p: Params, lam: float) -> tuple[float, float] | None:
     """Numerical roots E1 <= E2; existence uses the exact supplied inputs."""
     geo = _vanature_geometry(p, lam)
@@ -338,6 +345,9 @@ def _face_block_eigenvalues(p: Params, Er: Fraction, gap: Fraction) -> tuple[flo
     delta, eta = Fraction(p.delta), Fraction(p.eta)
     tr = -delta * Er * Er - eta
     det = delta * eta * Er * gap
+    # At the upper root gap = 2*Er-1, so the discriminant equals
+    # (delta*Er**2 - eta)**2 + 4*delta*eta*Er*(1-Er) >= 0.
+    # At the lower root det <= 0, so it is nonnegative there too.
     disc = tr * tr - 4 * det
     def decimal(x: Fraction) -> Decimal:
         return Decimal(x.numerator) / Decimal(x.denominator)
@@ -363,8 +373,7 @@ def equilibria(p: Params, lam: float) -> list[Equilibrium]:
         for kind, Er, upper in (("vanature", geo.upper, True), ("saddle", geo.lower, False)):
             if Er <= 0:
                 continue
-            E = float(Er)
-            state = (0.0, E, float(1 - Er))
+            state = _face_state(geo, upper)
             mu = _face_rate(p, geo, upper)
             signed_gap = geo.gap if upper else -geo.gap
             eigs = tuple(sorted((complex(float(mu)), *(complex(x) for x in _face_block_eigenvalues(p, Er, signed_gap))),
@@ -389,22 +398,33 @@ def equilibria(p: Params, lam: float) -> list[Equilibrium]:
 # --- Regions of return and no return (Proposition 3) ---------------------------
 
 def in_return_r1(p: Params, s: State, lam: float) -> bool:
+    """Exact R1 inequality for the finite represented inputs, not an integration-error bound."""
     C, E, A = s
-    return C > 0 and p.beta * lam > p.delta * max(1 - A, E)
+    if not C > 0:
+        return False
+    e, a = Fraction(E), Fraction(A)
+    return Fraction(p.beta) * Fraction(lam) > Fraction(p.delta) * max(1 - a, e)
 
 
 def in_return_r2(p: Params, s: State, lam: float) -> bool:
+    """Exact R2 inequalities for the finite represented inputs."""
     C, E, A = s
-    return (C > 0 and E < C and p.alpha * A * (1 - E) > p.gamma * E
-            and p.delta * (1 - A) * (1 - E) <= p.beta * lam)
+    if not (C > 0 and E < C):
+        return False
+    e, a = Fraction(E), Fraction(A)
+    return (Fraction(p.alpha) * a * (1 - e) > Fraction(p.gamma) * e
+            and Fraction(p.delta) * (1 - a) * (1 - e) <= Fraction(p.beta) * Fraction(lam))
 
 
 def in_no_return(p: Params, s: State, lam: float) -> bool:
+    """Exact V inequalities, including the positive C in the supporting box."""
     C, E, A = s
-    if not (C > 0 and E > C):
+    if not (0 < C < E):
         return False
-    a0 = max(A, 1 - E + C)
-    return p.alpha * a0 < p.gamma * E and p.delta * (1 - a0) * (1 - E) >= p.beta * lam
+    c, e, a = map(Fraction, (C, E, A))
+    a0 = max(a, 1 - e + c)
+    return (Fraction(p.alpha) * a0 < Fraction(p.gamma) * e
+            and Fraction(p.delta) * (1 - a0) * (1 - e) >= Fraction(p.beta) * Fraction(lam))
 
 
 def kick_absorbed(p: Params, E_kick: float) -> bool:
@@ -1062,13 +1082,15 @@ def letgo_rest(p: Params, lam: float) -> State | None:
     """The let-go rest V = (0, v, 1 - v) when it is a trap (lean/Split.lean): v is the larger root
     of delta v (1 - v) = beta lam, with 1/2 < v < 1 and alpha (1 - v) < gamma v. Split.v_exists:
     there is one for every 0 < lam < lambda_c. None when there is no such trap."""
-    roots = vanature_roots(p, lam)
-    if roots is None:
+    if not lam > 0:
         return None
-    v = roots[1]
-    if not (0.5 < v < 1 and p.alpha * (1 - v) < p.gamma * v):
+    geo = _vanature_geometry(p, lam)
+    # For positive force the upper root is strictly below 1; positive
+    # discriminant means it is strictly above 1/2. Check the same exact
+    # sign used by equilibria, not the displayed coordinates.
+    if geo is None or geo.disc <= 0 or _face_rate(p, geo, upper=True) >= 0:
         return None
-    return (0.0, v, 1 - v)
+    return _face_state(geo, upper=True)
 
 
 def lets_go(p: Params, s0: State, lam: float, t_end: float = 2000.0, tol: float = 1e-3) -> bool:

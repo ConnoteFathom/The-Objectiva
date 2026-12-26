@@ -5,11 +5,12 @@ import random
 import unittest
 from fractions import Fraction
 
-from objectiva.certify import certify
+from objectiva.certify import certify, certify_outward
 from objectiva.dynamics import (
     Params, classify, contradiction_entropy, equilibria, in_no_return, in_return_r1, in_return_r2,
     jacobian, eigenvalues3, lambda_c, rhs, simulate, t_eps_a_priori,
     critical_force_exact, threshold_relation, vanature_roots, vanature_rate, vanature_slope,
+    letgo_rest,
 )
 
 
@@ -134,6 +135,117 @@ class VanatureBoundary(unittest.TestCase):
             self.assertEqual(cert.status, "Asis")
             self.assertEqual(cert.t_cert, 0)
             self.assertIn("Theorem 3", cert.reason)
+
+
+class ExactRegionWitnesses(unittest.TestCase):
+    def test_no_return_false_certificate_at_critical_equality(self):
+        from objectiva.force import Constant
+        cases = [
+            (Params(6, 5, 5, 1331, 1), (1e-18, .5454545454545455, .4545454545454545), 66.),
+            (Params(4, 1, 3, 49, 1), (1e-18, .5714285714285715, .4285714285714285), 12.),
+        ]
+        for p, s, lam in cases:
+            with self.subTest(p=p):
+                self.assertGreater(p.alpha, p.gamma)
+                self.assertEqual(threshold_relation(p, lam), 0)
+                c, e, a = map(Fraction, s)
+                a0 = max(a, 1 - e + c)
+                self.assertLess(Fraction(p.delta) * (1-a0) * (1-e), Fraction(p.beta) * lam)
+                self.assertFalse(in_no_return(p, s, lam))
+                for force in (lam, Constant(lam)):
+                    cert = certify(p, s, force, n_max=0)
+                    self.assertEqual(cert.status, "Undecided")
+                    self.assertIsNone(cert.t_cert)
+                self.assertNotEqual(certify_outward(p, s, lam, n_max=0).status, "Vanature")
+                self.assertEqual(certify(p, s, math.nextafter(lam, math.inf), n_max=0).status, "Asis")
+
+    def test_letgo_eligibility_matches_upper_face(self):
+        cases = [
+            (Params(3, 1, 1, 4, 1), math.nextafter(.75, 0.), True),
+            (Params(11, 1, 4, 225, 1), 44., False),
+            (Params(1, 1, 3, 4, 1), math.nextafter(1., 0.), True),
+            (Params(1, 1, 3, 4, 1), 1., False),
+            (Params(1, 1, 1, 4, 1), math.nextafter(1., 0.), True),
+            (Params(1, 1, 1, 4, 1), 1., False),
+            (Params(1, 1, 1, 4, 1), math.nextafter(1., 2.), False),
+            (Params(3, 1, 1, 4, 1), 0., False),
+            (Params(3, 1, 1, 4, 1), 1e-20, True),
+        ]
+        for p, lam, expected in cases:
+            with self.subTest(p=p, lam=lam):
+                rest = letgo_rest(p, lam)
+                self.assertEqual(rest is not None, expected)
+                if expected:
+                    v = next(eq for eq in equilibria(p, lam) if eq.kind == "vanature")
+                    self.assertIs(v.stable, True)
+                    self.assertEqual(rest, v.state)
+                    self.assertGreater(rest[2], 0.)
+
+    def test_return_region_rounding_reproductions(self):
+        p = Params(1, 1, 1, 1, 1)
+        # The rounded R1 inequality is 0.9 > 0.9 (false), but the
+        # represented A = 0.1 makes the exact right hand side smaller.
+        self.assertTrue(in_return_r1(p, (.55, .1, .1), .9))
+        # Rounded products give equal values for R2's weak force test;
+        # the represented left hand side is strictly larger.
+        self.assertFalse(in_return_r2(p, (.55, .1, .3), .63))
+        p = Params(1.5076968223590541, 2.76621254088563, .41467715079376877,
+                   2.6555902849947213, 1.9495418639116333)
+        s = (.5616952076940864, .12339041538817287, .19857228834070034)
+        self.assertFalse(in_return_r1(p, s, .7693782071158576))
+        p = Params(5.760635561409101, 2.2202828128217855, 1.0658006470698265,
+                   .20138782507489436, 1.9142634704921655)
+        self.assertFalse(in_return_r2(p, (.7643450232354594, .5286900464709188,
+                                          .2075391821472944), .1814073629826896))
+
+    def test_exact_region_boundaries_and_controls(self):
+        p = Params(2, 1, 1, 4, 1)
+        s = (.5, .25, .5)
+        self.assertFalse(in_return_r1(p, s, 2.))
+        self.assertTrue(in_return_r1(p, s, math.nextafter(2., math.inf)))
+        s = (.5, .25, .75)
+        self.assertTrue(in_return_r2(p, s, .75))
+        self.assertFalse(in_return_r2(p, s, math.nextafter(.75, 0.)))
+        p = Params(1, 1, 1, 4, 1)
+        s = (.125, .75, .375)
+        self.assertTrue(in_no_return(p, s, .625))
+        self.assertFalse(in_no_return(p, s, math.nextafter(.625, math.inf)))
+        self.assertEqual(certify(p, s, .625, n_max=0).status, "Vanature")
+
+    def test_supplied_initial_state_not_log_round_trip(self):
+        p = Params(1, 1, 1, 1, 1)
+        s = (math.nextafter(.2, 1.), .2, .9)
+        self.assertTrue(in_return_r2(p, s, .1))
+        cert = certify(p, s, .1, n_max=0)
+        self.assertEqual(cert.status, "Asis")
+        self.assertIn("R2", cert.reason)
+
+    def test_seeded_near_region_boundaries_against_rational_oracle(self):
+        rnd = random.Random(2512)
+        for _ in range(250):
+            p = random_params(rnd)
+            al, be, ga, de = map(Fraction, (p.alpha, p.beta, p.gamma, p.delta))
+            C, E, A = random_state(rnd)
+            for c0, e0, a0 in ((C, E, A), ((1+E)/2, E, A), (E/2, E, A)):
+                c, e, a = map(Fraction, (c0, e0, a0))
+                box_a = max(a, 1-e+c)
+                boundaries = (de*max(1-a,e)/be, de*(1-a)*(1-e)/be,
+                              de*(1-box_a)*(1-e)/be)
+                for f in boundaries:
+                    if f < 0:
+                        continue
+                    center = float(f)
+                    for lam in (math.nextafter(center, 0.), center, math.nextafter(center, math.inf)):
+                        force = be*Fraction(lam)
+                        rv = (c > 0 and e > c and al*box_a < ga*e
+                              and de*(1-box_a)*(1-e) >= force)
+                        r1 = c > 0 and force > de*max(1-a,e)
+                        r2 = (c > 0 and e < c and ga*e < al*a*(1-e)
+                              and force >= de*(1-a)*(1-e))
+                        s = (c0, e0, a0)
+                        self.assertEqual(in_no_return(p, s, lam), rv)
+                        self.assertEqual(in_return_r1(p, s, lam), r1)
+                        self.assertEqual(in_return_r2(p, s, lam), r2)
 
 
 class WorkedExamples(unittest.TestCase):
