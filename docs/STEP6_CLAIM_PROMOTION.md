@@ -274,3 +274,42 @@ proof of the limit or an error enclosure. The independent declaration
 reported by Astra compiled, but the repository candidate must pass
 its own fresh kernel and axiom audit. Mathlib cache trust and
 EXTERNAL_NOT_RUN for RHLink remain as previously documented.
+
+
+## 8. Step 6.2 final acceptance (2026-12-26 ET)
+
+Connor M. Craven accepted the scoped promotion after the final reviewed
+revision `62b195b2705fdd55ff13266393051c21b53826bf` passed every required
+workflow and all three independent reviewer conditions. Review records
+[PR #286](https://github.com/ConnoteFathom/The-Objectiva/pull/286) merged as
+`9bfad38d00563664c40b5b7fbbbfe5abc7ae541c`; the construction
+[PR #285](https://github.com/ConnoteFathom/The-Objectiva/pull/285) merged as
+`056cadd60bd7b64d95f52ef3e7e78ccb2bb57505`.
+
+- Original submission `cf397878`: failed compilation at the product-limit
+  projection (Astra:S6.2-01 / Claude:R22-00).
+- First correction `be5d8be`: compiled, but failed environment reconciliation
+  because unfolding Cube generated an additional equation theorem
+  (Claude:R22-05).
+- Second correction `62b195b`: constructor-based witness; exact environment
+  reconciliation restored with the pinned exception inventory unchanged.
+
+Fresh candidate verification:
+[Lean CORE_PASS](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/51996608229),
+[Python PASS](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/51996608251),
+and [rendered links PASS](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/51996608244).
+The GitHub-reported artifact digest is
+`sha256:0d778374a611769777b3c70a3818fcbe77c8a1a53545f62d15ac10d47d50c545`.
+The reviewers reported 2,005 constants, 1,096 standalone authored theorems
+and 1,038 standalone annotation references audited; five external theorem
+and annotation references remain EXTERNAL_NOT_RUN. The combined theorem
+uses only propext, Classical.choice, and Quot.sound, independently confirmed
+by Astra. The verified declaration checks the exact arithmetic
+δ/(4β)=1 for α=1<γ=3, not a general critical-force function.
+
+CLAIM-006 is FORMALLY VERIFIED within its exact mathematical assumptions.
+Empirical applicability remains unestablished (not applicable to the
+point theorem itself); canonical inclusion remains undecided, and
+originality remains unassessed. No other claim status, equations, proofs,
+or numerical algorithms changed. The accepted ledger and provenance remain
+subject to the Step 6 revalidation rule.

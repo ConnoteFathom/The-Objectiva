@@ -18,9 +18,9 @@ and [review rules](../reviews/README.md).
 | ID | Source | Question |
 | --- | --- | --- |
 | [CLAIM-005](CLAIM-005.md) | Step 3, IV, Hypothesis 2 | Empirical phase-transition prediction (separate from the ODE theorem) |
-| [CLAIM-006](CLAIM-006.md) | astra:R1-05, astra:S1-02 | Critical-force boundary non-return for one α<γ parameter set (proposed mathematical result and sharper upper bound) |
+| [CLAIM-006](CLAIM-006.md) | astra:R1-05, astra:S1-02 | Critical-force boundary non-return for one α<γ parameter set (FORMALLY VERIFIED within stated assumptions) |
 
-CLAIM-005 remains PROPOSED. CLAIM-006 was originally PROPOSED and is the first formal-promotion candidate in Step 6.2. Ledger promotion does not authorize empirical experiments or adoption of new theorems into the paper.
+CLAIM-005 remains PROPOSED. CLAIM-006 was originally PROPOSED and became the first FORMALLY VERIFIED ledger claim upon the maintainer's acceptance of Step 6.2 on 2026-12-26 ET. Ledger promotion does not authorize empirical experiments or adoption of new theorems into the paper.
 
 ## Step 6.1 promotion examination
 
@@ -28,9 +28,7 @@ The [claim-promotion audit](../docs/STEP6_CLAIM_PROMOTION.md) reviews all
 six records against accepted mathematical and implementation evidence,
 proposes CLAIM-006 as the first formal-promotion candidate, and records
 separate linguistic and empirical research lanes. Step 6.1 itself did
-not change any claim status. The Step 6.2 status-changing proposal
-requires fresh CI and independent review of the combined declaration,
-followed by maintainer acceptance.
+not change any claim status. The Step 6.2 status-changing proposal passed fresh CI and independent review of the combined declaration at `62b195b2705fdd55ff13266393051c21b53826bf` and was accepted by the maintainer through PR #285. Review records were merged through PR #286. No other claim status changed.
 
 ## Source provenance and review snapshots
 
