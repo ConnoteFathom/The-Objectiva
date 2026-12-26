@@ -73,7 +73,7 @@ rigorous enclosure of accumulated integration error.
 
 ## Full-scale comparison — all eleven groups executed
 
-| Group | October record | Step 5.2 initial result |
+| Group | October record | Step 5.2 reproduced result |
 | --- | --- | --- |
 | Survey | 221/20,000 hits, max ratio 0.145; 0/200 above bound | Identical |
 | Decay | 8 cases, 0 saturated; errors 3.2e-12 and 8.1e-12 | Identical |
@@ -129,10 +129,8 @@ certificate status, and applicable finite-box and Eclipse follow-up results.
 This digest is a reproducibility reference, not a substitute for replay or a
 proof. Only the original endpoint labels were replayed individually; the
 historical certificate totals and ancillary measurements are compared to the
-October report in aggregate. The current engine does not reproduce the
-known failure cases as definitive false endpoints; the absence of label
-changes in this particular seed-zero sample does not negate those separately
-reproduced counterexamples.
+October report in aggregate. The absence of label changes in this particular seed-zero sample does not
+negate separately reproduced counterexamples outside that sample.
 
 Reviewed initial candidate `objectiva/paper.py` SHA-256:
 `f63703a0388ed18dde14c6553a135797a5ee134e507e7421c781433e91865e57`.
@@ -152,9 +150,10 @@ Gemini approved the evidentiary boundaries and interpretation of that revision
 within its stated review access, conditional on the remaining verification and
 reviews. Python and rendered-link CI subsequently passed for that revision.
 
-**Astra:S5.2-01 (informational).** Astra reports 17 differing final
-floating-point coordinates, all classified as Asis by both engines; the
-largest absolute difference was approximately 2.386e-13 in case 3339.
+**Astra:S5.2-01 (informational).** Astra reports 17 trajectories with differing final floating-point coordinates,
+all classified as Asis by both engines: 3 differing C values, 16 differing E
+values, and no differing A values (19 scalar differences in total). The largest
+absolute difference was approximately 2.386e-13 in case 3339.
 Thus agreement of destination labels is not agreement of all final coordinates.
 
 **Astra:S5.2-02 (blocking on the reviewed revision).** Changing only the
@@ -201,3 +200,48 @@ The other ten full-scale group computations and reports are unchanged from
 the independently reproduced revision; this corrective replay exercised the
 affected main sample again. Fresh CI and independent examination of the
 record-validation correction remain required before final acceptance.
+
+
+## Second corrective examination: source attribution and box sampling
+
+Astra independently reconfirmed all 6,000 records and resolved Astra:S5.2-02
+at revision [`6daa9fc55a0da95d22d4e31f082afa90ad2cda1a`](https://github.com/ConnoteFathom/The-Objectiva/commit/6daa9fc55a0da95d22d4e31f082afa90ad2cda1a).
+Claude and Gemini reported no blockers within their reviewed scopes; both
+GitHub workflows passed on that revision.
+
+- **Astra:S5.2-03:** validate the existing serialized certificate source for
+  every status. Theorem 3 attribution is equivalent to strictly supercritical
+  force in this constant-force sample, and a Vanature certificate requires
+  strictly subcritical force. The original serialization is not changed.
+- **Astra:S5.2-04:** a finite-box pair is accepted only on an eligible
+  case ID divisible by 15. The report marks absence of box measurements as
+  insufficient evidence, not a pass. Other empty main-sample comparisons
+  are also informational, including the above-threshold check; an actual
+  resolved contrary ending fails that check even if another ending is
+  unresolved. This also addresses the nonblocking R19-03 reporting items.
+
+The already independently reproduced 6,000-case database was audited
+read-only, without altering its source/runtime manifest or regenerating
+trajectories. Every record passed the amended validator, the digest remained
+`a8aaada33f6d1c1ceb6b0edf0858abab5a3698592bac0f480e6b2f0718e866c6`,
+and the report remained 7 passed, 0 failed, 4 informational. The published
+aggregate includes 2,828 Theorem 3, 1,997 R2, and 70 R1 certificates,
+1,095 Vanature certificates, 10 Undecided, and 323 finite-box measurements.
+
+Controlled changes to copies of individual archived records were rejected:
+case 87 R2 to Theorem 3, case 48 unknown Vanature source, case 87 inserted
+finite-box pair, and the original case 0 stale disagreement flag. Removing
+all 323 finite-box pairs from an in-memory copy of the results produced an
+informational row. All 18 focused regression tests passed. The full Python
+suite was started and renewed CI and independent reviews remain required.
+
+The record format does not retain whether each eligible case supplied a
+finite certificate box time. Consequently it cannot distinguish an omitted
+eligible measurement from a genuine absence without a separate replay or
+comparison to the independently reproduced ordered-record digest. A change
+from R1 to R2 where both are possible likewise cannot be inferred from the
+stored fields alone. A versioned record format with explicit availability
+metadata could improve future reporting, but is not introduced here.
+The prior database is not a normal resume under the changed source
+fingerprint; the read-only audit is solely a check of preserved evidence.
+No numerical algorithms or canonical claim statuses changed.

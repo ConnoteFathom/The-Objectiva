@@ -373,7 +373,7 @@ def _main_disagreement(kind: str, status: str) -> bool:
                                      or (status == "Vanature" and kind != "vanature"))
 
 
-def validate_main_result(result: dict) -> bool:
+def validate_main_result(result: dict, *, case_id: int | None = None) -> bool:
     """Validate report fields and return the independently derived disagreement.
 
     Cached Boolean flags are not evidence; an inconsistent record is invalid.
@@ -394,8 +394,17 @@ def validate_main_result(result: dict) -> bool:
     if type(relation) is not int or relation not in (-1, 0, 1):
         raise ValueError("invalid threshold relation")
     by = result["by"]
-    if not isinstance(by, str) or ((status == "Asis") != (by in ("theorem3", "R1", "R2"))):
+    # These are the existing serialized source strings, including the
+    # legacy reason slices for Vanature and Undecided. Preserve the digest.
+    sources = {"Asis": ("theorem3", "R1", "R2"), "Vanature": ("(V",), "Undecided": ("rg",)}
+    if not isinstance(by, str) or by not in sources[status]:
         raise ValueError("invalid certificate source for status")
+    # A constant, strictly supercritical force always takes the immediate
+    # Theorem 3 shortcut. The V certificate requires a strictly low force.
+    if (by == "theorem3") != (relation == 1):
+        raise ValueError("Theorem 3 attribution disagrees with threshold relation")
+    if status == "Vanature" and relation != -1:
+        raise ValueError("Vanature certificate requires strictly subcritical force")
     if (kind == "eclipse") != ("eclipse_followup" in result):
         raise ValueError("Eclipse follow-up missing or unexpected")
     if "eclipse_followup" in result and type(result["eclipse_followup"]) is not bool:
@@ -403,6 +412,8 @@ def validate_main_result(result: dict) -> bool:
     if ("box_ok" in result) != ("box_ratio" in result):
         raise ValueError("incomplete finite-box record")
     if "box_ok" in result:
+        if case_id is not None and case_id % 15 != 0:
+            raise ValueError("finite-box measurement belongs to an ineligible case ID")
         if (status != "Asis" or type(result["box_ok"]) is not bool
                 or type(result["box_ratio"]) not in (float, int)
                 or math.isnan(result["box_ratio"]) or result["box_ratio"] < 0):
@@ -417,7 +428,7 @@ def validate_main_result(result: dict) -> bool:
 
 
 def summarize_main(runs: list[dict]) -> list[Check]:
-    disagreements = [validate_main_result(r) for r in runs]
+    disagreements = [validate_main_result(r, case_id=i) for i, r in enumerate(runs)]
     above = [r for r in runs if r["threshold_relation"] > 0]
     equal = [r for r in runs if r["threshold_relation"] == 0]
     below = [r for r in runs if r["threshold_relation"] < 0]
@@ -434,10 +445,11 @@ def summarize_main(runs: list[dict]) -> list[Check]:
         Check("Above the threshold every run reaches Asis", "Theorem 3",
               "2,836 of 2,836 runs with lam >= lam_c reached Asis",
               f"{sum(r['kind'] == 'asis' for r in above)} of {len(above)} strictly above",
-              all(r["kind"] == "asis" for r in above)),
+              False if any(r["kind"] not in ("asis", "unresolved") for r in above)
+              else True if above and all(r["kind"] == "asis" for r in above) else None),
         Check("Every run obtains a supported numerical ending", "Theorem 3 (not proved below lam_c)",
               "every run converged", f"{sum(r['converged'] for r in runs)} of {len(runs)} classified; others unresolved",
-              True if all(r["converged"] for r in runs) else None),
+              True if runs and all(r["converged"] for r in runs) else None),
         Check("Outcomes at the exact threshold", "Theorem 3, CLAIM-003",
               "not reported separately",
               f"{len(equal)} runs: " + ", ".join(f"{sum(r['kind'] == k for r in equal)} {k}"
@@ -455,16 +467,17 @@ def summarize_main(runs: list[dict]) -> list[Check]:
         Check("Entropy vanishes at resolved end states", "Prop. 2",
               "H < 1e-5 at Asis (once converged), < 1e-16 at Vanature",
               f"max H at Asis/Vanature ends = {max((r['H'] for r in resolved), default=0):.2g}",
-              all(r["H"] < 1e-5 for r in resolved)),
+              all(r["H"] < 1e-5 for r in resolved) if resolved else None),
         Check("Entropy stays positive at classified Eclipse candidates", "Prop. 2",
               "H tends to 0.957-0.997 bits",
               f"H = {min(hs):.3f}-{max(hs):.3f} bits" if hs else "no persistent Eclipse in this sample",
-              all(0 < h <= 1 for h in hs)),
+              all(0 < h <= 1 for h in hs) if hs else None),
         Check("Algorithm 1 agrees with resolved numerical comparisons", "Theorem 4",
               "agreed with the exact trajectory in every certified run",
               f"{sum(disagreements)} disagreements; "
               f"{unresolved_certified} certified runs lack a numerical ending",
-              False if any(disagreements) else None if unresolved_certified else True),
+              False if any(disagreements) else None if unresolved_certified or not any(
+                  r["kind"] != "unresolved" and r["status"] != "Undecided" for r in runs) else True),
         Check("Algorithm 1 verdict counts", "Step 3 §III",
               "Asis 4,919 (2,836 Theorem 3, 2,009 R2, 74 R1), Vanature 1,076, Undecided 5",
               f"Asis {statuses['Asis']} ({via['theorem3']} Theorem 3, {via['R2']} R2, {via['R1']} R1), "
@@ -477,8 +490,9 @@ def summarize_main(runs: list[dict]) -> list[Check]:
         Check("The certified box time T is honest", "Theorem 4 (b)",
               "exact time to the eps-box never exceeded T (median ratio 0.991)",
               f"{sum(r['box_ok'] for r in boxed)} of {len(boxed)} inside the box at T, median ratio "
-              f"{statistics.median(r['box_ratio'] for r in boxed):.3f}" if boxed else "no run reached T",
-              all(r["box_ok"] and r["box_ratio"] <= 1 + 1e-6 for r in boxed)),
+              f"{statistics.median(r['box_ratio'] for r in boxed):.3f}" if boxed else
+              "no finite-box measurements (insufficient evidence)",
+              all(r["box_ok"] and r["box_ratio"] <= 1 + 1e-6 for r in boxed) if boxed else None),
     ]
 
 

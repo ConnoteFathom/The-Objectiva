@@ -17,9 +17,10 @@ from tools.replay_paper_endpoints import compare
 class HistoricalRerun(unittest.TestCase):
     def _record(self, i, **updates):
         p, state, force = paper._main_inputs((0, i, paper.FULL.main))
+        relation = paper.threshold_relation(p, force)
         row = {"params": asdict(p), "state": state, "force": force,
-               "result": {"threshold_relation": paper.threshold_relation(p, force),
-                          "kind": "asis", "status": "Asis", "by": "theorem3",
+               "result": {"threshold_relation": relation,
+                          "kind": "asis", "status": "Asis", "by": "theorem3" if relation == 1 else "R2",
                           "wrong": False, "converged": True, "H": 0.}}
         row["result"].update(updates)
         return row
@@ -43,7 +44,7 @@ class HistoricalRerun(unittest.TestCase):
             self.assertNotIn("disagreements", output.getvalue())
 
     def test_aggregation_recomputes_disagreement_and_refuses_stale_flags(self):
-        row = self._record(0, status="Vanature")["result"]
+        row = self._record(87, status="Vanature")["result"]
         with self.assertRaisesRegex(ValueError, "cached wrong"):
             paper.summarize_main([row])
         row.update(wrong=True, by="(V")
@@ -83,6 +84,9 @@ class HistoricalRerun(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "represented inputs differ"):
                     rerun.validate_record(0, json.dumps({**row, key: value}))
         row["result"]["threshold_relation"] = 0 if row["result"]["threshold_relation"] else 1
+        # Keep the source internally consistent so the independently regenerated
+        # threshold relation, not only the source check, catches this change.
+        row["result"]["by"] = "theorem3" if row["result"]["threshold_relation"] == 1 else "R2"
         with self.assertRaisesRegex(ValueError, "cached threshold relation"):
             rerun.validate_record(0, json.dumps(row))
 
@@ -108,12 +112,68 @@ class HistoricalRerun(unittest.TestCase):
             self.assertIn("Ordered case records SHA-256:", output.getvalue())
             self.assertIn("0 disagreements", output.getvalue())
 
+    def test_astra_s52_03_strict_threshold_attribution_and_source_categories(self):
+        # Cases 87 and 48 are the exact review reproductions.
+        row = self._record(87)
+        self.assertEqual(row["result"]["threshold_relation"], -1)
+        self.assertEqual(rerun.validate_record(87, json.dumps(row))["by"], "R2")
+        row["result"]["by"] = "theorem3"
+        with self.assertRaisesRegex(ValueError, "Theorem 3 attribution"):
+            rerun.validate_record(87, json.dumps(row))
+        row = self._record(48, kind="vanature", status="Vanature", by="(V")
+        self.assertEqual(rerun.validate_record(48, json.dumps(row))["by"], "(V")
+        row["result"]["by"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "invalid certificate source"):
+            rerun.validate_record(48, json.dumps(row))
+        row = self._record(87, status="Undecided", by="rg")
+        self.assertEqual(rerun.validate_record(87, json.dumps(row))["by"], "rg")
+        row["result"]["by"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "invalid certificate source"):
+            rerun.validate_record(87, json.dumps(row))
+        for relation, source in ((1, "R2"), (0, "theorem3"), (-1, "theorem3")):
+            with self.subTest(relation=relation, source=source):
+                result = self._record(0, threshold_relation=relation, by=source)["result"]
+                with self.assertRaisesRegex(ValueError, "Theorem 3 attribution"):
+                    paper.validate_main_result(result)
+        result = self._record(0, threshold_relation=0, status="Vanature",
+                              by="(V", kind="vanature")["result"]
+        with self.assertRaisesRegex(ValueError, "strictly subcritical"):
+            paper.validate_main_result(result)
+
+    def test_astra_s52_04_rejects_ineligible_box_measurement(self):
+        row = self._record(87, box_ok=True, box_ratio=0.1)
+        with self.assertRaisesRegex(ValueError, "ineligible case ID"):
+            rerun.validate_record(87, json.dumps(row))
+        row = self._record(15, box_ok=True, box_ratio=0.1)
+        self.assertTrue(rerun.validate_record(15, json.dumps(row))["box_ok"])
+
+    def test_astra_s52_04_missing_box_evidence_is_not_pass(self):
+        result = self._record(0)["result"]
+        check = next(c for c in paper.summarize_main([result])
+                     if c.name.startswith("The certified box time"))
+        self.assertIsNone(check.passed)
+        self.assertIn("no finite-box measurements", check.engine)
+
+    def test_above_threshold_insufficient_evidence_is_not_pass(self):
+        for records in ([], [self._record(0, kind="unresolved", converged=False)["result"]]):
+            with self.subTest(records=records):
+                self.assertIsNone(paper.summarize_main(records)[0].passed)
+        result = self._record(0, kind="vanature", wrong=True)["result"]
+        self.assertIs(paper.summarize_main([result])[0].passed, False)
+
+    def test_other_empty_main_evidence_is_informational(self):
+        checks = paper.summarize_main([self._record(87, status="Undecided", by="rg")["result"]])
+        for prefix in ("Entropy stays positive", "Algorithm 1 agrees"):
+            self.assertIsNone(next(c for c in checks if c.name.startswith(prefix)).passed)
+        for check in paper.summarize_main([]):
+            self.assertIsNone(check.passed, check.name)
+
     def test_exact_threshold_buckets_are_disjoint(self):
         runs = []
         for relation, kind in ((-1, "vanature"), (0, "unresolved"), (1, "asis")):
             runs.append({"threshold_relation": relation, "kind": kind,
-                         "converged": kind != "unresolved", "status": "Undecided",
-                         "H": 0., "by": "", "wrong": False})
+                         "converged": kind != "unresolved", "status": "Asis" if relation == 1 else "Undecided",
+                         "H": 0., "by": "theorem3" if relation == 1 else "rg", "wrong": False})
         checks = paper.summarize_main(runs)
         self.assertIn("1 of 1 strictly above", checks[0].engine)
         self.assertIsNone(checks[1].passed)

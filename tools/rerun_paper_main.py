@@ -80,7 +80,7 @@ def validate_record(i, record):
             raise ValueError("main result must be an object")
         if result.get("box_ratio") == "inf":
             result["box_ratio"] = math.inf
-        paper.validate_main_result(result)
+        paper.validate_main_result(result, case_id=i)
         if result["threshold_relation"] != paper.threshold_relation(p, lam):
             raise ValueError("cached threshold relation disagrees with seeded inputs")
         return result
