@@ -8,7 +8,7 @@ and [review rules](../reviews/README.md).
 
 | ID | Source in The Exonegalysis | Question |
 | --- | --- | --- |
-| [CLAIM-001](CLAIM-001.md) | Step 2, Theorem 2 | Non-erasure and resolution under external decay |
+| [CLAIM-001](CLAIM-001.md) | Step 2, Theorem 2 | Non-erasure and resolution under external decay (FORMALLY VERIFIED within stated assumptions) |
 | [CLAIM-002](CLAIM-002.md) | Step 3, Theorem 3 | Stability, convergence and end states |
 | [CLAIM-003](CLAIM-003.md) | Step 3, Theorem 3 and upper Vanature-root analysis | Critical force |
 | [CLAIM-004](CLAIM-004.md) | Step 3, I, Proposition 1 | Invariance of the unit cube (FORMALLY VERIFIED within stated assumptions) |
@@ -21,6 +21,8 @@ and [review rules](../reviews/README.md).
 | [CLAIM-006](CLAIM-006.md) | astra:R1-05, astra:S1-02 | Critical-force boundary non-return for one α<γ parameter set (FORMALLY VERIFIED within stated assumptions) |
 
 CLAIM-005 remains PROPOSED. CLAIM-006 was originally PROPOSED and became the first FORMALLY VERIFIED ledger claim upon the maintainer's acceptance of Step 6.2 on 2026-12-26 ET. CLAIM-004 became the second FORMALLY VERIFIED ledger claim upon the maintainer's acceptance and merger of PRs #289 and #288. Ledger promotion does not authorize empirical experiments or adoption of new theorems into the paper.
+
+CLAIM-001 received maintainer acceptance as the third formal promotion on 2026-12-26 ET (Step 6.4). The separate leaf-module migration is subject to fresh verification and independent review.
 
 ## Step 6.1 promotion examination
 
