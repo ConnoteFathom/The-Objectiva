@@ -6,7 +6,7 @@ import argparse
 import math
 
 from .certify import certify
-from .dynamics import KAPPA, OMEGA, RHO, Params, classify, contradiction_entropy, equilibria, lambda_c, simulate
+from .dynamics import KAPPA, OMEGA, RHO, Params, classify, contradiction_entropy, equilibria, lambda_c, simulate, threshold_relation
 from .force import Constant, parse
 
 
@@ -31,7 +31,8 @@ def run(args: argparse.Namespace) -> None:
     force = parse(args.lam)
     print(f"parameters      alpha={p.alpha} beta={p.beta} gamma={p.gamma} delta={p.delta} eta={p.eta}")
     if isinstance(force, Constant):
-        print(f"force           lam={lam}   critical lam_c={lc:.6g}   ({'above' if lam > lc else 'below'} threshold)")
+        side = {-1: "below", 0: "at", 1: "above"}[threshold_relation(p, lam)]
+        print(f"force           lam={lam}   critical lam_c={lc:.6g}   ({side} threshold)")
     else:
         lo, hi = force.tail(0.0)
         print(f"force           {force}   between {lo:.4g} and {hi:.4g}   critical lam_c={lc:.6g}")
@@ -40,7 +41,7 @@ def run(args: argparse.Namespace) -> None:
     if isinstance(force, Constant):
         print("\nequilibria")
         for e in equilibria(p, lam):
-            stab = {True: "stable", False: "unstable", None: "n/a"}[e.stable]
+            stab = {True: "stable", False: "unstable", None: "undecided by linear test"}[e.stable]
             print(f"  {e.kind:<12} {_fmt(e.state):<28} {stab}")
 
     tr = simulate(p, s0, lam, args.t_end)

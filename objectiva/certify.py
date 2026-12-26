@@ -25,7 +25,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .dynamics import Params, State, in_no_return, in_return_r1, in_return_r2, lambda_c, pos
+from .dynamics import Params, State, in_no_return, in_return_r1, in_return_r2, critical_force_exact, pos
 from .force import Schedule, as_schedule
 
 ASIS_STATUS = "Asis"
@@ -99,7 +99,7 @@ def certify(p: Params, s0: State, lam: float | Schedule, eps: float = 1e-3, h: f
         raise ValueError("eps must lie in (0, 1)")
 
     force = as_schedule(lam)
-    lc = lambda_c(p)
+    lc = critical_force_exact(p)
     steppers: dict[float, tuple] = {}
 
     def stepper(lam: float):

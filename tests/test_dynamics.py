@@ -3,11 +3,13 @@
 import math
 import random
 import unittest
+from fractions import Fraction
 
 from objectiva.certify import certify
 from objectiva.dynamics import (
     Params, classify, contradiction_entropy, equilibria, in_no_return, in_return_r1, in_return_r2,
     jacobian, eigenvalues3, lambda_c, rhs, simulate, t_eps_a_priori,
+    critical_force_exact, threshold_relation, vanature_roots, vanature_rate, vanature_slope,
 )
 
 
@@ -46,6 +48,92 @@ class Threshold(unittest.TestCase):
             tr = simulate(p, random_state(rng), lambda_c(p) * rng.uniform(0.05, 2), 100)
             for s in tr.states:
                 self.assertTrue(all(-1e-12 <= x <= 1 + 1e-12 for x in s))
+
+
+class VanatureBoundary(unittest.TestCase):
+    def test_adjacent_transverse_threshold(self):
+        p = Params(3, 1, 1, 4, 1)
+        for lam, relation, stable in ((math.nextafter(.75, 0), -1, True),
+                                      (.75, 0, None),
+                                      (math.nextafter(.75, 1), 1, False)):
+            with self.subTest(lam=lam):
+                self.assertEqual(threshold_relation(p, lam), relation)
+                eq = next(e for e in equilibria(p, lam) if e.kind == "vanature")
+                self.assertIs(eq.stable, stable)
+                mu = vanature_rate(p, lam)
+                self.assertEqual((mu > 0) - (mu < 0), relation)
+                self.assertIn(complex(mu), eq.eigenvalues)
+                if stable is True:
+                    self.assertTrue(all(z.real < 0 for z in eq.eigenvalues))
+
+    def test_fold_from_both_sides(self):
+        for a, g in ((1, 3), (3, 3), (3, 1)):
+            p = Params(a, 1, g, 4, 1)
+            lo, hi = math.nextafter(1., 0.), math.nextafter(1., 2.)
+            self.assertLess(vanature_roots(p, lo)[0], .5)
+            self.assertGreater(vanature_slope(p, lo), 0)
+            self.assertEqual(vanature_roots(p, 1.), (.5, .5))
+            self.assertIsNone(vanature_slope(p, 1.))
+            self.assertIsNone(vanature_roots(p, hi))
+            low = [e for e in equilibria(p, lo) if e.kind in ("vanature", "saddle")]
+            self.assertEqual(len(low), 2)
+            self.assertIs(low[0].stable, a <= g)
+            self.assertIs(low[1].stable, False)
+            at = [e for e in equilibria(p, 1.) if e.kind in ("vanature", "saddle")]
+            self.assertEqual(len(at), 1)
+            self.assertIs(at[0].stable, False if a > g else None)
+
+    def test_exact_fold_existence_despite_rounded_product(self):
+        for delta in (1., 5.):
+            p = Params(1, 3, 1, delta, 1)
+            lam = delta / 12
+            self.assertEqual(1 - 4 * p.beta * lam / p.delta, 0)
+            exists = Fraction(lam) < Fraction(delta) / 12
+            self.assertEqual(vanature_roots(p, lam) is not None, exists)
+            if exists:
+                self.assertLess(vanature_rate(p, lam), 0)
+                self.assertGreater(vanature_slope(p, lam), 0)
+
+    def test_small_lower_root_is_not_cancelled(self):
+        p = Params(3, 1, 1, 4, 1)
+        self.assertGreater(vanature_roots(p, 1e-20)[0], 0)
+        self.assertAlmostEqual(vanature_roots(p, 1e-20)[0] / 1e-20, .25)
+
+    def test_exact_products_against_rational_oracle(self):
+        rng = random.Random(5107)
+        for _ in range(150):
+            p = random_params(rng)
+            a,b,g,d = map(Fraction, (p.alpha,p.beta,p.gamma,p.delta))
+            exact = d*a*g / (b*(a+g)**2) if a > g else d/(4*b)
+            fold = d/(4*b)
+            for f in (exact, fold):
+                center = float(f)
+                for lam in (math.nextafter(center, 0), center, math.nextafter(center, math.inf)):
+                    x = Fraction(lam)
+                    self.assertEqual(threshold_relation(p, lam), (x > exact) - (x < exact))
+                    self.assertEqual(vanature_roots(p, lam) is not None, x <= fold)
+                    rate = vanature_rate(p, lam)
+                    if rate is not None:
+                        sign = (x > exact) - (x < exact) if a > g else -1 if a < g or x < fold else 0
+                        self.assertEqual((rate > 0) - (rate < 0), sign)
+
+    def test_strict_global_return_shortcut_uses_exact_threshold(self):
+        from objectiva.force import Constant
+        p = Params(9.768156408692516, 8.687225345379074, 8.642830899463286,
+                   1.5659829459089694, 6.405358552433886)
+        below = math.nextafter(lambda_c(p), math.inf)
+        self.assertEqual(below.hex(), "0x1.6fcc80645d223p-5")
+        self.assertLess(Fraction(below), critical_force_exact(p))
+        above = math.nextafter(float(critical_force_exact(p)), math.inf)
+        for force in (below, Constant(below)):
+            cert = certify(p, (.01, .9, .1), force, n_max=0)
+            self.assertEqual(cert.status, "Undecided")
+            self.assertIsNone(cert.t_cert)
+        for force in (above, Constant(above)):
+            cert = certify(p, (.01, .9, .1), force, n_max=0)
+            self.assertEqual(cert.status, "Asis")
+            self.assertEqual(cert.t_cert, 0)
+            self.assertIn("Theorem 3", cert.reason)
 
 
 class WorkedExamples(unittest.TestCase):

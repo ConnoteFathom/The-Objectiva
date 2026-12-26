@@ -12,9 +12,10 @@ Pure standard library, so it runs on any recent Python without wheels.
 
 from __future__ import annotations
 
-import cmath
 import math
 from dataclasses import dataclass, replace
+from decimal import Decimal, localcontext
+from fractions import Fraction
 from typing import Callable
 
 Force = float | Callable[[float], float]
@@ -57,36 +58,88 @@ def rhs(p: Params, s: State, lam: float) -> State:
 # --- Threshold and equilibria (Theorem 3) -------------------------------------
 
 def lambda_c(p: Params) -> float:
-    """Critical force: (delta/beta) alpha gamma/(alpha+gamma)^2 if alpha > gamma, else delta/(4 beta)."""
+    """Rounded critical force for display and numerical grids, not exact comparisons."""
     if p.alpha > p.gamma:
         return (p.delta / p.beta) * p.alpha * p.gamma / (p.alpha + p.gamma) ** 2
     return p.delta / (4 * p.beta)
 
 
-def vanature_roots(p: Params, lam: float) -> tuple[float, float] | None:
-    """Roots E1 <= E2 of delta E (1 - E) = beta lam, or None when beta lam > delta/4."""
-    disc = 1 - 4 * p.beta * lam / p.delta
+def critical_force_exact(p: Params) -> Fraction:
+    """Exact critical force of the supplied finite parameter values."""
+    a, b, g, d = map(Fraction, (p.alpha, p.beta, p.gamma, p.delta))
+    return d * a * g / (b * (a + g) ** 2) if a > g else d / (4 * b)
+
+
+def threshold_relation(p: Params, lam: float) -> int:
+    """-1, 0, +1 below, at, above the exact critical force of the inputs.
+
+    lambda_c is a rounded numerical display/grid value, not a sign oracle.
+    """
+    threshold = critical_force_exact(p)
+    return (lam > threshold) - (lam < threshold)
+
+
+@dataclass(frozen=True)
+class _VanatureGeometry:
+    disc: Fraction
+    gap: Fraction        # numerical approximation to sqrt(disc)
+    lower: Fraction      # numerical approximations before display rounding
+    upper: Fraction
+
+
+def _vanature_geometry(p: Params, lam: float) -> _VanatureGeometry | None:
+    # Compare the supplied finite numbers exactly, not their rounded
+    # products. Keep a separate discriminant even when the displayed roots
+    # coincide, and calculate the small root without subtracting from 1.
+    q = Fraction(p.beta) * Fraction(lam) / Fraction(p.delta)
+    disc = 1 - 4 * q
     if disc < 0:
         return None
-    r = math.sqrt(disc)
-    return (1 - r) / 2, (1 + r) / 2
+    gap = Fraction(math.sqrt(float(disc)))
+    return _VanatureGeometry(disc, gap, 2 * q / (1 + gap), (1 + gap) / 2)
+
+
+def vanature_roots(p: Params, lam: float) -> tuple[float, float] | None:
+    """Numerical roots E1 <= E2; existence uses the exact supplied inputs."""
+    geo = _vanature_geometry(p, lam)
+    return None if geo is None else (float(geo.lower), float(geo.upper))
+
+
+def _face_rate(p: Params, geo: _VanatureGeometry, upper: bool) -> Fraction:
+    """Approximate rate magnitude with an exact sign on the real branch.
+
+    Rationalize a difference of nearly equal quantities using the exact
+    discriminant; the denominators are positive in the cancellation cases.
+    """
+    a, g = Fraction(p.alpha), Fraction(p.gamma)
+    diff, total = a - g, a + g
+    radical = total * geo.gap
+    if upper:
+        if diff > 0:
+            return (diff * diff - total * total * geo.disc) / (2 * (diff + radical))
+        return (diff - radical) / 2
+    if diff < 0:
+        return (total * total * geo.disc - diff * diff) / (2 * (-diff + radical))
+    return (diff + radical) / 2
 
 
 def vanature_rate(p: Params, lam: float) -> float | None:
-    """mu = alpha (1 - E2) - gamma E2, the self's rate at the Vanature level (lean/Timescales.lean)."""
-    roots = vanature_roots(p, lam)
-    if roots is None:
-        return None
-    return p.alpha * (1 - roots[1]) - p.gamma * roots[1]
+    """mu = alpha (1 - E2) - gamma E2, computed without threshold cancellation.
+
+    The returned float is approximate; the sign used for classification is
+    determined before rounding (even if a displayed rate underflows).
+    """
+    geo = _vanature_geometry(p, lam)
+    return None if geo is None else float(_face_rate(p, geo, upper=True))
 
 
 def vanature_slope(p: Params, lam: float) -> float | None:
-    """d mu / d lam = beta (alpha + gamma) / (delta sqrt(1 - 4 beta lam / delta)) (mu_deriv);
-    at lambda_c with alpha > gamma it is beta (alpha + gamma)^2 / (delta (alpha - gamma))."""
-    disc = 1 - 4 * p.beta * lam / p.delta
-    if disc <= 0:
+    """d mu / d lam = beta (alpha + gamma) / (delta sqrt(1 - 4 beta lam / delta)) (mu_deriv)."""
+    geo = _vanature_geometry(p, lam)
+    if geo is None or geo.disc == 0:
         return None
-    return p.beta * (p.alpha + p.gamma) / (p.delta * math.sqrt(disc))
+    return float(Fraction(p.beta) * (Fraction(p.alpha) + Fraction(p.gamma))
+                 / (Fraction(p.delta) * geo.gap))
 
 
 def bottleneck_sigma(p: Params, lam: float) -> float | None:
@@ -197,7 +250,7 @@ def eigenvalues3(J: list[list[float]]) -> list[complex]:
 class Equilibrium:
     kind: str  # "asis", "vanature", "saddle", "origin_face", "eclipse"
     state: State
-    stable: bool | None  # None where the linearization is not used
+    stable: bool | None  # None if strict linear attraction/instability is undecided
     eigenvalues: tuple[complex, ...] = ()
 
 
@@ -274,29 +327,62 @@ def lasting_window(p: Params) -> tuple[float, float] | None:
     return lo / p.beta, hi / p.beta
 
 
+def _face_block_eigenvalues(p: Params, Er: Fraction, gap: Fraction) -> tuple[float, float]:
+    """Numerical E,A-block eigenvalues, avoiding small-root cancellation.
+
+    The determinant is delta*eta*Er*(2*Er-1); use the signed root gap
+    directly. The larger-magnitude negative root is evaluated first and
+    the other is det/root. Decimal avoids intermediate overflow/underflow
+    over the finite binary64 parameter range; this is not an error enclosure.
+    """
+    delta, eta = Fraction(p.delta), Fraction(p.eta)
+    tr = -delta * Er * Er - eta
+    det = delta * eta * Er * gap
+    disc = tr * tr - 4 * det
+    def decimal(x: Fraction) -> Decimal:
+        return Decimal(x.numerator) / Decimal(x.denominator)
+    with localcontext() as ctx:
+        ctx.prec = 40
+        large = (decimal(tr) - decimal(disc).sqrt()) / 2
+        small = decimal(det) / large
+        return float(large), float(small)
+
+
 def equilibria(p: Params, lam: float) -> list[Equilibrium]:
-    """All equilibria in the cube for a constant force lam > 0, with local stability."""
+    """Equilibria in the cube for constant force lam > 0, with local stability.
+
+    Vanature/saddle flags use exact signs for the supplied parameters.
+    A zero eigenvalue with no positive eigenvalue leaves the strict
+    linear test undecided; no nonlinear classification is inferred.
+    Displayed states and eigenvalues remain numerical approximations.
+    """
     res = [Equilibrium("asis", ASIS, True, tuple(eigenvalues3(jacobian(p, (1 - 1e-9, 0.0, 1.0), lam))))]
     res.append(Equilibrium("origin_face", (0.0, 0.0, 1.0), False))
-    roots = vanature_roots(p, lam)
-    if roots is not None:
-        E1, E2 = roots
-        for kind, Er in (("vanature", E2), ("saddle", E1)):
+    geo = _vanature_geometry(p, lam)
+    if geo is not None:
+        for kind, Er, upper in (("vanature", geo.upper, True), ("saddle", geo.lower, False)):
             if Er <= 0:
                 continue
-            s = (0.0, Er, 1 - Er)
-            # C-direction eigenvalue plus the (E, A) block, as in Theorem 3
-            mu = p.alpha * (1 - Er) - p.gamma * Er
-            tr = -p.delta * Er ** 2 - p.eta
-            dt = p.delta * p.eta * Er * (2 * Er - 1)
-            d = cmath.sqrt(tr * tr - 4 * dt)
-            eigs = sorted([complex(mu), (tr + d) / 2, (tr - d) / 2], key=lambda z: (z.real, z.imag))
-            res.append(Equilibrium(kind, s, _stable(eigs), tuple(eigs)))
-            if E1 == E2:
+            E = float(Er)
+            state = (0.0, E, float(1 - Er))
+            mu = _face_rate(p, geo, upper)
+            signed_gap = geo.gap if upper else -geo.gap
+            eigs = tuple(sorted((complex(float(mu)), *(complex(x) for x in _face_block_eigenvalues(p, Er, signed_gap))),
+                                key=lambda z: (z.real, z.imag)))
+            # tr < 0; det sign is + for the upper root, - for the
+            # distinct positive lower root, and zero at collision.
+            if mu > 0 or (not upper and geo.disc > 0):
+                stable = False
+            elif mu < 0 and geo.disc > 0:
+                stable = True
+            else:
+                stable = None
+            res.append(Equilibrium(kind, state, stable, eigs))
+            if geo.disc == 0:
                 break
-    for s in eclipse_equilibria(p, lam):
-        eigs = eigenvalues3(jacobian(p, s, lam))
-        res.append(Equilibrium("eclipse", s, _stable(eigs), tuple(eigs)))
+    for state in eclipse_equilibria(p, lam):
+        eigs = eigenvalues3(jacobian(p, state, lam))
+        res.append(Equilibrium("eclipse", state, _stable(eigs), tuple(eigs)))
     return res
 
 
