@@ -1548,4 +1548,23 @@ theorem equal_critical_asymptotics (s : ℝ) (hs : 0 ≤ s) (C E A : ℝ → ℝ
   filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
   field_simp [(hH0 t ht).ne'] <;> ring
 
+/-- CLAIM-006: at the specified critical force, a forward path exists, and every
+full-derivative path from the specified initial state has positive C bounded
+by the decaying envelope and cannot converge to Asis. -/
+theorem critical_boundary_claim006 :
+    (1 : ℝ) < 3 ∧ (4 : ℝ) / (4 * 1) = 1 ∧
+    (∃ C E A : ℝ → ℝ, IsPath 1 1 3 4 1 1 (1/100) (3/5) (2/5) C E A) ∧
+    (∀ C E A : ℝ → ℝ, IsPath 1 1 3 4 1 1 (1/100) (3/5) (2/5) C E A →
+      (∀ t, 0 ≤ t → 0 < C t ∧ C t ≤ Real.exp (-t) / (100 + 40 * t)) ∧
+      Tendsto C atTop (𝓝 0) ∧
+      ¬ Tendsto (fun t => (C t, E t, A t)) atTop (𝓝 ((1, 0, 1) : ℝ × ℝ × ℝ))) := by
+  refine ⟨by norm_num, by norm_num, ?_, ?_⟩
+  · exact path_of 1 1 3 4 1 1 (1/100) (3/5) (2/5)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num [Cube])
+  · intro C E A hp
+    obtain ⟨hc, he, ha, hC, hE, hA⟩ := hp
+    obtain ⟨hb, hl, hn⟩ := Return.critical_boundary C E A hC hE hA hc he ha
+    exact ⟨hb, hl, fun h => hn h.fst⟩
+
 end Threshold

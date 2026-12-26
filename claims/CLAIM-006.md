@@ -3,22 +3,26 @@
 - Claim ID: CLAIM-006
 - Source/version: [Astra Round 1, astra:R1-05](https://github.com/ConnoteFathom/The-Objectiva/blob/1141c291574d16c4ce4bdbea82fa17e3890168cc/reviews/2026-12-19-astra-review-1.md#r1-05--claim-003--an-excluded-boundary-has-a-different-outcome), reviewed state `6e175f051b49924589be4d1ca34323abc86251bb`; underlying equations in [CLAIM-004](CLAIM-004.md), source snapshot `0435397d9a070a09b74ababc80eb0126ba65e53d`.
 - In the first version: not applicable to this newly proposed result; historical paper comparison unassessed.
-- Claim type: Proposed mathematical boundary result (exact ODE, single parameter set).
-- Status: PROPOSED (ledger entry).
+- Claim type: Mathematical boundary result (exact ODE, single parameter set).
+- Status: FORMALLY VERIFIED (within stated assumptions; proposed promotion effective only upon maintainer acceptance after fresh CI and independent review).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19; result supplied by Astra.
 - Reviews / date: Related [astra:R1-05](../reviews/2026-12-19-astra-review-1.md), [Claude reconciliation](../reviews/2026-12-20-claude-review-2.md) and [Gemini reconciliation](../reviews/2026-12-19-gemini-review-1.md), 2026-12-19 ET. Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (Round 1 reviews and reconciliation; Astra's additional acknowledgment relayed by maintainer). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: Moving-wall argument and stronger upper bound analytically checked and mechanically verified by Step 4.3 at corrected revision `5bce2c0d15da6687bb39dd73bb9dec5f298e3897` (PR #267 accepted). Six declarations compiled and passed axiom policy; a single point result, not a universal critical-force result or an exact decay law.
+- Formal verification status: The combined declaration `Threshold.critical_boundary_claim006` is the Step 6.2 candidate for exact claim correspondence; fresh repository compilation and axiom audit are required before acceptance. Moving-wall argument and stronger upper bound analytically checked and mechanically verified by Step 4.3 at corrected revision `5bce2c0d15da6687bb39dd73bb9dec5f298e3897` (PR #267 accepted). Six declarations compiled and passed axiom policy; a single point result, not a universal critical-force result or an exact decay law.
 - Empirical status: Not applicable to this mathematical result.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Proposed result recorded in PR 244; not added to the published paper or canonical framework.
+- Canonical inclusion / maintainer decision: Original proposed result recorded in PR 244. Step 6.2 proposes formal status only; canonical inclusion in the published paper or framework remains undecided.
 - Correspondence level: Not applicable.
 
-## Claim statement (proposed result, attributed to Astra)
+## Claim statement (attributed to Astra)
 
 With (α,β,γ,δ,η)=(1,1,3,4,1), constant λ=λc=1, and initial state
-(C,E,A)=(1/100,3/5,2/5), the exact solution has positive C at every finite
-time but C(t)→0. In particular, it does not converge to Asis.
+(C,E,A)=(1/100,3/5,2/5), there exists an all-forward-time trajectory
+satisfying the exact differential equations. Every such trajectory with
+the full derivatives required by `Threshold.IsPath` for t≥0 has positive
+C at every finite t≥0 and C(t)→0 as t→∞. In particular, the triple
+(C(t),E(t),A(t)) does not converge to Asis (1,0,1). Existence rules out
+vacuity; no uniqueness outside a stated class is asserted.
 
 This boundary result excludes the hypothetical unrestricted extension
 "all positive-C initial states return to Asis for all positive parameter
@@ -27,11 +31,11 @@ sets at λ=λc." Neither the published equality result nor
 contradict the published theorem or CLAIM-003's strict inequalities. It
 does not establish all starts at equality, the α=γ case or an exact decay law.
 
-A sharper analytical consequence is
+Every such trajectory satisfies the strengthened upper bound
 $
 0<C(t)\le \frac{e^{-t}}{100+40t}\quad (t\ge0).
 $
-The refinement is proposed for the ledger; mechanical verification remains outstanding.
+The bound was mechanically verified in Step 4.3 for every such path. Step 6.2 proposes the combined existence and universal boundary declaration for continuous verification.
 
 ## Definitions and assumptions
 
@@ -84,6 +88,7 @@ equivalent or an exact decay rate. Step 4.3 establishes a mechanically checked c
 | Strict inward inequalities (verified at 5bce2c0) | [`Return.critical_wall_push`](../lean/Return.lean#L3110) | Fixed constants and force; point in moving region in cube; 0<q≤1/10 | Three face inequalities, including simultaneous wall equality. |
 | Moving-region invariance (verified at 5bce2c0) | [`Return.critical_region`](../lean/Return.lean#L3143) | Given cube-valued full-derivative path; C(0)≤1/100, E(0)≥3/5, A(0)≤2/5 | Invariance under the three moving walls. |
 | Stronger upper bound and non-return (verified at 5bce2c0) | [`Return.critical_boundary`](../lean/Return.lean#L3194) | Full forward derivatives, exact stated initial values, α=1,β=1,γ=3,δ=4,η=1,λ=1 | Universal statement for every such path: finite positivity, the stronger **upper bound** C(t)≤exp(−t)/(100+40t), C→0 and not C→1. Cube membership derived, not assumed. Existence separately established by PathExists.path_exists; no exact asymptotic equivalent. |
+| Combined CLAIM-006 (Step 6.2 candidate) | [`Threshold.critical_boundary_claim006`](../lean/Threshold.lean#L1554) | Exact parameters, critical force and initial values encoded in the statement; all full-derivative paths | Nonvacuous existence, finite positivity and upper bound for every such path, C→0 and product-space nonconvergence to Asis. Fresh kernel and axiom evidence required before promotion. |
 
 ## Correspondence evidence
 
@@ -103,11 +108,12 @@ simulated C rounding to zero is not a proof of the limiting statement.
 
 ## Outstanding work
 
-Compose the accepted path-level boundary result with path existence in a single
-declaration if needed for exact correspondence (Claude:R13-03); investigate
-other α<γ parameters without extrapolating from this example. The separate
-α=γ double-zero question is tracked under CLAIM-003. No new Lean
-files or numerical corrections are part of this ledger revision.
+Step 6.2 submits the combined declaration to discharge Claude:R13-03
+for this particular claim. Investigate other α<γ parameters without
+extrapolating from this example. The separate α=γ double-zero question
+is tracked under CLAIM-003. Complete limiting E and A values, exact
+decay law and originality remain unestablished. Empirical applicability
+is not asserted.
 
 ## Revision history
 
@@ -119,3 +125,14 @@ boundary question (PR 244, since merged and reviewed).
 2026-12-21 — Step 4.3 candidate for closed-start moving walls and the stronger analytical bound; no claim status change or mechanical pass asserted.
 
 2026-12-22 — Evidence reconciliation (Step 4.5): Step 4.3 critical-force boundary, PR #267, pinned `5bce2c0d15da6687bb39dd73bb9dec5f298e3897`, [Lean verification run 50906805099](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/50906805099): 6 new declarations accepted in the scoped construction. The previously pending evidence is recorded as passed; canonical PROPOSED status, empirical status and originality are unchanged.
+
+
+2026-12-26 — Step 6.1 audit (PR #283, accepted revision
+`30caea38f5e08ee48b32e8c4b6614298da098dd9`; review records PR #284).
+Astra independently compiled the combined existence and universal
+boundary implication and its product-space nonconvergence consequence
+in an isolated workspace; Claude and Gemini concurred on the scope.
+Step 6.2 submits the repository's own combined declaration and formal
+promotion for fresh CI, independent review and maintainer acceptance.
+Formal status alone is proposed; no change to canon, empirical
+interpretation, or originality.

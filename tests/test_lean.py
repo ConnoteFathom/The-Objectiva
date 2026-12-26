@@ -26,6 +26,7 @@ from objectiva.dynamics import (
     in_no_return, in_return_r1, kick_absorbed, in_return_r2, t_eps_a_posteriori, t_eps_a_priori,
     ASIS, Params, contradiction_entropy, eclipse_equilibria, eigenvalues3, equilibria, jacobian, lambda_c, rhs,
     classify, rhs_linked, rhs_rivals, simulate, simulate_rivals, vanature_roots, we_share,
+    critical_force_exact, threshold_relation,
     bottleneck_delay_bound, bottleneck_passage_bounds, bottleneck_sigma, bottleneck_upper_bound, growth_delay,
     smallest_strip, vanature_rate, vanature_slope, restore, rhs_restored, simulate_restored,
     comes_home, home_threshold, lasting_window, letgo_rest, letgo_threshold, lets_go, net_fates,
@@ -1456,6 +1457,26 @@ class Return(unittest.TestCase):
             self.assertLessEqual(a, .5-q+1e-9)
         self.assertEqual(cp.state[0], 0.)
         self.assertIsNotNone(cp.log_c)
+
+    @proves("Threshold.critical_boundary_claim006")
+    def test_claim006_exact_critical_path(self):
+        # Numerical mirror of the combined mathematical statement, not its proof.
+        p = Params(1, 1, 3, 4, 1)
+        self.assertLess(p.alpha, p.gamma)
+        self.assertEqual(critical_force_exact(p), Fraction(1))
+        self.assertEqual(threshold_relation(p, 1), 0)
+        start = (0.01, 0.6, 0.4)
+        tr = simulate(p, start, 1, 100, rtol=1e-11)
+        for actual, expected in zip(tr.states[0], start):
+            self.assertAlmostEqual(actual, expected, places=14)
+        self.assertAlmostEqual(tr.t[-1], 100)
+        for t, (c, e, a) in zip(tr.t, tr.states):
+            self.assertTrue(0 < c <= 1)
+            self.assertTrue(0 <= e <= 1 and 0 <= a <= 1)
+            self.assertLessEqual(math.log(c), -t - math.log(100 + 40*t) + 1e-9)
+        self.assertLess(tr.final[0], 1e-40)
+        self.assertGreater(tr.final[1], 0.5)
+        self.assertNotEqual(tr.final, ASIS)
 
     @proves("Return.corner_box")
     def test_corner_box(self):

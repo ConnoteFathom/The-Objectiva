@@ -241,3 +241,36 @@ Only then seek the maintainer's separate approval for a status-changing
 revision. A rejected promotion must remain recorded and its cause
 identified. No approval is inferred from the existence of this audit.
 
+
+
+## 7. Step 6.1 reconciliation and Step 6.2 candidate
+
+PR #283 (audit, pinned `223931a629485bb4561f9d9563798f84a37fbc1d`)
+and PR #284 (review records) were accepted. Claude R21-01 to R21-05,
+Gemini's four-lane separation, and Astra:S6.1-01 are reconciled:
+the maintainer authorizes submission of the CLAIM-006 promotion.
+The combined theorem is to reside in the repository, not merely in
+an examiner's scratch copy. The ledger's updated ID and review rules
+require a kernel-checked composition and revalidation when evidence
+becomes stale. No other claim is proposed for promotion here.
+
+| Independent lane | Step 6.2 candidate disposition |
+| --- | --- |
+| Formal | FORMALLY VERIFIED within the exact stated assumptions, effective only after fresh candidate CI, independent examination and maintainer acceptance. |
+| Empirical | Not applicable to this mathematical point result; applicability of the model to people, language and AI remains unestablished. |
+| Canonical inclusion | Not decided; promotion is not an edit to the published paper or canonical definitions. |
+| Originality | Unassessed; correctness of standard comparison/barrier techniques does not establish novelty. |
+
+The declaration `Threshold.critical_boundary_claim006` uses
+`Threshold.path_of` (which directly composes with `PathExists.path_exists`)
+to produce an existential witness. It then invokes
+`Return.critical_boundary` on every full-derivative `Threshold.IsPath`
+with the exact specified values, and projects the first coordinate
+of a hypothetical product limit at Asis to contradict the known
+non-return conclusion. The statement includes the critical-force
+calculation and coupling inequality. The Python mirror checks the
+represented force and sampled finite-time upper bound; this is not a
+proof of the limit or an error enclosure. The independent declaration
+reported by Astra compiled, but the repository candidate must pass
+its own fresh kernel and axiom audit. Mathlib cache trust and
+EXTERNAL_NOT_RUN for RHLink remain as previously documented.
