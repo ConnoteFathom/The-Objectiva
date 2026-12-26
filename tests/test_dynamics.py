@@ -10,7 +10,7 @@ from objectiva.dynamics import (
     Params, classify, contradiction_entropy, equilibria, in_no_return, in_return_r1, in_return_r2,
     jacobian, eigenvalues3, lambda_c, rhs, simulate, t_eps_a_priori,
     critical_force_exact, threshold_relation, vanature_roots, vanature_rate, vanature_slope,
-    letgo_rest,
+    letgo_rest, kick_absorbed,
 )
 
 
@@ -219,6 +219,22 @@ class ExactRegionWitnesses(unittest.TestCase):
         cert = certify(p, s, .1, n_max=0)
         self.assertEqual(cert.status, "Asis")
         self.assertIn("R2", cert.reason)
+
+    def test_kick_absorbed_exact_threshold(self):
+        p = Params(4.847939637636678, 1, 6.03010635329034, 4, 1)
+        self.assertFalse(kick_absorbed(p, .44566272671398593))
+        p = Params(1, 1, 3, 4, 1)
+        self.assertTrue(kick_absorbed(p, math.nextafter(.25, 0.)))
+        self.assertFalse(kick_absorbed(p, .25))
+        self.assertFalse(kick_absorbed(p, math.nextafter(.25, math.inf)))
+        rng = random.Random(1809)
+        for _ in range(1000):
+            p = random_params(rng)
+            a, g = Fraction(p.alpha), Fraction(p.gamma)
+            edge = a / (a + g)
+            center = float(edge)
+            for e in (math.nextafter(center, 0.), center, math.nextafter(center, math.inf)):
+                self.assertEqual(kick_absorbed(p, e), Fraction(e) < edge)
 
     def test_seeded_near_region_boundaries_against_rational_oracle(self):
         rnd = random.Random(2512)

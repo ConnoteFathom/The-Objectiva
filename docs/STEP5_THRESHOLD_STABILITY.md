@@ -101,3 +101,26 @@ false positive R1/R2 witnesses and seeded rational-oracle comparisons for
 all three predicates. Claude's discriminant identity is documented in the
 code. His remaining rounded research-helper comparisons (R18-04) stay
 with the separately authorized historical rerun, not this amendment.
+
+## Second review amendment — Claude:R18-08 and R18-09
+
+CI at revision 6165ea6 failed on the R2 edge fixture in
+`tests.test_lean.Return.test_r2_edge`. The represented point from the
+seeded fixture could lie outside the weak force inequality even though
+its rounded products compared equal. The exact decision was correct.
+The fixture now computes the rational edge
+A = 1 - beta*lam/(delta*(1-E)) and rounds it toward the interior
+(if needed, one nextafter toward positive infinity). Tests retain all
+original assertions, describe the random starts as at or just inside
+the edge, and add a truly representable equality point. No test is skipped
+or weakened and no `@proves` correspondence changes.
+
+The related nonblocking finding, R18-09, is also corrected:
+`kick_absorbed` compares E_kick*(alpha+gamma) < alpha exactly for represented
+inputs, rather than comparing against a rounded quotient. For alpha =
+4.847939637636678, gamma = 6.03010635329034 and E_kick =
+0.44566272671398593, the old predicate returned True despite the exact
+strict inequality being false. A regression retains that case,
+exact equality and adjacent floats, and 3,000 seeded near-boundary
+rational comparisons. The predicate remains a sufficient-condition check,
+not a numerical integration certificate or a converse of the theorem.

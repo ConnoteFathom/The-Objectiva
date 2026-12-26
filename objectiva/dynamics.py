@@ -429,7 +429,8 @@ def in_no_return(p: Params, s: State, lam: float) -> bool:
 
 def kick_absorbed(p: Params, E_kick: float) -> bool:
     """A kick from Asis to (1, E_kick, 1) is absorbed for every lam > 0 when E_kick < alpha/(alpha+gamma)."""
-    return E_kick < p.alpha / (p.alpha + p.gamma)
+    a, g = Fraction(p.alpha), Fraction(p.gamma)
+    return Fraction(E_kick) * (a + g) < a
 
 
 # --- Contradiction entropy and finite-tolerance bounds --------------------------
