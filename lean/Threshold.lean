@@ -1561,7 +1561,7 @@ theorem critical_boundary_claim006 :
   refine ⟨by norm_num, by norm_num, ?_, ?_⟩
   · exact path_of 1 1 3 4 1 1 (1/100) (3/5) (2/5)
       (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num [Cube])
+      (by refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> norm_num)
   · intro C E A hp
     obtain ⟨hc, he, ha, hC, hE, hA⟩ := hp
     obtain ⟨hb, hl, hn⟩ := Return.critical_boundary C E A hC hE hA hc he ha
