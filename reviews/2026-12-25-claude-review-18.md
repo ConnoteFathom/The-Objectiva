@@ -108,6 +108,19 @@ No blockers. The mathematics matches the equations and the Lean threshold relati
 - **Suggested fix.** Make the fixture's loop exact: `while Fraction(p.delta) * (1 - Fraction(A)) * (1 - Fraction(E)) > Fraction(p.beta) * Fraction(lam): ...`, with `from fractions import Fraction`. With that one change, the R1 and R2 tests pass locally (6 passed). I reverted my local edit; the fix is Sol's to make.
 - **Other fixtures.** Any other test fixture that places a point on a region edge with float arithmetic should be checked the same way.
 
+### R18-09: The second pass found one more rounded sign check (nonblocking, same class)
+
+- **The helper.** `kick_absorbed(p, E_kick)` mirrors `Return.kick_absorbed`: a kick to (1, E, 1) is absorbed when E < α/(α + γ). It computes the threshold in floats, with two roundings.
+- **It can be wrong in the unsafe direction.** At the floats next to the rounded threshold, over 200,000 random (α, γ), it returned True in 2,166 cases where the exact statement is false. One example: α = 4.847939637636678, γ = 6.03010635329034, E = 0.44566272671398593.
+- **Impact.** Only `tests/test_lean.py` calls it, not the app or `certify`, so this is not blocking.
+- **Suggested fix.** `Fraction(E_kick) * (Fraction(p.alpha) + Fraction(p.gamma)) < Fraction(p.alpha)`.
+
+Other checks in the second pass:
+- I looked at every other `nextafter` fixture in the tests, `paper._global_return` and `lasting_window`.
+- `_global_return` is already exact. It uses ≥ when α > γ, which matches `Lasting.home_at_lc`.
+- `lasting_window` is used only for display and grids.
+- The CI log shows `test_r2_edge` as the only failure in the run, so the rest of the suite passed on `6165ea6`.
+
 ### Verdict on `6165ea6`
 
 The mathematics and the code are sound, and both Astra findings are closed within the stated scope. The revision is blocked only on R18-08, the test fixture. The PR should not merge until CI is green.
