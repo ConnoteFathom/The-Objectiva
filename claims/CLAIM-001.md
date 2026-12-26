@@ -5,14 +5,14 @@
 - Paper identity: Git blob `327ead407623296f28d448b8ceac5f4084cfc884`; archive version DOI unverified (see [provenance](README.md#source-provenance-and-review-snapshots)).
 - In the first version: unassessed; pre-Lean edition not compared.
 - Claim type: Mathematical theorem (ODE and scalar-to-density interpretation).
-- Status: PROPOSED (ledger entry).
+- Status: FORMALLY VERIFIED (within stated assumptions; proposed Step 6.4 promotion effective only after fresh CI, independent review and maintainer acceptance).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
 - Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-001, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-02, astra:R1-06). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: The scalar parts (a), (b), (c) passed Step 4.2 Lean compilation and axiom audits at `aea55f7dc8636350048997c97b49e669236f7687`; PR #265 accepted. Fixed-density realization and pointwise support remain separate, so the full paper claim is not yet link-exact.
+- Formal verification status: The scalar parts (a), (b), (c) passed Step 4.2 Lean compilation and axiom audits at `aea55f7dc8636350048997c97b49e669236f7687`; PR #265 accepted. Step 6.4 supplies the fixed-profile mass and L1 identities, the half-line scalar theorem and the combined existence/every-path theorem covering all three parts, the limiting densities, their pointwise supports and the Belnap verdict. Local Threshold compilation and actual environment reconciliation passed without any exception-inventory change. Fresh repository-wide CI and independent review remain required.
 - Empirical status: Human applicability unestablished; the claim is a mathematical implication about stipulated dynamics.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Claim status remains PROPOSED.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Step 6.4 proposes verification of the original mathematical theorem, not a narrower subclaim or a canonical/empirical change.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -28,10 +28,9 @@ In the scalar realization, if C(0) > 0:
 One uncoupled cell; positive α, β, γ, δ, η; initial state in [0,1]³;
 continuous nonnegative external force λ(t); the three ODEs in
 [CLAIM-004](CLAIM-004.md). For the set-level statement, the paper fixes
-a measurable normalized profile φ on a probability-measured Ω, with
+a pointwise nonnegative, real-valued, measurable normalized profile φ on a probability-measured Ω (∫φ dν = 1), with
 cₜ = C(t)φ, eₜ = E(t)φ and Sφ = {x : φ(x) > 0}.
-Part (b) requires eventual external decay as a premise. It does not follow
-for arbitrary force from Theorem 2 alone.
+The exact forward path satisfies the component derivatives within [0,∞) at every forward time (a right derivative at zero). Part (b) requires external **activation** E → 0 as a premise. It does not follow for arbitrary force from Theorem 2 alone.
 
 ## Evidence
 
@@ -57,7 +56,9 @@ for arbitrary force from Theorem 2 alone.
 | (b) A convergence (verified at aea55f7) | [`Return.a_of_external_decay`](../lean/Return.lean#L2914) | Given cube-valued path, η > 0 and E → 0 | A → 1 via vanishing input, independent of the C or E equation. |
 | (b) Coordinate convergence (verified at aea55f7) | [`Return.resolve_external_decay_cube`](../lean/Return.lean#L2936) | Given cube path, C and A equations, α,η > 0, γ ≥ 0, C(0)>0 and E → 0 | C → 1, E → 0, A → 1, using reciprocal coordinate 1/C − 1. |
 | (a), (b), (c) Combined scalar result (verified at aea55f7) | [`Return.external_decay`](../lean/Return.lean#L2994) | All three equations from 0 with full derivatives; cube start, C(0)>0, force continuous on [0,∞), βλ(t) ≥ 0, α,η > 0 and γ ≥ 0 | Extends force constantly left of 0, composes universal cube bounds, positivity, convergence under E → 0 and its contrapositive. No limit of λ is assumed. No support result. |
-| Fixed-profile support | No exact combined declaration identified | No declaration | Formalize fixed representative support. L¹ equivalence alone does not determine pointwise support. |
+| Fixed-profile realization | [`Threshold.fixed_profile_realization`](../lean/Threshold.lean#L1576) | Fixed measurable nonnegative real profile on a probability space, integral one | Integrability, positive-measure strict-positive support, exact mass and L1 distance identities, preservation of pointwise support at positive scale and empty support at zero. L1 equivalence alone does not determine pointwise support. |
+| (a), (b) half-line scalar result | [`Threshold.external_decay_halfline`](../lean/Threshold.lean#L1615) | Exact forward derivative class including right derivative at zero; same initial bounds and force hypotheses | Removes the two-sided derivative representation requirement at zero by linear left extension. |
+| (a), (b), (c) full published single-cell claim (Step 6.4 candidate) | [`Threshold.external_decay_claim001`](../lean/Threshold.lean#L1715) | All paper assumptions (weaker sign premises γ,δ≥0 and βλ≥0); fixed normalized profile; positive initial C | Existence and every-path non-erasure, fixed internal support and nonempty support at every finite time, conditional product-space limit, pointwise and L1 density convergence, limiting supports (Sφ,∅), actual Logic.kop verdict t on Sφ and n elsewhere; literal contrapositive and the consequence for C→0. |
 
 ## Round 1 findings and obligations
 
@@ -98,9 +99,11 @@ density; finite-time supports of eₜ need not become empty before the limit.
 ## Outstanding work
 
 Step 4.2 covers scalar cube bounds, finite positivity, arbitrary vanishing-input
-convergence and contraposition. Formalize
-the density representative argument separately. Preserve the force-decay
-boundary and its open mechanical verification; checkpoint corrections are accepted in Step 3; the historical numerical rerun remains open.
+convergence and contraposition. Step 6.4 targets the remaining fixed-profile
+correspondence and the exact half-line solution class, subject to fresh
+mechanical verification and independent review. Preserve the force-decay
+boundary and its separate open mechanical verification. Checkpoint corrections
+are accepted in Step 3 and the scoped historical numerical rerun in Step 5.2.
 Any empirical interpretation needs separate operational definitions.
 
 ## Revision history
@@ -116,3 +119,10 @@ or its status (PR 244, since merged).
 2026-12-20 — Step 4.2 construction candidate: original E → 0 premise restored after Astra and Claude corrected the proposed handoff; candidate scalar proof and boundary result documented. No canonical status or empirical status change.
 
 2026-12-22 — Evidence reconciliation (Step 4.5): Step 4.2 scalar, PR #265, pinned `aea55f7dc8636350048997c97b49e669236f7687`, [Lean verification run 50717184906](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/50717184906): 5 new declarations accepted in the scoped construction. The previously pending evidence is recorded as passed; canonical PROPOSED status, empirical status and originality are unchanged.
+
+
+2026-12-26 — Step 6.4 candidate: the exact fixed-profile realization,
+half-line scalar argument, existential witness and universal complete
+Theorem 2 submitted for formal promotion. No rate, force limit or
+spatially varying profile assumption added. Empirical applicability and
+originality remain unestablished.

@@ -5,14 +5,14 @@
 - Paper identity: Git blob `327ead407623296f28d448b8ceac5f4084cfc884`; archive version DOI unverified (see [provenance](README.md#source-provenance-and-review-snapshots)).
 - In the first version: unassessed; pre-Lean edition not compared.
 - Claim type: Mathematical proposition (forward invariance).
-- Status: FORMALLY VERIFIED (within stated assumptions; proposed Step 6.3 promotion effective only after fresh CI, independent review and maintainer acceptance).
+- Status: FORMALLY VERIFIED (within stated assumptions; Step 6.3 accepted and merged on 2026-12-26 ET).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
 - Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-004, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-01, astra:R1-08). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: Step 4.1 moving-force existence, uniqueness in the cube-valued class and continuation passed Lean and axiom audits at `401faea2c7671f895fe18ab03cf38ed96b764e15`; PR #263 accepted. Universal cube invariance is separately covered by Return.walls_t under its hypotheses and the half-line extension in Return.external_decay (Step 4.2). Step 6.3 submits the direct half-line invariance declaration `Return.walls_halfline` for independent review and fresh repository verification. Local Lean 4.37.0 module compilation and the Return environment reconciliation against its unchanged pinned inventory succeeded; the complete repository CORE_PASS is still required. Composition with moving-force verdicts remains separate.
+- Formal verification status: Step 4.1 moving-force existence, uniqueness in the cube-valued class and continuation passed Lean and axiom audits at `401faea2c7671f895fe18ab03cf38ed96b764e15`; PR #263 accepted. Universal cube invariance is separately covered by Return.walls_t under its hypotheses and the half-line extension in Return.external_decay (Step 4.2). Step 6.3 direct half-line invariance declaration `Return.walls_halfline` passed [Lean verification run 52014737446](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/52014737446) at `264e968c75b9df326cde0ef7fa80ccfc971564e7` (CORE_PASS, 2,006 kernel constants, 1,097 standalone source theorems and 1,039 standalone @proves references, unchanged exception inventory). All three independent seats approved within their scope; the complete GitHub Python shards and gate and rendered-link CI passed. The interrupted duplicate local full-suite run had no final result; repository CI supplies the complete test evidence. Composition with moving-force verdicts remains separate.
 - Empirical status: Not applicable to the purely mathematical proposition; measuring real inputs requires a separate claim.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Step 6.3 proposes formal verification of this published proposition only; no broader canonical or empirical decision is inferred.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Step 6.3 review records PR #289 and promotion PR #288 merged on 2026-12-26 ET, accepted baseline `a4cba49fea7330236813ecae2c0054cc4e85ccea`. No broader canonical or empirical decision is inferred.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -64,14 +64,14 @@ result for merely measurable forcing or arbitrary nonsmooth paths.
 | Claim part | Lean declaration | Hypotheses relative to claim | What is established / what is not covered |
 | --- | --- | --- | --- |
 | Constant-force path invariance | [`Return.walls`](../lean/Return.lean#L471), [`Return.walls2`](../lean/Return.lean#L766) | Different: constant-force path, separate component bounds | Combined obligations yield cube bounds on assumed paths. |
-| Moving-force path invariance | [`Return.walls_t`](../lean/Return.lean#L1553) | Stronger whole-real-line continuity/nonnegative product, given differentiable paths | All six cube bounds. Half-line force extends by λ(max(t,0)); the path may be extended linearly to the left using its initial derivative. The Step 6.3 candidate below formalizes the left extension to satisfy the full derivative at zero. |
+| Moving-force path invariance | [`Return.walls_t`](../lean/Return.lean#L1553) | Stronger whole-real-line continuity/nonnegative product, given differentiable paths | All six cube bounds. Half-line force extends by λ(max(t,0)); the path may be extended linearly to the left using its initial derivative. The Step 6.3 theorem below formalizes the left extension to satisfy the full derivative at zero. |
 | Constant-force existence | [`PathExists.path_exists`](../lean/PathExists.lean#L387) | Stronger: constant force; weaker nonnegative parameters | Constructs an all-forward-time path in the cube. Does not construct arbitrary moving-force paths or state uniqueness. |
 | Compact-window clamped-field bounds (Step 4.1 verified) | [`PathExists.moving_bounds`](../lean/PathExists.lean#L493) | Continuous force on the window; nonnegative product; nonnegative α, γ, δ, η | Uniform norm and state-Lipschitz bounds on each compact window; no global force bound. |
 | Global clamped path (Step 4.1 verified) | [`PathExists.clamped_path_moving`](../lean/PathExists.lean#L525) | Continuous force on ℝ; nonnegative product on ℝ | All-forward-time clamped path, with compatible finite-window solutions. |
 | Moving-force existence (Step 4.1 verified) | [`PathExists.path_exists_moving`](../lean/PathExists.lean#L605) | Continuous force on [0,∞), nonnegative product; nonnegative α, γ, δ, η; cube start | All-forward-time scalar path in the cube; force extended constantly to the left of zero. |
 | Finite-window uniqueness (Step 4.1 verified) | [`PathExists.path_unique_on_moving`](../lean/PathExists.lean#L722) | Same force and start, both paths cube-valued and continuous on [0,T], right derivatives on [0,T) | Equality on the whole window; not a uniqueness claim for discontinuous inputs or an unspecified solution class. |
 | Finite-window continuation (Step 4.1 verified) | [`PathExists.path_extends_moving`](../lean/PathExists.lean#L751) | A continuous cube-valued finite-window solution as above; T≥0 | All-forward-time extension agreeing with the original path. See [Step 4 construction](../docs/STEP4_MOVING_FORCE.md); compilation, five axiom audits and independent review passed. |
-| Direct half-line invariance (Step 6.3 candidate) | [`Return.walls_halfline`](../lean/Return.lean#L3270) | Half-line continuous force, nonnegative βλ, γ≥0 and η>0 (weaker sign assumptions than the claim); three derivative equations within the half-line, six initial cube bounds | Every such path remains in the cube at every t≥0. No assumed later cube membership or force continuation hypothesis. The proof glues linear left extensions of the coordinate representatives at zero and applies the existing walls theorem. Fresh repository CI and independent examination required. |
+| Direct half-line invariance (Step 6.3 verified) | [`Return.walls_halfline`](../lean/Return.lean#L3270) | Half-line continuous force, nonnegative βλ, γ≥0 and η>0 (weaker sign assumptions than the claim); three derivative equations within the half-line, six initial cube bounds | Every such path remains in the cube at every t≥0. No assumed later cube membership or force continuation hypothesis. The proof glues linear left extensions of the coordinate representatives at zero and applies the existing walls theorem. Fresh repository CI and independent examination passed. |
 
 ## Round 1 findings and obligations
 
@@ -102,10 +102,7 @@ forces and extra coupling terms are outside the stated proposition.
 
 ## Outstanding work
 
-Step 6.3 targets Astra:S4.1-01 and the exact half-line quantifier/endpoint
-correspondence of the published invariance proposition. Subject to fresh
-verification and review, the direct declaration closes that particular
-obligation. Preserve Claude:R11-02/03: composition with soundness/verdicts
+Step 6.3 closes Astra:S4.1-01 within the stated half-line solution class and the exact quantifier/endpoint correspondence of the published invariance proposition. Preserve Claude:R11-02/03: composition with soundness/verdicts
 and uniqueness beyond the cube class remain separate.
 Preserve the cube-path uniqueness hypothesis and distinguish the continuous-force
 case from piecewise-continuous or merely measurable forcing. Check numerical
@@ -132,5 +129,14 @@ Scope is the published continuous-force scalar proposition (positive
 parameters and initial cube membership); later cube membership is a
 conclusion, not a hypothesis. Previously verified existence supplies
 an admissible forward path but is not used to assume invariance of an
-arbitrary path. Formal promotion is conditional; no numerical, empirical,
+arbitrary path. Formal promotion subsequently accepted; no numerical, empirical,
 originality or canonical-inclusion change asserted.
+
+2026-12-26 — Step 6.3 final evidence reconciliation: review PR #289 and
+mathematics PR #288 merged, fresh repository verification passed on
+`264e968c75b9df326cde0ef7fa80ccfc971564e7`, all three independent
+reviews approved. See [Claude review 23](../reviews/2026-12-26-claude-review-23.md)
+and [Gemini review 23](../reviews/2026-12-26-gemini-review-23.md).
+Astra independently compiled the existence/invariance composition and an
+adversarial endpoint with a discontinuous negative-time representation;
+the maintainer relayed this review. No change to the accepted theorem.
