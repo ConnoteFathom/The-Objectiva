@@ -1,0 +1,80 @@
+# Claude review 18: Step 5.1 threshold stability and exact return comparison (PR 278)
+
+- Reviewer: Claude (Opus 5.5), architectural and conceptual reviewer
+- Date: 2026-12-25
+- Version reviewed: `bfea085a1b6ff120f37c09dc7f5e2942be7aad85` (PR 278 head; base `4452591`)
+- Review condition: EXPOSED (prior refs: astra:R1-07, Sol's Step 5.1 handoff)
+- Scope (from Sol's handoff): mathematical correspondence, integration with existing callers, and architectural consistency.
+- What I ran:
+  - I read the full diff (`dynamics.py`, `certify.py`, `__main__.py`, the tests, and `docs/STEP5_THRESHOLD_STABILITY.md`).
+  - I derived the Vanature-face Jacobian by hand.
+  - I ran `tests/test_dynamics.py` (19 passed) and the full Python suite: 825 passed, 2 skipped, 257 subtests passed (14 min).
+  - I wrote an independent exact-sign oracle and compared it with `equilibria` and `certify` (below).
+
+## R18-01: The face linearization matches the equations
+
+On the Vanature face (C = 0, A = 1 − E), δE(1 − E) = βλ, so E² − E + q = 0 with q = βλ/δ. The roots are E± = (1 ± √D)/2 with D = 1 − 4q.
+
+- **Lower root.** E− = 2q/(1 + √D) is the product-of-roots form. It avoids cancellation and is correct.
+- **C eigenvalue.** At C = 0, ∂C'/∂E = ∂C'/∂A = 0, so the Jacobian is block-triangular. The C eigenvalue is μ = α(1 − E) − γE = ((α − γ) ∓ (α + γ)√D)/2.
+- **(E, A) block.** Using βλ = δE(1 − E):
+  - ∂E'/∂E = −δE²
+  - ∂E'/∂A = −δE(1 − E)
+  - ∂A'/∂E = ∂A'/∂A = −η (here E > C, so max(E − C, 0) is smooth)
+
+  That gives trace −δE² − η < 0 and determinant δηE(2E − 1) = ±δηE√D, matching the code's `tr` and `det`.
+- **The block's eigenvalues are always real.** tr² − 4det = (δE² − η)² + 4δηE(1 − E) ≥ 0, so the `Decimal` square root never receives a negative argument. The code relies on this without saying so. A one-line comment would help.
+- **Threshold.** μ(E+) = 0 exactly when βλ = δαγ/(α + γ)², which is Lean's λc relation. So the transverse sign change at λc for α > γ is the right object for astra:R1-07.
+
+## R18-02: Every stability sign is exact for the represented inputs
+
+The only inexact quantity is `gap`, which is √D rounded to binary64. I checked each place where it could decide a sign.
+
+- **Upper rate, α > γ.** The code uses ((α − γ)² − (α + γ)²D) / (2((α − γ) + (α + γ)·gap)). The numerator is exact, and the denominator is positive whatever the rounding of `gap`. So the sign is exact.
+- **Upper rate, α ≤ γ.** The rate is ((α − γ) − (α + γ)·gap)/2. It is ≤ 0 and is zero only if α = γ and gap = 0. gap = 0 only when D = 0. D > 0 cannot round to a binary64 zero: for finite inputs, D is a rational with denominator δ·2^k, and its smallest positive value is far above 2^−1074. So the sign is exact here as well.
+- **Lower root.** The rate is the mirror image of the upper-root cases, with the same argument.
+- **Block determinant.** Its sign is read from D exactly, not from `gap`.
+- **The decision rule.** Unstable if μ > 0. Stable if μ < 0 and D > 0. Otherwise undecided. The saddle is unstable whenever D > 0, because det < 0. This is the strict linear test, stated with no overreach. At D = 0 only one face point is reported (the `break`), which is correct.
+- **Independent check.**
+  - I compared with my own rational-sign oracle (`Fraction`, written separately from the PR's) over 4,000 random parameter sets, one in four with α = γ.
+  - At each set I tested six forces: λc, the floats on either side of it, δ/4β and the float just below it, and one random force.
+  - Result: 24,000 cases and 0 mismatches. The Vanature flag was stable 11,697 times, unstable 4,700 times, and the face was absent in the rest.
+  - The saddle was always unstable when D > 0, and absent when D = 0 or D < 0.
+- **The (3, 1, 1, 4, 1) table** checks by hand. λc = 3/4 exactly. At λc, D = 1/4 and E+ = 3/4, so μ = 0 and the block is stable: undecided. The floats on either side give stable and unstable.
+
+## R18-03: The exact return shortcut is correct and consistent with Lean (no blockers)
+
+- **`certify` now compares the force with `critical_force_exact(p)`.** This is a `Fraction`, and Python compares a float with a `Fraction` exactly.
+- **The shortcut follows `Return.global_between` exactly.** That theorem needs hno: δαγ < βλ(α + γ)². When α ≤ γ it also needs hq: δ < 4βλ.
+  - Since αγ/(α + γ)² ≤ 1/4, the binding condition is λ > δ/(4β) when α ≤ γ, and λ > δαγ/(β(α + γ)²) when α > γ.
+  - That is exactly `critical_force_exact`, and it is used with a strict `>`.
+- **My check.** Over 300 random parameter sets, I tested λc as a float and its two neighbors, with `n_max=0`. The immediate Asis certificate was issued exactly when the represented force was strictly above the exact threshold (0 mismatches out of 900).
+- **Sol's reproduction.** The float above the old rounded λc but below the exact threshold now returns Undecided. This closes a real soundness gap. Before the fix, Theorem 3 could be cited for a force it does not cover.
+- **Cost.** Each step of the certify loop now compares a float with a `Fraction`, which takes a few microseconds. This is negligible at the step counts used. If it ever matters, precomputing the two binary64 neighbors of the exact threshold would give the same decisions.
+
+## R18-04: Remaining rounded-sign comparisons (nonblocking, for the separate rerun)
+
+`lambda_c` is now documented as "for display and numerical grids, not exact comparisons". Two research helpers still use it as a sign oracle:
+
+- `objectiva/paper.py:337`: `"above": lam >= lc`. This also counts "exactly at" as above, which disagrees with `threshold_relation`'s three values.
+- `objectiva/paper.py:511`: `if lam <= lambda_c(p)`.
+
+Both use sampled forces that are unlikely to land within an ulp of λc, so no historical result is likely to change. Sol has already scoped them to the separate rerun. I suggest the rerun replace them with `threshold_relation` so that the rule "never use the rounded value as a sign oracle" holds across the package. A small test could enforce it, for example a grep test or a lint rule against comparing with `lambda_c(`.
+
+Integration checks:
+- **`equilibria`.** The only callers are the CLI and the tests. The app (`web.py` and the page scripts) uses `lam_c` for display only.
+- **`bridge.py`.** It keeps its own complex `cmath` discriminant for the Riemann mirror. That is intended, because it needs the complex roots, and it is unaffected.
+
+## R18-05: Scope wording is accurate
+
+The doc and docstrings say what is and is not claimed:
+- exact signs for finite represented inputs;
+- approximate displayed coordinates and eigenvalues;
+- "undecided" is a strict linear verdict, not a nonlinear one;
+- no Lean, equation or claim-status change.
+
+The CLI label "undecided by linear test" is the right user-facing wording. Astra:R1-07 can be recorded as resolved within that scope. Formal status is unchanged. Empirical status is unchanged.
+
+## Verdict
+
+No blockers. The mathematics matches the equations and the Lean threshold relation. Every stability sign is exact for the represented inputs, and the return shortcut now follows `Return.global_between` exactly. R18-04 is a nonblocking follow-up for the separate rerun.
