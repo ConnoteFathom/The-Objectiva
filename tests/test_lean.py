@@ -1229,17 +1229,18 @@ class Return(unittest.TestCase):
 
 
     def edge_starts(self, n=30, seed=121):
-        """Starts exactly on R2's edge, delta (1 - A)(1 - E) = beta lam, with E < C and
-        alpha A (1 - E) > gamma E."""
+        """Representable starts at or just inside R2's force edge, with E < C and
+        alpha A (1 - E) > gamma E. The exact edge is generally not a float."""
         rnd = random.Random(seed)
         found = 0
         while found < n:
             p = Params(*(rnd.uniform(0.3, 8) for _ in range(5)))
             lam = rnd.uniform(0.05, 2)
             E = rnd.uniform(0, 0.9)
-            A = 1 - p.beta * lam / (p.delta * (1 - E))
-            while p.delta * (1 - A) * (1 - E) > p.beta * lam:  # rounding: land on the edge, not past it
-                A = math.nextafter(A, 2.0)
+            edge = 1 - Fraction(p.beta) * Fraction(lam) / (Fraction(p.delta) * (1 - Fraction(E)))
+            A = float(edge)
+            if Fraction(A) < edge:  # round toward the inside of the weak force inequality
+                A = math.nextafter(A, math.inf)
             C = rnd.uniform(E, 1)
             if not (0 <= A <= 1) or C - E <= 1e-3 or p.alpha * A * (1 - E) - p.gamma * E <= 1e-3:
                 continue
@@ -1248,10 +1249,13 @@ class Return(unittest.TestCase):
 
     @proves("Return.edge_moves_in", "Return.r2_closed_reaches_asis")
     def test_r2_edge(self):
-        for p, lam, s0 in self.edge_starts():
+        # Keep a truly exact edge case in addition to the rounded random samples.
+        exact_edge = [(Params(1, 1, 1, 4, 1), .75, (.5, .25, .75))]
+        for p, lam, s0 in itertools.chain(exact_edge, self.edge_starts()):
             C, E, A = s0
             self.assertTrue(in_return_r2(p, s0, lam))
-            # the force margin's rate there is eta beta lam > 0
+            # at the exact edge the force margin's rate is eta beta lam > 0;
+            # the random samples are at most one float inward.
             dC, dE, dA = rhs(p, s0, lam)
             rate = p.delta * dA * (1 - E) + p.delta * (1 - A) * dE
             self.assertAlmostEqual(rate, p.eta * p.beta * lam, delta=1e-9 * (1 + p.eta * p.beta * lam))
