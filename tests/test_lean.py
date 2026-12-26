@@ -4793,6 +4793,88 @@ class Threshold(unittest.TestCase):
     P = DEFAULTS
     lamc = lambda_c(DEFAULTS)
 
+    @proves("Threshold.fixed_profile_realization")
+    def test_fixed_profile_realization(self):
+        # A finite exact probability space, including a positive profile
+        # at a null point. Pointwise and essential support are different.
+        Fq = Fraction
+        weights = (Fq(1, 4), Fq(1, 2), Fq(1, 4), Fq(0))
+        phi = (Fq(0), Fq(1), Fq(2), Fq(5))
+        mass = lambda f: sum(w * v for w, v in zip(weights, f))
+        support = lambda f: {i for i, v in enumerate(f) if v > 0}
+        self.assertEqual(sum(weights), 1)
+        self.assertEqual(mass(phi), 1)
+        self.assertEqual(support(phi), {1, 2, 3})
+        self.assertEqual(sum(weights[i] for i in support(phi)), Fq(3, 4))
+        for r in (Fq(-3), Fq(0), Fq(1, 10**400), Fq(1, 3), Fq(1), Fq(9)):
+            cr = tuple(r * v for v in phi)
+            self.assertEqual(mass(cr), r)
+            if r > 0:
+                self.assertEqual(support(cr), support(phi))
+            elif r == 0:
+                self.assertEqual(support(cr), set())
+            for z in (Fq(-1), Fq(0), Fq(1, 3), Fq(1), Fq(8)):
+                ez = tuple(z * v for v in phi)
+                self.assertEqual(mass(tuple(abs(x-y) for x, y in zip(cr, ez))), abs(r-z))
+        # Same L1 equivalence class, different pointwise support at a null point.
+        other = phi[:-1] + (Fq(0),)
+        self.assertEqual(mass(tuple(abs(x-y) for x, y in zip(phi, other))), 0)
+        self.assertNotEqual(support(phi), support(other))
+
+    @proves("Threshold.external_decay_halfline")
+    def test_external_decay_halfline(self):
+        # Exact logistic special case, C=e^t/(3+e^t), E=0, A=1.
+        # Evaluate at t=log(z), so the coordinate and derivative are rational.
+        p = Params(1, 1, 1, 1, 1)
+        for z in (Fraction(1), Fraction(2), Fraction(10), Fraction(10**20)):
+            c = z / (3 + z)
+            self.assertEqual(rhs(p, (c, 0, 1), Fraction(7)),
+                             (3*z/(3+z)**2, 0, 0))
+            self.assertGreater(c, 0)
+        def forward_force(t):
+            if t < 0:
+                raise AssertionError("negative-time force is not given")
+            return math.sqrt(t)
+        tr = simulate(p, (.25, 0, 1), forward_force, 16)
+        for t, (c, e, a) in zip(tr.t, tr.states):
+            self.assertAlmostEqual(c, 1/(1+3*math.exp(-t)), delta=1e-8)
+            self.assertGreater(c, 0)
+            self.assertEqual(e, 0)
+            self.assertEqual(a, 1)
+        # This numerical sample is not a proof of the half-line theorem.
+
+    @proves("Threshold.external_decay_claim001")
+    def test_external_decay_claim001(self):
+        # On a normalized finite fixed profile, positive scalar samples have
+        # unchanged internal support even below the floating-point display floor.
+        # The finite-time positivity of E preserves its support until the limit.
+        # The exact L1 identity and verdict bridge are mathematical mirrors.
+        Fq = Fraction
+        phi = (Fq(0), Fq(1), Fq(2), Fq(5))
+        weights = (Fq(1, 4), Fq(1, 2), Fq(1, 4), Fq(0))
+        S = {1, 2, 3}
+        support = lambda f: {i for i, v in enumerate(f) if v > 0}
+        mass = lambda f: sum(w*v for w, v in zip(weights, f))
+        for n in (1, 10, 10**12, 10**400):
+            eps = Fq(1, n+1)
+            c, e = 1-eps, eps
+            ci = tuple(c*v for v in phi)
+            ex = tuple(e*v for v in phi)
+            self.assertEqual(support(ci), S)
+            self.assertEqual(support(ex), S)
+            self.assertEqual(mass(tuple(abs(x-y) for x, y in zip(ci, phi))), eps)
+            self.assertEqual(mass(ex), eps)
+            self.assertEqual(knot_operator(support(ci), support(ex)).knot_set(), S)
+        tiny = tuple(Fq(1, 10**400)*v for v in phi)
+        self.assertEqual(support(tiny), S)
+        self.assertTrue(all(float(x) == 0.0 for x in tiny))
+        limiting_external = (Fq(0),)*len(phi)
+        verdict = knot_operator(support(phi), support(limiting_external))
+        self.assertEqual(verdict.told_true(), S)
+        self.assertEqual(verdict.told_false(), set())
+        self.assertEqual(verdict.knot_set(), set())
+        self.assertEqual([verdict[i] for i in range(len(phi))], [N, T, T, T])
+
     @proves("Threshold.path_of", "Threshold.stays_cube")
     def test_paths_stay_in_cube(self):
         rnd = random.Random(2101)
