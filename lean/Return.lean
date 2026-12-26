@@ -3263,4 +3263,86 @@ theorem critical_boundary (C E A : ℝ → ℝ)
   exact ⟨fun t ht => ⟨hpos t ht, hbound t ht⟩, hlim,
     fun hh => zero_ne_one (tendsto_nhds_unique hlim hh)⟩
 
+/-- CLAIM-004: every forward solution from the cube stays there for a continuous
+half-line force. Derivatives are taken within the half-line, so at zero
+only the right derivative is required. No cube membership of the path
+after the initial time is assumed. -/
+theorem walls_halfline (α β γ δ η : ℝ) (lam : ℝ → ℝ) (C E A : ℝ → ℝ)
+    (hγ : 0 ≤ γ) (hη : 0 < η)
+    (hlc : ContinuousOn lam (Set.Ici 0)) (hβlam : ∀ t, 0 ≤ t → 0 ≤ β * lam t)
+    (hC : ∀ t, 0 ≤ t → HasDerivWithinAt C (exoC α γ (C t) (E t) (A t)) (Set.Ici 0) t)
+    (hE : ∀ t, 0 ≤ t → HasDerivWithinAt E (exoE β δ (lam t) (E t) (A t)) (Set.Ici 0) t)
+    (hA : ∀ t, 0 ≤ t → HasDerivWithinAt A (exoA η (C t) (E t) (A t)) (Set.Ici 0) t)
+    (hC0 : 0 ≤ C 0) (hC1 : C 0 ≤ 1) (hE0 : 0 ≤ E 0) (hE1 : E 0 ≤ 1)
+    (hA0 : 0 ≤ A 0) (hA1 : A 0 ≤ 1) :
+    ∀ t, 0 ≤ t → 0 ≤ C t ∧ C t ≤ 1 ∧ 0 ≤ E t ∧ E t ≤ 1 ∧ 0 ≤ A t ∧ A t ≤ 1 := by
+  -- Continue only the representatives to the left of zero, with their initial slopes.
+  -- The extensions need not satisfy the equations at negative times.
+  let extend (f d : ℝ → ℝ) (u : ℝ) : ℝ := if u < 0 then f 0 + d 0 * u else f u
+  have ext_eq (f d : ℝ → ℝ) (t : ℝ) (ht : 0 ≤ t) :
+      extend f d t = f t := by simp only [extend, ite_eq_right (not_lt.mpr ht)]
+  have ext_deriv (f d : ℝ → ℝ)
+      (hd : ∀ t, 0 ≤ t → HasDerivWithinAt f (d t) (Set.Ici 0) t) :
+      ∀ t, 0 ≤ t → HasDerivAt (extend f d) (d t) t := by
+    intro t ht
+    rcases eq_or_lt_of_le ht with h | hp
+    · subst t
+      have hlin : HasDerivAt (fun u : ℝ => f 0 + d 0 * u) (d 0) 0 := by
+        simpa using ((hasDerivAt_id' (0 : ℝ)).const_mul (d 0)).const_add (f 0)
+      have hl : HasDerivWithinAt (extend f d) (d 0) (Set.Iic 0) 0 := by
+        apply hlin.hasDerivWithinAt.congr
+        · intro x hx
+          by_cases h : x < 0
+          · simp only [extend, ite_eq_left h]
+          · have hx0 : x = 0 := le_antisymm hx (le_of_not_gt h)
+            subst x
+            simp [extend]
+        · simp [extend]
+      have hr : HasDerivWithinAt (extend f d) (d 0) (Set.Ici 0) 0 := by
+        apply (hd 0 le_rfl).congr
+        · intro x hx
+          exact ext_eq f d x (show 0 ≤ x from hx)
+        · exact ext_eq f d 0 le_rfl
+      have hh := hl.union hr
+      rwa [Set.Iic_union_Ici, hasDerivWithinAt_univ] at hh
+    · have hfull := (hd t ht).hasDerivAt (Ici_mem_nhds hp)
+      apply hfull.congr_of_eventuallyEq
+      filter_upwards [Ioi_mem_nhds hp] with u hu
+      exact ext_eq f d u (le_of_lt (show 0 < u from hu))
+  let Cd : ℝ → ℝ := fun t => exoC α γ (C t) (E t) (A t)
+  let Ed : ℝ → ℝ := fun t => exoE β δ (lam t) (E t) (A t)
+  let Ad : ℝ → ℝ := fun t => exoA η (C t) (E t) (A t)
+  let Cext := extend C Cd
+  let Eext := extend E Ed
+  let Aext := extend A Ad
+  let l : ℝ → ℝ := fun t => lam (max t 0)
+  have hc_eq (t : ℝ) (ht : 0 ≤ t) : Cext t = C t := ext_eq C Cd t ht
+  have he_eq (t : ℝ) (ht : 0 ≤ t) : Eext t = E t := ext_eq E Ed t ht
+  have ha_eq (t : ℝ) (ht : 0 ≤ t) : Aext t = A t := ext_eq A Ad t ht
+  have hl_eq (t : ℝ) (ht : 0 ≤ t) : l t = lam t := by
+    simp only [l, max_eq_left ht]
+  have hl : Continuous l :=
+    hlc.comp_continuous (continuous_id.max continuous_const) (fun t => le_max_right t 0)
+  have hl0 : ∀ t, 0 ≤ β * l t := fun t => hβlam (max t 0) (le_max_right t 0)
+  have hC' (t : ℝ) (ht : 0 ≤ t) :
+      HasDerivAt Cext (exoC α γ (Cext t) (Eext t) (Aext t)) t := by
+    rw [hc_eq t ht, he_eq t ht, ha_eq t ht]
+    exact ext_deriv C Cd hC t ht
+  have hE' (t : ℝ) (ht : 0 ≤ t) :
+      HasDerivAt Eext (exoE β δ (l t) (Eext t) (Aext t)) t := by
+    rw [hl_eq t ht, he_eq t ht, ha_eq t ht]
+    exact ext_deriv E Ed hE t ht
+  have hA' (t : ℝ) (ht : 0 ≤ t) :
+      HasDerivAt Aext (exoA η (Cext t) (Eext t) (Aext t)) t := by
+    rw [hc_eq t ht, he_eq t ht, ha_eq t ht]
+    exact ext_deriv A Ad hA t ht
+  have hw := walls_t α β γ δ η l Cext Eext Aext hγ hη hl hl0 hC' hE' hA'
+    (by rw [he_eq 0 le_rfl]; exact hE0) (by rw [he_eq 0 le_rfl]; exact hE1)
+    (by rw [hc_eq 0 le_rfl]; exact hC0) (by rw [hc_eq 0 le_rfl]; exact hC1)
+    (by rw [ha_eq 0 le_rfl]; exact hA0) (by rw [ha_eq 0 le_rfl]; exact hA1)
+  intro t ht
+  obtain ⟨he, hc, ha1, hc1, he1, ha⟩ := hw t ht
+  rw [← hc_eq t ht, ← he_eq t ht, ← ha_eq t ht]
+  exact ⟨hc, hc1, he, he1, ha, ha1⟩
+
 end Return

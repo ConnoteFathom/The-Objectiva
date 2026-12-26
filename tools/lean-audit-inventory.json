@@ -64,6 +64,7 @@
     {"claim": "CLAIM-004", "module": "Return", "declaration": "Return.walls", "count": 1},
     {"claim": "CLAIM-004", "module": "Return", "declaration": "Return.walls2", "count": 1},
     {"claim": "CLAIM-004", "module": "Return", "declaration": "Return.walls_t", "count": 1},
+    {"claim": "CLAIM-004", "module": "Return", "declaration": "Return.walls_halfline", "count": 1},
     {"claim": "CLAIM-006", "module": "Lasting", "declaration": "Lasting.home_at_lc", "count": 1},
     {"claim": "CLAIM-006", "module": "PathExists", "declaration": "PathExists.path_exists", "count": 1},
     {"claim": "CLAIM-006", "module": "Return", "declaration": "Return.c_pos", "count": 1},
