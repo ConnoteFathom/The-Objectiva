@@ -1,6 +1,6 @@
 # Step 5.2 — historical numerical rerun
 
-**Status: IN PROGRESS — draft, not final acceptance.** December 25, 2026.
+**Status: FULL NUMERICAL RERUN COMPLETED — independent review and CI pending.** December 25–26, 2026 (ET).
 
 The original [October 25 report](paper-checks.md) remains unchanged, including
 its December qualification. The source commit that introduced the original
@@ -68,7 +68,7 @@ final boundary points. The same qualification applies to adaptive kick
 bisection probes. No comparison against the numerical result establishes a
 rigorous enclosure of accumulated integration error.
 
-## Initial full-scale comparison (not a complete rerun)
+## Full-scale comparison — all eleven groups executed
 
 | Group | October record | Step 5.2 initial result |
 | --- | --- | --- |
@@ -81,14 +81,61 @@ rigorous enclosure of accumulated integration error.
 | Threshold | 60/60 above; 54/60 with a below-threshold non-return | Same set results; all 4800 starts on each side examined, zero unresolved |
 | Comparison | 3000/3000 reach Asis; sampled violation 0.0e+00 | Identical |
 | Kicks | 130/300 relapse, margin 0.025, median 1.48; four fixed estimates | Identical; 0 unresolved; exact-fraction and certificate checks also passed |
-| Boundary | 485 placements, 0 disagreements | Pending |
-| Main | 6000 outcomes and certificates | Pending, checkpointed |
+| Boundary | 485 placements, 0 disagreements; coarse 321 certified, fine 479 certified | Identical aggregate; 0 unresolved searches, endings or missing brackets |
+| Main | 6000 outcomes and certificates | All 6000 paired endpoint labels identical; 0 disagreements, 0 unresolved |
 
-The October endpoint replay completed all 6,000 cases with 4,895 Asis, 1,099 Vanature, and 6 Eclipse, reproducing the historical aggregate. Paired comparison against the current main run awaits completion.
+The October endpoint replay completed all 6,000 cases with 4,895 Asis, 1,099 Vanature, and 6 Eclipse, reproducing the historical aggregate. The completed current-engine main sample matches every one of the replayed outputs, with identical represented parameters, initial state and force for all 6,000 cases. The source blobs of the historical runner, dynamics and certificate implementation were independently matched to the pinned Git tree.
 
 The equality of reported summaries is not equality of all underlying results.
-The outstanding main and boundary results must be recorded and reviewed
-before any full historical-rerun acceptance. The historical qualification stays
-in place. Explicitly distinguish numerical evidence, formal theorem statements,
+All eleven groups have completed (22 passed, 0 failed, 8 informational rows in the revised report). The historical qualification stays in place until independent review and maintainer acceptance. The full rerun does not establish exact integration error bounds. Explicitly distinguish numerical evidence, formal theorem statements,
 and empirical evidence; none of these reruns provides empirical validation.
 
+
+
+## Main sample: completed paired replay
+
+The October executable replay re-created the reported distribution. It was
+compared against the corrected main sample by integer case ID, not by order of
+completion.
+
+| October label | Corrected label | Cases |
+| --- | --- | ---: |
+| Asis | Asis | 4,895 |
+| Vanature | Vanature | 1,099 |
+| Eclipse | Attracting Eclipse candidate | 6 |
+| Any | Unresolved | 0 |
+
+Input tuples matched 6,000/6,000; 0 changed numerical labels. There were
+2,828 strictly above-threshold draws (all Asis), 0 exact-equality draws, and
+3,172 strictly below-threshold draws (2,067 Asis, 1,099 Vanature, 6 attracting
+Eclipse candidates). All six Eclipse candidates remained within their
+checked neighborhoods in a separate 2,000-unit sampled continuation.
+
+Algorithm 1 issued 4,895 Asis verdicts (2,828 via Theorem 3, 1,997 via R2,
+70 via R1), 1,095 Vanature verdicts and 10 Undecided verdicts. Of the
+Undecided cases, six were the Eclipse candidates. All 5,990 issued verdicts
+agreed with the resolved numerical outcomes. Of 323 sampled finite box times,
+323 were in the numerical eps-box at T; median ratio 0.992. The maximum
+entropy at Asis/Vanature endings remained 2.1e-06, and Eclipse candidate
+entropy ranged from 0.943 to 0.994 bits.
+
+The ordered current case records SHA-256 is
+`a8aaada33f6d1c1ceb6b0edf0858abab5a3698592bac0f480e6b2f0718e866c6`.
+The runner's case records bind the represented inputs and numerical outcome,
+certificate status, and applicable finite-box and Eclipse follow-up results.
+This digest is a reproducibility reference, not a substitute for replay or a
+proof. Only the original endpoint labels were replayed individually; the
+historical certificate totals and ancillary measurements are compared to the
+October report in aggregate. The current engine does not reproduce the
+known failure cases as definitive false endpoints; the absence of label
+changes in this particular seed-zero sample does not negate those separately
+reproduced counterexamples.
+
+Candidate `objectiva/paper.py` SHA-256:
+`f63703a0388ed18dde14c6553a135797a5ee134e507e7421c781433e91865e57`.
+The underlying Python engine sources other than the research helper were
+unchanged from accepted Step 5.1. The survey, decay, finite, between, regions and timescale groups were repeated against the final helper; the comparison group began on the same helper's earlier reporting-only revision (its computation and report were unchanged by later amendments).
+
+All 485 requested adaptive boundary placements were obtained, with no unresolved searches or missing brackets. There were zero numerical-versus-certificate disagreements and zero unresolved endings. At step size 0.01, 321 were certified and 164 undecided; at 0.001, 479 were certified and 6 undecided. These reproduce the October aggregate; we did not pair the adaptive boundary inputs to the historical generated points.
+
+The full local regression suite was started before the seventh focused reporting test was added; all seven focused tests passed separately. Fresh GitHub CI and independent reviews are still required.
