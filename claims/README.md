@@ -22,6 +22,14 @@ and [review rules](../reviews/README.md).
 
 Both new entries are PROPOSED ledger records. This is not authorization to resume empirical experiments, adopt new theorems into the paper, or change claim status.
 
+## Step 6.1 promotion examination
+
+The [claim-promotion audit](../docs/STEP6_CLAIM_PROMOTION.md) reviews all
+six records against accepted mathematical and implementation evidence,
+proposes CLAIM-006 as the first formal-promotion candidate, and records
+separate linguistic and empirical research lanes. This is a review
+proposal, not a change to any claim status.
+
 ## Source provenance and review snapshots
 
 - Paper source snapshot: `0435397d9a070a09b74ababc80eb0126ba65e53d`. [Untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Git blob `327ead407623296f28d448b8ceac5f4084cfc884`. Cross-checked with [typeset copy](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis-typeset.pdf), Git blob `9a1d019a8bbaefc45fdb1227915fb49760a69501`. Page numbers in the records use the untypeset PDF.
