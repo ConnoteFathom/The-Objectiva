@@ -104,3 +104,21 @@ Result: FAIL
 2. **Alternative:** add `Threshold.Cube.eq_1` to the `Threshold` list in `tools/lean-environment-theorems.json`. The file already lists similar generated lemmas, such as `Return.exoC.eq_1` and `PathExists.flowF.eq_1`. But the file records a baseline run and artifact hash, so changing it is a baseline revision. Under the Step 6.2 rule for re-checking evidence, it would need its own justification and a regenerated provenance block.
 
 **Effect.** The kernel now accepts the declaration, since the build passes. But the repository's verification gate is not yet green, so the formal-lane promotion criteria are still not met at `be5d8be`. Everything else in this review still holds.
+
+## Addendum 2 (2026-12-26, revision `62b195b2705fdd55ff13266393051c21b53826bf`)
+
+- **Diff vs `be5d8be`.** Two one-line changes:
+  - the cube proof in `lean/Threshold.lean`, now `(by refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> norm_num)`;
+  - the regenerated `docs/proof-map.html`, which drops one source edge.
+  - `tools/lean-environment-theorems.json` is unchanged.
+- **Lean CI: PASS.** In [run 51996608229](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/51996608229), "Standalone Mathlib verification" ends with `Result: CORE_PASS`.
+  - Environment reconciliation passes for every module, including `Threshold`.
+  - The run covers 2,005 environment constants and 1,101 source theorems: 1,096 PASS and 5 EXTERNAL_NOT_RUN.
+  - `@proves` covers 1,038 PASS and 5 EXTERNAL_NOT_RUN.
+  - `Threshold.critical_boundary_claim006` is one of the audited PASS source theorems.
+- **Other checks.** The Python theorem mirrors, updater tests, the remaining regression shard, the `tests` gate and the GFM link check all passed on `62b195b`.
+- **Status of my findings.**
+  - R22-00 and R22-05 are **resolved**.
+  - R22-01 (correspondence), R22-02 (re-check rules) and R22-04 (lanes) stand.
+  - R22-03 stays nonblocking. Its item 2 now has concrete evidence to cite: the record's formal line can point to run 51996608229 at `62b195b`, or to the merged revision's run, in place of "fresh compilation required".
+- **Verdict.** I find no remaining blocker to CLAIM-006's formal promotion at `62b195b`. Acceptance is Connor's.
