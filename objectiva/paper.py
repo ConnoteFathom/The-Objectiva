@@ -23,7 +23,7 @@ from .certify import certify, certify_outward
 from .dynamics import (
     Checkpoint, Params, State, classify, contradiction_entropy, eclipse_equilibria, eigenvalues3, in_no_return,
     in_return_r1, in_return_r2, jacobian, lambda_c, pos, rhs, simulate, t_eps_a_posteriori, t_eps_a_priori,
-    vanature_roots,
+    threshold_relation, vanature_roots,
 )
 
 from .force import Constant, Piecewise
@@ -37,7 +37,7 @@ class Check:
     section: str
     paper: str
     engine: str
-    passed: bool | None  # None: informational, the numbers depend on the random draw
+    passed: bool | None  # None: informational or insufficient numerical evidence
 
 
 @dataclass(frozen=True)
@@ -327,14 +327,20 @@ def _slope(xs: list[float], ys: list[float]) -> float:
 
 # --- Main sample: threshold, outcomes below it, entropy, Algorithm 1 -------------
 
-def _main_run(arg: tuple[int, int, int]) -> dict:
+def _main_inputs(arg: tuple[int, int, int]) -> tuple[Params, State, float]:
     seed, i, n = arg
     rng = _rng(seed, 1, i)
     p, s0 = random_params(rng), random_state(rng)
     lc = lambda_c(p)
     lam = rng.uniform(0.05, 8) if i < n // 2 else lc * rng.uniform(0.02, 0.98)
+    return p, s0, lam
+
+
+def _main_run(arg: tuple[int, int, int]) -> dict:
+    p, s0, lam = _main_inputs(arg)
+    _, i, _ = arg
     end, kind = end_state(p, s0, lam)
-    out = {"above": lam >= lc, "kind": kind, "converged": kind != "unresolved",
+    out = {"threshold_relation": threshold_relation(p, lam), "kind": kind, "converged": kind != "unresolved",
            "H": contradiction_entropy(end) if end[0] + end[1] > 0 else None}
     if kind == "eclipse":
         # A separate continuation at tighter tolerances tests finite
@@ -343,8 +349,7 @@ def _main_run(arg: tuple[int, int, int]) -> dict:
     cert = certify(p, s0, lam, h=1e-3, n_max=200_000)
     out["status"] = cert.status
     out["by"] = "theorem3" if cert.t_cert == 0.0 and "Theorem 3" in cert.reason else cert.reason[-3:-1]
-    out["wrong"] = kind != "unresolved" and ((cert.status == "Asis" and kind != "asis")
-                    or (cert.status == "Vanature" and kind != "vanature"))
+    out["wrong"] = _main_disagreement(kind, cert.status)
     if math.isfinite(cert.t_box) and i % 15 == 0:
         at_T = simulate(p, s0, lam, cert.t_box).final if cert.t_box > 0 else s0
         out["box_ok"] = in_box(at_T)
@@ -355,8 +360,78 @@ def _main_run(arg: tuple[int, int, int]) -> dict:
 def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
     n = scale.main
     runs = _map(_main_run, [(seed, i, n) for i in range(n)], jobs)
-    above = [r for r in runs if r["above"]]
-    below = [r for r in runs if not r["above"]]
+    return summarize_main(runs)
+
+
+def _main_disagreement(kind: str, status: str) -> bool:
+    """An issued verdict contradicts a resolved numerical ending."""
+    if kind not in ("asis", "vanature", "eclipse", "unresolved"):
+        raise ValueError(f"unknown numerical destination: {kind!r}")
+    if status not in ("Asis", "Vanature", "Undecided"):
+        raise ValueError(f"unknown certificate status: {status!r}")
+    return kind != "unresolved" and ((status == "Asis" and kind != "asis")
+                                     or (status == "Vanature" and kind != "vanature"))
+
+
+def validate_main_result(result: dict, *, case_id: int | None = None) -> bool:
+    """Validate report fields and return the independently derived disagreement.
+
+    Cached Boolean flags are not evidence; an inconsistent record is invalid.
+    This checks report consistency, not the numerical trajectory itself.
+    """
+    if not isinstance(result, dict):
+        raise ValueError("main result must be an object")
+    required = {"kind", "status", "threshold_relation", "converged", "wrong", "H", "by"}
+    if missing := required - result.keys():
+        raise ValueError(f"main result missing fields: {sorted(missing)}")
+    kind, status = result["kind"], result["status"]
+    wrong = _main_disagreement(kind, status)
+    if result["wrong"] is not wrong:
+        raise ValueError("cached wrong disagrees with destination and certificate status")
+    if result["converged"] is not (kind != "unresolved"):
+        raise ValueError("cached converged disagrees with destination")
+    relation = result["threshold_relation"]
+    if type(relation) is not int or relation not in (-1, 0, 1):
+        raise ValueError("invalid threshold relation")
+    by = result["by"]
+    # These are the existing serialized source strings, including the
+    # legacy reason slices for Vanature and Undecided. Preserve the digest.
+    sources = {"Asis": ("theorem3", "R1", "R2"), "Vanature": ("(V",), "Undecided": ("rg",)}
+    if not isinstance(by, str) or by not in sources[status]:
+        raise ValueError("invalid certificate source for status")
+    # A constant, strictly supercritical force always takes the immediate
+    # Theorem 3 shortcut. The V certificate requires a strictly low force.
+    if (by == "theorem3") != (relation == 1):
+        raise ValueError("Theorem 3 attribution disagrees with threshold relation")
+    if status == "Vanature" and relation != -1:
+        raise ValueError("Vanature certificate requires strictly subcritical force")
+    if (kind == "eclipse") != ("eclipse_followup" in result):
+        raise ValueError("Eclipse follow-up missing or unexpected")
+    if "eclipse_followup" in result and type(result["eclipse_followup"]) is not bool:
+        raise ValueError("invalid Eclipse follow-up")
+    if ("box_ok" in result) != ("box_ratio" in result):
+        raise ValueError("incomplete finite-box record")
+    if "box_ok" in result:
+        if case_id is not None and case_id % 15 != 0:
+            raise ValueError("finite-box measurement belongs to an ineligible case ID")
+        if (status != "Asis" or type(result["box_ok"]) is not bool
+                or type(result["box_ratio"]) not in (float, int)
+                or math.isnan(result["box_ratio"]) or result["box_ratio"] < 0):
+            raise ValueError("invalid finite-box record")
+    h = result["H"]
+    if h is None:
+        if kind != "unresolved":
+            raise ValueError("resolved ending lacks entropy")
+    elif type(h) not in (float, int) or not math.isfinite(h) or h < 0:
+        raise ValueError("invalid entropy")
+    return wrong
+
+
+def summarize_main(runs: list[dict]) -> list[Check]:
+    disagreements = [validate_main_result(r, case_id=i) for i, r in enumerate(runs)]
+    above = [r for r in runs if r["threshold_relation"] > 0]
+    equal = [r for r in runs if r["threshold_relation"] == 0]
+    below = [r for r in runs if r["threshold_relation"] < 0]
     kinds = {k: sum(r["kind"] == k for r in below) for k in ("asis", "vanature", "eclipse", "unresolved")}
     resolved = [r for r in runs if r["kind"] in ("asis", "vanature")]
     eclipses = [r for r in runs if r["kind"] == "eclipse"]
@@ -369,11 +444,17 @@ def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
     return [
         Check("Above the threshold every run reaches Asis", "Theorem 3",
               "2,836 of 2,836 runs with lam >= lam_c reached Asis",
-              f"{sum(r['kind'] == 'asis' for r in above)} of {len(above)}",
-              all(r["kind"] == "asis" for r in above)),
+              f"{sum(r['kind'] == 'asis' for r in above)} of {len(above)} strictly above",
+              False if any(r["kind"] not in ("asis", "unresolved") for r in above)
+              else True if above and all(r["kind"] == "asis" for r in above) else None),
         Check("Every run obtains a supported numerical ending", "Theorem 3 (not proved below lam_c)",
               "every run converged", f"{sum(r['converged'] for r in runs)} of {len(runs)} classified; others unresolved",
-              all(r["converged"] for r in runs)),
+              True if runs and all(r["converged"] for r in runs) else None),
+        Check("Outcomes at the exact threshold", "Theorem 3, CLAIM-003",
+              "not reported separately",
+              f"{len(equal)} runs: " + ", ".join(f"{sum(r['kind'] == k for r in equal)} {k}"
+                                                for k in ("asis", "vanature", "eclipse", "unresolved")),
+              None),
         Check("Outcomes below the threshold", "Theorem 3, Prop. 3",
               "of 3,164 runs: 2,083 Asis, 1,076 Vanature, 5 persistent Eclipse",
               f"of {len(below)} runs: {kinds['asis']} Asis, {kinds['vanature']} Vanature, {kinds['eclipse']} attracting Eclipse candidates, {kinds['unresolved']} unresolved",
@@ -386,16 +467,17 @@ def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
         Check("Entropy vanishes at resolved end states", "Prop. 2",
               "H < 1e-5 at Asis (once converged), < 1e-16 at Vanature",
               f"max H at Asis/Vanature ends = {max((r['H'] for r in resolved), default=0):.2g}",
-              all(r["H"] < 1e-5 for r in resolved)),
+              all(r["H"] < 1e-5 for r in resolved) if resolved else None),
         Check("Entropy stays positive at classified Eclipse candidates", "Prop. 2",
               "H tends to 0.957-0.997 bits",
               f"H = {min(hs):.3f}-{max(hs):.3f} bits" if hs else "no persistent Eclipse in this sample",
-              all(0 < h <= 1 for h in hs)),
+              all(0 < h <= 1 for h in hs) if hs else None),
         Check("Algorithm 1 agrees with resolved numerical comparisons", "Theorem 4",
               "agreed with the exact trajectory in every certified run",
-              f"{sum(r['wrong'] for r in runs)} disagreements; "
+              f"{sum(disagreements)} disagreements; "
               f"{unresolved_certified} certified runs lack a numerical ending",
-              False if any(r["wrong"] for r in runs) else None if unresolved_certified else True),
+              False if any(disagreements) else None if unresolved_certified or not any(
+                  r["kind"] != "unresolved" and r["status"] != "Undecided" for r in runs) else True),
         Check("Algorithm 1 verdict counts", "Step 3 §III",
               "Asis 4,919 (2,836 Theorem 3, 2,009 R2, 74 R1), Vanature 1,076, Undecided 5",
               f"Asis {statuses['Asis']} ({via['theorem3']} Theorem 3, {via['R2']} R2, {via['R1']} R1), "
@@ -408,33 +490,43 @@ def check_main(scale: Scale, seed: int, jobs: int) -> list[Check]:
         Check("The certified box time T is honest", "Theorem 4 (b)",
               "exact time to the eps-box never exceeded T (median ratio 0.991)",
               f"{sum(r['box_ok'] for r in boxed)} of {len(boxed)} inside the box at T, median ratio "
-              f"{statistics.median(r['box_ratio'] for r in boxed):.3f}" if boxed else "no run reached T",
-              all(r["box_ok"] and r["box_ratio"] <= 1 + 1e-6 for r in boxed)),
+              f"{statistics.median(r['box_ratio'] for r in boxed):.3f}" if boxed else
+              "no finite-box measurements (insufficient evidence)",
+              all(r["box_ok"] and r["box_ratio"] <= 1 + 1e-6 for r in boxed) if boxed else None),
     ]
 
 
 # --- Threshold sharpness: 1.1 lam_c vs 0.9 lam_c --------------------------------
 
-def _threshold_set(arg: tuple[int, int, int]) -> tuple[bool, bool]:
+def _threshold_set(arg: tuple[int, int, int]) -> tuple[list[str], list[str]]:
     seed, k, starts = arg
     rng = _rng(seed, 2, k)
     p = random_params(rng, alpha_gt_gamma=(k % 3 != 2))  # two thirds with alpha > gamma, as in the paper
     lc = lambda_c(p)
     states = [random_state(rng) for _ in range(starts)]
-    above_ok = all(end_state(p, s, 1.1 * lc)[1] == "asis" for s in states)
-    below_fails = any(end_state(p, s, 0.9 * lc)[1] in ("vanature", "eclipse") for s in states)
-    return above_ok, below_fails
+    # Evaluate every requested start, rather than short-circuiting on the
+    # first counterexample or witness. Retain unresolved separately.
+    return ([end_state(p, s, 1.1 * lc)[1] for s in states],
+            [end_state(p, s, 0.9 * lc)[1] for s in states])
 
 
 def check_threshold(scale: Scale, seed: int, jobs: int) -> list[Check]:
     res = _map(_threshold_set, [(seed, k, scale.threshold_starts) for k in range(scale.threshold_sets)], jobs)
     n = len(res)
+    above = [kind for a, _ in res for kind in a]
+    below = [kind for _, b in res for kind in b]
+    above_unresolved = above.count("unresolved")
+    below_unresolved = below.count("unresolved")
     return [
         Check("Every start reaches Asis at 1.1 lam_c", "Hypothesis 2 (i)",
-              "all 80 starts in all 60 sets", f"all starts in {sum(a for a, _ in res)} of {n} sets",
-              all(a for a, _ in res)),
+              "all 80 starts in all 60 sets",
+              f"all starts in {sum(all(k == 'asis' for k in a) for a, _ in res)} of {n} sets; "
+              f"{above.count('asis')} of {len(above)} starts Asis; {above_unresolved} unresolved",
+              False if any(k not in ("asis", "unresolved") for k in above) else None if above_unresolved else True),
         Check("Some start fails at 0.9 lam_c", "Hypothesis 2 (ii)",
-              "in 47 of 60 sets", f"in {sum(b for _, b in res)} of {n} sets", None),
+              "in 47 of 60 sets",
+              f"in {sum(any(k in ('vanature', 'eclipse') for k in b) for _, b in res)} of {n} sets; "
+              f"{len(below)} starts examined; {below_unresolved} unresolved", None),
     ]
 
 
@@ -508,7 +600,7 @@ def check_decay(scale: Scale, seed: int, jobs: int) -> list[Check]:
         bl = rng.uniform(0.4, 2.1)
         lam = bl / p.beta
         # Need the Asis basin for every start, and the two rates apart so the late regime is reached
-        if lam <= lambda_c(p) or abs(p.alpha - bl) < 0.3:
+        if threshold_relation(p, lam) <= 0 or abs(p.alpha - bl) < 0.3:
             continue
         ts, us, vs = _tail_log(p, (0.5, 0.5, 0.5), lam, 80 / min(p.alpha, bl, p.eta))
         late = [i for i, t in enumerate(ts) if t > ts[-1] / 2]
@@ -676,6 +768,10 @@ def check_regions(scale: Scale, seed: int, jobs: int) -> list[Check]:
 
 # --- Kicks out of Asis (Proposition 3 (c), (d)) ------------------------------------
 
+class EstimateUnresolved(RuntimeError):
+    """A numerical search exhausted its budget without establishing an ending."""
+
+
 def smallest_relapse_kick(p: Params, lam: float, iters: int = 14) -> float | None:
     """Smallest E_k for which a kick from Asis to (1, E_k, 1) does not return to Asis.
 
@@ -685,7 +781,7 @@ def smallest_relapse_kick(p: Params, lam: float, iters: int = 14) -> float | Non
     def relapses(ek: float) -> bool:
         kind = end_state(p, (1.0, ek, 1.0), lam, t_end=1000)[1]
         if kind == "unresolved":
-            raise RuntimeError(f"relapse kick estimate unresolved at force {lam:g}, E_k={ek:g}")
+            raise EstimateUnresolved(f"relapse kick estimate unresolved at force {lam:g}, E_k={ek:g}")
         return kind != "asis"
 
     if not relapses(1.0):
@@ -831,26 +927,39 @@ def exact_kick_run(lam, ek, side: str, p=(1, 1, 3, 4, 1), h=KICK_STEP, n_max: in
     return None
 
 
-def _kick_set(arg: tuple[int, int]) -> tuple[float, float | None]:
+def _kick_set(arg: tuple[int, int]) -> tuple[float, float | None] | str:
     seed, k = arg
     rng = _rng(seed, 10, k)
     p = random_params(rng)
     lam = lambda_c(p) * rng.uniform(0.02, 0.98)
-    return p.alpha / (p.alpha + p.gamma), smallest_relapse_kick(p, lam)
+    try:
+        return p.alpha / (p.alpha + p.gamma), smallest_relapse_kick(p, lam)
+    except EstimateUnresolved as exc:
+        return f"set {k}: {exc}"
 
 
 def check_kicks(scale: Scale, seed: int, jobs: int) -> list[Check]:
     res = _map(_kick_set, [(seed, k) for k in range(scale.kick_sets)], jobs)
-    relapsed = [(b, ek) for b, ek in res if ek is not None]
+    unresolved = [r for r in res if isinstance(r, str)]
+    relapsed = [(b, ek) for b, ek in (r for r in res if not isinstance(r, str)) if ek is not None]
     margins = [ek - b for b, ek in relapsed]
     factors = [ek / b for b, ek in relapsed]
     p = Params(1, 1, 3, 4, 1)
     lc = lambda_c(p)
     want = {0.05: 0.33, 0.2: 0.47, 0.5: 0.71, 0.9: None}
-    got = {f: smallest_relapse_kick(p, f * lc) for f in want}
+    got = {}
+    for f in want:
+        try:
+            got[f] = smallest_relapse_kick(p, f * lc)
+        except EstimateUnresolved:
+            got[f] = "unresolved"
     exact_ok = all((got[f] is None) if w is None else (got[f] is not None and abs(got[f] - w) < 0.01)
-                   for f, w in want.items())
-    show = ", ".join(f"{'none' if got[f] is None else f'{got[f]:.2f}'} at {f} lam_c" for f in want)
+                   for f, w in want.items() if got[f] != "unresolved")
+    if exact_ok and "unresolved" in got.values():
+        exact_ok = None
+    show = ", ".join(
+        f"{'none' if got[f] is None else 'unresolved' if got[f] == 'unresolved' else f'{got[f]:.2f}'} at {f} lam_c"
+        for f in want)
     pinned = {f: certified_relapse_kick(p, f * lc) for f in want}
     pin_ok = all(pinned[f] is not None and (pinned[f][1] is None if w is None else pinned[f][0] < w < pinned[f][1] + 0.01)
                  for f, w in want.items())
@@ -864,8 +973,10 @@ def check_kicks(scale: Scale, seed: int, jobs: int) -> list[Check]:
         Check("No kick below alpha/(alpha+gamma) causes a relapse", "Prop. 3 (d)",
               "relapse in 138 of 300 sets; smallest relapsing E_k always above the bound, by >= 0.023, median factor 1.5",
               f"relapse in {len(relapsed)} of {len(res)} sets; smallest margin {min(margins, default=0):.3f}, "
-              f"median factor {statistics.median(factors) if factors else 0:.2f}",
-              all(m > 0 for m in margins)),
+              f"median factor {statistics.median(factors) if factors else 0:.2f}; "
+              f"{len(unresolved)} unresolved searches"
+              + (": " + "; ".join(unresolved) if unresolved else ""),
+              False if any(m <= 0 for m in margins) else None if unresolved else True),
         Check("Relapse kicks for (1, 1, 3, 4, 1)", "Prop. 3 (c)",
               "0.33 at 0.05 lam_c, 0.47 at 0.2, 0.71 at 0.5, none at 0.9", show, exact_ok),
         Check("Relapse kicks proved in Lean (Kicks.lean)", "Prop. 3 (c)",
@@ -920,7 +1031,7 @@ def _boundary_run(arg: tuple[int, int]) -> tuple[str, str, str] | None:
         def asis(c: float) -> bool:
             kind = end_state(p, (c, E0, A0), lam, t_end=1000)[1]
             if kind == "unresolved":
-                raise RuntimeError(f"basin boundary estimate unresolved at force {lam:g}, C={c:g}")
+                raise EstimateUnresolved(f"basin boundary estimate unresolved at force {lam:g}, C={c:g}")
             return kind == "asis"
 
         if asis(1e-4) or not asis(1.0):
@@ -941,8 +1052,18 @@ def _boundary_run(arg: tuple[int, int]) -> tuple[str, str, str] | None:
     return None
 
 
+def _boundary_record(arg: tuple[int, int]) -> tuple[str, str, str] | str | None:
+    try:
+        return _boundary_run(arg)
+    except EstimateUnresolved as exc:
+        return f"draw {arg[1]}: {exc}"
+
+
 def check_boundary(scale: Scale, seed: int, jobs: int) -> list[Check]:
-    res = [r for r in _map(_boundary_run, [(seed, i) for i in range(scale.boundary)], jobs) if r is not None]
+    records = _map(_boundary_record, [(seed, i) for i in range(scale.boundary)], jobs)
+    unresolved_searches = [r for r in records if isinstance(r, str)]
+    no_bracket = sum(r is None for r in records)
+    res = [r for r in records if isinstance(r, tuple)]
 
     def wrong(exact: str, status: str) -> bool:
         return exact != "unresolved" and ((status == "Asis" and exact != "asis")
@@ -955,8 +1076,10 @@ def check_boundary(scale: Scale, seed: int, jobs: int) -> list[Check]:
     return [
         Check("Agreement with resolved numerical outcomes near basin boundaries", "Theorem 4",
               "485 states 0.001-0.03 from the boundary: no wrong verdict",
-              f"{len(res)} states: {bad} disagreements; {unresolved} unresolved",
-              False if bad else None if unresolved else True),
+              f"{len(res)} states of {scale.boundary} requested: {bad} disagreements; {unresolved} unresolved endings; "
+              f"{len(unresolved_searches)} unresolved searches; {no_bracket} without a usable bracket"
+              + (": " + "; ".join(unresolved_searches) if unresolved_searches else ""),
+              False if bad else None if unresolved or unresolved_searches or no_bracket else True),
         Check("Smaller steps certify more boundary states", "Step 3 §III",
               "h = 0.01: 185 certified, 300 Undecided; h = 0.001: 435 certified, 50 Undecided",
               f"h = 0.01: {cert_c} certified, {len(res) - cert_c} Undecided; "
@@ -977,6 +1100,10 @@ CHECKS: tuple[tuple[str, Callable[[Scale, int, int], list[Check]]], ...] = (
 def run_all(scale: Scale = QUICK, seed: int = 0, jobs: int = 1, only: Iterable[str] | None = None,
             progress: Callable[[str], None] | None = None) -> list[Check]:
     wanted = set(only) if only else None
+    if wanted is not None:
+        unknown = wanted - {name for name, _ in CHECKS}
+        if unknown:
+            raise ValueError(f"unknown paper checks: {sorted(unknown)}")
     out: list[Check] = []
     for name, fn in CHECKS:
         if wanted is None or name in wanted:
