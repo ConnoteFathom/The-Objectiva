@@ -79,3 +79,28 @@ The exclusions are kept. There is no decay law, no limiting values for E and A, 
 
 - GitHub CI on `cf39787`: the Python shards, the `tests` gate and the GFM link check passed. **Standalone Mathlib verification FAILED** (R22-00).
 - **Verdict: blocked on R22-00 only.** The statement, the composition, the prose and the rules for re-checking evidence are correct. After the one-line fix, a fresh CORE_PASS that includes `critical_boundary_claim006` in the axiom audit would satisfy every condition from review 21. R22-03 item 2 (citing that run in the record) should be done in the same revision.
+
+## Addendum 1 (2026-12-26, revision `be5d8be9b67da2c01d1de35154a7d23ad62b65e0`)
+
+- **The diff.** Compared with `cf39787`, the only change is `lean/Threshold.lean:1568`, which now reads `exact ⟨hb, hl, fun h => hn ((continuous_fst.tendsto _).comp h)⟩`. That fixes R22-00. In [run 51993173084](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/51993173084) every module builds, and the per-module axiom audits run.
+- **The Python shards, the `tests` gate and the GFM link check** all passed on `be5d8be`.
+
+### R22-05: Lean CI still FAILS, now at the environment inventory (BLOCKING)
+
+The run ends with:
+
+```
+Lean verification failed: Threshold: environment-only theorem inventory differs; unclassified=['Threshold.Cube.eq_1'], missing=[]
+Result: FAIL
+```
+
+**Cause.** The existence branch discharges the start-cube hypothesis with `(by norm_num [Cube])`. Unfolding a definition through simp makes Lean generate the equation lemma `Threshold.Cube.eq_1` in the `Threshold` environment. `tools/verify_lean.py` (`reconcile_environment`) requires every theorem in the environment that has no source to match `tools/lean-environment-theorems.json` exactly. That file is pinned to a baseline run (`workflow_run_id` 51089472559, with an artifact SHA) and is marked "Changes require separate review". So this is the audit doing its job: the new proof added a kernel constant that nobody has classified.
+
+**Suggested fixes.** I have not compiled these locally.
+
+1. **Preferred: change the proof, not the baseline.** Prove the cube by anonymous-constructor elaboration, which unfolds `Cube` by whnf and generates no equation lemma. For example:
+   `(by refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> norm_num)`
+   or `(show (0:ℝ) ≤ 1/100 ∧ _ from by norm_num)`. The environment inventory and its pinned provenance then stay untouched.
+2. **Alternative:** add `Threshold.Cube.eq_1` to the `Threshold` list in `tools/lean-environment-theorems.json`. The file already lists similar generated lemmas, such as `Return.exoC.eq_1` and `PathExists.flowF.eq_1`. But the file records a baseline run and artifact hash, so changing it is a baseline revision. Under the Step 6.2 rule for re-checking evidence, it would need its own justification and a regenerated provenance block.
+
+**Effect.** The kernel now accepts the declaration, since the build passes. But the repository's verification gate is not yet green, so the formal-lane promotion criteria are still not met at `be5d8be`. Everything else in this review still holds.
