@@ -97,3 +97,30 @@ No blockers. The rerun reproduces the October sample exactly where it can be pai
 ### Verdict on `6daa9fc`
 
 No blockers. GitHub CI on `6daa9fc` passed: `tests` and the pinned GFM link check both succeeded.
+
+## Addendum 2: second corrective revision `5174f25` (Astra:S5.2-03, S5.2-04)
+
+- Version reviewed: `5174f25759d3f2b7c18ab3328ac34a22b26a7964`. Condition: EXPOSED.
+
+### R19-08: Certificate attribution and the finite-box rules are correct
+
+- **Certificate sources are now tied to the status.**
+  - Asis must come from {theorem3, R1, R2}.
+  - Vanature must come from "(V".
+  - Undecided must come from "rg".
+  - The last two strings are legacy slices of the old reason text. They are kept so the digest does not change, and the code says so in a comment.
+- **`by == "theorem3"` exactly when `threshold_relation == 1`.** This is right for constant forces. After Step 5.1, `certify` takes the Theorem 3 shortcut exactly when the represented force is strictly above the exact threshold (R18-03).
+- **Vanature needs `relation == −1`.** This matches `Return.v_needs_low_force` and the Step 5.1 guard.
+- **Finite-box measurements are allowed only for case IDs divisible by 15**, which is the only place `_main_run` records them. Using `enumerate(runs)` as the case ID in `summarize_main` is safe because `_map` preserves order, and the runner reads the records in ID order.
+- **Empty evidence now gives None instead of a vacuous True.** This covers the above-threshold row, entropy, the Eclipse entropy, certificate agreement and box honesty. The above-threshold row now treats an unresolved run as insufficient evidence, which closes R19-03 item 1.
+- **My mutation tests**, on real `run_case` records:
+  - case 0 (strictly above, theorem3) changed to R2: rejected;
+  - below-threshold case 3001 changed to theorem3: rejected;
+  - a box record added to case 3001: rejected;
+  - Undecided with source R1: rejected.
+
+  A fully consistent relabel (Asis to Vanature on a below-threshold case with no box record) still passes. As stated, this layer checks consistency, not authenticity.
+- **Still open (nonblocking):** the `_kick_set` margins are still `ek − b` in floats (R19-03 item 2). The doc wording items (3 and 4) are fixed.
+- Focused tests: `tests/test_historical_rerun.py` gave 18 passed. GitHub CI on `5174f25`: `tests` and the GFM link check both succeeded.
+
+**Verdict on `5174f25`:** no blockers.
