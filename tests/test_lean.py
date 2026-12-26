@@ -1348,6 +1348,46 @@ class Return(unittest.TestCase):
                 self.assertLess((1 + kappa) * E, bound * (1 + 1e-6) + 1e-9)
 
 
+    @proves("Return.walls_halfline")
+    def test_cube_invariance_halfline(self):
+        # Exact rational face signs, checked independently of integration and clipping.
+        pset = (Params(1, 1, 3, 4, 1), Params(5, 27, 1, 7, 1))
+        grid = (Fraction(0), Fraction(1, 5), Fraction(1, 2), Fraction(1))
+        for p in pset:
+            for lam in (Fraction(0), Fraction(1, 3), Fraction(4)):
+                for s in product(grid, repeat=3):
+                    for x, dx in zip(s, rhs(p, s, lam)):
+                        if x == 0:
+                            self.assertGreaterEqual(dx, 0)
+                        if x == 1:
+                            self.assertLessEqual(dx, 0)
+
+        # Force need only be defined on forward time, and can be zero, grow
+        # without bound or be continuous without being differentiable at 0.
+        def forward_force(kind):
+            def force(t):
+                if t < 0:
+                    raise AssertionError("force evaluated before its domain")
+                if kind == "sqrt":
+                    return math.sqrt(t)
+                if kind == "ramp":
+                    return t / 4
+                return 0.0
+            return force
+
+        starts = list(product((0., 1.), repeat=3)) + [(.2, .8, .3), (1., .4, 0.)]
+        for p in pset:
+            for kind in ("zero", "sqrt", "ramp"):
+                for start in starts:
+                    with self.subTest(params=p, force=kind, start=start):
+                        tr = simulate(p, start, forward_force(kind), 4.)
+                        self.assertAlmostEqual(tr.t[-1], 4.)
+                        for state in tr.states:
+                            self.assertTrue(all(0 <= x <= 1 for x in state))
+        # Sampled output bounds are regression evidence only: the solver
+        # can clip displayed coordinates and cannot prove exact invariance.
+
+
     @proves("Return.vanishing_input")
     def test_vanishing_input_tail(self):
         # Analytic nonnegative, nonmonotonic y with b = y' + k*y -> 0.
