@@ -78,3 +78,36 @@ The CLI label "undecided by linear test" is the right user-facing wording. Astra
 ## Verdict
 
 No blockers. The mathematics matches the equations and the Lean threshold relation. Every stability sign is exact for the represented inputs, and the return shortcut now follows `Return.global_between` exactly. R18-04 is a nonblocking follow-up for the separate rerun.
+
+## Addendum 1: corrective revision `6165ea6` (Astra:S5.1-01, S5.1-02)
+
+- Version reviewed: `6165ea61ed32cfa273f3cdfc2ed85f6cee55354c`. Condition: EXPOSED (prior refs: astra:S5.1-01, astra:S5.1-02, Sol's corrective handoff, Gemini review 18).
+- **I missed both of Astra's findings in review 18.** I checked the classifier and the force shortcut, but not the region predicates that issue the certificates themselves.
+
+### R18-06: The region predicates match Lean exactly and are now evaluated exactly
+
+- **The inequalities match Lean.**
+  - `in_return_r1`: βλ > δ·max(1 − A, E). This matches `Soundness.verdict_r1` (hR1 and hR1').
+  - `in_return_r2`: E < C, αA(1 − E) > γE, and δ(1 − A)(1 − E) ≤ βλ. This matches `verdict_r2`.
+  - `in_no_return`: 0 < C < E, αa₀ < γE, and βλ ≤ δ(1 − a₀)(1 − E), with a₀ = max(A, 1 − E + C). This matches `verdict_v`.
+- **The new `ceil < lc` guard is implied by the mathematics.** `Return.v_needs_low_force` proves that a nonempty V (with C > 0, E ≤ 1, βλ > 0) forces λ below the exact threshold. With exact predicates the guard can never bind, but it is a sound defense in depth.
+- **The n = 0 witness now uses the supplied s₀.** This is more faithful than exp(log C₀): Lean's `lo … 0` is C₀ exactly.
+- **`letgo_rest`** now requires D > 0 (so v > 1/2), λ > 0 (so v < 1) and the exact μ < 0 (so α(1 − v) < γv). These are exactly Split's conditions, and the same signs that `equilibria` uses.
+
+### R18-07: Independent checks pass
+
+- **Astra's two cases.** (6, 5, 5, 1331, 1) at λ = 66 and (4, 1, 3, 49, 1) at λ = 12 both sit exactly at λc, and both now return Undecided.
+- **Random certify runs.** 1,200 runs at the floats on either side of λc and at λc itself, on 400 random parameter sets, gave 0 Vanature certificates at or above the exact threshold. A further 600 runs on starts that lean toward V gave 62 Vanature certificates, all strictly below the threshold.
+- **Region predicates and `letgo_rest`.** I compared them against an independent `Fraction` oracle. `letgo_rest` returns a state exactly when `equilibria` flags the Vanature point stable. 0 mismatches.
+- `tests/test_dynamics.py` and `tests/test_force.py`: 38 passed.
+
+### R18-08: GitHub CI fails on `6165ea6` (BLOCKING, test fixture only)
+
+- **The failure.** CI `tests` fails in `tests.test_lean.Return.test_r2_edge`, with `assertTrue(in_return_r2(p, s0, lam))` evaluating False. I reproduced it locally.
+- **The cause is the fixture, not the code.** `edge_starts` places A on R2's edge using float arithmetic: `while p.delta * (1 - A) * (1 - E) > p.beta * lam: A = nextafter(A, 2)`. A point that is on the edge in rounded arithmetic can be just outside it in exact arithmetic. The exact `in_return_r2` correctly rejects such a point. This is the same class of rounding the amendment fixes.
+- **Suggested fix.** Make the fixture's loop exact: `while Fraction(p.delta) * (1 - Fraction(A)) * (1 - Fraction(E)) > Fraction(p.beta) * Fraction(lam): ...`, with `from fractions import Fraction`. With that one change, the R1 and R2 tests pass locally (6 passed). I reverted my local edit; the fix is Sol's to make.
+- **Other fixtures.** Any other test fixture that places a point on a region edge with float arithmetic should be checked the same way.
+
+### Verdict on `6165ea6`
+
+The mathematics and the code are sound, and both Astra findings are closed within the stated scope. The revision is blocked only on R18-08, the test fixture. The PR should not merge until CI is green.
