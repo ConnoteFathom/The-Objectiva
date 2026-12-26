@@ -1565,6 +1565,6 @@ theorem critical_boundary_claim006 :
   · intro C E A hp
     obtain ⟨hc, he, ha, hC, hE, hA⟩ := hp
     obtain ⟨hb, hl, hn⟩ := Return.critical_boundary C E A hC hE hA hc he ha
-    exact ⟨hb, hl, fun h => hn h.fst⟩
+    exact ⟨hb, hl, fun h => hn ((continuous_fst.tendsto _).comp h)⟩
 
 end Threshold
