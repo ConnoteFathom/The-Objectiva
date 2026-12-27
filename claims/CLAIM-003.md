@@ -5,14 +5,14 @@
 - Paper identity: Git blob `327ead407623296f28d448b8ceac5f4084cfc884`; archive version DOI unverified (see [provenance](README.md#source-provenance-and-review-snapshots)).
 - In the first version: unassessed; pre-Lean edition not compared.
 - Claim type: Mathematical threshold formula within the model.
-- Status: PROPOSED (ledger entry).
+- Status: FORMALLY VERIFIED (proposed promotion, conditional on fresh CI, independent reviews and maintainer acceptance).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
 - Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-003, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-03–R1-05, astra:R1-07). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: Full claim unestablished in Lean. The exact root and branch ingredients have audited leads; full convergence and nonlinear stability inherit CLAIM-002's obligations. Equality is outside the original strict-force claim; Steps 4.4–4.4c verify scoped separate critical results below. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
+- Formal verification status: Proposed promotion of the strict-force claim only. See [Step 6.6](../docs/STEP6_CLAIM003_THRESHOLD.md). The new combined declaration names the exact two-branch threshold, proves its root/sign characterization, and composes the accepted CLAIM-002 nonlinear stability and global-return declarations. Fresh repository-wide Lean/axiom/environment reconciliation and independent correspondence review are required before acceptance. Equality results remain separate, scoped supplements. CLAIM-002 was accepted with [CORE_PASS run 52039177759](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/52039177759); this is dependency provenance, not fresh compilation of Claim003.
 - Empirical status: Unestablished for people. This record covers the model-internal formula; a measurable threshold in real data is a separate hypothesis.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Claim status remains PROPOSED.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Promotion candidate only; final status decision remains the maintainer’s.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (formula and paraphrase)
@@ -58,6 +58,13 @@ force scale. This record does not claim a universal numerical threshold.
 
 | Claim part | Lean declaration | Hypotheses relative to claim | What is established / what is not covered |
 | --- | --- | --- | --- |
+| Exact threshold bounds | [`Claim003.critical_force_bounds`](../lean/Claim003.lean#L24) | Positive rates | Positive threshold, no greater than quarter force. |
+| At the threshold: largest root | [`Claim003.critical_root`](../lean/Claim003.lean#L63) | Positive rates | Transverse-zero root for α>γ, collision at 1/2 for α≤γ; no stability claim at equality. |
+| Strict upper-root characterization | [`Claim003.upper_root_iff_subcritical`](../lean/Claim003.lean#L94) | Positive rates and constant force | Distinct upper root with negative transverse coefficient exactly for λ<λc. |
+| Combined strict claim (promotion candidate) | [`Claim003.claim003_critical_force`](../lean/Claim003.lean#L116) | Positive constants; constant force; forward half-line solution class | Existence and every-path convergence above; Asis stable at any positive force and upper Vanature relatively exponentially stable below. |
+| Separate equality supplement: α>γ | [`Claim003.critical_return_high`](../lean/Claim003.lean#L155) | Full-derivative forward paths, positive-C cube start | Existence and universal Asis convergence at equality for this regime. |
+| Separate equality supplement: α<γ | [`Claim003.critical_lower_example`](../lean/Claim003.lean#L179) | Fixed CLAIM-006 parameters and initial state | Named threshold is 1; existence, finite positivity, C bound and non-return. |
+| Separate equality supplement: α=γ | [`Claim003.critical_equal_pair`](../lean/Claim003.lean#L194) | Fixed (8,1,8,4,1); reflected starts indexed by s≥0 | Named threshold is 1; existence of two families with distinct full-vector limits. |
 | Upper-root existence and force bound | [`Regions.letgo_needs_quarter`](../lean/Regions.lean#L104), [`Regions.letgo_level_root`](../lean/Regions.lean#L109) | Weaker algebraic premises for these subclaims | Necessary quarter bound and explicit root equation. |
 | α>γ branch and sign | [`LetGo.letgo_trap_iff`](../lean/LetGo.lean#L42), [`Timescales.mu_threshold`](../lean/Timescales.lean#L461), [`Transition.exchange_at_lc`](../lean/Transition.lean#L413) | Stronger: α>γ; upper root/rest conditions for sign | Strict transverse sign and zero crossing with nonzero derivative. Does not classify the full nonlinear bifurcation at α=γ. |
 | α≤γ branch and sign | [`Regions.letgo_trap_small_alpha`](../lean/Regions.lean#L123), [`Transition.letgo_charpoly`](../lean/Transition.lean#L331) | Different auxiliary bounds and factorization | At strict subcritical force the upper root is >1/2; prove strict negativity using both factors. |
@@ -104,8 +111,7 @@ require accuracy near the boundary. Changing force units changes the number
 
 ## Outstanding work
 
-Complete the two-branch theorem assembly with CLAIM-002 and a pinned Lean
-build. Keep the α<γ boundary example in CLAIM-006. Separately examine the
+The Step 6.6 candidate completes the two-branch theorem assembly with CLAIM-002; a fresh pinned repository build and independent examination remain required for promotion. Keep the α<γ boundary example in CLAIM-006. Separately examine the
 α=γ double-zero equilibrium: specialize the characteristic polynomial in
 Lean and investigate the nonlinear normal form and equality behavior. No
 classification follows from the double zero alone. The [Step 4.4 verified at 65c32ff](../docs/STEP4_EQUAL_CRITICAL.md)
@@ -118,7 +124,7 @@ non-return limit; six new declarations passed CORE_PASS at 7739bc4 and
 independent review, and PR #271 merged. Step 4.4c investigates Astra:S4.4-03
 with the verified [exact critical asymptotics](../docs/STEP4_CRITICAL_ASYMPTOTICS.md);
 its four new declarations passed compilation, axiom audits and independent review (PR #273 accepted). General
-parameter classification, full normal form and Astra:R1-07 remain open. Keep empirical
+parameter classification and full normal form remain open. Astra:R1-07 was resolved in accepted Step 5.1 (PR #278); exact force comparisons replace rounded decisions. Keep empirical
 specification and data in CLAIM-005.
 
 ## Revision history
@@ -138,3 +144,5 @@ or its status (PR 244, since merged).
 2026-12-21 — Maintainer accepted PR #271 at 7739bc4 after PR #272; Lean CORE_PASS (50946984215), Python 793/793 (50946984198), all three reviewing seats approved and Astra independently compiled/audited six declarations. Accepted main d5a3d1bf259319bd023cff9d48d739778793eab2. Step 4.4c proposed (four new proof candidates); no canonical status change.
 
 2026-12-22 — Evidence reconciliation (Step 4.5): Step 4.4c exact critical asymptotics, PR #273, pinned `de2b1bab701f3317bfecc450c90bfd2b6cd8b8b6`, [Lean verification run 50974313330](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/50974313330): 4 new declarations accepted in the scoped construction. The previously pending evidence is recorded as passed; canonical PROPOSED status, empirical status and originality are unchanged.
+
+2026-12-27 — Step 6.6 proposed strict-scope formal promotion, using a named threshold in a new leaf module and the accepted CLAIM-002 theorem ingredients. Equality supplements are separately stated; no empirical, originality or paper-adoption decision is made.
