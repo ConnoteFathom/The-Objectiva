@@ -7314,6 +7314,60 @@ class Claim003(unittest.TestCase):
             self.assertEqual(starts[0][0],starts[1][0])
 
 
+class Claim003Sharp(unittest.TestCase):
+    """Algebraic witnesses for sharpness; simulations are illustrations only."""
+
+    @proves("Claim003Sharp.subcritical_counterexample")
+    def test_subcritical_counterexample(self):
+        F = Fraction
+        for alpha, gamma in ((3,1),(1,1),(1,3),(11,4),(4,11),
+                             (1+F(1,10**40),1),(1,1+F(1,10**40))):
+            p = Params(alpha,1,gamma,4,1)
+            q = max(F(1,2),F(alpha)/(alpha+gamma))
+            for n in (1,4,12,40):
+                v = q+(1-q)/10**n
+                lam = 4*v*(1-v)
+                self.assertEqual(threshold_relation(p,lam),-1)
+                self.assertLess(alpha*(1-v),gamma*v)
+                b,d,R,rate = Claim002._vanature_constants(p,v)
+                c = min(d*R/2,F(1,2))
+                self.assertTrue(0<c<1 and 0<v<1 and 0<1-v<1)
+                self.assertGreater(rate,0)
+                self.assertLess(c,d*R)
+        # Selected finite numerical trajectories only: not an exact limit
+        # proof, and displayed cube membership can result from clipping.
+        for alpha,gamma,v in ((3,1,F(7,8)),(1,1,F(3,4)),(1,3,F(3,4))):
+            p = Params(alpha,1,gamma,4,1)
+            b,d,R,rate = Claim002._vanature_constants(p,v)
+            c = min(d*R/2,F(1,2))
+            tr = simulate(p,(float(c),float(v),float(1-v)),float(4*v*(1-v)),300)
+            for x,y in zip(tr.final,(0,float(v),float(1-v))):
+                self.assertAlmostEqual(x,y,delta=2e-7)
+            self.assertLess(tr.final[0],.5)
+
+    @proves("Claim003Sharp.guaranteed_force_bounds", "Claim003Sharp.critical_force_sharp")
+    def test_sharp_lower_bound(self):
+        F = Fraction
+        for alpha,gamma in ((3,1),(1,1),(1,3),(11,4),(4,11)):
+            for beta,delta in ((1,4),(5,1331),(7,19)):
+                p = Params(alpha,beta,gamma,delta,1)
+                lc = critical_force_exact(p)
+                self.assertGreater(lc,0)
+                self.assertEqual(threshold_relation(p,lc+1),1)
+                for gap in (lc/2,F(1,10**6),F(1,10**40)):
+                    self.assertEqual(threshold_relation(p,lc+gap),1)
+                    if 0<lc-gap:
+                        self.assertEqual(threshold_relation(p,lc-gap),-1)
+                    # Every proposed greater lower bound b has an interior
+                    # witness m in the guaranteed open ray strictly below b.
+                    b = lc+gap
+                    m = (lc+b)/2
+                    self.assertTrue(lc<m<b)
+                    self.assertEqual(threshold_relation(p,m),1)
+                # Equality is deliberately not classified by the infimum test.
+                self.assertEqual(threshold_relation(p,lc),0)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
