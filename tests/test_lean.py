@@ -7368,6 +7368,62 @@ class Claim003Sharp(unittest.TestCase):
                 self.assertEqual(threshold_relation(p,lc),0)
 
 
+class Claim003Endpoint(unittest.TestCase):
+    """Exact threshold arithmetic and finite examples, not set membership proofs."""
+
+    @proves("Claim003Endpoint.high_closed")
+    def test_high_closed(self):
+        F = Fraction
+        for alpha,gamma in ((3,1),(11,4),(1+F(1,10**40),1)):
+            for beta,delta in ((1,4),(5,1331),(7,19)):
+                p = Params(alpha,beta,gamma,delta,1)
+                lc = critical_force_exact(p)
+                q = F(alpha)/(alpha+gamma)
+                self.assertGreater(lc,0)
+                self.assertTrue(F(1,2)<q<1)
+                self.assertEqual(delta*q*(1-q),beta*lc)
+                self.assertEqual(alpha*(1-q),gamma*q)
+                self.assertEqual(threshold_relation(p,lc),0)
+                self.assertEqual(threshold_relation(p,lc+F(1,10**40)),1)
+                self.assertEqual(threshold_relation(p,lc-lc/10**40),-1)
+        # Exact scalar example of the representative construction. The old
+        # negative-time values are deliberately discontinuous at zero.
+        f = lambda t: 7 if t<0 else F(1,3)+2*t+t*t
+        g = lambda t: f(0)+2*t if t<0 else f(t)
+        for h in (F(1,2),F(1,10**10),F(1,10**40)):
+            self.assertEqual(g(h),f(h))
+            self.assertEqual((g(-h)-g(0))/(-h),2)
+            self.assertEqual((g(h)-g(0))/h,2+h)
+            self.assertNotEqual(g(-h),f(-h))
+        self.assertEqual(g(0),f(0))
+        # Numerical illustration at one critical force; does not establish
+        # every-path convergence or the endpoint conversion.
+        tr = simulate(Params(3,1,1,4,1),(.8,.2,.8),.75,100)
+        for x,y in zip(tr.final,(1,0,1)):
+            self.assertAlmostEqual(x,y,delta=1e-6)
+
+    @proves("Claim003Endpoint.low_open", "Claim003Endpoint.equal_open")
+    def test_open_examples(self):
+        F = Fraction
+        low = Params(1,1,3,4,1)
+        equal = Params(8,1,8,4,1)
+        for p in (low,equal):
+            self.assertEqual(critical_force_exact(p),1)
+            self.assertEqual(threshold_relation(p,F(1)),0)
+            self.assertEqual(threshold_relation(p,F(1)+F(1,10**40)),1)
+        q = F(1,10)
+        low_start = (F(1,100),F(3,5),F(2,5))
+        equal_start = (q*q,F(1,2)+q,F(1,2)-q)
+        self.assertEqual(low_start,equal_start)
+        for p,start in ((low,low_start),(equal,equal_start)):
+            self.assertTrue(all(0<x<1 for x in start))
+            # A finite illustration at the fixed example, not a certificate
+            # of an asymptotic conclusion or a claim about other parameters.
+            tr = simulate(p,tuple(map(float,start)),1.,200)
+            self.assertLess(tr.final[0],.01)
+            self.assertLess(tr.final[0],.5)
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
