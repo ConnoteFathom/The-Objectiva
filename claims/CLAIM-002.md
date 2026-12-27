@@ -5,14 +5,14 @@
 - Paper identity: Git blob `327ead407623296f28d448b8ceac5f4084cfc884`; archive version DOI unverified (see [provenance](README.md#source-provenance-and-review-snapshots)).
 - In the first version: unassessed; pre-Lean edition not compared.
 - Claim type: Mathematical theorem (dynamical systems).
-- Status: FORMALLY VERIFIED (proposed promotion, effective only after fresh repository verification, independent review and maintainer acceptance; otherwise PROPOSED).
+- Status: FORMALLY VERIFIED (within the four stated single-cell assertions; accepted 2026-12-26 ET).
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
 - Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-002, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-03, astra:R1-04, astra:R1-07). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: Step 6.5a was accepted with [CORE_PASS run 52031866628](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/52031866628) at `92a764b31dc43804bb5e85aebf973fa8070de2d5` (PR #294 merged at `9df32cc530ae6bff05f30d6e3ac3ceb00fc70d10`; reviews PR #295). Step 6.5b proves upper-root relative nonlinear exponential stability and positive-C distinct outcomes, and combines all four recorded assertions in Claim002.claim002_theorem3. Proposed promotion requires fresh repository CI/axiom audit, independent review and maintainer acceptance. See [Step 6.5b](../docs/STEP6_CLAIM002_VANATURE.md).
+- Formal verification status: Step 6.5a was accepted with [CORE_PASS run 52031866628](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/52031866628) at `92a764b31dc43804bb5e85aebf973fa8070de2d5` (PR #294 merged at `9df32cc530ae6bff05f30d6e3ac3ceb00fc70d10`; reviews PR #295). Step 6.5b proves upper-root relative nonlinear exponential stability and positive-C distinct outcomes, and combines all four recorded assertions in Claim002.claim002_theorem3. [CORE_PASS run 52039177759](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/52039177759) at `613a963a5124d442fcc9f62ee1ca00a0cbe16373` passed; all tests and rendered-link checks passed. [Claude review 27](../reviews/2026-12-27-claude-review-27.md), [Gemini review 27](../reviews/2026-12-27-gemini-review-27.md), and Astra's maintainer-relayed Step 6.5b examination approved the exact revision. Review records PR #297 merged at `7d9cc79b1897b909cc541f2e78aae32140b766e3`; promotion PR #296 merged with the author's acceptance at `219b7c71547301bdb413ab423be8b34b8325884a`. See [Step 6.5b](../docs/STEP6_CLAIM002_VANATURE.md). Step 6.5c proposes a supplementary interior-pair consequence in a separate leaf module; it is not needed for the accepted promotion and awaits fresh CI and independent review.
 - Empirical status: Human applicability unestablished; test trajectories in the model are numerical evidence only.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 6.5a did not promote the composite. Step 6.5b proposes formal promotion only; broader canonical inclusion is not decided.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 6.5a did not promote the composite. Step 6.5b formal promotion was accepted; broader canonical inclusion is not decided.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -74,8 +74,9 @@ Theorem 3 uses the order C increasing, E decreasing, A increasing.
 | 3: moving-force return (Step 6.5a) | [`Claim002.moving_force_return`](../lean/Claim002.lean#L262) | Continuous forward force, lambda(t) ≥ lambda0, beta*lambda0 > delta/4; positive initial C | Existence and every-path product-space limit. Force is extended to the left only for the proof. |
 | 4: larger root and strict transverse coefficient | [`Claim002.upper_root`](../lean/Claim002.lean#L319) | Exact strict subcritical force, positive parameters | The larger root lies strictly between 1/2 and 1; alpha(1-v) < gamma v. |
 | 4: nonlinear upper Vanature stability | [`Claim002.vanature_local_exp`](../lean/Claim002.lean#L612) | Both coupling regimes, positive force strictly below critical; relative L1 neighborhood | Rest and uniform local exponential bound for every nearby admissible path, with existence; no linearization-only inference. |
-| 4: dependence on initial state | [`Claim002.subcritical_distinct_outcomes`](../lean/Claim002.lean#L765) | Same strict subcritical assumptions | Two positive-C starts at the same force; existence and every-path limits to Asis and upper Vanature, respectively. |
-| 1–4: combined promotion candidate | [`Claim002.claim002_theorem3`](../lean/Claim002.lean#L837) | All four assertions with their separate explicit hypotheses | One combined declaration, including initial-state dependence and nonvacuity. |
+| 4: dependence on initial state | [`Claim002.subcritical_distinct_outcomes`](../lean/Claim002.lean#L765) | Same strict subcritical assumptions | At the same force, the Asis rest itself and a positive-C start near upper Vanature; existence and every-path limits to Asis and upper Vanature, respectively. |
+| 1–4: accepted combined theorem | [`Claim002.claim002_theorem3`](../lean/Claim002.lean#L837) | All four assertions with their separate explicit hypotheses | One combined declaration, including initial-state dependence and nonvacuity. |
+| Supplement: interior starts (Step 6.5c candidate) | [`Claim002Interior.interior_pair`](../lean/Claim002Interior.lean#L41) | Same positive parameters and positive strictly subcritical force | Both starts strictly interior and distinct from their destinations; existence and every-path limits. Does not classify basin geometry. |
 
 ## Round 1 findings and obligations
 
@@ -107,8 +108,8 @@ extrapolated to that assertion.
 
 ## Outstanding work
 
-Step 6.5b supplies all four assertions. Fresh repository CI and independent
-review are required before promotion. Keep persistent-Eclipse, general
+Step 6.5b supplies all four accepted assertions. The Step 6.5c supplement
+requires its own fresh CI and independent review. Keep persistent-Eclipse, general
 subcritical convergence, critical-equality, empirical and originality
 questions separate. CLAIM-006 remains formally verified within its
 particular example. Claude:R26-05 (shared half-line refactor) is deferred
@@ -127,3 +128,5 @@ or its status (PR 244, since merged).
 2026-12-26 — Step 6.5a: explicit first-three assertion composition, no status change. See [construction notes](../docs/STEP6_CLAIM002_RETURN.md).
 
 2026-12-26 — Step 6.5b candidate: nonlinear upper Vanature stability and initial-state dependence; combined four-assertion declaration; formal promotion proposed, conditional on fresh CI and acceptance.
+
+2026-12-26 — Step 6.5b accepted (PRs #297 and #296); fourth ledger claim formally verified. Step 6.5c candidate records the stronger interior-pair example (Astra:S6.5b-01) without changing the accepted theorem.
