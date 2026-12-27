@@ -22,7 +22,7 @@ and [review rules](../reviews/README.md).
 
 CLAIM-005 remains PROPOSED. CLAIM-006 was originally PROPOSED and became the first FORMALLY VERIFIED ledger claim upon the maintainer's acceptance of Step 6.2 on 2026-12-26 ET. CLAIM-004 became the second FORMALLY VERIFIED ledger claim upon the maintainer's acceptance and merger of PRs #289 and #288. Ledger promotion does not authorize empirical experiments or adoption of new theorems into the paper.
 
-CLAIM-001 received maintainer acceptance as the third formal promotion on 2026-12-26 ET (Step 6.4). The separate leaf-module migration is subject to fresh verification and independent review.
+CLAIM-001 received maintainer acceptance as the third formal promotion on 2026-12-26 ET (Step 6.4). The leaf-module migration and knot example passed fresh verification and independent review (PRs #293 and #292).
 
 ## Step 6.1 promotion examination
 

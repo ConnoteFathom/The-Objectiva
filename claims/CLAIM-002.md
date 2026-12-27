@@ -9,10 +9,10 @@
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
 - Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-002, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-03, astra:R1-04, astra:R1-07). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: Full claim unestablished in Lean. The audit covers equilibrium algebra, spectral signs and several trajectory estimates. Nonlinear upper-Vanature neighborhood stability and explicit theorem assembly remain open. Astra's independent partial build and axiom audit are reported in [the ledger audit summary](README.md#reported-formal-audit-round-1); no new Lean run in this revision.
+- Formal verification status: Full claim remains PROPOSED. Step 6.5a supplies explicit candidate declarations for the first three assertions (local exponential Asis stability, strict constant-force return and moving-force return). Local pinned Lean compilation and environment reconciliation passed; fresh CI and independent review are required. Relative local exponential stability of the upper Vanature equilibrium for both branches remains open.
 - Empirical status: Human applicability unestablished; test trajectories in the model are numerical evidence only.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Claim status remains PROPOSED; addendum pending merge.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Claim status remains PROPOSED; Step 6.5a does not promote the composite.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -67,6 +67,11 @@ Theorem 3 uses the order C increasing, E decreasing, A increasing.
 | 3: moving-force convergence | [`Return.global_quarter_t`](../lean/Return.lean#L1776) | Same bound on t≥0 after extension; stronger whole-real-line continuity and bound | Separate decay estimates for C, E and A along an assumed path. Formalize extension and moving-force existence as in CLAIM-004. |
 | 4: upper Vanature eigenvalues | [`Transition.letgo_charpoly`](../lean/Transition.lean#L331), [`Transition.letgo_stable_below`](../lean/Transition.lean#L373), [`Regions.letgo_trap_small_alpha`](../lean/Regions.lean#L123) | Different (factorization); stronger α>γ for strict spectral result; small-α lemma concludes ≤0 only | Under α≤γ and strict subcritical force, E₂>1/2 gives a strict negative transverse eigenvalue, and block trace/determinant provide the other signs. Need formal composition plus nonlinear neighborhood stability for both branches. |
 | 4: distinct outcomes | [`Transition.bistable`](../lean/Transition.lean#L696) | Same strict branch inequalities; different conclusion | Constructs positive-C loss-start data and sufficiently small kick recovery estimates for paths; not itself local exponential stability of every nearby start. |
+| 1–3: nonvacuity | [`Claim002.forward_exists`](../lean/Claim002.lean#L27) | All paper rate, force and initial cube assumptions, with weaker nonnegative-rate hypotheses | Every start has a forward solution with a one-sided derivative at zero. |
+| 1: exponential stability (Step 6.5a candidate) | [`Claim002.asis_local_exp`](../lean/Claim002.lean#L103) | All positive rates and constant positive force; relative initial L1 neighborhood in the cube | Asis rest; uniform positive r,M,s with existence and every-path L1 exponential bound. No later cube assumption. |
+| 2: exact threshold conversion | [`Claim002.above_critical_inequalities`](../lean/Claim002.lean#L209) | Exact published two-branch critical force, positive rates and strict above threshold | Derives both Return.global_between inequalities, including the quarter condition for alpha ≤ gamma. |
+| 2: global return (Step 6.5a candidate) | [`Claim002.supercritical_return`](../lean/Claim002.lean#L233) | Constant force strictly above the exact critical force; positive initial C | Existence and every-path product-space limit to Asis; handles K=0 through Threshold.home_of_W. |
+| 3: moving-force return (Step 6.5a candidate) | [`Claim002.moving_force_return`](../lean/Claim002.lean#L262) | Continuous forward force, lambda(t) ≥ lambda0, beta*lambda0 > delta/4; positive initial C | Existence and every-path product-space limit. Force is extended to the left only for the proof. |
 
 ## Round 1 findings and obligations
 
@@ -98,10 +103,12 @@ extrapolated to that assertion.
 
 ## Outstanding work
 
-Make the reported audit reproducible in the repository; assemble the local
-nonlinear stability results, including α≤γ, and moving-force existence and
-extension. Preserve separate persistent-Eclipse and general subcritical
-questions; the equality counterexample is proposed in CLAIM-006.
+Step 6.5a addresses the first three assertions, including nonvacuity and
+forward-only forcing. Fresh CI and independent examination are required.
+Item 4 still requires nonlinear local exponential upper-Vanature stability
+for both coupling regimes, with the exact upper-root hypotheses. Preserve
+separate persistent-Eclipse, general subcritical and critical-equality
+questions. CLAIM-006 is formally verified within its particular example.
 
 ## Revision history
 
@@ -112,3 +119,5 @@ references and exact-scope formal mapping; no change to the claim statement
 or its status (PR 244, since merged).
 
 2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.
+
+2026-12-26 — Step 6.5a candidate: explicit first-three assertion composition, no status change. See [construction notes](../docs/STEP6_CLAIM002_RETURN.md).

@@ -247,7 +247,9 @@ head 649539c5fab6491e04a417e93599c3bae36ca417, tested merge 178ae7635d2e36871a8a
 Step 6.4 addendum proposes registering the new leaf module `Claim001` with
 an empty exception list. The baseline artifact predates this module. None
 of the 503 exception names is added, removed or reassigned; the new module
-must pass fresh reconciliation.
+must pass fresh reconciliation. Step 6.5a similarly registers Claim002
+with zero environment-only exceptions; the original 503 names remain
+unchanged and the old artifact predates both roots.
 The initial list is proposed for independent review, not a proof that every
 entry is compiler-generated. Both new and missing environment-only theorem
 names fail the full audit. Intentional changes, including generated names
