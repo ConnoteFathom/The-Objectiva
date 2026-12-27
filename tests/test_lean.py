@@ -4893,7 +4893,7 @@ class Claim001(unittest.TestCase):
 
 
 class Claim002(unittest.TestCase):
-    """Theorem 3, first three assertions; numerical mirrors are not proofs."""
+    """Theorem 3, all four assertions; numerical mirrors are not proofs."""
 
     @proves("Claim002.forward_exists")
     def test_forward_exists(self):
@@ -4974,6 +4974,96 @@ class Claim002(unittest.TestCase):
             tr = simulate(p, start, force, 160)
             for x,y in zip(tr.final,(1,0,1)):
                 self.assertAlmostEqual(x,y,delta=1e-7)
+
+
+    @proves("Claim002.upper_root")
+    def test_upper_root(self):
+        # Rational roots arbitrarily near the fold or transverse boundary.
+        F = Fraction
+        for alpha, gamma in ((3,1),(1,1),(1,3),(11,4),(4,11)):
+            beta, delta = 7, 13
+            boundary = max(F(1,2), F(alpha,alpha+gamma))
+            for n in (1, 4, 12, 40):
+                v = boundary+(1-boundary)/10**n
+                lam = F(delta,beta)*v*(1-v)
+                p = Params(alpha,beta,gamma,delta,1)
+                self.assertLess(lam,critical_force_exact(p))
+                self.assertGreater(v,F(1,2))
+                self.assertLess(v,1)
+                self.assertEqual(delta*v*(1-v),beta*lam)
+                self.assertLess(alpha*(1-v),gamma*v)
+                self.assertLess(1-v,v)
+
+    @staticmethod
+    def _vanature_constants(p,v):
+        b = 1/(2*(1-v))
+        d = min(1,(b-1)/2)
+        mu = p.gamma*v-p.alpha*(1-v)
+        Rmax = min(v/4,(v-Fraction(1,2))/(2*b),mu/(2*(p.alpha*b+p.gamma)))
+        rate = min(mu/4,p.delta*v*(v-Fraction(1,2))/8,p.eta*(b-1-d)/(2*b))
+        return b,d,Rmax,rate
+
+    @proves("Claim002.vanature_local_exp")
+    def test_vanature_local_exp(self):
+        # Exact rational inward walls; ordinary numerical trajectories are
+        # supplementary, not a rigorous enclosure of integration error.
+        F = Fraction
+        for alpha,gamma,v in ((3,1,F(4,5)),(1,1,F(7,10)),(1,3,F(3,5)),
+                              (3,1,F(3,4)+F(1,10**12)),
+                              (1,1,F(1,2)+F(1,10**12))):
+            p = Params(alpha,1,gamma,4,1)
+            lam = 4*v*(1-v)
+            # Keep this wall oracle in rational arithmetic.
+            b = 1/(2*(1-v))
+            d = min(F(1),(b-1)/2)
+            mu = gamma*v-alpha*(1-v)
+            R = min(v/4,(v-F(1,2))/(2*b),mu/(2*(alpha*b+gamma)))
+            rate = min(mu/4,4*v*(v-F(1,2))/8,(b-1-d)/(2*b))
+            self.assertGreater(R*rate,0)
+            for q in (R,R/10,R/10**6):
+                for c in (F(0),d*q):
+                    for x in (-q,q):
+                        for y in (-b*q,b*q):
+                            e,a = v+x,1-v+y
+                            self.assertLess(c,e)
+                            self.assertTrue(all(0<=z<=1 for z in (c,e,a)))
+                            dc = alpha*a*c*(1-c)-gamma*e*c
+                            de = -lam*e+4*(1-a)*(1-e)*e
+                            da = 1-max(e-c,0)-a
+                            if c == d*q:
+                                self.assertGreater(-d*rate*q-dc,0)
+                            self.assertGreater(-2*rate*q*q-2*x*de,0)
+                            self.assertGreater(-2*rate*(b*q)**2-2*y*da,0)
+            if R < F(1,10**9):
+                continue  # exact wall test above covers near-degenerate cases
+            vf = float(v)
+            radius = float(d*R)
+            M = float((d+1+b)/d)
+            for scale in (1,.01):
+                start = (radius*scale/4,vf+radius*scale/5,1-vf-radius*scale/6)
+                initial = abs(start[0])+abs(start[1]-vf)+abs(start[2]-(1-vf))
+                self.assertLess(initial,radius)
+                tr = simulate(p,start,float(lam),25)
+                for t,(c,e,a) in zip(tr.t,tr.states):
+                    err = abs(c)+abs(e-vf)+abs(a-(1-vf))
+                    self.assertLessEqual(err,M*initial*math.exp(-float(rate)*t)+2e-9)
+
+    @proves("Claim002.subcritical_distinct_outcomes", "Claim002.claim002_theorem3")
+    def test_subcritical_distinct_outcomes(self):
+        # At identical force and positive-C starts, both attracting outcomes
+        # occur. The composed theorem also includes the earlier three parts,
+        # exercised by their separate mirrors in this class.
+        for alpha,gamma,v in ((3,1,.85),(1,1,.7),(1,3,.7)):
+            p = Params(alpha,1,gamma,4,1)
+            lam = 4*v*(1-v)
+            self.assertEqual(threshold_relation(p,lam),-1)
+            b,d,R,rate = self._vanature_constants(p,v)
+            c = min(d*R/2,.5)
+            self.assertGreater(c,0)
+            for start,target in (((1,0,1),(1,0,1)),((c,v,1-v),(0,v,1-v))):
+                tr = simulate(p,start,lam,300)
+                for x,y in zip(tr.final,target):
+                    self.assertAlmostEqual(x,y,delta=2e-7)
 
 
 class Threshold(unittest.TestCase):

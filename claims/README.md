@@ -9,7 +9,7 @@ and [review rules](../reviews/README.md).
 | ID | Source in The Exonegalysis | Question |
 | --- | --- | --- |
 | [CLAIM-001](CLAIM-001.md) | Step 2, Theorem 2 | Non-erasure and resolution under external decay (FORMALLY VERIFIED within stated assumptions) |
-| [CLAIM-002](CLAIM-002.md) | Step 3, Theorem 3 | Stability, convergence and end states |
+| [CLAIM-002](CLAIM-002.md) | Step 3, Theorem 3 | Stability, convergence and end states (formal promotion candidate, subject to verification and acceptance) |
 | [CLAIM-003](CLAIM-003.md) | Step 3, Theorem 3 and upper Vanature-root analysis | Critical force |
 | [CLAIM-004](CLAIM-004.md) | Step 3, I, Proposition 1 | Invariance of the unit cube (FORMALLY VERIFIED within stated assumptions) |
 
