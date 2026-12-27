@@ -244,6 +244,10 @@ The versioned `tools/lean-environment-theorems.json` lists the exact 503
 previously environment-only theorem names by standalone module from the
 digest-verified CORE_PASS artifact of run 51089472559 (artifact 17563646289;
 head 649539c5fab6491e04a417e93599c3bae36ca417, tested merge 178ae7635d2e36871a8a7b1d1e34cf4159e65250).
+Step 6.4 addendum proposes registering the new leaf module `Claim001` with
+an empty exception list. The baseline artifact predates this module. None
+of the 503 exception names is added, removed or reassigned; the new module
+must pass fresh reconciliation.
 The initial list is proposed for independent review, not a proof that every
 entry is compiler-generated. Both new and missing environment-only theorem
 names fail the full audit. Intentional changes, including generated names

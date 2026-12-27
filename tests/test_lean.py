@@ -4785,15 +4785,10 @@ class NoLoopWeak(unittest.TestCase):
             self.assertLess(max(map(abs, f)), 1e-5, (lam, x))
 
 
-class Threshold(unittest.TestCase):
-    """Threshold.lean: the threshold curve. A start (C, E, A) comes home exactly when C is above
-    thr(E, A); thr rises with E, falls with A, is 0 at and above lambda_c and above 0 somewhere
-    below it, and lies between the R2 and no-return bounds."""
+class Claim001(unittest.TestCase):
+    """Fixed-profile Theorem 2 and the finite-time knot example."""
 
-    P = DEFAULTS
-    lamc = lambda_c(DEFAULTS)
-
-    @proves("Threshold.fixed_profile_realization")
+    @proves("Claim001.fixed_profile_realization")
     def test_fixed_profile_realization(self):
         # A finite exact probability space, including a positive profile
         # at a null point. Pointwise and essential support are different.
@@ -4821,7 +4816,7 @@ class Threshold(unittest.TestCase):
         self.assertEqual(mass(tuple(abs(x-y) for x, y in zip(phi, other))), 0)
         self.assertNotEqual(support(phi), support(other))
 
-    @proves("Threshold.external_decay_halfline")
+    @proves("Claim001.external_decay_halfline")
     def test_external_decay_halfline(self):
         # Exact logistic special case, C=e^t/(3+e^t), E=0, A=1.
         # Evaluate at t=log(z), so the coordinate and derivative are rational.
@@ -4843,7 +4838,7 @@ class Threshold(unittest.TestCase):
             self.assertEqual(a, 1)
         # This numerical sample is not a proof of the half-line theorem.
 
-    @proves("Threshold.external_decay_claim001")
+    @proves("Claim001.external_decay_claim001")
     def test_external_decay_claim001(self):
         # On a normalized finite fixed profile, positive scalar samples have
         # unchanged internal support even below the floating-point display floor.
@@ -4874,6 +4869,36 @@ class Threshold(unittest.TestCase):
         self.assertEqual(verdict.told_false(), set())
         self.assertEqual(verdict.knot_set(), set())
         self.assertEqual([verdict[i] for i in range(len(phi))], [N, T, T, T])
+
+    @proves("Claim001.knots_persist_until_limit")
+    def test_knots_persist_until_limit(self):
+        # Exact differential comparison on sampled rational cube points.
+        p = Params(1, 1, 1, 1, 1)
+        grid = tuple(Fraction(i, 8) for i in range(9))
+        for e in grid:
+            for a in grid:
+                ed = rhs(p, (Fraction(1, 2), e, a), Fraction(2))[1]
+                self.assertLessEqual(-2*e, ed)
+                self.assertLessEqual(ed, -e)
+        # Numerical illustration, not the universal finite-time proof.
+        tr = simulate(p, (1, 1, 1), 2, 20)
+        for c, e, a in tr.states:
+            self.assertGreater(c, 0)
+            self.assertGreater(e, 0)
+            self.assertEqual(knot_operator({0}, {0})[0], B)
+        self.assertAlmostEqual(tr.final[0], 1, delta=1e-6)
+        self.assertLess(tr.final[1], 1e-6)
+        self.assertAlmostEqual(tr.final[2], 1, delta=1e-6)
+        self.assertEqual(knot_operator({0}, set())[0], T)
+
+
+class Threshold(unittest.TestCase):
+    """Threshold.lean: the threshold curve. A start (C, E, A) comes home exactly when C is above
+    thr(E, A); thr rises with E, falls with A, is 0 at and above lambda_c and above 0 somewhere
+    below it, and lies between the R2 and no-return bounds."""
+
+    P = DEFAULTS
+    lamc = lambda_c(DEFAULTS)
 
     @proves("Threshold.path_of", "Threshold.stays_cube")
     def test_paths_stay_in_cube(self):
