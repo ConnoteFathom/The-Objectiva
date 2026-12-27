@@ -7237,6 +7237,83 @@ class Synthesis(unittest.TestCase):
             self.assertEqual(len({(C, frozenset()) for C in Cs}), len(Cs))
 
 
+class Claim003(unittest.TestCase):
+    """Exact algebraic mirrors and selected trajectory checks, not proofs."""
+
+    @proves("Claim003.critical_force_bounds", "Claim003.critical_root",
+            "Claim003.upper_root_iff_subcritical")
+    def test_threshold_geometry(self):
+        F = Fraction
+        for alpha, gamma in ((3, 1), (1, 1), (1, 3), (11, 4), (4, 11),
+                             (1+F(1,10**40), 1), (1, 1+F(1,10**40))):
+            for beta, delta in ((1, 4), (5, 1331), (F(3,7), F(2,9))):
+                a,b,g,d = map(F, (alpha,beta,gamma,delta))
+                p = Params(a,b,g,d,1)
+                q = a/(a+g) if a>g else F(1,2)
+                lc = d*q*(1-q)/b
+                self.assertEqual(critical_force_exact(p),lc)
+                self.assertTrue(0 < lc <= d/(4*b))
+                self.assertTrue(F(1,2) <= q < 1)
+                if a>g:
+                    self.assertEqual(a*(1-q),g*q)
+                    self.assertLess(lc,d/(4*b))
+                else:
+                    self.assertEqual(q,F(1,2))
+                    self.assertLessEqual(a*(1-q),g*q)
+                for v in (F(1,2),q,q+(1-q)/10**40,(1+q)/2,
+                          (q+F(1,2))/2,F(99,100)):
+                    lam = d*v*(1-v)/b
+                    self.assertLessEqual(1-v,v)
+                    self.assertEqual(d*(1-v)*v,b*lam)
+                    self.assertEqual(lam<lc, v>F(1,2) and a*(1-v)<g*v)
+                    self.assertEqual(threshold_relation(p,lam), (lam>lc)-(lam<lc))
+                # The face-root collision and exact critical root are not
+                # negative-rate distinct upper roots.
+                self.assertEqual(threshold_relation(p,lc),0)
+
+    @proves("Claim003.claim003_critical_force")
+    def test_strict_composition(self):
+        for a,g,v in ((3,1,Fraction(7,8)),(1,1,Fraction(3,4)),
+                      (1,3,Fraction(3,4))):
+            p = Params(a,1,g,4,1)
+            lc = critical_force_exact(p)
+            low = 4*v*(1-v)
+            high = lc+Fraction(1,8)
+            self.assertEqual(threshold_relation(p,low),-1)
+            self.assertEqual(threshold_relation(p,high),1)
+            self.assertLess(a*(1-v),g*v)
+            self.assertEqual(rhs(p,(0,v,1-v),low),(0,0,0))
+            self.assertEqual(rhs(p,(1,0,1),high),(0,0,0))
+            self.assertEqual(rhs(p,(1,0,1),low),(0,0,0))
+            # Only numerical examples; the quantified assertions are
+            # provided by the combined Lean theorem.
+            tr = simulate(p,(.8,.2,.8),float(high),100)
+            for x,y in zip(tr.final,(1,0,1)):
+                self.assertAlmostEqual(x,y,delta=1e-6)
+
+    @proves("Claim003.critical_return_high", "Claim003.critical_lower_example",
+            "Claim003.critical_equal_pair")
+    def test_equality_regimes(self):
+        F = Fraction
+        for a,g,expected in ((3,1,F(3,4)),(1,3,F(1)),(8,8,F(1))):
+            p = Params(a,1,g,4,1)
+            self.assertEqual(critical_force_exact(p),expected)
+            self.assertEqual(threshold_relation(p,expected),0)
+        # A high-restoration equality start returns in this numerical example;
+        # the universal full-derivative result is mechanically proved instead.
+        tr = simulate(Params(3,1,1,4,1),(.8,.2,.8),.75,100)
+        for x,y in zip(tr.final,(1,0,1)):
+            self.assertAlmostEqual(x,y,delta=1e-6)
+        c,e,a = F(1,100),F(3,5),F(2,5)
+        self.assertTrue(all(0<x<1 for x in (c,e,a)))
+        for s in (F(0),F(1),F(10**20)):
+            q = 1/(10+4*s)
+            starts=((q*q,F(1,2)-q,F(1,2)+q),(q*q,F(1,2)+q,F(1,2)-q))
+            self.assertTrue(all(0<x<1 for start in starts for x in start))
+            self.assertNotEqual(*starts)
+            self.assertEqual(starts[0][0],starts[1][0])
+
+
 class LeanCoverage(unittest.TestCase):
     """Every theorem in lean/ has a check here, and every check names a real theorem."""
 
