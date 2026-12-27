@@ -9,7 +9,7 @@ and [review rules](../reviews/README.md).
 | ID | Source in The Exonegalysis | Question |
 | --- | --- | --- |
 | [CLAIM-001](CLAIM-001.md) | Step 2, Theorem 2 | Non-erasure and resolution under external decay (FORMALLY VERIFIED within stated assumptions) |
-| [CLAIM-002](CLAIM-002.md) | Step 3, Theorem 3 | Stability, convergence and end states (formal promotion candidate, subject to verification and acceptance) |
+| [CLAIM-002](CLAIM-002.md) | Step 3, Theorem 3 | Stability, convergence and end states (FORMALLY VERIFIED within stated assumptions) |
 | [CLAIM-003](CLAIM-003.md) | Step 3, Theorem 3 and upper Vanature-root analysis | Critical force |
 | [CLAIM-004](CLAIM-004.md) | Step 3, I, Proposition 1 | Invariance of the unit cube (FORMALLY VERIFIED within stated assumptions) |
 
@@ -20,7 +20,7 @@ and [review rules](../reviews/README.md).
 | [CLAIM-005](CLAIM-005.md) | Step 3, IV, Hypothesis 2 | Empirical phase-transition prediction (separate from the ODE theorem) |
 | [CLAIM-006](CLAIM-006.md) | astra:R1-05, astra:S1-02 | Critical-force boundary non-return for one α<γ parameter set (FORMALLY VERIFIED within stated assumptions) |
 
-CLAIM-005 remains PROPOSED. CLAIM-006 was originally PROPOSED and became the first FORMALLY VERIFIED ledger claim upon the maintainer's acceptance of Step 6.2 on 2026-12-26 ET. CLAIM-004 became the second FORMALLY VERIFIED ledger claim upon the maintainer's acceptance and merger of PRs #289 and #288. Ledger promotion does not authorize empirical experiments or adoption of new theorems into the paper.
+CLAIM-005 remains PROPOSED. CLAIM-006 was originally PROPOSED and became the first FORMALLY VERIFIED ledger claim upon the maintainer's acceptance of Step 6.2 on 2026-12-26 ET. CLAIM-004 became the second FORMALLY VERIFIED ledger claim upon the maintainer's acceptance and merger of PRs #289 and #288. CLAIM-001 and CLAIM-002 are the third and fourth formally verified claims; CLAIM-002 was accepted by the author and merged in PR #296 after review records PR #297 (2026-12-26 ET). Ledger promotion does not authorize empirical experiments or adoption of new theorems into the paper.
 
 CLAIM-001 received maintainer acceptance as the third formal promotion on 2026-12-26 ET (Step 6.4). The leaf-module migration and knot example passed fresh verification and independent review (PRs #293 and #292).
 

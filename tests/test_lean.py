@@ -5066,6 +5066,50 @@ class Claim002(unittest.TestCase):
                     self.assertAlmostEqual(x,y,delta=2e-7)
 
 
+    @proves("Claim002Interior.interior_pair")
+    def test_interior_pair(self):
+        # Rational arithmetic for the strict inequalities, including arbitrarily
+        # near-critical rational upper roots. Numerical runs only illustrate
+        # selected moderate cases; they do not establish a trajectory theorem.
+        F = Fraction
+        for alpha, gamma in ((3,1), (1,1), (1,3), (11,4), (4,11)):
+            beta, delta, eta = 1, 4, 1
+            params = Params(alpha,beta,gamma,delta,eta)
+            v_boundary = max(F(1,2), F(alpha,alpha+gamma))
+            for n in (1, 4, 12, 40):
+                v = v_boundary + (1-v_boundary)/10**n
+                lam = F(delta,beta)*v*(1-v)
+                self.assertLess(lam,critical_force_exact(params))
+                r_as = min(F(1,2),F(1,4),F(alpha,8*gamma),beta*lam/(2*delta))
+                b = 1/(2*(1-v))
+                d = min(F(1),(b-1)/2)
+                mu = gamma*v-alpha*(1-v)
+                r_v = d*min(v/4,(v-F(1,2))/(2*b),mu/(2*(alpha*b+gamma)))
+                p = min(F(1,4),r_as/6,r_v/2)
+                self.assertGreater(p,0)
+                self.assertLess(p,F(1,2))
+                self.assertLess(3*p,r_as)
+                self.assertLess(p,r_v)
+                starts = ((1-p,p,1-p),(p,v,1-v))
+                targets = ((1,0,1),(0,v,1-v))
+                for start,target in zip(starts,targets):
+                    self.assertTrue(all(0 < z < 1 for z in start))
+                    self.assertNotEqual(start,target)
+                self.assertNotEqual(*targets)
+        for alpha,gamma,v in ((3,1,.85),(1,1,.7),(1,3,.7)):
+            params = Params(alpha,1,gamma,4,1)
+            lam = 4*v*(1-v)
+            r_as = min(.5,.25,alpha/(8*gamma),lam/8)
+            _,d,R,_ = self._vanature_constants(params,v)
+            p = min(.25,r_as/6,d*R/2)
+            for start,target in (((1-p,p,1-p),(1,0,1)),((p,v,1-v),(0,v,1-v))):
+                self.assertTrue(all(0 < z < 1 for z in start))
+                self.assertNotEqual(start,target)
+                tr = simulate(params,start,lam,300)
+                for x,y in zip(tr.final,target):
+                    self.assertAlmostEqual(x,y,delta=2e-7)
+
+
 class Threshold(unittest.TestCase):
     """Threshold.lean: the threshold curve. A start (C, E, A) comes home exactly when C is above
     thr(E, A); thr rises with E, falls with A, is 0 at and above lambda_c and above 0 somewhere
