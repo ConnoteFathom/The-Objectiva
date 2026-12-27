@@ -4892,6 +4892,90 @@ class Claim001(unittest.TestCase):
         self.assertEqual(knot_operator({0}, set())[0], T)
 
 
+class Claim002(unittest.TestCase):
+    """Theorem 3, first three assertions; numerical mirrors are not proofs."""
+
+    @proves("Claim002.forward_exists")
+    def test_forward_exists(self):
+        p = Params(3, 1, 1, 4, 1)
+        # The force is supplied only on the forward half-line.
+        def force(t):
+            if t < 0:
+                raise AssertionError("negative-time force is not supplied")
+            return 2 + math.sin(t)**2
+        for start in ((0, 0, 0), (1, 1, 1), (.2, .7, .4)):
+            tr = simulate(p, start, force, 5)
+            self.assertEqual(tuple(tr.states[0]), start)
+            self.assertTrue(all(0 <= x <= 1 for row in tr.states for x in row))
+
+    @proves("Claim002.asis_local_exp")
+    def test_asis_local_exp(self):
+        for p, lam in ((Params(3, 1, 1, 4, 1), .5),
+                       (Params(1, 2, 3, 2, .5), .25),
+                       (Params(1, 1, 1, 1, 1), 2)):
+            self.assertEqual(rhs(p, (1, 0, 1), lam), (0, 0, 0))
+            # Constants from the exact proof, evaluated here in binary64.
+            m = min(.5, p.beta*lam/(2*p.delta))
+            u = min(.25, p.alpha/(8*p.gamma))
+            g = p.beta*lam - p.delta*m
+            k = 2*p.gamma/g
+            lo, hi = min(1, k), max(1, k)
+            rate = min(p.alpha*(1-m)/2, g/2, p.eta)
+            r = min(.5, u, m)
+            self.assertGreater(rate, 0)
+            self.assertGreater(r, 0)
+            self.assertGreater(g, 0)
+            for scale in (1, .01):
+                start = (1-r*scale/4, r*scale/5, 1-r*scale/6)
+                initial_error = abs(start[0]-1)+abs(start[1])+abs(start[2]-1)
+                self.assertLess(initial_error, r)
+                tr = simulate(p, start, lam, 25)
+                for t, (c,e,a) in zip(tr.t, tr.states):
+                    err = abs(c-1)+abs(e)+abs(a-1)
+                    bound = hi/lo*initial_error*math.exp(-rate*t)
+                    self.assertLessEqual(err, bound + 2e-9)
+
+    @proves("Claim002.above_critical_inequalities")
+    def test_above_critical_inequalities(self):
+        # Exact represented parameter arithmetic, all three coupling regimes.
+        F = Fraction
+        for alpha, gamma in ((3,1), (1,1), (1,3), (11,4), (4,11)):
+            for beta, delta in ((1,4), (7,13), (5,1331)):
+                p = Params(alpha,beta,gamma,delta,1)
+                threshold = (F(delta,beta)*alpha*gamma/(alpha+gamma)**2
+                             if gamma < alpha else F(delta,4*beta))
+                self.assertEqual(critical_force_exact(p), threshold)
+                lam = threshold + F(1,10**40)
+                self.assertGreater(beta*lam, 0)
+                self.assertLess(delta*alpha*gamma, beta*lam*(alpha+gamma)**2)
+                if alpha <= gamma:
+                    self.assertLess(delta, 4*beta*lam)
+
+    @proves("Claim002.supercritical_return")
+    def test_supercritical_return(self):
+        for p, lam in ((Params(3,1,1,4,1), .875),
+                       (Params(1,1,1,4,1), 1.5),
+                       (Params(1,1,3,4,1), 1.5)):
+            self.assertEqual(threshold_relation(p, lam), 1)
+            for start in ((.45,.6,.4), (.8,.1,.9)):
+                tr = simulate(p, start, lam, 250)
+                for x,y in zip(tr.final,(1,0,1)):
+                    self.assertAlmostEqual(x,y,delta=1e-7)
+
+    @proves("Claim002.moving_force_return")
+    def test_moving_force_return(self):
+        p = Params(1,1,3,4,1)
+        def force(t):
+            if t < 0:
+                raise AssertionError("negative-time force is not supplied")
+            return 1.5 + math.sin(t)**2
+        self.assertGreater(p.beta*1.5, p.delta/4)
+        for start in ((.1,.8,.3), (.8,.1,.9)):
+            tr = simulate(p, start, force, 160)
+            for x,y in zip(tr.final,(1,0,1)):
+                self.assertAlmostEqual(x,y,delta=1e-7)
+
+
 class Threshold(unittest.TestCase):
     """Threshold.lean: the threshold curve. A start (C, E, A) comes home exactly when C is above
     thr(E, A); thr rises with E, falls with A, is 0 at and above lambda_c and above 0 somewhere

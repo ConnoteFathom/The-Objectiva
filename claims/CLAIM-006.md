@@ -156,3 +156,5 @@ has GitHub-reported SHA-256
 Astra:S6.2-01 and Claude:R22-00/R22-05 resolved with the original
 verification standard intact. Formal status promoted only; empirical
 applicability, canonical inclusion, and originality remain unchanged.
+
+2026-12-26 — The accepted Step 6.4 addendum (PR #292, revision 23c28bdf) restored Threshold.lean byte-for-byte to its earlier CLAIM-006 evidence source (blob 2a773a49e2ea0b32fd539e337dd3d6ee72e1fcd5), removing the temporary Logic import. Its accepted declaration and transitive proof dependencies are unchanged. Revalidated repository Lean run 52026180564 returned CORE_PASS. No statement or status changed.

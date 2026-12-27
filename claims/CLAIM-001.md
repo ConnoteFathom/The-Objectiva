@@ -5,14 +5,14 @@
 - Paper identity: Git blob `327ead407623296f28d448b8ceac5f4084cfc884`; archive version DOI unverified (see [provenance](README.md#source-provenance-and-review-snapshots)).
 - In the first version: unassessed; pre-Lean edition not compared.
 - Claim type: Mathematical theorem (ODE and scalar-to-density interpretation).
-- Status: FORMALLY VERIFIED within stated assumptions at the accepted Step 6.4 evidence revision; the leaf-module migration requires fresh revalidation before adoption.
+- Status: FORMALLY VERIFIED within stated assumptions at the accepted Step 6.4 evidence revision; the leaf-module migration was revalidated in the accepted Step 6.4 addendum.
 - Author of record / date: GPT-6.2 Sol, 2026-12-19.
 - Reviews / date: [Claude ledger review](../reviews/2026-12-20-claude-review-2.md) (claude:R2-01–R2-06); [Gemini](../reviews/2026-12-19-gemini-review-1.md) (gemini:CLAIM-001, section heading); [Astra](../reviews/2026-12-19-astra-review-1.md) (astra:R1-02, astra:R1-06). All examined `6e175f051b49924589be4d1ca34323abc86251bb`; reconciliations at `1141c291574d16c4ce4bdbea82fa17e3890168cc`. (2026-12-19 ET). Step 1 reviews: [Claude R3](../reviews/2026-12-20-claude-review-3.md), [Gemini review 2](../reviews/2026-12-19-gemini-review-2.md) at `68119c2ec9aa02dd5a92b164ae365e1ee60c1252` (2026-12-19 ET); Astra's S1-01/S1-02 review and reconciliation relayed by maintainer.
 - Author's exposure: EXPOSED (initial record: claude:R1-01–R1-05, as summarized by the maintainer, including suggested claim selection; this revision: Claude R2, Gemini and Astra Round 1 reviews and reconciliation). Addendum: EXPOSED (Step 1 reviews and reconciliations).
-- Formal verification status: The scalar parts (a), (b), (c) passed Step 4.2 Lean compilation and axiom audits at `aea55f7dc8636350048997c97b49e669236f7687`; PR #265 accepted. Step 6.4 at `4188a334242c2192fc498bb8b25799c68e559e5d` supplies the fixed-profile mass and L1 identities, half-line scalar theorem and combined existence/every-path theorem. [Lean run 52020262668](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/52020262668) returned CORE_PASS; independent reviews and maintainer acceptance followed (review records PR #291 merged at `2cf661f74a1fc06e7c244a66b7093cf7bb6e1ce8`; promotion PR #290 merged at `a9c15bb9042642db56de2ac23cbbe7f87f2ea730`). The declarations now have proposed leaf-module names below; fresh CI and review are required for this migration. See [Step 6.4 addendum](../docs/STEP6_CLAIM001_KNOT.md).
+- Formal verification status: The scalar parts (a), (b), (c) passed Step 4.2 Lean compilation and axiom audits at `aea55f7dc8636350048997c97b49e669236f7687`; PR #265 accepted. Step 6.4 at `4188a334242c2192fc498bb8b25799c68e559e5d` supplies the fixed-profile mass and L1 identities, half-line scalar theorem and combined existence/every-path theorem. [Lean run 52020262668](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/52020262668) returned CORE_PASS; independent reviews and maintainer acceptance followed (review records PR #291 merged at `2cf661f74a1fc06e7c244a66b7093cf7bb6e1ce8`; promotion PR #290 merged at `a9c15bb9042642db56de2ac23cbbe7f87f2ea730`). The declarations use the accepted leaf-module names below. [Lean run 52026180564](https://github.com/ConnoteFathom/The-Objectiva/actions/runs/52026180564) at `23c28bdfbe29e2dec6c4168cedadba925976dad6` returned CORE_PASS; the migration and supplementary example were independently approved (PR #293 reviews) and merged (PR #292 at `4957a310d30bbac3e542c09be50b553def18ad8a`). See [Step 6.4 addendum](../docs/STEP6_CLAIM001_KNOT.md).
 - Empirical status: Human applicability unestablished; the claim is a mathematical implication about stipulated dynamics.
 - Originality: Unassessed.
-- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Step 6.4 formal promotion accepted by the maintainer, not an empirical or canonical expansion. The addendum proposes only a source migration and supplementary example.
+- Canonical inclusion / maintainer decision: Published result; initial ledger merged in PR 240. Step 1 revision merged in PR 244. Step 1 addendum merged in PR 247. Step 6.4 formal promotion accepted by the maintainer, not an empirical or canonical expansion. The accepted addendum preserves the statement in a leaf module and proves a supplementary example.
 - Correspondence level: Not applicable to the mathematical claim.
 
 ## Claim statement (paraphrase)
@@ -101,8 +101,7 @@ density; finite-time supports of eₜ need not become empty before the limit.
 
 Step 4.2 covers scalar cube bounds, finite positivity, arbitrary vanishing-input
 convergence and contraposition. Step 6.4 verifies fixed-profile correspondence
-and the exact half-line solution class. Fresh revalidation is required for
-the leaf-module migration. Preserve the force-decay
+and the exact half-line solution class. The leaf-module migration passed fresh revalidation. Preserve the force-decay
 boundary and its separate open mechanical verification. Checkpoint corrections
 are accepted in Step 3 and the scoped historical numerical rerun in Step 5.2.
 Any empirical interpretation needs separate operational definitions.
@@ -128,4 +127,6 @@ Theorem 2 submitted for formal promotion. No rate, force limit or
 spatially varying profile assumption added. Empirical applicability and
 originality remain unestablished.
 
-2026-12-26 — Step 6.4 addendum candidate: preserve the accepted mathematical statement in a leaf module and formalize Astra:S6.4-01. No further claim promotion or empirical interpretation.
+2026-12-26 — Step 6.4 addendum accepted: preserve the accepted mathematical statement in a leaf module and formalize Astra:S6.4-01. No further claim promotion or empirical interpretation.
+
+Claude:R25-03 and Astra's splitVerdict are preserved as follow-up proof obligations: universal finite-time E positivity when E(0)>0 under the admissible continuous-force equations, strict-positive profile verdicts with C(0)>0, and the explicit absence of an eventual True-only verdict for the particular resolving example. The latter concerns the verdict of limiting densities, not a universal claim about all trajectories.
