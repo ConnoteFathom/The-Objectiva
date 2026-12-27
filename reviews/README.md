@@ -88,3 +88,5 @@ Independent reviews of The Objectiva under the participant protocol
 | 2026-12-26 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-27-gemini-review-26.md](2026-12-27-gemini-review-26.md) (Step 6.5a CLAIM-002, PR 294) | `92a764b` | EXPOSED |
 | 2026-12-27 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-27-claude-review-27.md](2026-12-27-claude-review-27.md) (Step 6.5b CLAIM-002 promotion, PR 296) | `613a963` | EXPOSED |
 | 2026-12-26 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-27-gemini-review-27.md](2026-12-27-gemini-review-27.md) (Step 6.5b CLAIM-002 promotion, PR 296) | `613a963` | EXPOSED |
+| 2026-12-27 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-27-claude-review-28.md](2026-12-27-claude-review-28.md) (Step 6.5c interior starts, PR 298) | `120fb08` | EXPOSED |
+| 2026-12-26 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-27-gemini-review-28.md](2026-12-27-gemini-review-28.md) (Step 6.5c interior starts, PR 298) | `120fb08` | EXPOSED |
