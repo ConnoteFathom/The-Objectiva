@@ -258,3 +258,43 @@ S6.7d-01 to 03 are implemented. There are no blockers for the construction as a
 construction, since everything is POINT_ONLY and collection stays locked. R36-07 has
 to be fixed before collection can be authorized, or the force gate and F5 stay
 untestable. CLAIM-005 remains PROPOSED, and no empirical execution is authorized.
+
+---
+
+## Addendum 2: second corrective revision 0da0315 (2026-12-28 ET)
+
+Revision `0da0315f4313e34a83b14b2f78dc161ed38abe09` answers Astra:S6.7d-04 and leaves
+claude:R36-07 open, saying so explicitly.
+
+**Reproduction.** 6/6 backend checks and 49/49 focused tests are OK on Python 3.13.18
+with NumPy 2.5.3. The new plan fixture validates, with canonical digest `f7de4091…4553`
+and file SHA-256 `ed8d2715…ae02`, matching Sol. The earlier plan fixtures and
+historical reports are unchanged. CI is recorded at the end.
+
+**S6.7d-04: correct.** `qualified_high_force` now refuses a non-unit or nonfinite
+`initial_upper`, and refuses one below the largest supplied draw E, before any deadline
+is computed. It also records the planning inputs (bound, max draw E, schedule,
+verification digest, conversion interval, draw digest) under their own digest, on both
+success and failure. That closes the contradiction where a small caller-supplied E
+bound gave an early deadline that the draws themselves could not meet.
+
+One small note (nonblocking): "draws must represent intervention onset" is enforced
+only by documentation. `JointDraw` has no origin field, so a preparation-origin draw
+passes the check unchanged, and `draw_origin` in the evidence is a constant label. If
+onset draws are produced by a function (propagating through the preparation history),
+have that function tag them, for example with an origin field or a wrapper type, and
+have the planner require the tag.
+
+**R36-07: still open, and I agree with how Sol framed it.** Sol's arithmetic matches
+mine: a zero-variance half-width of about 0.316 at u = 0.3 and n = 65,536, and at least
+about 414,000 blocks at u = 0.3 and 765,000 at u = 1.4. Sol is right that a blockwise
+pass-fraction criterion is a different estimand from mean-residual equivalence. It
+should not silently replace it. If it is adopted, it has to be registered as its own
+question ("at least a stated fraction of independent blocks show proportional force
+within tolerance"), with its own justification. The other two directions in R36-07
+(jointly built paired intervals, and range and tolerance in the window's own units)
+keep the current estimand and remain open as well.
+
+**Disposition.** S6.7d-04 is resolved, and there are no blockers for the construction as
+a construction. R36-07 must be resolved before collection is authorized. CLAIM-005
+remains PROPOSED, and collection remains locked.
