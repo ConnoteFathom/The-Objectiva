@@ -125,9 +125,24 @@ results, and obtain specialist review before any new empirical work.
 The six-step construction sequence defers active cross-domain research to
 Step 6. No human-subject study is authorized by this ledger entry.
 
+## Step 6.7a — Proposed empirical examination
+
+[Measurement and falsification plan](../docs/STEP6_CLAIM005_PROTOCOL.md):
+review the five features against independent measurement, fixed units,
+calibration/confirmation separation, sufficient near-threshold resolution,
+competing predictive baselines and independent replication. The first
+proposed setting is a controlled non-human neutral-descriptor task, with
+a measurement-qualification gate before any confirmatory experiment.
+No new empirical data or results are introduced. Existing negative
+language-model results and inadequately tested human results remain
+distinct. CLAIM-005 remains PROPOSED; no human study, experiment, status
+promotion or change to canonical content follows from this design proposal.
+
 ## Revision history
 
 2026-12-19 — Proposed separate record in response to claude:R2-02 and
 Gemini's reconciliation (PR 244, since merged and reviewed).
 
 2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.
+
+2026-12-27 — Step 6.7a proposed measurement and falsification plan, pending independent examination and maintainer acceptance. No new experiments or status changes.
