@@ -312,3 +312,67 @@ are not asserted. Corrective fixture file SHA-256
 `203969bee5e205eac168e3d6a0b0392faa0839d49f2858dad1052a371807e8d5`;
 canonical plan digest
 `5ac1d8f85bf3a8eabcc560b78f21e2a040e152fc5ad714ad82bd4dccad68365f`.
+
+## 8. Second corrective construction — Astra:S6.7d-04
+
+**HOLD — construction only.** Review 36 addendum (#317, examined revision
+`a3359eeec3e923070227aa35d2078fd66bda82c4`) confirms the prior three
+adversarial corrections and reports a new conditional deadline defect.
+
+The qualified high-force wrapper now requires a finite unit-scale
+`initial_upper` no smaller than every represented initial E. Draws must
+represent intervention onset: a preparation-origin distribution must be
+propagated before calling the planner. The caller-supplied bound and
+draws are checked for internal consistency; no independent measurement
+coverage is implied. The successful conditional schedule records the
+bound, maximum represented E, full checkpoint schedule, verification
+artifact digest, conversion interval, prediction-draw digest and a
+digest of the complete planning inputs. The origin and unregistered
+bound provenance are explicitly identified. The non-strict time-zero
+result is available only when the bound itself and all supplied draws
+are at or below tolerance.
+
+The regression uses the previously reconstructed selection and independent
+verification fixture. With onset E=.999, the compatible bound .999
+supports the schedule's t=10 checkpoint, at raw dose .5; .11 and .10
+are rejected before deadline calculation. Also test a one-ULP understatement,
+a higher-E draw later in the list, invalid/nonfinite bounds, and the
+genuine non-strict boundary E=.10. The earlier accepted pilot's raw
+deadline-arithmetic helper and historical reports stay byte-for-byte
+unchanged: that helper's isolated rounding fixture is arithmetic only,
+not eligibility for the represented trajectory. The guarded construction
+wrapper is required for conditional qualified planning.
+
+### Outstanding Claude:R36-07 — force qualification power
+
+Claude demonstrated that the first-update mean-equivalence gate is
+not practical at its proposed provisional range, even on ideal point
+fixtures. Independently evaluating the variance-free range term at
+floor .05, dt .01, family 1110 and n=65536 gives a residual half-width
+of about .31598 at dose .3, against the ceiling .05. Even at zero
+variance, that component alone requires at least 414,158 blocks at
+dose .3; at dose 1.4 it requires at least 764,599. These are necessary
+arithmetic constraints under this provisional bound, **not sample-size
+recommendations**. The interval estimator and shared ruler dependence
+remain unresolved. R36-07 must be resolved before collection
+authorization, together with realistic joint measurement intervals,
+prespecified estimands, error allocation, power and independent
+examination. A blockwise pass-fraction criterion would answer a
+different question from a mean-residual equivalence criterion; it cannot
+silently replace the latter. No bound or tolerance is loosened here.
+
+The revised plan is
+[claim005_trainer_plan_second_corrective_fixture.json](../experiments/claim005_trainer_plan_second_corrective_fixture.json).
+Both earlier plan fixtures and all six historical reports are preserved.
+No empirical sample, instrument coverage, calibration, or F5 eligibility
+is registered; archive-facing outputs remain POINT_ONLY, collection
+locked, and CLAIM-005 PROPOSED.
+
+Second corrective local verification: 49/49 standard-library focused
+checks, 6/6 isolated backend arithmetic checks; LINKS_ONLY_PASS.
+Ordinary discovery: 926 tests; full suite launched, completion
+unconfirmed. Fresh repository-wide CI and renewed independent review
+are required. The new fixture reproduced byte-for-byte, file SHA-256
+`ed8d271525621173dd758967dcaa59e82b007f4f5c847987db2a665d9237ae02`;
+canonical plan digest
+`f7de409161931a92d7b2e26f7c32ad3834cb99b454840fcd6853f7a833044553`.

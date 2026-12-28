@@ -58,7 +58,7 @@ class TrainerContract(unittest.TestCase):
         self.assertEqual(len(r["shortcut_cells"]),72)
         self.assertIsNone(r["actual_registered_n"])
         self.assertFalse(r["empirical_execution_authorized"])
-        fixture=json.loads(Path(t.__file__).with_name("claim005_trainer_plan_corrective_fixture.json").read_text())
+        fixture=json.loads(Path(t.__file__).with_name("claim005_trainer_plan_second_corrective_fixture.json").read_text())
         self.assertEqual(t.validate_plan(fixture)["sha256"],fixture["sha256"])
         with self.assertRaises(ValueError):t.validate_plan({**r,"actual_registered_n":8})
 
@@ -270,6 +270,37 @@ class TrainerContract(unittest.TestCase):
         self.assertEqual(plan["status"],"PASS")
         self.assertLess(plan["conservative_rate"],plan["raw_dose"]-.1)
         self.assertEqual(f.qualified_high_force(verified,[draw],.8,(0,10))["status"],"INCONCLUSIVE")
+        # Astra:S6.7d-04: same verified force, same onset draw, same schedule;
+        # only the supplied bound changes. No false time-zero or t=1 PASS.
+        onset=p.JointDraw(1,1,.1,1,1,.5,.999,.2)
+        schedule=(0,1,10)
+        def schedule_for(ds,upper,times=schedule):
+            return f.qualified_high_force(verified,ds,upper,times,
+                                          force_verification_sha256=verified["sha256"])
+        valid=schedule_for([onset],.999)
+        self.assertEqual(valid["status"],"PASS")
+        self.assertEqual(valid["scheduled_deadline"],10)
+        self.assertEqual(valid["raw_dose"],.5)
+        evidence=valid["planning_inputs"]
+        self.assertEqual(evidence["initial_upper"],.999)
+        self.assertEqual(evidence["max_draw_e"],.999)
+        self.assertEqual(evidence["schedule"],list(schedule))
+        self.assertEqual(evidence["joint_draw_sha256"],valid["joint_draw_sha256"])
+        self.assertEqual(evidence["force_verification_sha256"],verified["sha256"])
+        self.assertEqual(valid["planning_inputs_sha256"],q.digest(evidence))
+        for upper in (.11,.10,math.nextafter(.999,0.),float("nan"),1.01):
+            with self.subTest(upper=upper):
+                bad=schedule_for([onset],upper)
+                self.assertEqual(bad["status"],"INCONCLUSIVE")
+                self.assertNotIn("scheduled_deadline",bad)
+        # The maximum, not a mean or the first draw, determines correspondence.
+        self.assertEqual(schedule_for([replace(onset,e=.1),onset],.1)["status"],"INCONCLUSIVE")
+        # Equality at the tolerance remains a valid non-strict time-zero result.
+        zero=schedule_for([replace(onset,e=.1)],.1)
+        self.assertEqual(zero["status"],"PASS")
+        self.assertEqual(zero["scheduled_deadline"],0)
+        self.assertNotEqual(zero["planning_inputs_sha256"],valid["planning_inputs_sha256"])
+        self.assertEqual(schedule_for([replace(onset,e=.1)],.11)["scheduled_deadline"],1)
 
     def test_first_update_prefix_retains_lower_doses(self):
         # Large-dose responses cross the floor; all records remain assigned.

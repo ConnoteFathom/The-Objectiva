@@ -206,7 +206,10 @@ def qualified_high_force(result,draws,initial_upper,schedule,*,force_verificatio
     Verification CI is not the support of a fitted distribution. Until a
     joint uncertainty registration exists, require all supplied draw kappas
     inside the independently resolved interval and calculate a conservative
-    schedule using its lower endpoint. This is not an empirical eligibility.
+    schedule using its lower endpoint. Draws must represent intervention
+    onset (propagate any preparation-origin draw first). The caller's
+    upper bound must cover every supplied onset E; this checks internal
+    correspondence, not measurement coverage or empirical eligibility.
     """
     def no(reason):return {"status":"INCONCLUSIVE","reason":reason}
     if result.get("status")!="PASS" or not result.get("verification_blocks"):
@@ -220,14 +223,32 @@ def qualified_high_force(result,draws,initial_upper,schedule,*,force_verificatio
     draws=tuple(draws)
     if not draws or not 0<lo<=hi or any(not lo<=d.kappa<=hi for d in draws):
         return no("incompatible force conversion; joint uncertainty reconciliation required")
+    try:
+        q.Interval(initial_upper,initial_upper).unit()
+    except ValueError:
+        return no("invalid initial activation upper bound")
+    max_draw_e=max(d.e for d in draws)
+    if initial_upper<max_draw_e:
+        return no("initial activation upper bound excludes an intervention-onset draw")
+    schedule=p._schedule(schedule)
+    draw_sha=q.digest([asdict(d) for d in draws])
+    evidence={"force_verification_sha256":digest,"joint_draw_sha256":draw_sha,
+              "conversion_interval":[lo,hi],"initial_upper":initial_upper,
+              "max_draw_e":max_draw_e,"schedule":list(schedule),
+              "draw_origin":"intervention_onset_required",
+              "initial_bound_provenance":"caller_supplied_unregistered"}
+    evidence_sha=q.digest(evidence)
     conservative=[replace(d,kappa=lo) for d in draws]
     for u in sorted(result["qualified_doses"]):
         if u>0:
             result_u=p.high_force_plan(conservative,u,initial_upper,schedule)
             if result_u["status"]=="PASS":return {**result_u,"raw_dose":u,
-                "force_verification_sha256":digest,"joint_draw_sha256":q.digest([asdict(d) for d in draws]),
-                "conversion_interval":[lo,hi],"scope":"conditional synthetic schedule only; coverage not established"}
-    return no("no qualified dose meets F5 joint margins and horizon")
+                "force_verification_sha256":digest,"joint_draw_sha256":draw_sha,
+                "conversion_interval":[lo,hi],"planning_inputs":evidence,
+                "planning_inputs_sha256":evidence_sha,
+                "scope":"conditional synthetic schedule only; coverage not established"}
+    return {**no("no qualified dose meets F5 joint margins and horizon"),
+            "planning_inputs":evidence,"planning_inputs_sha256":evidence_sha}
 
 
 @dataclass(frozen=True)

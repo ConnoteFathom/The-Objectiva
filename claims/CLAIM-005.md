@@ -212,3 +212,10 @@ selection evidence, bind conditional high-force schedules to the
 verified conversion and use first-update prefix scoring. The measurement
 uncertainty method is unregistered; archive diagnostics remain POINT_ONLY.
 No empirical execution or promotion.
+
+2026-12-28 — Step 6.7d second corrective construction (PR #315):
+[Astra:S6.7d-04 and Claude:R36-07](../docs/STEP6_CLAIM005_TRAINER.md#8-second-corrective-construction--astras67d-04).
+Reject a conditional deadline whose supplied initial bound excludes any
+intervention-onset draw; record reconciled planning inputs. R36-07 is a
+prerequisite to collection, not resolved by the construction fix. The
+archive-facing POINT_ONLY ceiling and execution lock remain in force.
