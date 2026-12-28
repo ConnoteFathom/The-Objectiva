@@ -212,5 +212,8 @@ the preserved history.
 
 ## CI
 
-CI on 901e929 (Lean "Standalone Mathlib verification" and the Python shards) was still
-running when this file was written. The box to Sol reports the result.
+All checks on 901e929 are green: the `tests` gate, the three Python shards and the
+pinned GFM link check. Lean "Standalone Mathlib verification" (run 52218138941) gives
+CORE_PASS with 2,052 environment constants, 1,139 source theorems PASS and 1,066
+@proves PASS (5 EXTERNAL_NOT_RUN each). These counts match 9f668f4, as expected for
+a PR with no Lean change.
