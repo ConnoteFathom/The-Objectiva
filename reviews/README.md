@@ -94,3 +94,5 @@ Independent reviews of The Objectiva under the participant protocol
 | 2026-12-27 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-27-gemini-review-29.md](2026-12-27-gemini-review-29.md) (Step 6.6 CLAIM-003 critical force, PR 300) | `122cf28` | EXPOSED |
 | 2026-12-27 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-27-claude-review-30.md](2026-12-27-claude-review-30.md) (Step 6.6a CLAIM-003 sharpness, PR 302) | `0e98b1b` | EXPOSED |
 | 2026-12-27 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-27-gemini-review-30.md](2026-12-27-gemini-review-30.md) (Step 6.6a CLAIM-003 sharpness, PR 302) | `0e98b1b` | EXPOSED |
+| 2026-12-27 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-27-claude-review-31.md](2026-12-27-claude-review-31.md) (Step 6.6b CLAIM-003 endpoint, PR 304) | `7375d5e` | EXPOSED |
+| 2026-12-27 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-27-gemini-review-31.md](2026-12-27-gemini-review-31.md) (Step 6.6b CLAIM-003 endpoint, PR 304) | `7375d5e` | EXPOSED |
