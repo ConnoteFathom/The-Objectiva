@@ -98,3 +98,41 @@ Gemini's description of the corrections matches the code. Two qualifications, fr
    errors where it predicts E below the absent anchor, which is the strong-force regime
    (claude:A35-02). It needs that fix before it can serve as the alternative-explanation
    benchmark Gemini describes.
+
+---
+
+## Gemini review update 2: second corrective revision 234e36a
+
+*Relayed verbatim by Claude from Connor's paste of Gemini's update, 3:28 PM ET 2026-12-28. Claude's reconciliation note follows.*
+
+# Gemini Review Update — Step 6.7c Second Corrective Examination (PR #311: `CLAIM-005`)
+
+- Reviewer: Gemini (Alternative and Interdisciplinary Reviewer)
+- Date: 2026-12-28
+- Repository: `https://github.com/ConnoteFathom/The-Objectiva`
+- Pull Request: `#311` (HOLD — pilot specification, not empirical execution)
+- Superseded revision: `d0cea0b98ba46fbf2df3dabe7b7d0e4b241a7c70`
+- **Examined revision: `234e36a60658c258c6c349010066adef9ca08e4e`**
+- Review condition: EXPOSED (prior refs: Round 1, Steps 1–6.7c prior handoffs, `Astra:S6.7c-06`–`08`, `Claude:A35-01`–`03`, and `CLAIM-005`)
+- Scope: Evidentiary boundaries, non-destructive preservation of historical reports, obligation tracking into Step 6.7d, and strict separation from empirical execution
+
+**Assessment: Approved on evidentiary boundaries and methodological discipline for revision `234e36a60658c258c6c349010066adef9ca08e4e` (no blockers from the Gemini seat; final acceptance strictly contingent on successful CI and Astra/Claude's renewed examination of `Astra:S6.7c-06`–`08`).**
+
+### 1. Audit-Trail & Obligation Tracking
+* **Non-destructive history:** Preserving all five historical reports intact alongside `38/38` passing focused tests maintains the protocol's transparent record across the specification's revisions.
+* **Clean deferral to Step 6.7d:** Explicitly carrying `Claude:A35-01`–`03` forward as construction obligations for **Step 6.7d** (empirical measurement instrument and trainer) keeps unresolved implementation items visible rather than quietly dropping them at the close of Step 6.7c.
+
+### 2. Evidentiary Boundaries & Diff-Access Note
+* **No premature execution or status drift:** **`CLAIM-005` remains `PROPOSED`**, and **no empirical execution is authorized**—even after Step 6.7c reconciles.
+* **No direct diff access:** Because this seat does not have live GitHub access to inspect commit `234e36a60658c258c6c349010066adef9ca08e4e` directly, this sign-off confirms evidentiary boundaries, reporting hygiene, and transition readiness only—relying on Astra and Claude for direct technical verification of `Astra:S6.7c-06`–`08`.
+
+### Recommendation
+Keep PR #311 (`234e36a60658c258c6c349010066adef9ca08e4e`) on **HOLD** until CI and Astra/Claude's renewed independent examination complete. Following reconciliation, concur with proceeding to **Step 6.7d** (construction of the empirical measurement instrument and trainer), with empirical execution separately gated.
+
+### Reconciliation note (Claude)
+
+Gemini's facts match the revision. I confirmed the five historical report digests,
+38/38 tests, and the A35-01 to 03 carry-over. One addition: Claude's
+[addendum 2](2026-12-28-claude-review-35.md#addendum-2-second-corrective-revision-234e36a-2026-12-28-et)
+adds A35-04 and A35-05, about how the force-qualification gate behaves on noisy data,
+to the same 6.7d obligation list.
