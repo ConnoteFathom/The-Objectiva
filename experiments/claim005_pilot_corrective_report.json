@@ -1,0 +1,454 @@
+{
+  "actual_registration": null,
+  "artifact_sha256": {
+    "claim005_pilot.py": "4bdb37dbe76a70f5727017c74d2ad5cfcd784a1ab322ea94ed6edae9617467f2",
+    "claim005_pilot_design.json": "ff41768854726f01195c59c5fded1d63b204c0a2552f0fb2a1b30b6461a0a4ae",
+    "claim005_pilot_development_report.json": "bf39473a23130f4d31c7ef9b2ce8399f83d519ab77d3718545539a021663af02",
+    "claim005_qualification.py": "f331bec51b9f060cada97098b952e57a1ceb557eee2b5efd0623d1450b362de9",
+    "claim005_synthetic.py": "9104f0a96c1731c60326b7d53eee951dfb8a313f1dc268659c7addec0e6af9a7",
+    "claim005_synthetic_corrective_report.json": "d4b6d843944872a522f1b2f93f1fc7e026c7996d9bbf6748338982c4739c1b13"
+  },
+  "cadence_power": {
+    "actual_n": null,
+    "fixture_only_selection": null,
+    "records": [
+      {
+        "cadence": 1.0,
+        "expected_paired_advantage": 0.021634615384615384,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 1024
+      },
+      {
+        "cadence": 1.0,
+        "expected_paired_advantage": 0.021634615384615384,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 4096
+      },
+      {
+        "cadence": 1.0,
+        "expected_paired_advantage": 0.021634615384615384,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 8192
+      },
+      {
+        "cadence": 1.0,
+        "expected_paired_advantage": 0.021634615384615384,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 16384
+      },
+      {
+        "cadence": 0.5,
+        "expected_paired_advantage": 0.02375,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 1024
+      },
+      {
+        "cadence": 0.5,
+        "expected_paired_advantage": 0.02375,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 4096
+      },
+      {
+        "cadence": 0.5,
+        "expected_paired_advantage": 0.02375,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 8192
+      },
+      {
+        "cadence": 0.5,
+        "expected_paired_advantage": 0.02375,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 16384
+      },
+      {
+        "cadence": 0.25,
+        "expected_paired_advantage": 0.024872448979591837,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 1024
+      },
+      {
+        "cadence": 0.25,
+        "expected_paired_advantage": 0.024872448979591837,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 4096
+      },
+      {
+        "cadence": 0.25,
+        "expected_paired_advantage": 0.024872448979591837,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 8192
+      },
+      {
+        "cadence": 0.25,
+        "expected_paired_advantage": 0.024872448979591837,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 16384
+      }
+    ],
+    "replications": 128,
+    "scope": "one timing contrast; repeat after instrument calibration for every registered contrast"
+  },
+  "deadline_rounding_fixture": {
+    "conservative_rate": 1.9802627296179516,
+    "continuous_deadline": 0.01000000000000004,
+    "deadline_method": "exact rational atanh series upper enclosure, 128 terms",
+    "maximum_required_ratio": 4.0,
+    "minimum_joint_ratio": 5.980262729617952,
+    "note": "Eligibility of a proposed schedule only; not observed reduction.",
+    "scheduled_deadline": 0.02,
+    "status": "PASS"
+  },
+  "empirical_execution_authorized": false,
+  "equal_loss_null": {
+    "confidence_radius": 0.12915674311871714,
+    "favorable_witness": "PASS",
+    "individual_passes": 0,
+    "joint_pass_interval": [
+      0.0,
+      0.023132405251746757
+    ],
+    "joint_passes": 0,
+    "max_possible_advantage": 1.0,
+    "n": 1024,
+    "replicates": 128,
+    "same_expected_loss": 0.08,
+    "scope": "conditional score-level control, not full protocol type-I error",
+    "score_gate": "q.comparative_gate for every partition"
+  },
+  "fixture_manifest_sha256": "4381030885992497ad72dbead5c74998e67fccafc6efa35beba8aeeab227f11e",
+  "future_model_names": [
+    "ode",
+    "persistence",
+    "linear",
+    "logistic",
+    "ar1",
+    "ar2",
+    "anchor",
+    "direct",
+    "sigmoid",
+    "training_mechanics"
+  ],
+  "kind": "SPECIFICATION_SYNTHETIC_ONLY",
+  "preparation_inventory": {
+    "conflict": {
+      "C": 10,
+      "E": 18
+    },
+    "near_asis": {
+      "C": 19,
+      "E": 1
+    },
+    "near_gone": {
+      "C": 3,
+      "E": 18
+    }
+  },
+  "same_cell_passage_fixture": {
+    "all_passages_bracketed": true,
+    "all_positive_durations_resolved": false,
+    "eligibility": {
+      "bins": [
+        {
+          "combined_width": 0.0,
+          "eligible": true,
+          "min_c": 0.018393972058572117,
+          "nominal_excess": 1.0,
+          "reasons": []
+        },
+        {
+          "combined_width": 0.0,
+          "eligible": true,
+          "min_c": 0.018393972058572117,
+          "nominal_excess": 2.0,
+          "reasons": []
+        },
+        {
+          "combined_width": 0.0,
+          "eligible": true,
+          "min_c": 0.018393972058572117,
+          "nominal_excess": 4.0,
+          "reasons": []
+        },
+        {
+          "combined_width": 0.0,
+          "eligible": true,
+          "min_c": 0.018393972058572117,
+          "nominal_excess": 8.0,
+          "reasons": []
+        }
+      ],
+      "distinct_doses": 4,
+      "distinct_resolved_levels": true,
+      "joint_span": true,
+      "status": "PASS"
+    },
+    "note": "Numerical forecast, not validated ODE enclosure or instrument qualification.",
+    "profiles": [
+      [
+        {
+          "analytic_lower_from_numerical_start": 0.018393972058572117,
+          "duration_bracket": [
+            0.0,
+            1.0
+          ],
+          "entry_bracket": [
+            0,
+            1
+          ],
+          "entry_index": 1,
+          "exit_bracket": [
+            0,
+            1
+          ],
+          "exit_index": 1,
+          "positive_duration_resolved": false,
+          "raw_dose": 2,
+          "sampled_minimum_c": 0.036753108030452494
+        },
+        {
+          "analytic_lower_from_numerical_start": 0.018393972058572117,
+          "duration_bracket": [
+            0.0,
+            1.0
+          ],
+          "entry_bracket": [
+            0,
+            1
+          ],
+          "entry_index": 1,
+          "exit_bracket": [
+            0,
+            1
+          ],
+          "exit_index": 1,
+          "positive_duration_resolved": false,
+          "raw_dose": 3,
+          "sampled_minimum_c": 0.044481958204966594
+        },
+        {
+          "analytic_lower_from_numerical_start": 0.018393972058572117,
+          "duration_bracket": [
+            0.0,
+            1.0
+          ],
+          "entry_bracket": [
+            0,
+            1
+          ],
+          "entry_index": 1,
+          "exit_bracket": [
+            0,
+            1
+          ],
+          "exit_index": 1,
+          "positive_duration_resolved": false,
+          "raw_dose": 5,
+          "sampled_minimum_c": 0.05
+        },
+        {
+          "analytic_lower_from_numerical_start": 0.018393972058572117,
+          "duration_bracket": [
+            0.0,
+            1.0
+          ],
+          "entry_bracket": [
+            0,
+            1
+          ],
+          "entry_index": 1,
+          "exit_bracket": [
+            0,
+            1
+          ],
+          "exit_index": 1,
+          "positive_duration_resolved": false,
+          "raw_dose": 9,
+          "sampled_minimum_c": 0.05
+        }
+      ]
+    ],
+    "status": "INCONCLUSIVE"
+  },
+  "shortcut_cells_per_block": 72,
+  "timing_replay": {
+    "accepted_report_unchanged": true,
+    "alternative_timing": {
+      "confirmation": {
+        "anchor": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165425618489584,
+          "status": "PASS"
+        },
+        "ar1": {
+          "lo": 0.3987331682086431,
+          "mean": 0.44439697265625,
+          "relative": 0.39992879231770834,
+          "status": "PASS"
+        },
+        "ar2": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165425618489584,
+          "status": "PASS"
+        },
+        "direct": {
+          "lo": 0.02786321378155974,
+          "mean": 0.07352701822916666,
+          "relative": 0.06614583333333333,
+          "status": "PASS"
+        },
+        "linear": {
+          "lo": 0.15744085050030973,
+          "mean": 0.20310465494791666,
+          "relative": 0.18276570638020834,
+          "status": "PASS"
+        },
+        "logistic": {
+          "lo": 0.08340520596905973,
+          "mean": 0.12906901041666666,
+          "relative": 0.11613362630208333,
+          "status": "PASS"
+        },
+        "persistence": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165425618489584,
+          "status": "PASS"
+        },
+        "sigmoid": {
+          "lo": 0.38021917081280976,
+          "mean": 0.4258829752604167,
+          "relative": 0.38326619466145834,
+          "status": "PASS"
+        }
+      },
+      "replication": {
+        "anchor": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165384928385417,
+          "status": "PASS"
+        },
+        "ar1": {
+          "lo": 0.3987331682086431,
+          "mean": 0.44439697265625,
+          "relative": 0.3999247233072917,
+          "status": "PASS"
+        },
+        "ar2": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165384928385417,
+          "status": "PASS"
+        },
+        "direct": {
+          "lo": 0.02778183357322641,
+          "mean": 0.07344563802083333,
+          "relative": 0.06606852213541667,
+          "status": "PASS"
+        },
+        "linear": {
+          "lo": 0.1573594702919764,
+          "mean": 0.20302327473958331,
+          "relative": 0.18268839518229166,
+          "status": "PASS"
+        },
+        "logistic": {
+          "lo": 0.08332382576072639,
+          "mean": 0.12898763020833331,
+          "relative": 0.11605631510416667,
+          "status": "PASS"
+        },
+        "persistence": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165384928385417,
+          "status": "PASS"
+        },
+        "sigmoid": {
+          "lo": 0.38021917081280976,
+          "mean": 0.4258829752604167,
+          "relative": 0.3832621256510417,
+          "status": "PASS"
+        }
+      }
+    },
+    "forecast_sha256": "4ff8a9aa040113f448ad7f39243eb0d55f2eac8758062180a15f9f18ecfbe1d0",
+    "not_a_retroactive_upgrade": true,
+    "observation_sha256": "565ec7dc81a74d2382e1f7a3e3f7f1a1ee65176df39a9141b154c5af3c08181b"
+  },
+  "vocabulary_sha256": "bd1abb89a2414c109ac25749f14eedfb90e1afa06d628562bc534f1df0e67e20"
+}

@@ -172,3 +172,27 @@ missing observations, crossing uncertainty, distinct dose resolution and
 comparison controls strengthened; historical reports preserved. See
 [corrective examination](../docs/STEP6_CLAIM005_QUALIFICATION.md#7-second-corrective-revision--independent-examination-of-pr-308).
 No empirical execution or status change. Pending renewed examination.
+
+2026-12-27 — Step 6.7b reconciled within synthetic development scope.
+All three seats independently reproduced the 33/33 report and previous
+blockers withdrawn; PRs #308/#309 merged and CI passed. R34 and Astra's
+S6.7b-07/-08 remain design obligations. [Step 6.7c](../docs/STEP6_CLAIM005_PILOT.md)
+proposes a controlled neutral-token measurement and pilot specification,
+joint-profile forecast/eligibility helpers, prospective timing correction
+and statistical design controls. No actual model or empirical run,
+registration, promotion, or canonical change. Further construction and
+separate authorization required.
+
+2026-12-28 — Step 6.7c corrective specification (PR #311, R35 and
+Astra:S6.7c-01–05): separate preparation levels and held-out shortcut
+checks, conservative sampled passage/deadline decisions, frozen block
+rosters, stateless SGD force/sham and a training-mechanics rival.
+Prior development report preserved; no trainer or empirical execution
+authorized. See [correction](../docs/STEP6_CLAIM005_PILOT.md#7-corrective-specification--r35-and-astras67c-0105).
+
+2026-12-28 — Second Step 6.7c corrective specification (PR #311):
+Astra:S6.7c-06–08 shared-force compatibility across histories, stationary
+training-mechanics boundary preservation and full-logit shortcut mass
+guard. Claude:A35-01–03 tracked before trainer registration; historical
+reports preserved. No empirical execution or promotion. See
+[second correction](../docs/STEP6_CLAIM005_PILOT.md#8-second-corrective-specification--astras67c-06-through-08).

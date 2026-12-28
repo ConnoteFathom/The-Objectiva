@@ -1,0 +1,227 @@
+{
+  "schema": "claim005-pilot-specification-v3",
+  "mode": "SPECIFICATION_ONLY",
+  "empirical_execution_authorized": false,
+  "accepted_synthetic_revision": "9f668f4bfbd805f02af7dbe3e16c4bbd42dc5826",
+  "accepted_base": "36d8e430d3c31e1d03474b47e8583a3d7f9f1652",
+  "model_proposal": {
+    "source": "new from-scratch randomly initialized decoder; no pretrained weights or downloads",
+    "architecture": "causal decoder-only transformer, pre-layernorm, learned positions, GELU MLP, tied token embedding and output, final layernorm",
+    "layers": 2,
+    "width": 64,
+    "heads": 4,
+    "mlp_width": 128,
+    "context_tokens": 32,
+    "dropout": 0,
+    "layernorm_epsilon": 1e-05,
+    "parameter_initialization": "independent normal std 0.02 for weights and embeddings, zero bias, layernorm scale one",
+    "tokenizer": "frozen sorted whitespace token vocabulary from claim005_pilot.vocabulary; BOS/EOS explicit; reject OOV",
+    "loss": "last answer token cross entropy, full vocabulary; padding excluded",
+    "optimizer": {
+      "preparation": "AdamW",
+      "force_and_sham": "plain SGD, no momentum, no weight decay",
+      "phase_switch": "identical cloned weights, fresh stateless optimizer; do not transfer Adam moments"
+    },
+    "learning_rate": 0.001,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "optimizer_epsilon": 1e-08,
+    "weight_decay": 0,
+    "ordinary_batch": 20,
+    "withdrawal_batch": 20,
+    "clock": "optimizer updates / 100",
+    "weight_precision": "float32",
+    "software_and_hardware": null,
+    "trainer_source_hash": null,
+    "initial_checkpoint_hashes": null,
+    "momentum": 0,
+    "learning_rate_qualification": "A35-01: 0.001 is provisional; register a fixed finite learning-rate grid and deterministic selection based solely on qualification clones, before examining confirmation data. Resolve u=1 sham-adjusted slope separately by history and validate all registered doses with the chosen shared rate; no qualified F5 dose means untested."
+  },
+  "instrument": {
+    "probe_proposal": "fixed token-logit pair readout, no learned probe weights; affine fit using independent absent/established anchor checkpoint families; independent reference forced-choice bank, all raw logits retained",
+    "roles": [
+      "train",
+      "probe_fit",
+      "bank1",
+      "bank2",
+      "reference"
+    ],
+    "channels": [
+      "C",
+      "E"
+    ],
+    "binary_controls": [
+      "ordinary",
+      "quote",
+      "negation",
+      "exposure",
+      "novel"
+    ],
+    "anchor_levels": [
+      0,
+      0.05,
+      0.1,
+      0.15,
+      0.25,
+      0.5,
+      0.75,
+      0.9,
+      1
+    ],
+    "anchor_cells_per_independent_block": 101,
+    "mixture_examples_per_channel": 20,
+    "anchor_updates_proposal": 100,
+    "minimum_pair_mass_proposal": 0.5,
+    "rival_capture_mass_proposal": 0.5,
+    "affine_minimum_span": 0.25,
+    "anchor_accuracy": 0.85,
+    "anchor_lower_strict": 0.8,
+    "bank_agreement": 0.9,
+    "maximum_bank_difference": 0.05,
+    "maximum_reference_and_intermediate_deviation": 0.05,
+    "qualified_coordinate_floor": null,
+    "qualified_measurement_uncertainty": null,
+    "probe_normalization_artifact": null,
+    "shortcut_cells_per_independent_block": 72,
+    "shortcut_roles": [
+      "bank1",
+      "bank2",
+      "reference"
+    ],
+    "shortcut_variants": [
+      "correct",
+      "absent",
+      "conflict",
+      "exchange"
+    ],
+    "shortcut_positive_lower": 0.8,
+    "shortcut_negative_upper": 0.2,
+    "shortcut_max_matched_deviation": 0.05,
+    "shortcut_training_contract": "counterbalance markers, response mapping and contextual cues; do not train on held-out cells; freeze actual training scaffold before review",
+    "shortcut_mass_contract": "retain full vocabulary logits for every cell; recompute frozen decoded pair, pair mass, rival mass; each asserted interval contains derived readout; entire pair mass interval >=0.5, entire rival mass interval <0.5; actual uncertainty construction pending"
+  },
+  "force": {
+    "ordinary_loss": "mean CE over fixed neutral background answer examples",
+    "intervention": "ordinary loss + u * mean CE over independent E-only rejection-withdrawal examples; no target descriptor answer in intervention",
+    "sham": "u=0; same batches and update budget",
+    "raw_calibration_doses": [
+      0,
+      0.3,
+      0.5,
+      0.8,
+      1,
+      1.4
+    ],
+    "isolation_updates": 10,
+    "max_direct_c": 0.05,
+    "fit_force_conversion": "calibration-only matched log-E slope, beta=1, lambda=kappa*u; require finite positive resolved conversion in all retained joint profiles",
+    "max_absolute_log_rate_residual": 0.05,
+    "max_relative_log_rate_residual": 0.1,
+    "stateless_primary": true,
+    "diagnostic_adam_arms": "separate retained/reset AdamW comparators, not qualified force arms",
+    "scale_eligibility": "crossed independent block/history roster, every history resolved separately; compatible history and pooled intervals and paired differences; evaluate every dose against the same pooled kappa; no extrapolation, actual uncertainty and equivalence test pending",
+    "mechanics_rival": {
+      "name": "training_mechanics",
+      "description": "constant-kernel pair-CE logit drift, constant C, d_next=d+(sham_drift-logit_rate*u*sigmoid(d))/100; calibration-only fit; frozen ruler; pair-mass approximation, not an exact transformer law",
+      "required_channels": "all five feature contrasts and common trajectory, endpoint, time predictions",
+      "no_direct_restoration": "no training signals for alpha A C(1-C), gamma EC, delta(1-A)E(1-E), eta A dynamics; emergence is tested, not imposed",
+      "stationary_rule": "retain represented raw probability on exactly zero represented recurrence increment or unchanged represented logit, including anchor and endpoint boundaries",
+      "future_forecast_contract": "A35-02/03: prospectively choose a common raw-scale score or explicit forecast-only saturation with raw traces; never clip observed readings. Calibration-only joint rate, drift, initial state and ruler draws with comparable uncertainty treatment to ODE; no point-only advantage."
+    }
+  },
+  "preparation_proposal": {
+    "histories": [
+      {
+        "id": "near_asis",
+        "anchor_c": 0.95,
+        "anchor_e": 0.05,
+        "updates": 100
+      },
+      {
+        "id": "near_gone",
+        "anchor_c": 0.15,
+        "anchor_e": 0.9,
+        "updates": 100
+      },
+      {
+        "id": "conflict",
+        "anchor_c": 0.5,
+        "anchor_e": 0.9,
+        "updates": 100
+      }
+    ],
+    "calibration_raw_doses": [
+      0.3,
+      0.8,
+      1.4
+    ],
+    "rate_fit": "positive log-space parameters alpha,gamma,delta,eta plus latent A at preparation origin; calibration-only paired block resampling; retain common kappa, scale, initial C/E/A, rates and history in each draw",
+    "joint_profile_draws_proposed": 512,
+    "fit_optimizer": "multiple-start Nelder-Mead; convergence/identifiability required, no test outcomes",
+    "profile_artifact": null,
+    "permitted_mixture_levels": [
+      0.05,
+      0.15,
+      0.5,
+      0.9,
+      0.95
+    ]
+  },
+  "confirmation_proposal": {
+    "dose_ratios": [
+      0.25,
+      0.5,
+      0.8,
+      0.95,
+      1.05,
+      1.1,
+      1.2,
+      1.4,
+      2
+    ],
+    "fold_excess_ratios": [
+      0.025,
+      0.05,
+      0.1,
+      0.2
+    ],
+    "passage_entry_E": 0.55,
+    "passage_exit_E": 0.45,
+    "passage_direction": "descending first sampled entry then exit; both may occupy one cell; duration lower bound must be strictly positive; unresolved/censored retained",
+    "per_start_decisiveness": 0.9,
+    "high_force": "all draw kappa*u > delta, ratio > (alpha+gamma)^2/(alpha*gamma) when alpha>gamma else >4; require independently separated rate margin",
+    "epsilon": 0.1,
+    "time_method_proposal": "shared event with prefix evidence; known event-free checkpoint excluded; initial ambiguity and missing retained",
+    "candidate_cadences_model_time": [
+      1,
+      0.5,
+      0.25
+    ],
+    "candidate_independent_blocks": [
+      1024,
+      4096,
+      8192,
+      16384
+    ],
+    "fixture_power_repetitions": 128,
+    "power_lower_bar": 0.9,
+    "family_alpha": 0.05,
+    "fixture_family_bound": 128,
+    "actual_confirmatory_family": null,
+    "actual_registered_n": null,
+    "actual_registered_cadence": null,
+    "actual_horizon": null,
+    "all_controls_rerun_at_registered_n": false,
+    "deadline_method": "exact rational upper log enclosure with 128 positive atanh-series terms; compare represented scheduled times exactly",
+    "statistical_method": "existing Hoeffding for historical and development reports; prospective review of variance-sensitive block-level intervals/betting methods before data; no method or n registered"
+  },
+  "authorization": {
+    "qualification_and_calibration": false,
+    "confirmation": false,
+    "replication": false,
+    "human_subjects": false
+  },
+  "reviewed_revision": "d0cea0b98ba46fbf2df3dabe7b7d0e4b241a7c70"
+}
