@@ -296,3 +296,75 @@ and R35-04 is deferred to registration, which is acceptable. A35-01 to A35-03 be
 to Step 6.7d construction and should be closed before any registration. I agree
 with moving to Step 6.7d (instrument and trainer construction), with empirical
 execution still gated. CLAIM-005 remains PROPOSED.
+
+---
+
+## Addendum 2: second corrective revision 234e36a (2026-12-28 ET)
+
+Revision `234e36a60658c258c6c349010066adef9ca08e4e` answers Astra:S6.7c-06 to 08.
+It carries claude:A35-01 to 03 forward as explicit Step 6.7d obligations, which I
+agree with. Connor has accepted the corrective construction, subject to CI and
+examination.
+
+**Reproduction.** On Python 3.13.18, 38/38 focused tests pass. The second corrective
+report regenerates byte-identical, SHA-256
+`ff14cf0b06cd68a7144ccf900fb51c5908fed07bef7fedcb990826cf00f79a6d`. All five earlier
+reports are unchanged (`bf39473a…`, `fd7eb91e…`, `d4b6d843…`, `749888d6…`,
+`89754936…`). CI is all green, and Lean CORE_PASS is run 52378206262 (2,052 / 1,139 / 1,066, unchanged).
+
+### Checked
+
+- **S6.7c-06 (shared force across histories).** The roster must be fully crossed
+  (block × history). Slopes are resolved per history, and paired within-block
+  differences use one unit per block. Every residual is now tested against one pooled
+  conversion. The 0.1 vs 1.9 fixture fails, and a common slope of 1 passes. Correct.
+- **S6.7c-07 (stationary rival).** A represented zero update, or an unchanged logit,
+  now keeps the carried raw probability, so exact boundary values (0.10, anchor
+  endpoints) survive a stationary forecast. Correct. This does not change A35-02:
+  predicted E outside a non-identity ruler still raises, and the spec says so.
+- **S6.7c-08 (shortcut mass).** Each row carries full logits. The pair, pair-mass and
+  rival-mass intervals must contain the values rederived from the frozen mapping. The
+  whole pair-mass interval must be ≥ 0.50 and the whole rival-mass interval < 0.50.
+  Correct.
+
+### New records for the 6.7d force qualification
+
+These concern how `force_scale_qualification` will behave on real, noisy readouts.
+The doc already says real intervals are pending, so they are design notes, not
+blockers.
+
+**A35-04: the per-row residual cap fails on noise alone.** The gate requires the *maximum
+over every row* (block × history × dose) of |rate − k·u| ≤ 0.05 and relative ≤ 0.10.
+With dt = 0.1, a small error in log E becomes a 10× larger error in the rate. I
+added independent relative noise to E₁ in the 256-block, two-history common-force
+fixture (true k = 1, so the gate should pass):
+
+| relative E noise (sd) | status | max absolute residual | max relative residual |
+| ---: | --- | ---: | ---: |
+| 0 | PASS | 0 | 0 |
+| 0.001 | FAIL | 0.050 | 0.168 |
+| 0.005 | FAIL | 0.253 | 0.846 |
+| 0.02 | FAIL | 1.021 | 3.474 |
+
+No real readout will be precise to 0.1%. The residual test should be applied to
+block-level means per (history, dose), with simultaneous intervals, not to the
+maximum over individual rows, which are not independent units.
+
+**A35-05: the compatibility checks have almost no power, so the residual cap does
+all the work.** "Paired difference interval contains 0" uses Hoeffding over the range
+[−4, 4]. At 256 blocks and family 4, that radius is about 0.80. A true history
+difference of 0.8 vs 1.2 (40%) passes `shared_compatible` at 4, 8 and 256 blocks.
+Only the row residual rejects it. Non-rejection of zero also gets easier with less
+data, which rewards low power. I'd suggest a pre-registered equivalence margin for
+6.7d, for example "the paired-difference interval lies within ±0.10·k". Use a
+variance-adaptive bound (as in R35-04), so that more blocks make the test
+stronger, not weaker. The doc already says overlap is not equivalence. This turns
+that caveat into a gate.
+
+### Disposition
+
+No blockers against the second corrective specification. S6.7c-06 to 08 are
+correctly implemented as development fixtures, and A35-01 to 03 are recorded as
+obligations. A35-04 and A35-05 join them for the 6.7d force-qualification design. I
+agree with proceeding to Step 6.7d construction. CLAIM-005 remains PROPOSED, and no
+empirical execution is authorized.
