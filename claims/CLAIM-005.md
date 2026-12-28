@@ -165,3 +165,10 @@ Gemini's reconciliation (PR 244, since merged and reviewed).
 2026-12-27 — Step 6.7a corrective design following Astra:S6.7a-01–06 and Claude:R32-01–06, pending renewed examination. Common observation labels separated from root forecasts; finite-tolerance deadline made non-strict; qualification and synthetic-control gates strengthened. No run or status change.
 
 2026-12-27 — Step 6.7a accepted (PRs #307 and #306); Step 6.7b synthetic qualification proposal submitted for review. Initial failed controls and unresolved complete timing comparison retained. No empirical promotion or pilot authorization.
+
+2026-12-27 — Step 6.7b second corrective proposal after independent
+reproduction and Astra:S6.7b-01–06 / Claude:R33. Checkpoint completeness,
+missing observations, crossing uncertainty, distinct dose resolution and
+comparison controls strengthened; historical reports preserved. See
+[corrective examination](../docs/STEP6_CLAIM005_QUALIFICATION.md#7-second-corrective-revision--independent-examination-of-pr-308).
+No empirical execution or status change. Pending renewed examination.

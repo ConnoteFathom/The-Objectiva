@@ -11,7 +11,9 @@ from functools import lru_cache
 import math
 from pathlib import Path
 import random
-from statistics import mean
+from statistics import mean, fmean
+from concurrent.futures import ProcessPoolExecutor
+import sys
 
 from experiments import claim005_qualification as q
 from objectiva.calibrate import trajectory
@@ -34,7 +36,7 @@ ODE_GRID=((3.,1.,4.,1.,.40),(1.,3.,4.,1.,.40),(2.,1.,3.,1.,.40),
           (3.,1.,4.,2.,.40))
 # finite tuning grids, each rival is allowed its own generating parameter
 RIVAL_GRID=(.5,1.,1.5)
-BLOCKS=256
+BLOCKS=8192
 ODE_POSITIVE_BLOCKS=8192
 MONTE_REPETITIONS=128
 MONTE_BLOCKS=1024
@@ -156,8 +158,9 @@ def fit_models(calibration):
 def intervals(seq,noise=0.):
     # Synthetic observation intervals on the unit ruler; scale the noise
     # by the distance from a boundary rather than clipping the observation.
-    return [(q.Interval(c-noise*min(c,1-c),c+noise*min(c,1-c)),
-             q.Interval(e-noise*min(e,1-e),e+noise*min(e,1-e))) for c,e in seq]
+    return [None if row is None else tuple(
+        q.Interval(x-noise*min(x,1-x),x+noise*min(x,1-x)) for x in row)
+        for row in seq]
 
 
 def reading(seq,rng):
@@ -165,38 +168,67 @@ def reading(seq,rng):
                   e+(2*rng.random()-1)*.015*min(e,1-e)) for c,e in seq)
 
 
-def crossing(window):
-    prev=0.
-    for t,row in zip(TIMES,window):
-        if row is None: return None,prev
-        if row[1].hi<=.10: return q.Interval(prev,t),t
-        if row[1].lo>.10: prev=t
+def crossing(window, schedule=TIMES):
+    """Bracket the first possible sampled crossing, retaining ambiguity on rebound."""
+    if len(window)!=len(schedule):
+        raise ValueError("checkpoint inventory mismatch")
+    prev=None
+    possible=False
+    for t,row in zip(schedule,window):
+        if row is not None and row[1].hi<=.10:
+            return q.Interval(schedule[0] if prev is None else prev,t),t
+        if row is None or row[1].lo<=.10:
+            possible=True
+        elif not possible:
+            prev=t
     return None,prev
 
 
 def time_probability(seq):
+    if len(seq)!=len(TIMES):
+        raise ValueError("forecast checkpoint inventory mismatch")
     found=next((t for t,(_,e) in zip(TIMES,seq) if e<=.10),math.inf)
     return tuple(float(found<=t) for t in TIME_GRID)
 
 
 def forecast_record(seq):
     label=q.endpoint(intervals(seq))
-    return {"trajectory":seq,"prob":{l:float(l==label) for l in q.LABELS},
+    return {"times":TIMES,"trajectory":seq,"prob":{l:float(l==label) for l in q.LABELS},
             "time":time_probability(seq)}
 
 
-def scored(observed,pred,rival=False):
-    window=intervals(observed,.005)
-    label=q.endpoint(window,rival)
+def observation_record(seq,rival=False):
+    return {"times":TIMES,"trajectory":seq,"rival":rival}
+
+
+def observation_window(observed):
+    q.validate_checkpoints(observed,TIMES)
+    window=intervals(observed["trajectory"],.005)
+    label=q.endpoint(window,observed["rival"])
+    cross,through=crossing(window)
+    missing_tail=any(r is None for r in window[-5:]) and observed["rival"] is not True
+    return window,label,cross,through,missing_tail
+
+
+def scored(observed,pred):
+    q.validate_checkpoints(pred,TIMES,forecast=True,time_grid=TIME_GRID)
+    return _score_window(observation_window(observed),pred)
+
+
+def _score_window(analysis,pred):
+    window,label,cross,through,missing_tail=analysis
     errors=[[],[]]
     for row,guess in zip(window,pred["trajectory"]):
-        for j,(v,x) in enumerate(zip(row,guess)):
-            errors[j].append((max(0,v.lo-x,x-v.hi),max(abs(v.lo-x),abs(v.hi-x))))
-    c,e=[q.Interval(mean(a for a,_ in er),mean(b for _,b in er)) for er in errors]
+        for j,x in enumerate(guess):
+            if row is None:
+                errors[j].append((0,max(x,1-x)))
+            else:
+                v=row[j]
+                errors[j].append((max(0,v.lo-x,x-v.hi),max(abs(v.lo-x),abs(v.hi-x))))
+    c,e=[q.Interval(fmean(a for a,_ in er),fmean(b for _,b in er)) for er in errors]
     brier=q.squared_brier(pred["prob"],label)
-    cross,through=crossing(window)
     return {"trajectory":q.Interval((c.lo+e.lo)/2,(c.hi+e.hi)/2),"c":c,"e":e,
-            "endpoint":q.Interval(brier,brier),
+            "endpoint":q.Interval(0,1) if missing_tail else q.Interval(brier,brier),
             "time":q.time_score(pred["time"],TIME_GRID,cross,through)}
 
 
@@ -211,13 +243,15 @@ def benchmark(generator,seed):
     # Generate independent calibration outcomes before selecting/tuning any model.
     cal=[(h,u,reading(truth(generator,h,u),rng)) for h in HISTORIES for u in CAL_DOSES]
     fits=fit_models(cal)
-    assignments=[assign("instrument",0),*[assign("calibration",j) for j in range(len(cal))]]
+    cal_assignments=[assign("calibration",j,stratum=f"history-{HISTORIES.index(h)}",dose=u)
+                     for j,(h,u,_) in enumerate(cal)]
+    assignments=[assign("instrument",0),*cal_assignments]
     forecasts={}; conditions={}; frozen_templates={}
     for part in q.PARTITIONS[2:]:
         for j in range(ODE_POSITIVE_BLOCKS if generator=="ode" else BLOCKS):
             h=HISTORIES[j%len(HISTORIES)]
             u=TEST_DOSES[(j//len(HISTORIES))%len(TEST_DOSES)]
-            row=assign(part,j,dose=u)
+            row=assign(part,j,stratum=f"history-{HISTORIES.index(h)}",dose=u)
             assignments.append(row); conditions[row.run]=(h,u)
             key=(h,u)
             if key not in frozen_templates:
@@ -226,12 +260,17 @@ def benchmark(generator,seed):
             forecasts[row.run]=frozen_templates[key]
     mh=q.validate_manifest(assignments); fh=q.digest(forecasts)
     # Only now create the held-out observation records.
-    obs={k:reading(truth(generator,h,u),rng) for k,(h,u) in conditions.items()}
-    split=q.open_frozen(assignments,forecasts,mh,fh,obs)
+    obs={k:observation_record(reading(truth(generator,h,u),rng)) for k,(h,u) in conditions.items()}
+    split=q.open_frozen(assignments,forecasts,mh,fh,obs,schedule=TIMES,time_grid=TIME_GRID,models=MODELS)
     result={}
     for part,rs in split.items():
-        rows=[(r.block,{m:scored(obs[r.run],forecasts[r.run][m]) for m in MODELS}) for r in rs]
-        full=q.comparative_gate(rows,"ode",RIVALS)
+        rows=[]; time_cases=[]
+        for r in rs:
+            analysis=observation_window(obs[r.run])
+            preds=forecasts[r.run]
+            rows.append((r.block,{m:_score_window(analysis,preds[m]) for m in MODELS}))
+            time_cases.append((TIME_GRID,analysis[2],analysis[3],{m:preds[m]["time"] for m in MODELS}))
+        full=q.comparative_gate(rows,"ode",RIVALS,time_cases=time_cases)
         # Report trajectory-only result separately. No endpoint/time success inferred.
         traj=q.comparative_gate(rows,"ode",RIVALS,("trajectory",))
         means={m:{s:mean(v[m][s].hi for _,v in rows) for s in ("trajectory","endpoint","time")} for m in MODELS}
@@ -239,7 +278,7 @@ def benchmark(generator,seed):
                       "mean_upper_losses":means,
                       "full_comparison":full["comparisons"]}
     return {"fits":fits,"manifest_sha256":mh,"forecast_sha256":fh,
-            "observations_sha256":q.digest(obs),"partitions":result,
+            "observations_sha256":q.digest(obs),"calibration_assignments":[asdict(r) for r in cal_assignments],"partitions":result,
             "full_support":all(v["full_status"]=="PASS" for v in result.values()),
             "trajectory_support":all(v["trajectory_status"]=="PASS" for v in result.values())}
 
@@ -330,11 +369,33 @@ def controls(benchmarks):
     put("independent_ode_trajectory_recovery",benchmarks["ode"]["trajectory_support"],
         {"full_support":benchmarks["ode"]["full_support"]})
     # Freeze/roster tampering, separate from the benchmark.
-    forecasts={r.run:{"x":1} for r in rows[2:]}; mh=q.validate_manifest(rows); fh=q.digest(forecasts)
-    try: q.open_frozen(rows,forecasts,mh,fh,{rows[-1].run:None})
+    f=forecast_record([(1.,0.)]*len(TIMES))
+    forecasts={r.run:{"ode":f} for r in rows[2:]}; mh=q.validate_manifest(rows); fh=q.digest(forecasts)
+    obs={r.run:observation_record([(1.,0.)]*len(TIMES)) for r in rows[2:]}
+    def opens(fs,os):
+        return q.open_frozen(rows,fs,mh,q.digest(fs),os,schedule=TIMES,time_grid=TIME_GRID,models=("ode",))
+    try: opens(forecasts,{rows[-1].run:None})
     except ValueError: rejected=True
     else: rejected=False
     put("missing_assigned_row",rejected,{})
+    key=rows[-1].run
+    def rejects(fs,os):
+        try: opens(fs,os)
+        except ValueError: return True
+        return False
+    put("truncated_observation",rejects(forecasts,{**obs,key:observation_record([(1.,0.)]*5)}),{})
+    put("truncated_forecast",rejects({**forecasts,key:{"ode":{**f,"trajectory":f["trajectory"][:5]}}},obs),{})
+    lost=observation_record([(1.,0.)]*5+[None]*8)
+    score=scored(lost,f)
+    put("explicit_missing_fixed_denominator",score["trajectory"].hi>=8/13
+        and score["endpoint"]==q.Interval(0,1),asdict(score["trajectory"]))
+    seq=[(.5,e) for e in (.2,.2,.0999,.2,.2,.05)]
+    br,through=crossing(intervals(seq,.005),tuple(range(6)))
+    put("ambiguous_crossing_rebound",br==q.Interval(1,5) and through==5,{"crossing":asdict(br)})
+    repeated=q.passage_eligibility((2,2,2,9),[q.Profile(1,1,(.1,)*4,"fold")],.05)
+    put("distinct_excess_levels",repeated["status"]!="PASS",repeated)
+    put("all_rival_generators_no_trajectory_false_support",all(not benchmarks[m]["trajectory_support"] for m in RIVALS),{})
+    put("identical_timing_no_advantage",q.paired_time_contrast((0,1),(0,1),(2,4),q.Interval(1,4),4)[0]==0,{})
     return results
 
 
@@ -342,7 +403,7 @@ def monte():
     """Repeated independent block-score gate under no advantage and large
     advantage. Conditional score-level control, not repeated full model fits."""
     rng=random.Random(SEED+900)
-    counts={"null":0,"positive":0}
+    counts={"null":0,"positive":0,"low_loss_null":0}
     for case in counts:
         for rep in range(MONTE_REPETITIONS):
             passes=[]
@@ -352,6 +413,9 @@ def monte():
                     noise=(rng.random()-.5)*.10
                     c=.22+noise if case=="null" else .025+noise/4
                     rv=.22+(rng.random()-.5)*.10
+                    if case=="low_loss_null":
+                        c=.06+noise/5
+                        rv=.06+(rng.random()-.5)*.02
                     models={m:{ch:q.Interval(v,v) for ch in ("trajectory","endpoint","time","c","e")}
                             for m,v in (("ode",c),("rival",rv))}
                     rows.append((str(j),models))
@@ -367,17 +431,32 @@ def monte():
     return {k:{"joint_pass":v,"n":MONTE_REPETITIONS,"interval":limits(v)} for k,v in counts.items()}
 
 
-def build_report():
-    benchmarks={m:benchmark(m,SEED+100+i) for i,m in enumerate(MODELS)}
+def _benchmark_job(job):
+    i,m=job
+    result=benchmark(m,SEED+100+i)
+    print(f"completed {m} fixture",file=sys.stderr,flush=True)
+    return m,result
+
+
+def build_report(workers=1):
+    if workers<1:
+        raise ValueError("workers must be positive")
+    jobs=list(enumerate(MODELS))
+    if workers==1:
+        benchmarks=dict(map(_benchmark_job,jobs))
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            benchmarks=dict(pool.map(_benchmark_job,jobs))
     checks=controls(benchmarks)
     repetitions=monte()
     checks["null_score_gate"]={"passed":repetitions["null"]["interval"][1]<=.05,"details":repetitions["null"]}
+    checks["low_loss_null_score_gate"]={"passed":repetitions["low_loss_null"]["interval"][1]<=.05,"details":repetitions["low_loss_null"]}
     checks["detectable_score_gate"]={"passed":repetitions["positive"]["interval"][0]>=.90,"details":repetitions["positive"]}
     root=Path(__file__).parent
     artifact_hashes={p.name:__import__("hashlib").sha256(p.read_bytes()).hexdigest()
                      for p in (root/"claim005_qualification.py",root/"claim005_synthetic.py",root/"claim005_qualification_spec.json")}
     return {"kind":"SYNTHETIC_ONLY","empirical_authorized":False,"claim_status":"PROPOSED",
-            "seed":SEED,"blocks_per_rival_partition":BLOCKS,"blocks_per_ode_positive_partition":ODE_POSITIVE_BLOCKS,"artifact_sha256":artifact_hashes,
+            "seed":SEED,"conditions_per_partition":len(HISTORIES)*len(TEST_DOSES),"timing_method":"shared_event_paired","blocks_per_rival_partition":BLOCKS,"blocks_per_ode_positive_partition":ODE_POSITIVE_BLOCKS,"artifact_sha256":artifact_hashes,
             "benchmarks":benchmarks,"controls":checks,"score_gate_repetitions":repetitions,
             "passed":sum(v["passed"] for v in checks.values()),"total":len(checks),
             "status":"PASS" if all(v["passed"] for v in checks.values()) else "FAIL",
@@ -390,8 +469,9 @@ def build_report():
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out",required=True)
+    p.add_argument("--workers",type=int,default=1,help="parallel independent fixture generators")
     args=p.parse_args()
-    report=build_report(); q.write_report(args.out,report)
+    report=build_report(args.workers); q.write_report(args.out,report)
     print(f"{report['status']}: {report['passed']}/{report['total']} synthetic controls")
     for name,check in report["controls"].items():
         print(f"{'PASS' if check['passed'] else 'FAIL'} {name}")

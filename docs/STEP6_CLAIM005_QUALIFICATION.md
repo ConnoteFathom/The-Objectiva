@@ -282,3 +282,130 @@ registration before opening new outcomes.
 
 CLAIM-005 remains PROPOSED. The five formally verified ledger claims
 and all mathematical declarations are unchanged.
+
+## 7. Second corrective revision — independent examination of PR #308
+
+Astra independently reproduced the previous 25/25 report at
+`9bc812e289e7b984f74542a3f71841ebea353d3d` and found three blocking
+decision defects (S6.7b-01 through -03) and three nonblocking issues
+(-04 through -06). Claude's R33 review independently confirmed the
+report and recommended symmetric sample sizes and a shared-event timing
+contrast. The old two reports and their source hashes are retained
+unchanged; the current implementation no longer asserts that those
+historical source hashes describe the corrected code.
+
+### Record and measurement guards
+
+- **S6.7b-01:** Every forecast and observation must contain the complete
+  frozen checkpoint roster, in order, with exactly two finite unit-scale
+  coordinates per present checkpoint. A missing observation must have an
+  explicit null checkpoint; forecasts cannot have missing checkpoints.
+  Both the freeze validator and standalone scorer reject truncated
+  observations and forecasts. Missing readings contribute their entire
+  conservative absolute-error interval over the unit ruler and retain the
+  original denominator. A missing terminal-window observation prevents
+  terminal phenotype confirmation (and gives an uninformative endpoint
+  score interval), rather than reclassifying an earlier window as the end.
+- **S6.7b-02:** The crossing locator retains the last known above-tolerance
+  checkpoint before the first possible crossing, including missing or
+  ambiguous observations. A rebound cannot move that lower bound
+  forward. Without a definite crossing, the event-free horizon remains
+  at that earlier checkpoint, or unknown if no such checkpoint exists.
+  This brackets the first *sampled* possible crossing, not unobserved
+  continuous-time excursions between checkpoints.
+- **S6.7b-03:** The slope gate requires at least four distinct dose
+  levels, positive distinct represented excesses and an eightfold span
+  in every joint profile. Repeated observations may improve precision
+  within an aggregated dose level; they do not count as extra dose levels.
+- **S6.7b-04:** Empty, duplicate or unknown comparative channels are
+  rejected rather than allowing an empty comparison to pass.
+- **S6.7b-05:** Calibration assignments retain their actual raw dose and
+  history identity. The report exposes these assignments, and the manifest
+  hash incorporates them; the held-out assignments also retain history IDs.
+- **S6.7b-06:** The original structurally high-loss null control is retained.
+  An additional independent equal-expected-loss null has both models'
+  losses wholly within the absolute 0.10 ceiling. It challenges the
+  superiority rule itself rather than simply failing the absolute bar.
+
+### Shared-event timing and symmetric synthetic challenge (Claude:R33-02–04)
+
+The prior timing comparison used independently worst-case candidate and
+rival score bounds. For the updated synthetic benchmark, the uncertainty
+is shared: at each timing-grid entry let y be a compatible binary event
+indicator, and let c and r denote the candidate and rival event
+probabilities. The conservative absolute improvement is the minimum of
+`(r-y)^2-(c-y)^2` over the same admissible y. For the 10% relative
+criterion use the corresponding minimum of
+`0.9*(r-y)^2-(c-y)^2`. Both are averaged over the fixed grid, then
+over independent blocks. The relative contrast must be nonnegative and
+the adjusted lower confidence bound for absolute improvement strictly
+positive. Separate score-only artificial controls retain the old
+conservative interval method; shared observation cases are checked
+against the recorded time losses and model inventory. No claim of
+complete sharpness of these interval bounds is made.
+
+The 13 scheduled checkpoints and six timing-grid values are unchanged.
+The point-derived 0/1 time forecasts are degenerate probability forecasts;
+actual joint-profile predictive probabilities and prospective cadence/power
+simulation are still required in the pilot specification. The direct-effects
+rival is timing-indistinguishable on this grid in the ODE fixture; timing
+alone cannot establish comparative superiority. The prior timing failure is
+not erased. A single robust feature-5 deadline violation is labeled
+VIOLATION_INDICATOR, not independently replicated counterevidence.
+
+All nine generators now use 8,192 independently noise-seeded synthetic
+blocks per confirmation and replication partition, cycling through nine
+distinct history/dose conditions (not 8,192 distinct conditions). The
+same registered empirical sample size must later be used for every
+synthetic control relevant to the empirical confirmation plan. The
+symmetric run is a development examination, not an empirical
+registration. Neither these controls nor the timing contrast authorize a
+real-model pilot.
+
+The new report is
+[second corrective report](../experiments/claim005_synthetic_corrective_report.json).
+The earlier 21/24 and 25/25 reports remain historical artifacts at their
+original digests. A new examination and maintainer acceptance are required.
+CLAIM-005 remains PROPOSED; no experiment has been authorized.
+
+### Executed corrective results
+
+Python 3.12.16; command
+`python -m experiments.claim005_synthetic --workers 4 --out /tmp/claim005-synthetic-corrective.json`.
+The workers evaluate independent seeded generators; the report does not
+depend on worker completion order. SHA-256 of the recorded report:
+
+`d4b6d843944872a522f1b2f93f1fc7e026c7996d9bbf6748338982c4739c1b13`
+
+| Examination | Result |
+| --- | --- |
+| Named synthetic controls | 33/33 passed |
+| Focused regression tests | 20/20 passed |
+| Held-out synthetic records | 147,456 (9 × 2 × 8,192) |
+| ODE trajectory comparison | PASS in both partitions |
+| Rival-generated trajectory/full false support | 0/8 in both partitions |
+| ODE full comparison | NOT_ESTABLISHED in both partitions |
+| Original high-loss null, joint passes | 0/128 |
+| New low-loss equal-expectation null, joint passes | 0/128 |
+| Detectable score positive, joint passes | 128/128 |
+
+The two conditional null generators each have one-sided 95% exact
+all-none upper bound 0.0231324, and the deliberately detectable
+positive generator has lower bound 0.9768676. These are synthetic
+score-level checks only.
+
+The paired timing contrast is identical across both ODE partitions:
+
+| Rival | Mean lower paired improvement | Adjusted lower bound | Timing result |
+| --- | ---: | ---: | --- |
+| Direct effects | 0 | −0.0456638 | NOT_ESTABLISHED |
+| Logistic | 0.0555420 | +0.0098782 | PASS |
+
+The direct-effects relative contrast is negative (about −0.0055562),
+and the logistic relative contrast is positive (about +0.0444316).
+The full comparison remains NOT_ESTABLISHED because the direct-effects
+timing forecasts are observationally indistinguishable on this fixture
+grid. The two ODE mean upper trajectory errors remain approximately
+0.00112815 and 0.00113083. No actual instruments or real-model
+observations have been produced. Fresh CI and renewed independent
+examination are outstanding for this revision.

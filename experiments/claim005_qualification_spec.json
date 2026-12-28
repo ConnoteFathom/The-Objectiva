@@ -1,5 +1,5 @@
 {
-  "schema": "claim005-synthetic-qualification-v1",
+  "schema": "claim005-synthetic-qualification-v2",
   "accepted_design_commit": "a8600b833d01d4a2cee30086ef725c79e8096723",
   "accepted_main": "ad2dded4cdc2c375925ff3e2376c016bce40ed77",
   "mode": "synthetic_only",
@@ -79,8 +79,27 @@
   "actual_probe_weight_hashes": null,
   "actual_empirical_sample_size": null,
   "notes": "Fixture thresholds and finite grids are design control settings, not actual experimental settings. All three null fields and instrument feasibility require a separate reviewed pilot specification.",
-  "fixture_rival_blocks_per_confirmatory_partition": 256,
+  "fixture_rival_blocks_per_confirmatory_partition": 8192,
   "fixture_ode_positive_blocks_per_confirmatory_partition": 8192,
   "initial_attempt": "claim005_synthetic_initial_summary.json",
-  "revision_note": "Retain initial 21/24 attempt (one fixture rounding issue and two low-power controls). Choose positive trajectory sample for a prespecified 0.05 absolute difference: Hoeffding radius sqrt(2 log(2*128/.05)/8192)=0.0457; score-level target 0.195, 1024 blocks radius 0.1292. Fresh fixture noise seeds; not an outcome-driven adjustment of actual empirical sample size."
+  "revision_note": "Retain initial 21/24 attempt (one fixture rounding issue and two low-power controls). Choose positive trajectory sample for a prespecified 0.05 absolute difference: Hoeffding radius sqrt(2 log(2*128/.05)/8192)=0.0457; score-level target 0.195, 1024 blocks radius 0.1292. Fresh fixture noise seeds; not an outcome-driven adjustment of actual empirical sample size.",
+  "synthetic_checkpoint_schedule": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "timing_method": "shared_event_paired",
+  "missing_checkpoint": "explicit null; retain scheduled denominators and terminal window",
+  "corrective_parent": "9bc812e289e7b984f74542a3f71841ebea353d3d",
+  "fixture_conditions_per_partition": 9
 }

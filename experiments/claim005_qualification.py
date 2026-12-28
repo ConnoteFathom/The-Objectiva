@@ -11,6 +11,7 @@ import json
 import math
 from pathlib import Path
 from statistics import mean
+from functools import lru_cache
 
 PARTITIONS = ("instrument", "calibration", "confirmation", "replication")
 LABELS = ("return", "low_c_high_e", "other", "rival", "unresolved")
@@ -113,7 +114,7 @@ def block_values(rows):
         if not block:
             raise ValueError("missing block")
         groups.setdefault(block, []).append(_finite(value))
-    return [mean(v) for _, v in sorted(groups.items())]
+    return [v[0] if len(v)==1 else mean(v) for _, v in sorted(groups.items())]
 
 
 def fraction(rows, point, lower):
@@ -336,7 +337,7 @@ def feature5(rows, epsilon=.10):
     # Failure to observe reduction is not a proved violation. A robust
     # violation is reported separately and is never compatible with PASS.
     if counts["dynamic_fail"]:
-        status="COUNTEREVIDENCE"
+        status="VIOLATION_INDICATOR"
     elif result["status"]=="PASS":
         status="PASS"
     else:
@@ -381,8 +382,15 @@ def passage_eligibility(doses, profiles, floor):
         if min_c<floor: reasons.append("C floor")
         bins.append({"nominal_excess":nominal,"combined_width":width,"min_c":min_c,
                      "eligible":not reasons,"reasons":reasons})
-    return {"bins":bins, "status":"PASS" if len(doses)>=4 and all(b["eligible"] for b in bins)
-            and max(b["nominal_excess"] for b in bins)>=8*min(b["nominal_excess"] for b in bins)
+    # Repeated observations at one dose improve precision, not resolution.
+    # Require distinct represented excess levels and span in every joint draw.
+    excess_levels=[tuple(p.kappa*u-p.threshold for u in doses) for p in profiles]
+    distinct=len(set(doses))==len(doses) and len(doses)>=4 and all(
+        len(set(xs))==len(xs) for xs in excess_levels)
+    span=all(min(xs)>0 and max(xs)>=8*min(xs) for xs in excess_levels)
+    return {"bins":bins, "distinct_doses":len(set(doses)),
+            "distinct_resolved_levels":distinct, "joint_span":span,
+            "status":"PASS" if distinct and span and all(b["eligible"] for b in bins)
             else "INCONCLUSIVE"}
 
 
@@ -416,57 +424,104 @@ def squared_brier(prob, actual):
     return sum((prob[k]-float(k==actual))**2 for k in LABELS)/2
 
 
-def time_score(prob, grid, crossing, observed_through):
-    """Bound fixed-grid binary Brier when crossing is interval/right censored.
-
-    Return a conservative range; unknown events never count as no event.
-    """
-    if (len(prob)!=len(grid) or not grid or any(not 0<=_finite(x)<=1 for x in prob)
-            or any(_finite(t)<0 for t in grid) or sorted(set(grid))!=list(grid)
-            or any(a>b for a,b in zip(prob,prob[1:])) or _finite(observed_through)<0):
-        raise ValueError("invalid time forecast")
-    if crossing is not None and not 0<=crossing.lo<=crossing.hi<=observed_through:
+def _time_outcomes(grid, crossing, observed_through):
+    if (not grid or any(_finite(t)<0 for t in grid) or sorted(set(grid))!=list(grid)
+            or (observed_through is not None and _finite(observed_through)<0)):
+        raise ValueError("invalid timing grid or observation horizon")
+    if crossing is not None and (observed_through is None or
+            not 0<=crossing.lo<=crossing.hi<=observed_through):
         raise ValueError("invalid crossing")
-    lows=[]; highs=[]
-    for p,t in zip(prob,grid):
-        if crossing is not None and t>=crossing.hi:
-            outcomes=(1,)
-        elif (crossing is not None and t<crossing.lo) or (crossing is None and t<=observed_through):
-            outcomes=(0,)
-        else:
-            outcomes=(0,1)
-        vals=[(p-y)**2 for y in outcomes]
-        lows.append(min(vals)); highs.append(max(vals))
-    return Interval(mean(lows),mean(highs))
+    return tuple((1,) if crossing is not None and t>=crossing.hi else
+                 (0,) if ((crossing is not None and t<crossing.lo) or
+                          (crossing is None and observed_through is not None
+                           and t<=observed_through)) else (0,1) for t in grid)
 
 
-def comparative_gate(rows, candidate, rivals, channels=("trajectory","endpoint","time")):
-    """Rows: block, mapping model -> mapping score -> interval of normalized loss.
+def _time_prob(prob, grid):
+    if (len(prob)!=len(grid) or any(not 0<=_finite(x)<=1 for x in prob)
+            or any(a>b for a,b in zip(prob,prob[1:]))):
+        raise ValueError("invalid time forecast")
 
-    Simultaneous paired worst-case improvements against every rival. A
-    missing/unresolved score must be supplied as its uncertainty interval,
-    never silently omitted. All scores use the same assigned observations.
+
+def time_score(prob, grid, crossing, observed_through):
+    return _time_score(tuple(prob),tuple(grid),crossing,observed_through)
+
+
+@lru_cache(maxsize=4096)
+def _time_score(prob, grid, crossing, observed_through):
+    """Bound fixed-grid Brier; None horizon means no established event-free time."""
+    outcomes=_time_outcomes(grid,crossing,observed_through)
+    _time_prob(prob,grid)
+    vals=[[(p-y)**2 for y in ys] for p,ys in zip(prob,outcomes)]
+    return Interval(mean(min(v) for v in vals),mean(max(v) for v in vals))
+
+
+def paired_time_contrast(candidate, rival, grid, crossing, observed_through):
+    return _paired_time_contrast(tuple(candidate),tuple(rival),tuple(grid),crossing,observed_through)
+
+
+@lru_cache(maxsize=4096)
+def _paired_time_contrast(candidate, rival, grid, crossing, observed_through):
+    """The same unknown binary event must be used for each model in a cell.
+    Relative contrast >=0 ensures at least 10% relative improvement for
+    every compatible outcome; per-cell bounds remain conservative.
     """
-    if not rows or not rivals or candidate in rivals or len(set(rivals))!=len(rivals):
-        raise ValueError("empty or invalid comparative roster")
+    outcomes=_time_outcomes(grid,crossing,observed_through)
+    _time_prob(candidate,grid); _time_prob(rival,grid)
+    absolute=[]; relative=[]
+    for c,r,ys in zip(candidate,rival,outcomes):
+        absolute.append(min((r-y)**2-(c-y)**2 for y in ys))
+        relative.append(min(.9*(r-y)**2-(c-y)**2 for y in ys))
+    return mean(absolute),mean(relative)
+
+
+def comparative_gate(rows, candidate, rivals, channels=("trajectory","endpoint","time"),
+                     *, time_cases=None):
+    """Same assigned observations; paired time bounds when shared cases supplied.
+
+    Score-only synthetic controls can use separate conservative loss intervals.
+    For actual timing observations the shared case is required by the caller.
+    """
+    if (not rows or not rivals or candidate in rivals or len(set(rivals))!=len(rivals)
+            or not channels or not set(channels)<={"trajectory","endpoint","time"}
+            or len(set(channels))!=len(channels)):
+        raise ValueError("empty or invalid comparative roster/channel selection")
     expected={candidate,*rivals}
     for _,models in rows:
         if set(models)!=expected or any(not set((*channels,"c","e"))<=set(scores) for scores in models.values()):
             raise ValueError("incomplete model-score roster")
         for scores in models.values():
             for val in scores.values(): val.unit()
+    if time_cases is not None:
+        if "time" not in channels or len(time_cases)!=len(rows):
+            raise ValueError("time-case inventory mismatch")
+        for (_,models),(grid,cross,through,probs) in zip(rows,time_cases):
+            if set(probs)!=expected:
+                raise ValueError("time-case model mismatch")
+            if any(time_score(probs[m],grid,cross,through)!=models[m]["time"] for m in expected):
+                raise ValueError("time-case score mismatch")
     comparisons={}
     for rival in rivals:
         tests={}
         for ch in channels:
-            diffs=block_values([(block,models[rival][ch].lo-models[candidate][ch].hi)
-                                for block,models in rows])
-            effect=bound(diffs,-1,1)
-            worst=mean(block_values([(b,m[candidate][ch].hi) for b,m in rows]))
-            best=mean(block_values([(b,m[rival][ch].lo) for b,m in rows]))
-            effect["relative_improvement"]=(best-worst)/best if best>0 else None
-            effect["status"]=("PASS" if best>0 and worst<=.9*best and effect["lo"]>0
-                              and (ch!="trajectory" or worst<=.10) else "NOT_ESTABLISHED")
+            if ch=="time" and time_cases is not None:
+                paired=[paired_time_contrast(probs[candidate],probs[rival],grid,cross,through)
+                        for grid,cross,through,probs in time_cases]
+                effect=bound(block_values([(b,d[0]) for (b,_),d in zip(rows,paired)]),-1,1)
+                # Allow no vacuous relative success: positive absolute lower
+                # bound is required as well as the 10% relative contrast.
+                relative=mean(block_values([(b,d[1]) for (b,_),d in zip(rows,paired)]))
+                effect["worst_relative_contrast"]=relative
+                effect["method"]="shared_event_paired"
+                effect["status"]="PASS" if relative>=0 and effect["lo"]>0 else "NOT_ESTABLISHED"
+            else:
+                diffs=block_values([(b,m[rival][ch].lo-m[candidate][ch].hi) for b,m in rows])
+                effect=bound(diffs,-1,1)
+                worst=mean(block_values([(b,m[candidate][ch].hi) for b,m in rows]))
+                best=mean(block_values([(b,m[rival][ch].lo) for b,m in rows]))
+                effect["relative_improvement"]=(best-worst)/best if best>0 else None
+                effect["status"]=("PASS" if best>0 and worst<=.9*best and effect["lo"]>0
+                                  and (ch!="trajectory" or worst<=.10) else "NOT_ESTABLISHED")
             tests[ch]=effect
         for ch in ("c","e"):
             w=mean(block_values([(b,m[candidate][ch].hi-m[rival][ch].lo) for b,m in rows]))
@@ -477,13 +532,53 @@ def comparative_gate(rows, candidate, rivals, channels=("trajectory","endpoint",
             "comparisons":comparisons}
 
 
-def open_frozen(assigned, forecasts, manifest_hash, forecast_hash, observed):
-    """Reject mutation, missing/extra IDs and unfrozen or split-mixed forecasts."""
+def validate_checkpoints(record, schedule, *, forecast=False, time_grid=()):
+    """No truncation, reordered checkpoints, extra coordinates, or implicit missingness."""
+    if (len(schedule)<5 or any(_finite(t)<0 for t in schedule)
+            or sorted(set(schedule))!=list(schedule)):
+        raise ValueError("invalid frozen schedule")
+    if not isinstance(record,dict) or set(record)!=(
+            {"times","trajectory","prob","time"} if forecast else {"times","trajectory","rival"}):
+        raise ValueError("invalid checkpoint record")
+    if tuple(record["times"])!=tuple(schedule) or len(record["trajectory"])!=len(schedule):
+        raise ValueError("checkpoint inventory mismatch")
+    for t in record["times"]: _finite(t)
+    for row in record["trajectory"]:
+        if row is None and not forecast: continue
+        if (not isinstance(row,(list,tuple)) or len(row)!=2
+                or any(not 0<=_finite(x)<=1 for x in row)):
+            raise ValueError("invalid checkpoint coordinates")
+    if forecast:
+        squared_brier(record["prob"],"unresolved")
+        _time_prob(record["time"],time_grid)
+        _time_outcomes(time_grid,None,None)
+        if not set(time_grid)<=set(schedule):
+            raise ValueError("time grid outside scheduled checkpoints")
+    elif record["rival"] is not None and type(record["rival"]) is not bool:
+        raise ValueError("invalid rival observation")
+
+
+def open_frozen(assigned, forecasts, manifest_hash, forecast_hash, observed,
+                *, schedule, time_grid, models):
+    """Reject mutation and incomplete assigned/checkpoint/model rosters."""
     if validate_manifest(assigned)!=manifest_hash or digest(forecasts)!=forecast_hash:
         raise ValueError("freeze mismatch")
     confirm=[r for r in assigned if r.partition in ("confirmation","replication")]
     exact_roster(confirm,forecasts)
     exact_roster(confirm,observed)
+    if not models or len(set(models))!=len(models):
+        raise ValueError("invalid frozen model roster")
+    checked=set()
+    for r in confirm:
+        pred=forecasts[r.run]
+        if set(pred)!=set(models):
+            raise ValueError("forecast model roster mismatch")
+        # Shared immutable-in-this-call forecast templates need validation once.
+        for f in pred.values():
+            if id(f) not in checked:
+                validate_checkpoints(f,schedule,forecast=True,time_grid=time_grid)
+                checked.add(id(f))
+        validate_checkpoints(observed[r.run],schedule)
     return {name:[r for r in confirm if r.partition==name] for name in PARTITIONS[2:]}
 
 
