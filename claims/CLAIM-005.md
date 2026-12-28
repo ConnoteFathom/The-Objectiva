@@ -219,3 +219,15 @@ Reject a conditional deadline whose supplied initial bound excludes any
 intervention-onset draw; record reconciled planning inputs. R36-07 is a
 prerequisite to collection, not resolved by the construction fix. The
 archive-facing POINT_ONLY ceiling and execution lock remain in force.
+
+2026-12-28 — Step 6.7d accepted (PRs #318 and #315); accepted main
+`683ce79df5cd911c07ca11ccf7f32a081b05d184`. [Step 6.7e statistical
+feasibility construction](../docs/STEP6_CLAIM005_FEASIBILITY.md)
+proposes shared-ruler algebraic enclosures, same-estimand range
+analysis, a non-adopted fixed-null product-test candidate and explicit
+numerical onset replay. Synthetic sensitivity shows that actual
+statistical feasibility remains unestablished. R36-07 and registered
+measurement coverage remain open before collection. No empirical n,
+qualification, execution or status promotion; prior artifacts and
+the POINT_ONLY execution lock are preserved. Independent examination
+and maintainer acceptance required.
