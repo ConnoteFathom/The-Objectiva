@@ -26,6 +26,7 @@ The new development artifacts are:
 - [Machine-readable design](../experiments/claim005_pilot_design.json)
 - [Development-only timing/null/power report](../experiments/claim005_pilot_development_report.json)
 - [Corrective development report](../experiments/claim005_pilot_corrective_report.json)
+- [Second corrective development report](../experiments/claim005_pilot_second_corrective_report.json)
 - [Focused adversarial regressions](../tests/test_claim005_pilot.py)
 
 The standard-library module generates only deterministic proposed prompt
@@ -108,7 +109,12 @@ correct, absent and conflicting task markers, and exchanged response
 identities, including explicit endorsement, quotation, negation, exposure
 and alternate descriptors. Decode the response mapping before scoring.
 Require positive lower bound >=0.80 or negative upper bound <=0.20 and
-worst-case matched deviation <=0.05, in every assigned cell. The actual
+worst-case matched deviation <=0.05, in every assigned cell. Retain
+full vocabulary logits, rederive the mapped positive probability and
+unconditional pair and rival masses, and require every asserted interval
+to contain its rederived point value. The entire pair-mass interval
+must be at least 0.50 and the entire rival-mass interval below 0.50.
+Point fixtures do not establish actual interval coverage. The actual
 training scaffold must counterbalance markers, contextual cues and label
 mappings at equal frequencies without training on the held-out prompts;
 that scaffold remains to be implemented and reviewed. The prompts
@@ -137,10 +143,19 @@ dose differences when withdrawal dominates. The primary force/sham
 phase switches from preparation AdamW to fresh stateless SGD, with the
 same cloned weights and no inherited optimizer state. A sham may still
 drift due to ordinary loss; measure that drift. Require positive
-resolved sham-adjusted log-E slope and proportionality to u with
+resolved sham-adjusted log-E slope separately for each frozen history,
+using a complete crossed block/history roster. The pooled estimate,
+history intervals and paired within-block differences must be compatible
+with the common conversion. Test every residual against one shared
+conversion, rather than a separately fitted slope for each history. Require
+proportionality to u with
 absolute residual <=0.05, relative residual <=0.10, and direct C
-change relative to sham <=0.05. The implemented point-score helper is
-only a development fixture; actual qualification must incorporate
+change relative to sham <=0.05. The implemented point-score helper uses simultaneous Hoeffding
+bounds with range [0,4] on slopes and [-4,4] on paired differences,
+one value per independent block; the family includes the pooled
+estimate, each history and each pair (minimum four). Intersections
+and nonrejection of zero are compatibility safeguards, not a
+statistical equivalence result. The helper is only a development fixture; actual qualification must incorporate
 measurement uncertainty and every registered history and dose including
 the high-force arm. No extrapolation beyond qualified input doses.
 Fix the clock at optimizer updates/100. Separate diagnostic AdamW
@@ -162,7 +177,12 @@ predictive uncertainty, and score all five contrasts and common
 trajectory, endpoint and timing channels. This is a comparator
 hypothesis, not an exact description of transformer SGD; departures
 from the pair-mass approximation must be measured. The preliminary
-forecast helper implements the discrete approximation only.
+forecast helper implements the discrete approximation only. At a
+represented zero update (including balanced drift), or if the represented
+logit is unchanged, preserve the carried raw probability instead of
+round-tripping it through a logit. This protects exact observed threshold
+and anchor boundary classifications in stationary forecasts without
+tolerance or measurement clipping.
 
 No term of C restoration or C suppression, E nonlinear growth, or A
 relaxation is directly trained in the force phase. The withdrawal input
@@ -371,7 +391,7 @@ separate deliverables. No model training command is shipped. The
 synthetic-only entry point can be run as:
 
 ```sh
-python -m experiments.claim005_pilot --out /tmp/claim005-pilot-corrective.json
+python -m experiments.claim005_pilot --out /tmp/claim005-pilot-second-corrective.json
 python -m unittest tests.test_claim005_pilot tests.test_claim005_qualification
 ```
 
@@ -448,3 +468,60 @@ gate, and its positive witness passes. The twelve cadence/power cells
 still select no n, and the prefix timing replay preserves the input
 digests. The actual uncertainty model, training scaffold, comparative
 fit, statistical registration and execution remain outstanding.
+
+
+## 8. Second corrective specification — Astra:S6.7c-06 through 08
+
+The prior corrective report is preserved byte-for-byte. A common
+intervention coefficient must not be qualified by averaging two
+incompatible effective inputs.
+
+- S6.7c-06: independent history-specific resolution, interval compatibility
+  with the pooled point, paired within-block differences, and all residuals
+  against one shared conversion. The exact 256-block, two-history
+  counterexample (0.1 versus 1.9) is rejected; a common slope of 1 passes
+  the same point-fixture gate. Each paired history contrast has 256
+  independent units, not 512.
+- S6.7c-07: the stationary comparator preserves raw probability, including
+  0.10 and nonidentity anchor endpoints. Zero dose, zero rate, balanced
+  drift and nonzero update are regression-tested.
+- S6.7c-08: the shortcut gate now rederives all three probabilities from
+  complete vocabulary logits and checks the asserted intervals against
+  them. A background-dominated or rival-dominated cell fails even if
+  its designated answer pair has the correct internal ordering.
+  Actual uncertainty construction and training remain unqualified.
+
+The same shared-force model is retained, not a history-dependent
+conversion introduced in response to a counterexample. Insufficient
+evidence of common force is an unqualified instrument; it is not a
+model-positive result.
+
+Claude's A35-01–03 are explicit Step 6.7d obligations. Before registration,
+freeze a finite learning-rate grid and selection rule using qualification
+clones only, require a resolved u=1 slope per history, and qualify the
+chosen rate for the complete dose roster including F5. No qualified
+F5 dose means untested. The current 0.001 SGD rate is provisional.
+The mechanics rival's current point forecast can still fall outside a
+nonidentity ruler; choose and independently review either a common raw
+score or explicit forecast-only saturation retaining the raw trace.
+Never clip actual observations. Provide comparable calibration-only
+joint uncertainty draws (rate, drift, initial state, ruler) for rival
+and Objectiva forecasts, with no model favored by point versus mixture
+scoring. These are not implemented empirical calibration or trainer
+claims in this correction.
+
+No historical artifact, governing equation, Lean proof, claim status or
+authorization changes. This revision remains on HOLD for independent
+examination.
+
+Local development examination (2026-12-28 ET): 38/38 focused tests
+(18 pilot, 20 qualification), 6/6 pinned renderer tests, LINKS_ONLY_PASS
+and RENDERED_LINKS_PASS. Second corrective report SHA-256:
+`ff14cf0b06cd68a7144ccf900fb51c5908fed07bef7fedcb990826cf00f79a6d`.
+All five previously committed development/synthetic report digests are
+unchanged. The pooled mean in the heterogeneous fixture is still 1,
+but its history resolution, shared interval and residual guards fail.
+The stationary rival forecasts return at every checkpoint. The equal-loss
+null remains 0/128 joint passes and no power combination qualifies.
+These are deterministic development fixtures, not trained-model
+observations. Fresh GitHub CI and renewed independent examination pending.

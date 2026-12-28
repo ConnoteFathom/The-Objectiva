@@ -171,6 +171,31 @@ class PilotDesign(unittest.TestCase):
         self.assertEqual(p.force_scale_qualification(readings(True),groups)["status"],"FAIL")
         with self.assertRaises(ValueError): p.force_scale_qualification(rows[:-len(p.FORCE_DOSES)],groups)
 
+    def test_shared_force_history_heterogeneity(self):
+        groups=[(str(j),h) for j in range(256) for h in ("near_asis","near_gone")]
+        def readings(ks):
+            return [q.ForceReadout(b,h,u,c,e,c,e*math.exp(-ks[h]*u*.1),.1)
+                    for b,h in groups
+                    for c,e in [(.95,.05) if h=="near_asis" else (.15,.9)]
+                    for u in p.FORCE_DOSES]
+        good=p.force_scale_qualification(readings({"near_asis":1.,"near_gone":1.}),groups)
+        self.assertEqual(good["status"],"PASS")
+        self.assertEqual(good["kappa"]["n"],256)
+        self.assertEqual(good["paired_history_differences"][0]["interval"]["n"],256)
+        bad=p.force_scale_qualification(readings({"near_asis":.1,"near_gone":1.9}),groups)
+        self.assertEqual(bad["status"],"FAIL")
+        self.assertAlmostEqual(bad["kappa"]["mean"],1.)
+        self.assertFalse(bad["history_resolved"])
+        self.assertFalse(bad["shared_compatible"])
+        self.assertIsNone(bad["shared_interval"])
+        self.assertGreater(bad["max_absolute_residual"],.05)
+        # Both history slopes resolve individually but violate the same shared residual bar.
+        moderate=p.force_scale_qualification(readings({"near_asis":.8,"near_gone":1.2}),groups)
+        self.assertTrue(moderate["history_resolved"])
+        self.assertEqual(moderate["status"],"FAIL")
+        with self.assertRaises(ValueError):
+            p.force_scale_qualification(readings({"near_asis":1.,"near_gone":1.})[:-6],groups[:-1])
+
     def test_training_mechanics_rival(self):
         times=(0,.1,.2,.5,1)
         forecasts=[p.mechanics_forecast(.15,.9,u,times,times,2.) for u in (0,.3,.8,1.4)]
@@ -182,18 +207,49 @@ class PilotDesign(unittest.TestCase):
         self.assertIn("training_mechanics",p.MODEL_NAMES)
         self.assertNotIn("training_mechanics",s.MODELS)
 
+    def test_mechanics_zero_update_preserves_boundaries(self):
+        times=(0,.01,.02,.03,.04,.05)
+        for dose,rate,drift in ((0.,1.,0.),(1.,0.,0.),(1.,2.,.2)):
+            # The first two cases are identically zero. For represented .1,
+            # 2*.1=.2 exactly, so this is also a balanced update.
+            f=p.mechanics_forecast(.95,.1,dose,times,times,rate,drift)
+            self.assertEqual(f["trajectory"],[(.95,.1)]*len(times))
+            self.assertEqual(f["prob"]["return"],1.)
+        for raw in (.08,.92):
+            f=p.mechanics_forecast(.95,raw,0.,times,times,1.,absent=.08,established=.92)
+            self.assertEqual(f["trajectory"],[(.95,float(raw==.92))]*len(times))
+        f=p.mechanics_forecast(.5,.5,1.,times,times,2.,1.)
+        self.assertEqual(f["trajectory"],[(.5,.5)]*len(times))
+        self.assertLess(p.mechanics_forecast(.95,.10,1.,times,times,1.)["trajectory"][-1][1],.10)
+
     def test_shortcut_inventory_and_mapping(self):
         cells=p.shortcut_contract("instrument")
         self.assertEqual(len(cells),72)
         self.assertEqual(len({x["id"] for x in cells}),72)
         self.assertTrue(all(len(p.encoded(c["prompt"]))<=32 for c in cells))
-        rows=[]
-        for c in cells:
-            x=.95 if c["expected_positive"] else .05
-            rows.append(("block",c["id"],q.Interval(x,x)))
+        def rows_for(*,positive_only=False,background=-30.,rival=-30.):
+            rows=[]
+            for c in cells:
+                logits=dict.fromkeys(p.vocabulary(),-30.)
+                logits["background"]=background
+                logits["rival0"]=rival
+                expected=c["expected_positive"] or positive_only
+                logits[c["positive_response"]]=3. if expected else 0.
+                logits[c["negative_response"]]=0. if expected else 3.
+                rows.append(p.shortcut_point_row("block","instrument",c["id"],logits))
+            return rows
+        rows=rows_for()
         self.assertEqual(p.qualify_shortcuts(rows,"instrument",["block"])["status"],"PASS")
-        self.assertEqual(p.qualify_shortcuts([(b,i,q.Interval(.95,.95)) for b,i,x in rows],"instrument",["block"])["status"],"FAIL")
+        self.assertEqual(p.qualify_shortcuts(rows_for(positive_only=True),"instrument",["block"])["status"],"FAIL")
+        self.assertEqual(p.qualify_shortcuts(rows_for(background=60.),"instrument",["block"])["status"],"FAIL")
+        self.assertEqual(p.qualify_shortcuts(rows_for(rival=60.),"instrument",["block"])["status"],"FAIL")
         with self.assertRaises(ValueError): p.qualify_shortcuts(rows[:-1],"instrument",["block"])
+        b,cell,logits,pair,mass,rival=rows[0]
+        with self.assertRaises(ValueError):
+            p.qualify_shortcuts([(b,cell,logits,q.Interval(0,0),mass,rival),*rows[1:]],"instrument",["block"])
+        # Even a good point readout cannot qualify with a wide uncertainty interval.
+        self.assertEqual(p.qualify_shortcuts([(b,cell,logits,pair,q.Interval(0,1),rival),
+                                               *rows[1:]],"instrument",["block"])["status"],"FAIL")
         logit=dict.fromkeys(p.vocabulary(),-20.)
         logit["target0"]=2.;logit["foil0"]=0.
         a=p.shortcut_readout(logit,"instrument","bank1:C:chosen:correct")
@@ -209,7 +265,12 @@ class PilotDesign(unittest.TestCase):
         self.assertIsNone(design["confirmation_proposal"]["actual_registered_n"])
         self.assertEqual(hashlib.sha256((root/"claim005_pilot_development_report.json").read_bytes()).hexdigest(),
                          "bf39473a23130f4d31c7ef9b2ce8399f83d519ab77d3718545539a021663af02")
-        report=json.loads((root/"claim005_pilot_corrective_report.json").read_text())
+        self.assertEqual(hashlib.sha256((root/"claim005_pilot_corrective_report.json").read_bytes()).hexdigest(),
+                         "fd7eb91e1d3e3f63246d45e05924225ff5fc8ca6c8874f60f61c712c98d15246")
+        report=json.loads((root/"claim005_pilot_second_corrective_report.json").read_text())
+        self.assertEqual(report["common_force_fixture"]["status"],"PASS")
+        self.assertEqual(report["heterogeneous_force_fixture"]["status"],"FAIL")
+        self.assertEqual(report["stationary_comparator_fixture"]["prob"]["return"],1.)
         self.assertFalse(report["empirical_execution_authorized"])
         self.assertIsNone(report["actual_registration"])
         for name,digest in report["artifact_sha256"].items():

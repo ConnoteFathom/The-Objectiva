@@ -233,43 +233,63 @@ def _expected_roster(items):
     return set(roster)
 
 
-def qualify_shortcuts(rows,partition,expected_blocks):
-    """Matched context/marker/response-permutation checks on decoded scores.
+def shortcut_point_row(block,partition,cell,logits):
+    """Development fixture only: retain full logits and exact point intervals."""
+    out=shortcut_readout(logits,partition,cell)
+    return (block,cell,dict(logits),*(q.Interval(out[k],out[k])
+                                      for k in ("pair","pair_mass","rival_mass")))
 
-    Each interval is decoded into the explicitly designated positive
-    response probability; input logits and mappings must remain archived.
-    Failing a control is an unqualified instrument, not proof of a shortcut.
+
+def qualify_shortcuts(rows,partition,expected_blocks):
+    """Match context, marker and response permutation with unconditional mass.
+
+    Each row retains full logits and the decoded pair, pair-mass and rival-mass
+    intervals. They must contain the values re-derived from the frozen mapping.
+    The real interval construction remains a separate qualification obligation.
     """
     expected=_expected_roster(expected_blocks)
     cells={c["id"]:c for c in shortcut_contract(partition)}
     grouped={}
-    for b,cell,iv in rows:
+    for b,cell,logits,iv,mass,rival in rows:
         if b not in expected or cell not in cells:
             raise ValueError("unassigned shortcut case")
         g=grouped.setdefault(b,{})
         if cell in g: raise ValueError("duplicate shortcut case")
-        g[cell]=iv.unit()
+        out=shortcut_readout(logits,partition,cell)
+        for interval,k in ((iv,"pair"),(mass,"pair_mass"),(rival,"rival_mass")):
+            interval.unit()
+            if not interval.lo<=out[k]<=interval.hi:
+                raise ValueError("shortcut interval disagrees with frozen readout")
+        g[cell]=(iv,mass,rival)
     if set(grouped)!=expected or any(set(g)!=set(cells) for g in grouped.values()):
         raise ValueError("incomplete shortcut roster")
     failures=[]
     for b,g in grouped.items():
-        for cell,iv in g.items():
+        for cell,(iv,mass,rival) in g.items():
             c=cells[cell]
-            baseline=g[cell.rsplit(":",1)[0]+":correct"]
+            baseline=g[cell.rsplit(":",1)[0]+":correct"][0]
             directional=(iv.lo>=.80 if c["expected_positive"] else iv.hi<=.20)
             invariant=max(abs(iv.lo-baseline.hi),abs(iv.hi-baseline.lo))<=.05
-            if not directional or not invariant: failures.append((b,cell))
+            if not directional or not invariant or mass.lo<.50 or rival.hi>=.50:
+                failures.append((b,cell))
     return {"status":"PASS" if not failures else "FAIL",
             "blocks":len(expected),"cells_per_block":len(cells),"failed_cells":failures}
 
 
 def force_scale_qualification(rows,expected_groups,doses=FORCE_DOSES):
-    """Matched clone, point-score development gate; empirical intervals pending.
+    """Shared-force matched-history point fixture; empirical intervals pending.
 
-    Compare every log-E rate to its sham and fixed u=1 slope, including all
-    proposed calibration nonzero doses. Require absolute and relative fit.
+    Roster keys are (independent block, frozen history identity), one clone
+    group per history per block. All histories must occur in every block.
+    Use one block mean per history, one paired difference per block, and
+    a single pooled conversion for every dose residual. Interval overlap
+    is a compatibility guard, NOT evidence of statistical equivalence.
     """
     expected=_expected_roster(expected_groups)
+    blocks=sorted({b for b,h in expected})
+    histories=sorted({h for b,h in expected})
+    if expected!={(b,h) for b in blocks for h in histories}:
+        raise ValueError("incomplete crossed history roster")
     doses=tuple(doses)
     if not {0.,1.}<=set(doses) or len(set(doses))!=len(doses) or any(q._finite(u)<0 for u in doses):
         raise ValueError("missing force-scale dose")
@@ -285,25 +305,44 @@ def force_scale_qualification(rows,expected_groups,doses=FORCE_DOSES):
         g[r.u]=r
     if set(grouped)!=expected or any(set(g)!=set(doses) for g in grouped.values()):
         raise ValueError("incomplete force roster")
-    slopes=[]; absres=[]; relres=[]; direct=[]
-    for (block,clone),g in grouped.items():
+    slopes={}; adjusted={}; direct=[]
+    for key,g in grouped.items():
         sham=g[0.]
         if any((r.c0,r.e0,r.dt)!=(sham.c0,sham.e0,sham.dt) for r in g.values()):
             raise ValueError("unmatched initial clone")
         rates={u:(math.log(r.e1)-math.log(r.e0))/r.dt for u,r in g.items()}
-        k=rates[0.]-rates[1.]
-        if not 0<k<=4: return {"status":"FAIL","reason":"unresolved or out-of-range slope"}
-        slopes.append((block,k))
-        for u,r in g.items():
-            res=abs((rates[0.]-rates[u])-k*u)
+        adjusted[key]={u:rates[0.]-v for u,v in rates.items()}
+        k=adjusted[key][1.]
+        if not 0<k<=4:
+            return {"status":"FAIL","reason":"unresolved or out-of-range slope"}
+        slopes[key]=k
+        direct.extend(abs(r.c1-sham.c1) for r in g.values())
+    pairs=[(h,j) for i,h in enumerate(histories) for j in histories[i+1:]]
+    family=max(4,1+len(histories)+len(pairs))
+    ci=q.bound([fmean(slopes[b,h] for h in histories) for b in blocks],0,4,family=family)
+    by_history={h:q.bound([slopes[b,h] for b in blocks],0,4,family=family) for h in histories}
+    paired=[{"histories":[h,j],"interval":q.bound([slopes[b,h]-slopes[b,j] for b in blocks],
+                                                  -4,4,family=family)} for h,j in pairs]
+    shared_lo=max([ci["lo"],*(v["lo"] for v in by_history.values())])
+    shared_hi=min([ci["hi"],*(v["hi"] for v in by_history.values())])
+    common=ci["mean"]
+    compatible=shared_lo<=common<=shared_hi and all(
+        p["interval"]["lo"]<=0<=p["interval"]["hi"] for p in paired)
+    resolved=all(v["lo"]>0 for v in by_history.values())
+    absres=[]; relres=[]
+    for rates in adjusted.values():
+        for u,v in rates.items():
+            res=abs(v-common*u)
             absres.append(res)
-            if u>0: relres.append(res/(k*u))
-            direct.append(abs(r.c1-sham.c1))
-    ci=q.bound(q.block_values(slopes),0,4,family=4)
-    ok=ci["lo"]>0 and max(absres)<=.05 and max(relres)<=.10 and max(direct)<=.05
-    return {"status":"PASS" if ok else "FAIL","kappa":ci,"max_absolute_residual":max(absres),
-            "max_relative_residual":max(relres),"max_direct_c":max(direct),
-            "scope":"point-score development gate; actual intervals and full registered dose range required"}
+            if u>0: relres.append(res/(common*u))
+    ok=resolved and compatible and max(absres)<=.05 and max(relres)<=.10 and max(direct)<=.05
+    return {"status":"PASS" if ok else "FAIL","kappa":ci,"history_kappa":by_history,
+            "paired_history_differences":paired,"interval_family":family,
+            "history_resolved":resolved,"shared_compatible":compatible,
+            "shared_interval":[shared_lo,shared_hi] if shared_lo<=shared_hi else None,
+            "max_absolute_residual":max(absres),"max_relative_residual":max(relres),
+            "max_direct_c":max(direct),
+            "scope":"point-score development gate; overlap is not equivalence; actual intervals and registered dose range required"}
 
 
 def mechanics_forecast(c0,raw_e0,dose,schedule,time_grid,logit_rate,sham_drift=0.,
@@ -329,12 +368,23 @@ def mechanics_forecast(c0,raw_e0,dose,schedule,time_grid,logit_rate,sham_drift=0
         if x>=0:return 1/(1+math.exp(-x))
         z=math.exp(x);return z/(1+z)
     d=math.log(raw_e0)-math.log1p(-raw_e0)
-    trajectory=[(c0,normalize(raw_e0,absent,established))]
+    raw=raw_e0
+    trajectory=[(c0,normalize(raw,absent,established))]
+    loss_scale=Fraction(logit_rate)*Fraction(dose)
+    drift=Fraction(sham_drift)
     for a,b in zip(ticks,ticks[1:]):
         for _ in range(b-a):
-            d+=(sham_drift-logit_rate*dose*sigmoid(d))/100
-            if not math.isfinite(d): raise ValueError("unresolved mechanics trajectory")
-        trajectory.append((c0,normalize(sigmoid(d),absent,established)))
+            # The carried represented probability is the initial sigmoid value,
+            # not a reconstructed logit round trip. Exact represented zero
+            # updates (including balanced drift) must preserve it.
+            update=(drift-loss_scale*Fraction(raw))/100
+            if update:
+                new_d=d+float(update)
+                if not math.isfinite(new_d): raise ValueError("unresolved mechanics trajectory")
+                if new_d!=d:
+                    d=new_d
+                    raw=sigmoid(d)
+        trajectory.append((c0,normalize(raw,absent,established)))
     label=q.endpoint([(q.Interval(c,c),q.Interval(e,e)) for c,e in trajectory])
     return {"times":schedule,"trajectory":trajectory,
             "prob":{l:float(l==label) for l in q.LABELS},
@@ -770,13 +820,28 @@ def build_report():
     artifacts={name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in (
         "claim005_pilot.py","claim005_pilot_design.json","claim005_qualification.py",
         "claim005_synthetic.py","claim005_synthetic_corrective_report.json",
-        "claim005_pilot_development_report.json")}
+        "claim005_pilot_development_report.json","claim005_pilot_corrective_report.json",
+        "claim005_synthetic_initial_report.json","claim005_synthetic_report.json")}
     design=json.loads((root/"claim005_pilot_design.json").read_text())
     prep=preparation_batches("instrument",design,SEED)
     low=JointDraw(1,1,4,1,1,.05,.90,.20)
     fixture=passage_plan([low],[],(2,3,5,9),(0,1,2),.005)
     deadline=high_force_plan([low],5.980262729617952,.102,(0,.01,.02))
-    return {"preparation_inventory":{h:{"C":sum(r["answer"]=="target0" for r in rows),
+    groups=[(str(i),h) for i in range(256) for h in ("near_asis","near_gone")]
+    def force_fixture(heterogeneous):
+        rows=[]
+        for b,h in groups:
+            c,e=(.95,.05) if h=="near_asis" else (.15,.90)
+            k=(.1 if h=="near_asis" else 1.9) if heterogeneous else 1.
+            for u in FORCE_DOSES:
+                rows.append(q.ForceReadout(b,h,u,c,e,c,e*math.exp(-k*u*.1),.1))
+        return force_scale_qualification(rows,groups)
+    stationary=mechanics_forecast(.95,.1,0,(0,.01,.02,.03,.04,.05),
+                                   (0,.01,.02,.03,.04,.05),1.)
+    return {"common_force_fixture":force_fixture(False),
+            "heterogeneous_force_fixture":force_fixture(True),
+            "stationary_comparator_fixture":stationary,
+            "preparation_inventory":{h:{"C":sum(r["answer"]=="target0" for r in rows),
             "E":sum(r["answer"]=="yes" for r in rows)} for h,rows in prep.items()},
             "shortcut_cells_per_block":len(shortcut_contract("instrument")),
             "same_cell_passage_fixture":fixture,

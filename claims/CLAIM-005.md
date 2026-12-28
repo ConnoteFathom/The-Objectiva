@@ -189,3 +189,10 @@ checks, conservative sampled passage/deadline decisions, frozen block
 rosters, stateless SGD force/sham and a training-mechanics rival.
 Prior development report preserved; no trainer or empirical execution
 authorized. See [correction](../docs/STEP6_CLAIM005_PILOT.md#7-corrective-specification--r35-and-astras67c-0105).
+
+2026-12-28 — Second Step 6.7c corrective specification (PR #311):
+Astra:S6.7c-06–08 shared-force compatibility across histories, stationary
+training-mechanics boundary preservation and full-logit shortcut mass
+guard. Claude:A35-01–03 tracked before trainer registration; historical
+reports preserved. No empirical execution or promotion. See
+[second correction](../docs/STEP6_CLAIM005_PILOT.md#8-second-corrective-specification--astras67c-06-through-08).

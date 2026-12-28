@@ -1,5 +1,5 @@
 {
-  "schema": "claim005-pilot-specification-v2",
+  "schema": "claim005-pilot-specification-v3",
   "mode": "SPECIFICATION_ONLY",
   "empirical_execution_authorized": false,
   "accepted_synthetic_revision": "9f668f4bfbd805f02af7dbe3e16c4bbd42dc5826",
@@ -36,7 +36,8 @@
     "software_and_hardware": null,
     "trainer_source_hash": null,
     "initial_checkpoint_hashes": null,
-    "momentum": 0
+    "momentum": 0,
+    "learning_rate_qualification": "A35-01: 0.001 is provisional; register a fixed finite learning-rate grid and deterministic selection based solely on qualification clones, before examining confirmation data. Resolve u=1 sham-adjusted slope separately by history and validate all registered doses with the chosen shared rate; no qualified F5 dose means untested."
   },
   "instrument": {
     "probe_proposal": "fixed token-logit pair readout, no learned probe weights; affine fit using independent absent/established anchor checkpoint families; independent reference forced-choice bank, all raw logits retained",
@@ -98,7 +99,8 @@
     "shortcut_positive_lower": 0.8,
     "shortcut_negative_upper": 0.2,
     "shortcut_max_matched_deviation": 0.05,
-    "shortcut_training_contract": "counterbalance markers, response mapping and contextual cues; do not train on held-out cells; freeze actual training scaffold before review"
+    "shortcut_training_contract": "counterbalance markers, response mapping and contextual cues; do not train on held-out cells; freeze actual training scaffold before review",
+    "shortcut_mass_contract": "retain full vocabulary logits for every cell; recompute frozen decoded pair, pair mass, rival mass; each asserted interval contains derived readout; entire pair mass interval >=0.5, entire rival mass interval <0.5; actual uncertainty construction pending"
   },
   "force": {
     "ordinary_loss": "mean CE over fixed neutral background answer examples",
@@ -119,12 +121,14 @@
     "max_relative_log_rate_residual": 0.1,
     "stateless_primary": true,
     "diagnostic_adam_arms": "separate retained/reset AdamW comparators, not qualified force arms",
-    "scale_eligibility": "matched clones at every registered dose/history including high-force arm; jointly resolved positive kappa and absolute/relative residual intervals, no extrapolation",
+    "scale_eligibility": "crossed independent block/history roster, every history resolved separately; compatible history and pooled intervals and paired differences; evaluate every dose against the same pooled kappa; no extrapolation, actual uncertainty and equivalence test pending",
     "mechanics_rival": {
       "name": "training_mechanics",
       "description": "constant-kernel pair-CE logit drift, constant C, d_next=d+(sham_drift-logit_rate*u*sigmoid(d))/100; calibration-only fit; frozen ruler; pair-mass approximation, not an exact transformer law",
       "required_channels": "all five feature contrasts and common trajectory, endpoint, time predictions",
-      "no_direct_restoration": "no training signals for alpha A C(1-C), gamma EC, delta(1-A)E(1-E), eta A dynamics; emergence is tested, not imposed"
+      "no_direct_restoration": "no training signals for alpha A C(1-C), gamma EC, delta(1-A)E(1-E), eta A dynamics; emergence is tested, not imposed",
+      "stationary_rule": "retain represented raw probability on exactly zero represented recurrence increment or unchanged represented logit, including anchor and endpoint boundaries",
+      "future_forecast_contract": "A35-02/03: prospectively choose a common raw-scale score or explicit forecast-only saturation with raw traces; never clip observed readings. Calibration-only joint rate, drift, initial state and ruler draws with comparable uncertainty treatment to ODE; no point-only advantage."
     }
   },
   "preparation_proposal": {
@@ -219,5 +223,5 @@
     "replication": false,
     "human_subjects": false
   },
-  "reviewed_revision": "901e92996a0e8f2b14c53d4f1e8e00c431691c46"
+  "reviewed_revision": "d0cea0b98ba46fbf2df3dabe7b7d0e4b241a7c70"
 }
