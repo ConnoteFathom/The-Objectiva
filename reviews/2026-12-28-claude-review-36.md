@@ -269,7 +269,7 @@ claude:R36-07 open, saying so explicitly.
 **Reproduction.** 6/6 backend checks and 49/49 focused tests are OK on Python 3.13.18
 with NumPy 2.5.3. The new plan fixture validates, with canonical digest `f7de4091…4553`
 and file SHA-256 `ed8d2715…ae02`, matching Sol. The earlier plan fixtures and
-historical reports are unchanged. CI is recorded at the end.
+historical reports are unchanged. CI on 0da0315 is all green, and Lean CORE_PASS is run 52403603514 (2,052 / 1,139 / 1,066, unchanged).
 
 **S6.7d-04: correct.** `qualified_high_force` now refuses a non-unit or nonfinite
 `initial_upper`, and refuses one below the largest supplied draw E, before any deadline
