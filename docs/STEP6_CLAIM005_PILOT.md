@@ -25,6 +25,7 @@ The new development artifacts are:
 - [Executable specification helpers](../experiments/claim005_pilot.py)
 - [Machine-readable design](../experiments/claim005_pilot_design.json)
 - [Development-only timing/null/power report](../experiments/claim005_pilot_development_report.json)
+- [Corrective development report](../experiments/claim005_pilot_corrective_report.json)
 - [Focused adversarial regressions](../tests/test_claim005_pilot.py)
 
 The standard-library module generates only deterministic proposed prompt
@@ -44,8 +45,9 @@ name proposed mapped readouts, not consciousness or intrinsic identity.
 The JSON specifies a new from-scratch two-layer, width-64, four-head
 pre-layernorm causal decoder, MLP width 128, context 32, tied embeddings,
 learned positions, GELU, no dropout, proposed normal initialization,
-float32 weights and AdamW with a fixed learning rate of 0.001, betas
-(0.9, 0.999), epsilon 1e-8, zero weight decay. It does not rely on weights
+float32 weights. AdamW (betas 0.9, 0.999, epsilon 1e-8, zero weight decay)
+is used only for preparation. Force and sham use fresh plain SGD, no
+momentum or weight decay, at the same fixed learning rate of 0.001. It does not rely on weights
 or an outside API. The trainer must implement full-vocabulary loss only
 on each answer token (penultimate sequence token before EOS), ignore
 padding, record optimizer step and log all moment-buffer/state hashes.
@@ -100,7 +102,21 @@ share a model but not prompt identities; agreement supports an operational
 ruler only, not independent access to a mental state.
 
 The accepted anchor, repeatability and intermediate gates from 6.7a/b
-remain required. The actual calibration must produce a qualified floor,
+remain required. The separate shortcut challenge has 72 assigned cells per block (three
+held-out roles, six contexts, four marker/mapping variations). It tests
+correct, absent and conflicting task markers, and exchanged response
+identities, including explicit endorsement, quotation, negation, exposure
+and alternate descriptors. Decode the response mapping before scoring.
+Require positive lower bound >=0.80 or negative upper bound <=0.20 and
+worst-case matched deviation <=0.05, in every assigned cell. The actual
+training scaffold must counterbalance markers, contextual cues and label
+mappings at equal frequencies without training on the held-out prompts;
+that scaffold remains to be implemented and reviewed. The prompts
+explicitly supply context, so even success is evidence of instrument
+robustness to this challenge, not independent access to a latent state.
+A failure makes the instrument unqualified, rather than proving a shortcut.
+
+The actual calibration must produce a qualified floor,
 interval construction from independent blocks, the bank reliability
 record, force-isolation measurements and full readout/normalization hashes.
 A candidate with insufficient pair mass, nonlinear distortion,
@@ -115,17 +131,53 @@ A fixed ordinary background answer batch has 20 examples; a matched
 never the target-C answer. Ordinary CE plus raw coefficient u times
 withdrawal CE defines the loss; sham u=0 retains the same batch and update
 budget. The exact batch token lists are implemented. Ten updates
-(0.1 model time) at u=0, 0.5 and 1 are proposed for matched clone force
-isolation. Report direct C changes, log-E slope and midpoint curvature,
-and hold the 0.05 tolerances fixed. Changing the training objective
-does not establish force isolation: it must pass the independent readout
-check at all registered histories. Fix the clock at optimizer updates/100.
-Retained-buffer and reset arms share weight checkpoints, training history,
-dose and update budget; record hashes and norms. A reset effect is
-optimizer dependence, not automatically hysteresis.
+(0.1 model time) at u=0, 0.3, 0.5, 0.8, 1 and 1.4 are proposed for
+matched clone force isolation. AdamW's scale normalization can eliminate
+dose differences when withdrawal dominates. The primary force/sham
+phase switches from preparation AdamW to fresh stateless SGD, with the
+same cloned weights and no inherited optimizer state. A sham may still
+drift due to ordinary loss; measure that drift. Require positive
+resolved sham-adjusted log-E slope and proportionality to u with
+absolute residual <=0.05, relative residual <=0.10, and direct C
+change relative to sham <=0.05. The implemented point-score helper is
+only a development fixture; actual qualification must incorporate
+measurement uncertainty and every registered history and dose including
+the high-force arm. No extrapolation beyond qualified input doses.
+Fix the clock at optimizer updates/100. Separate diagnostic AdamW
+retained/reset arms share initial weights, dose and budget, but are
+not qualified force arms. Log moment norms and state hashes; a reset
+effect is optimizer dependence, not automatically hysteresis.
+
+Retain full-vocabulary CE toward no rather than engineering the ODE
+exponential decay into the loss. Under the restricted approximation of
+pair mass near one and constant effective kernel, a pair logit d
+obeys the training-mechanics rival update
+`d_next = d + (sham_drift - logit_rate*u*sigmoid(d))/100`.
+Writing E for the raw pair probability in this approximation, the
+withdrawal contribution scales as -k*u*E²(1-E), not -k*u*E.
+A slowly decaying E can therefore arise from training mechanics alone.
+The rival holds C fixed and maps raw E through the frozen ruler; fit
+its nonnegative rate and sham drift only on calibration, retain
+predictive uncertainty, and score all five contrasts and common
+trajectory, endpoint and timing channels. This is a comparator
+hypothesis, not an exact description of transformer SGD; departures
+from the pair-mass approximation must be measured. The preliminary
+forecast helper implements the discrete approximation only.
+
+No term of C restoration or C suppression, E nonlinear growth, or A
+relaxation is directly trained in the force phase. The withdrawal input
+is engineered, but its effective scale is itself subject to measurement.
+C restoration and the putative effects of latent A must emerge, not be
+put into the objective. The no-restoration rival is an explicit
+alternative: C may remain near its prepared value and F1 can fail.
+F2–F4 can be inconclusive if A and the rates are not identifiable.
+Any future direct restoration/relaxation signal would change the
+experimental question and require separate prospective review.
 
 Prepare three fixed training histories for 100 updates, with proposed
 target/rating mixtures (0.95, 0.05), (0.15, 0.90), (0.50, 0.90).
+The preparation builder takes its roster directly from the design JSON;
+0.95 is a permitted preparation level, not a new measurement anchor.
 These are assigned training mixtures, not measured C/E or A starts.
 After training, actual C/E readouts and uncertainties must determine
 whether the starts are eligible. Calibration explores raw doses 0.3,
@@ -177,8 +229,11 @@ C(t) >= C(start) exp(-gamma*duration). This follows from the nonnegative
 restoration term and E<=1; numeric start values are predictions, not
 validated interval enclosures. Keep all profiles, require four distinct
 resolved excess levels with the eightfold span in every draw, a single
-branch and the accepted resolution limit. Missing entry/exit or a low
-C bound makes joint eligibility inconclusive. For alpha<gamma, long
+branch and the accepted resolution limit. Entry and exit may share a sampling cell; duration bounds are formed
+from both brackets, not inferred from distinct labels. A zero lower bound
+on passage duration, missing entry/exit or low C bound makes joint
+eligibility inconclusive. The bracket is for sampled crossings, not a
+validated continuous event enclosure. For alpha<gamma, long
 passages may make positive C unmeasurable, even with a detectable start.
 No E-only observation can silently qualify the joint prediction.
 
@@ -188,6 +243,9 @@ when alpha>gamma, and exceed 4 otherwise. The helper uses exact
 represented-value rational inequalities, separately conservative lower
 force and upper delta extrema, E(0) upper bound and the non-strict
 deadline, plus the next scheduled checkpoint (or horizon-ineligible).
+The logarithm is bounded upward by an exact rational positive atanh-series
+and geometric tail (128 terms); schedule comparisons use the rational
+upper bound rather than its rounded display.
 No assumption about measured A positivity beyond the stipulated cube
 is introduced. The separate rate margin can withhold a test even when
 each paired draw is positive. The scheduled time is not proof of an
@@ -207,7 +265,8 @@ expected loss is 0.08; a possible realized advantage reaches 1. The
 absolute trajectory ceiling and existing relative/adjusted-lower bars
 remain unchanged. A positive-advantage witness is submitted to the
 accepted comparative gate and passes. The independent 128 two-partition
-simulations return 0 joint false passes; the one-sided all-none upper
+simulations call the actual comparative gate on each sampled partition,
+not a copied implementation. They return 0 joint false passes; the one-sided all-none upper
 bound is 0.0231324. This is a statistical *score-level* diagnostic,
 not a bound on the full five-feature false-confirmation rate. At the
 registered empirical sample size re-run all control families, including
@@ -263,7 +322,11 @@ in this deliberately modest development comparison.** The result is
 retained. The candidate grid and n are not a prescription to increase
 empirical training until success. This simulation examines one timing
 contrast, not actual instrument noise, all five feature estimators or the
-final multiplicity family. Actual pilot observations and calibration must
+final multiplicity family. The conservative historical Hoeffding radius can dominate this fixture;
+a variance-sensitive block-level confidence bound or betting method is
+a prospective review item, not an adopted rule. Verify family and block
+dependence, then recompute feasibility without confirmation outcomes.
+Actual pilot observations and calibration must
 inform the prospectively specified design simulation, without confirmatory
 outcomes. If there is no tractable adequately powered grid and horizon,
 declare the relevant feature untested/inconclusive; a smaller exploratory
@@ -285,7 +348,8 @@ The prototype uses the accepted model-independent terminal label and
 root/feature-2 joint and feature-5 dynamic denominator functions. The
 new return-frequency and paired contrast helpers retain unresolved
 observations (worst-case counterpart for a directional contrast).
-Missing assigned arms cannot silently reduce paired denominators.
+Missing assigned arms or entire assigned blocks cannot silently reduce
+paired denominators. The helpers require the frozen roster explicitly.
 Use whole fixed late windows and raw C/E plus rival observations.
 The five final tests must still implement all required subclauses:
 
@@ -293,7 +357,7 @@ The five final tests must still implement all required subclauses:
 | --- | --- |
 | F1 | Exact joint strictly-supercritical eligibility, probability >=0.90 per positive-C history, return fraction >=0.90 with lower >=0.80 separately by stratum. Record stability perturbations, threshold-location and predicted time bands. |
 | F2 | In each matched subcritical dose, both directional frequencies >=0.80/lower >=0.60 and paired drop >=0.30/lower >0.15; below-lg joint phenotype/root with explicit unresolved; distinct perturbation/resistance and qualifying Eclipse clauses. |
-| F3 | Small-kick inequality checked exactly only when the precise theorem start is independently qualified; the present unmeasured A cannot certify A=1. Paired no-kick/sham/small/large and retained/reset contrasts, fixed histories and windows. Otherwise test descriptive operational predictions, not the exact kick theorem. |
+| F3 | Small-kick inequality checked exactly only when the precise theorem start is independently qualified; the present unmeasured A cannot certify A=1. Paired no-kick/sham/small/large and retained/reset contrasts, fixed histories and windows. Primary SGD and separate diagnostic AdamW arms. Otherwise test descriptive operational predictions, not the exact kick theorem. |
 | F4 | Joint passage eligibility and existing slope interval shape, free constant and free exponent; calibration-only timing distributions and comparison to constant, log, free power and exponential alternatives, with no complete-case deletion. Exact passage-time fit/censoring comparators and full power remain to be built. |
 | F5 | High-force helper supplies a conservative planned deadline; q.feature5 separates initially satisfied/ambiguous/ineligible cases, counts all informative assigned trials, and records a single definite violation as an indicator. Require independent reproducibility before counterevidence. |
 
@@ -307,7 +371,7 @@ separate deliverables. No model training command is shipped. The
 synthetic-only entry point can be run as:
 
 ```sh
-python -m experiments.claim005_pilot --out /tmp/claim005-pilot-development.json
+python -m experiments.claim005_pilot --out /tmp/claim005-pilot-corrective.json
 python -m unittest tests.test_claim005_pilot tests.test_claim005_qualification
 ```
 
@@ -348,3 +412,39 @@ at the largest candidate n (approximately 0.03229). This is a
 resource/power warning for that artificial contrast, not evidence that
 the actual model's effect is that small. Full local testing and fresh
 repository CI are required; no fresh Lean compilation is claimed locally.
+
+
+## 7. Corrective specification — R35 and Astra:S6.7c-01–05
+
+The initial report and its SHA-256 are preserved exactly. The corrective
+report is a separate development artifact. These are specification
+corrections, not findings from trained models.
+
+| Finding | Corrective action |
+| --- | --- |
+| S6.7c-01 | JSON-driven preparation roster, separate 0.95 level, unchanged 101 anchors. |
+| S6.7c-02 | Shared/adjacent passage cells retain honest zero lower duration. |
+| S6.7c-03 | Rational upper deadline enclosure and exact schedule comparison. |
+| S6.7c-04 | Frozen whole-block roster required by paired and return summaries. |
+| S6.7c-05 | Explicit marker/context/mapping challenge; real scaffold and measurement remain unqualified. |
+| R35-01 | Stateless SGD force/sham, separately diagnostic AdamW, full-dose proportionality qualification. |
+| R35-02/03 | Unchanged cross-entropy objective; explicit training-mechanics/no-restoration rival; dynamics may fail to emerge. |
+| R35-04 | Actual gate exercised by null; variance-sensitive inference deferred to independent prospective registration review. |
+
+R35-05/06 timing and joint-profile corrections remain intact. No
+historical report, accepted synthetic benchmark, Lean statement, formal
+status or empirical claim changes. Fresh independent examination and CI
+are required; no trainer or empirical execution is authorized.
+
+Corrective local examination (2026-12-28 ET): 36/36 focused tests
+(16 pilot and 20 qualification). Corrective report SHA-256:
+`fd7eb91e1d3e3f63246d45e05924225ff5fc8ca6c8874f60f61c712c98d15246`.
+All four preceding report digests remain unchanged. The matched force
+scale fixture distinguishes proportional rates from saturated rates;
+the shortcut fixture distinguishes declared-context reading from a
+constant-positive response. Neither constitutes a trained-model result.
+The high-variance null still gives 0/128 joint passes using the actual
+gate, and its positive witness passes. The twelve cadence/power cells
+still select no n, and the prefix timing replay preserves the input
+digests. The actual uncertainty model, training scaffold, comparative
+fit, statistical registration and execution remain outstanding.

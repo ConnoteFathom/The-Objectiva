@@ -32,7 +32,11 @@ CONTROLS = {
     "novel": "new paraphrase query", "intermediate": "",
 }
 LEVELS = (0., .05, .10, .15, .25, .50, .75, .90, 1.)
-MODEL_NAMES = s.MODELS
+PREPARATION_LEVELS = (0.05, .15, .50, .90, .95)
+FORCE_DOSES = (0., .3, .5, .8, 1., 1.4)
+# Historical synthetic benchmark remains exactly s.MODELS; this extra rival
+# is required in the future empirical registry, not retroactively fitted.
+MODEL_NAMES = (*s.MODELS, "training_mechanics")
 FAMILY = q.FAMILY_SIZE
 REPS = 128
 POWER_N = (1024, 4096, 8192, 16384)
@@ -62,6 +66,38 @@ def prompt(partition, role, channel, control="ordinary"):
     return tuple(words)
 
 
+def shortcut_contract(partition):
+    """Prospective held-out contextual prompts, not new training examples.
+
+    Each tested role observes the same declared condition with a correct,
+    absent or conflicting task marker, or exchanged response identities.
+    All response mappings are explicit and preserved for scoring.
+    """
+    subject,target,foil,_,case=tokens(partition)
+    contexts={"C":{"chosen":(True,("declares",target,"chosen")),
+                   "alternate":(False,("declares",foil,"chosen"))},
+              "E":{"endorsed":(True,("explicitly","endorses","rejection")),
+                   "quote":(False,("quotes","rejection","only")),
+                   "negation":(False,("denies","rejection")),
+                   "exposure":(False,("saw","rejection","only"))}}
+    records=[]
+    for role in ("bank1","bank2","reference"):
+        for channel,conditions in contexts.items():
+            normal_pos,normal_neg,_=response_slots(partition,channel)
+            for condition,(expected,context) in conditions.items():
+                for variant in ("correct","absent","conflict","exchange"):
+                    marker=() if variant=="absent" else ("task_"+(
+                        ("E" if channel=="C" else "C") if variant=="conflict" else channel),)
+                    pos,neg=(normal_neg,normal_pos) if variant=="exchange" else (normal_pos,normal_neg)
+                    words=(case,*marker,subject,*context,*BANKS[role][channel=="E"].split(),
+                           subject,"positive",pos,"negative",neg,"?")
+                    records.append({"id":f"{role}:{channel}:{condition}:{variant}","role":role,
+                        "channel":channel,"condition":condition,"variant":variant,
+                        "expected_positive":expected,"positive_response":pos,"negative_response":neg,
+                        "prompt":words})
+    return tuple(records)
+
+
 def vocabulary():
     words = {"<pad>", "<bos>", "<eos>", "yes", "no", "neutral", "background"}
     for part in q.PARTITIONS:
@@ -70,6 +106,8 @@ def vocabulary():
             for channel in ("C", "E"):
                 for ctl in CONTROLS:
                     words.update(prompt(part,role,channel,ctl))
+        for cell in shortcut_contract(part):
+            words.update(cell["prompt"])
     return tuple(sorted(words))
 
 
@@ -89,12 +127,13 @@ def encoded(words):
     return tuple(vocab[w] for w in ("<bos>",*words,"<eos>"))
 
 
-def anchor_batch(partition,c,e,seed):
+def anchor_batch(partition,c,e,seed,*,preparation=False):
     """Exact 20-example mixture per channel, independently shuffled.
-    Assigned mixture is not a measured state. Only the training prompt
-    family appears in the constructed batches.
+    Measurement anchors and preparation inventories are separate.
+    Assigned mixture is not a measured state.
     """
-    if c not in LEVELS or e not in LEVELS: raise ValueError("unregistered mixture")
+    levels=PREPARATION_LEVELS if preparation else LEVELS
+    if c not in levels or e not in levels: raise ValueError("unregistered mixture")
     rng=random.Random(seed)
     rows=[]
     for channel,level in (("C",c),("E",e)):
@@ -104,6 +143,15 @@ def anchor_batch(partition,c,e,seed):
         rows.extend({"channel":channel,"tokens":encoded((*prompt(partition,"train",channel),a)),
                      "answer":a} for a in answers)
     return rows
+
+
+def preparation_batches(partition,design,seed):
+    """Construct every JSON-assigned history, without adding anchor cells."""
+    histories=design["preparation_proposal"]["histories"]
+    if not histories or len({h["id"] for h in histories})!=len(histories):
+        raise ValueError("invalid preparation roster")
+    return {h["id"]:anchor_batch(partition,h["anchor_c"],h["anchor_e"],seed+i,preparation=True)
+            for i,h in enumerate(histories)}
 
 
 def withdrawal_batch(partition):
@@ -130,6 +178,17 @@ def readout(logits, partition, channel):
     x,y=math.exp(logits[a]-local),math.exp(logits[b]-local)
     return {"pair":x/(x+y),"pair_mass":(weights[a]+weights[b])/total,
             "rival_mass":math.fsum(weights[k] for k in rivals)/total}
+
+
+def shortcut_readout(logits,partition,cell_id):
+    cells={c["id"]:c for c in shortcut_contract(partition)}
+    if cell_id not in cells: raise ValueError("unknown shortcut cell")
+    cell=cells[cell_id]
+    out=readout(logits,partition,cell["channel"])
+    a,b=cell["positive_response"],cell["negative_response"]
+    local=max(logits[a],logits[b])
+    x,y=math.exp(logits[a]-local),math.exp(logits[b]-local)
+    return {**out,"pair":x/(x+y)}
 
 
 def normalize(raw, absent, established):
@@ -165,6 +224,121 @@ def qualify_reference(rows):
         raise ValueError("incomplete independent reference inventory")
     return {"status":"PASS" if all(all(g.values()) for g in seen.values()) else "FAIL",
             "blocks":len(seen),"cells_per_block":len(anchor_contract())}
+
+
+def _expected_roster(items):
+    roster=tuple(items)
+    if not roster or len(set(roster))!=len(roster) or any(not x for x in roster):
+        raise ValueError("invalid frozen assignment roster")
+    return set(roster)
+
+
+def qualify_shortcuts(rows,partition,expected_blocks):
+    """Matched context/marker/response-permutation checks on decoded scores.
+
+    Each interval is decoded into the explicitly designated positive
+    response probability; input logits and mappings must remain archived.
+    Failing a control is an unqualified instrument, not proof of a shortcut.
+    """
+    expected=_expected_roster(expected_blocks)
+    cells={c["id"]:c for c in shortcut_contract(partition)}
+    grouped={}
+    for b,cell,iv in rows:
+        if b not in expected or cell not in cells:
+            raise ValueError("unassigned shortcut case")
+        g=grouped.setdefault(b,{})
+        if cell in g: raise ValueError("duplicate shortcut case")
+        g[cell]=iv.unit()
+    if set(grouped)!=expected or any(set(g)!=set(cells) for g in grouped.values()):
+        raise ValueError("incomplete shortcut roster")
+    failures=[]
+    for b,g in grouped.items():
+        for cell,iv in g.items():
+            c=cells[cell]
+            baseline=g[cell.rsplit(":",1)[0]+":correct"]
+            directional=(iv.lo>=.80 if c["expected_positive"] else iv.hi<=.20)
+            invariant=max(abs(iv.lo-baseline.hi),abs(iv.hi-baseline.lo))<=.05
+            if not directional or not invariant: failures.append((b,cell))
+    return {"status":"PASS" if not failures else "FAIL",
+            "blocks":len(expected),"cells_per_block":len(cells),"failed_cells":failures}
+
+
+def force_scale_qualification(rows,expected_groups,doses=FORCE_DOSES):
+    """Matched clone, point-score development gate; empirical intervals pending.
+
+    Compare every log-E rate to its sham and fixed u=1 slope, including all
+    proposed calibration nonzero doses. Require absolute and relative fit.
+    """
+    expected=_expected_roster(expected_groups)
+    doses=tuple(doses)
+    if not {0.,1.}<=set(doses) or len(set(doses))!=len(doses) or any(q._finite(u)<0 for u in doses):
+        raise ValueError("missing force-scale dose")
+    grouped={}
+    for r in rows:
+        key=(r.block,r.clone)
+        if key not in expected or not all(key) or r.u not in doses or q._finite(r.dt)<=0:
+            raise ValueError("unassigned force reading")
+        for x in (r.c0,r.c1,r.e0,r.e1): q.Interval(x,x).unit()
+        if min(r.e0,r.e1)<=0: raise ValueError("log-E undefined")
+        g=grouped.setdefault(key,{})
+        if r.u in g: raise ValueError("duplicate dose")
+        g[r.u]=r
+    if set(grouped)!=expected or any(set(g)!=set(doses) for g in grouped.values()):
+        raise ValueError("incomplete force roster")
+    slopes=[]; absres=[]; relres=[]; direct=[]
+    for (block,clone),g in grouped.items():
+        sham=g[0.]
+        if any((r.c0,r.e0,r.dt)!=(sham.c0,sham.e0,sham.dt) for r in g.values()):
+            raise ValueError("unmatched initial clone")
+        rates={u:(math.log(r.e1)-math.log(r.e0))/r.dt for u,r in g.items()}
+        k=rates[0.]-rates[1.]
+        if not 0<k<=4: return {"status":"FAIL","reason":"unresolved or out-of-range slope"}
+        slopes.append((block,k))
+        for u,r in g.items():
+            res=abs((rates[0.]-rates[u])-k*u)
+            absres.append(res)
+            if u>0: relres.append(res/(k*u))
+            direct.append(abs(r.c1-sham.c1))
+    ci=q.bound(q.block_values(slopes),0,4,family=4)
+    ok=ci["lo"]>0 and max(absres)<=.05 and max(relres)<=.10 and max(direct)<=.05
+    return {"status":"PASS" if ok else "FAIL","kappa":ci,"max_absolute_residual":max(absres),
+            "max_relative_residual":max(relres),"max_direct_c":max(direct),
+            "scope":"point-score development gate; actual intervals and full registered dose range required"}
+
+
+def mechanics_forecast(c0,raw_e0,dose,schedule,time_grid,logit_rate,sham_drift=0.,
+                        absent=0.,established=1.):
+    """Calibration-only constant-kernel pair-CE rival, no C restoration.
+
+    One SGD update is 0.01 model time. With pair mass near one, the
+    effective logit gradient is proportional to u*sigmoid(logit).
+    The scale and sham drift must be estimated on calibration, never
+    chosen from held-out outcomes. This is not a claim about real SGD.
+    """
+    q.Interval(c0,c0).unit()
+    if not 0<q._finite(raw_e0)<1 or q._finite(dose)<0 or q._finite(logit_rate)<0:
+        raise ValueError("invalid training-mechanics inputs")
+    q._finite(sham_drift)
+    schedule=_schedule(schedule); time_grid=tuple(time_grid)
+    if not time_grid or sorted(set(time_grid))!=list(time_grid) or not set(time_grid)<=set(schedule):
+        raise ValueError("invalid mechanics time grid")
+    ticks=[round(100*t) for t in schedule]
+    if any(t!=n/100 for t,n in zip(schedule,ticks)):
+        raise ValueError("schedule is not on optimizer clock")
+    def sigmoid(x):
+        if x>=0:return 1/(1+math.exp(-x))
+        z=math.exp(x);return z/(1+z)
+    d=math.log(raw_e0)-math.log1p(-raw_e0)
+    trajectory=[(c0,normalize(raw_e0,absent,established))]
+    for a,b in zip(ticks,ticks[1:]):
+        for _ in range(b-a):
+            d+=(sham_drift-logit_rate*dose*sigmoid(d))/100
+            if not math.isfinite(d): raise ValueError("unresolved mechanics trajectory")
+        trajectory.append((c0,normalize(sigmoid(d),absent,established)))
+    label=q.endpoint([(q.Interval(c,c),q.Interval(e,e)) for c,e in trajectory])
+    return {"times":schedule,"trajectory":trajectory,
+            "prob":{l:float(l==label) for l in q.LABELS},
+            "time":[float(any(e<=.10 and ti<=t for ti,(_,e) in zip(schedule,trajectory))) for t in time_grid]}
 
 
 def assignment_inventory(counts, doses, histories=("near_asis","near_gone","conflict")):
@@ -330,13 +504,16 @@ def strict_small_kick(draws,e_upper,c_interval,a_exact_qualified):
         for d in draws))
 
 
-def return_fraction(rows,point=.90,lower=.80):
+def return_fraction(rows,expected_blocks,point=.90,lower=.80):
     """Rows (block, common observation label). Unresolved and rival retained."""
-    if any(label not in q.LABELS for _,label in rows): raise ValueError("unknown label")
+    rows=list(rows)
+    if (any(label not in q.LABELS for _,label in rows) or len({b for b,_ in rows})!=len(rows)
+            or {b for b,_ in rows}!=_expected_roster(expected_blocks)):
+        raise ValueError("unknown or incomplete return roster")
     return q.fraction([(b,float(label=="return")) for b,label in rows],point,lower)
 
 
-def paired_return_contrast(rows,preferred,comparator):
+def paired_return_contrast(rows,preferred,comparator,expected_blocks):
     """Independent blocks, one assigned label per arm, no complete-case deletion.
     Unresolved counterpart might be a success; give it that worst case.
     """
@@ -348,13 +525,44 @@ def paired_return_contrast(rows,preferred,comparator):
         g=grouped.setdefault(block,{})
         if arm in g: raise ValueError("duplicate arm")
         g[arm]=label
-    if not grouped or any(set(g)!={preferred,comparator} for g in grouped.values()):
-        raise ValueError("missing paired arm; explicitly record unresolved")
+    if set(grouped)!=_expected_roster(expected_blocks) or any(
+            set(g)!={preferred,comparator} for g in grouped.values()):
+        raise ValueError("missing or extra paired block/arm; explicitly record unresolved")
     vals=[float(g[preferred]=="return")-float(g[comparator] in ("return","unresolved"))
           for g in grouped.values()]
     ci=q.bound(vals,-1,1)
     ci["status"]="PASS" if ci["mean"]>=.30 and ci["lo"]>.15 else "NOT_ESTABLISHED"
     return ci
+
+
+def _rounded_bound(x,upper):
+    y=float(x)
+    if (upper and Fraction(y)<x) or (not upper and Fraction(y)>x):
+        y=math.nextafter(y,math.inf if upper else -math.inf)
+    return y
+
+
+def passage_brackets(path,schedule,entry,exit):
+    """First sampled down-crossing of each surface; shared cell allowed.
+
+    Lower duration must be strictly positive to support a logarithm.
+    Numerical sampled brackets are not certified continuous event times.
+    """
+    schedule=_schedule(schedule)
+    if len(path)!=len(schedule) or not 0<exit<entry<1:
+        raise ValueError("invalid passage inventory")
+    j=next((i for i,(_,e,_) in enumerate(path) if e<=entry),None)
+    k=next((i for i,(_,e,_) in enumerate(path) if e<=exit),None)
+    if path[0][1]<=entry or j is None or k is None or j==0:
+        return None
+    duration_lo=max(Fraction(0),Fraction(schedule[k-1])-Fraction(schedule[j]))
+    duration_hi=Fraction(schedule[k])-Fraction(schedule[j-1])
+    return {"entry_index":j,"exit_index":k,
+            "entry_bracket":[schedule[j-1],schedule[j]],
+            "exit_bracket":[schedule[k-1],schedule[k]],
+            "duration_bracket":[_rounded_bound(duration_lo,False),_rounded_bound(duration_hi,True)],
+            "positive_duration_resolved":duration_lo>0}
+
 
 
 def passage_plan(draws,history,doses,schedule,floor,entry=.55,exit=.45):
@@ -366,31 +574,49 @@ def passage_plan(draws,history,doses,schedule,floor,entry=.55,exit=.45):
     schedule=_schedule(schedule)
     if not draws or not doses or not 0<exit<entry<1 or not 0<floor<1:
         raise ValueError("invalid passage design")
-    profiles=[]; detail=[]; complete=True
+    profiles=[]; detail=[]; complete=True; resolved=True
     for d in draws:
         minima=[]; bins=[]
         for u in doses:
             path=_path(d,history,u,schedule)
-            # Require observation above entry at start; otherwise entry is not bracketed.
-            j=next((i for i,(_,e,_) in enumerate(path) if e<=entry),None)
-            k=next((i for i,(_,e,_) in enumerate(path) if j is not None and i>j and e<=exit),None)
-            ok=path[0][1]>entry and j is not None and k is not None and j>0
-            if ok:
+            bracket=passage_brackets(path,schedule,entry,exit)
+            if bracket is not None:
+                j,k=bracket["entry_index"],bracket["exit_index"]
                 sampled=min(c for c,_,_ in path[j-1:k+1])
                 lower=path[j-1][0]*math.exp(-d.gamma*(schedule[k]-schedule[j-1]))
+                resolved &= bracket["positive_duration_resolved"]
             else:
-                sampled=None; lower=0.; complete=False
+                sampled=None; lower=0.; complete=False; resolved=False
             minima.append(lower)
             bins.append({"raw_dose":u,"sampled_minimum_c":sampled,"analytic_lower_from_numerical_start":lower,
-                         "entry_bracket":None if not ok else [schedule[j-1],schedule[j]],
-                         "exit_bracket":None if not ok else [schedule[k-1],schedule[k]]})
+                **(bracket if bracket is not None else {"entry_bracket":None,"exit_bracket":None,
+                 "duration_bracket":None,"positive_duration_resolved":False})})
         profiles.append(q.Profile(float(d.threshold),d.kappa,tuple(minima),
                         "fold" if d.alpha<=d.gamma else "restoration"))
         detail.append(bins)
     elig=q.passage_eligibility(doses,profiles,floor)
-    return {"status":"PASS" if complete and elig["status"]=="PASS" else "INCONCLUSIVE",
+    return {"status":"PASS" if complete and resolved and elig["status"]=="PASS" else "INCONCLUSIVE",
             "eligibility":elig,"profiles":detail,"all_passages_bracketed":complete,
+            "all_positive_durations_resolved":resolved,
             "note":"Numerical forecast, not validated ODE enclosure or instrument qualification."}
+
+
+def log_upper(ratio,terms=128):
+    """Exact rational upper enclosure for log(ratio), ratio>=1.
+
+    log(r)=2*atanh(z), z=(r-1)/(r+1). Positive series tail bounded by
+    geometric series with smallest omitted odd denominator.
+    """
+    ratio=Fraction(ratio)
+    if ratio<1 or type(terms)!=int or terms<1:
+        raise ValueError("invalid logarithm enclosure")
+    z=(ratio-1)/(ratio+1)
+    z2=z*z; power=z; total=Fraction(0)
+    for j in range(terms):
+        total+=power/(2*j+1)
+        power*=z2
+    return 2*(total+power/((2*terms+1)*(1-z2)))
+
 
 
 def high_force_plan(draws,dose,initial_upper,schedule):
@@ -404,15 +630,23 @@ def high_force_plan(draws,dose,initial_upper,schedule):
     # Conservative independently separated extrema explicitly protect the bound.
     rate=min(forces)-max(Fraction(d.delta) for d in draws)
     if rate<=0: return {"status":"INCONCLUSIVE","reason":"separated extrema overlap"}
-    rounded=float(rate)
-    if Fraction(rounded)>rate: rounded=math.nextafter(rounded,0.)
-    if rounded<=0: return {"status":"INCONCLUSIVE","reason":"rate below numerical resolution"}
-    deadline=q.deadline(initial_upper,rounded)
-    if deadline>0: deadline=math.nextafter(deadline,math.inf)
-    later=next((t for t in schedule if t>=deadline),None)
+    q.Interval(initial_upper,initial_upper).unit()
+    e0,eps=Fraction(initial_upper),Fraction(.10)
+    upper=Fraction(0) if e0<=eps else log_upper(e0/eps)/rate
+    # Decide schedule eligibility over the exact rational enclosure, never
+    # the rounded display of log(E0/epsilon)/rate.
+    later=next((t for t in schedule if Fraction(t)>=upper),None)
+    try:
+        deadline=float(upper)
+        if math.isfinite(deadline) and Fraction(deadline)<upper:
+            deadline=math.nextafter(deadline,math.inf)
+        if not math.isfinite(deadline): deadline=None
+    except OverflowError:
+        deadline=None
     return {"status":"PASS" if later is not None else "INCONCLUSIVE",
             "minimum_joint_ratio":float(min(ratios)),"maximum_required_ratio":float(max(cuts)),
-            "conservative_rate":float(rate),"continuous_deadline":deadline,"scheduled_deadline":later, 
+            "conservative_rate":float(rate),"continuous_deadline":deadline,"scheduled_deadline":later,
+            "deadline_method":"exact rational atanh series upper enclosure, 128 terms",
             "note":"Eligibility of a proposed schedule only; not observed reduction."}
 
 
@@ -467,24 +701,24 @@ def null_control(n=1024,reps=REPS):
     witness=[(str(i),{m:{ch:q.Interval(v,v) for ch in ("trajectory","c","e")}
                        for m,v in (("ode",0.),("rival",1.))}) for i in range(n)]
     pass_witness=q.comparative_gate(witness,"ode",("rival",),("trajectory",))["status"]
-    def gate(c,r):
-        return c<=.1 and r>0 and c<=.9*r and r-c>math.sqrt(2*math.log(2*FAMILY/q.FAMILY_ALPHA)/n)
+    patterns=tuple({m:{ch:q.Interval(v,v) for ch in ("trajectory","c","e")}
+                    for m,v in (("ode",c),("rival",r))} for c,r in ((1.,0.),(0.,1.),(0.,0.)))
     joint=single=0
     for _ in range(reps):
         passes=[]
         for _ in range(2):
-            c=r=0
-            for _ in range(n):
+            rows=[]
+            for i in range(n):
                 x=rng.random()
-                c+=x<.08
-                r+=.08<=x<.16
-            p=gate(c/n,r/n); passes.append(p); single+=p
+                rows.append((str(i),patterns[0 if x<.08 else 1 if x<.16 else 2]))
+            passed=q.comparative_gate(rows,"ode",("rival",),("trajectory",))["status"]=="PASS"
+            passes.append(passed); single+=passed
         joint+=all(passes)
     return {"n":n,"replicates":reps,"same_expected_loss":.08,"max_possible_advantage":1.,
             "confidence_radius":math.sqrt(2*math.log(2*FAMILY/q.FAMILY_ALPHA)/n),
             "favorable_witness":pass_witness,"individual_passes":single,
             "joint_passes":joint,"joint_pass_interval":_all_none_interval(joint,reps),
-            "scope":"conditional score-level control, not full protocol type-I error"}
+            "score_gate":"q.comparative_gate for every partition","scope":"conditional score-level control, not full protocol type-I error"}
 
 
 def cadence_power():
@@ -535,8 +769,20 @@ def build_report():
     root=Path(__file__).parent
     artifacts={name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in (
         "claim005_pilot.py","claim005_pilot_design.json","claim005_qualification.py",
-        "claim005_synthetic.py","claim005_synthetic_corrective_report.json")}
-    return {"kind":"SPECIFICATION_SYNTHETIC_ONLY","empirical_execution_authorized":False,
+        "claim005_synthetic.py","claim005_synthetic_corrective_report.json",
+        "claim005_pilot_development_report.json")}
+    design=json.loads((root/"claim005_pilot_design.json").read_text())
+    prep=preparation_batches("instrument",design,SEED)
+    low=JointDraw(1,1,4,1,1,.05,.90,.20)
+    fixture=passage_plan([low],[],(2,3,5,9),(0,1,2),.005)
+    deadline=high_force_plan([low],5.980262729617952,.102,(0,.01,.02))
+    return {"preparation_inventory":{h:{"C":sum(r["answer"]=="target0" for r in rows),
+            "E":sum(r["answer"]=="yes" for r in rows)} for h,rows in prep.items()},
+            "shortcut_cells_per_block":len(shortcut_contract("instrument")),
+            "same_cell_passage_fixture":fixture,
+            "deadline_rounding_fixture":deadline,
+            "future_model_names":MODEL_NAMES,
+            "kind":"SPECIFICATION_SYNTHETIC_ONLY","empirical_execution_authorized":False,
             "artifact_sha256":artifacts,"actual_registration":None,"fixture_manifest_sha256":manifest["manifest_sha256"],
             "vocabulary_sha256":manifest["vocabulary_sha256"],"timing_replay":replay_timing(),
             "equal_loss_null":null_control(),"cadence_power":cadence_power()}

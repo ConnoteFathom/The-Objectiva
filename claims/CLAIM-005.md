@@ -182,3 +182,10 @@ joint-profile forecast/eligibility helpers, prospective timing correction
 and statistical design controls. No actual model or empirical run,
 registration, promotion, or canonical change. Further construction and
 separate authorization required.
+
+2026-12-28 — Step 6.7c corrective specification (PR #311, R35 and
+Astra:S6.7c-01–05): separate preparation levels and held-out shortcut
+checks, conservative sampled passage/deadline decisions, frozen block
+rosters, stateless SGD force/sham and a training-mechanics rival.
+Prior development report preserved; no trainer or empirical execution
+authorized. See [correction](../docs/STEP6_CLAIM005_PILOT.md#7-corrective-specification--r35-and-astras67c-0105).

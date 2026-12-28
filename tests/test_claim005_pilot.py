@@ -1,3 +1,5 @@
+from decimal import Decimal, localcontext
+from fractions import Fraction
 import hashlib
 import json
 import math
@@ -94,13 +96,110 @@ class PilotDesign(unittest.TestCase):
         self.assertEqual(p.high_force_plan([high],5,.1,times)["scheduled_deadline"],0)
 
     def test_feature_contrast_explicit_unresolved(self):
-        self.assertEqual(p.return_fraction([("a","unresolved")])["mean"],0)
+        self.assertEqual(p.return_fraction([("a","unresolved")],["a"])["mean"],0)
         rows=[(str(j),arm,label) for j in range(1024) for arm,label in (("high","return"),("low","unresolved"))]
-        self.assertEqual(p.paired_return_contrast(rows,"high","low")["status"],"NOT_ESTABLISHED")
-        with self.assertRaises(ValueError):p.paired_return_contrast(rows[:-1],"high","low")
+        self.assertEqual(p.paired_return_contrast(rows,"high","low",map(str,range(1024)))["status"],"NOT_ESTABLISHED")
+        with self.assertRaises(ValueError):p.paired_return_contrast(rows[:-1],"high","low",map(str,range(1024)))
         draw=p.JointDraw(3,1,4,1,1,1,0,1)
         self.assertFalse(p.strict_small_kick([draw],.2,q.Interval(1,1),False))
         self.assertFalse(p.strict_small_kick([draw],.75,q.Interval(1,1),True))
+
+    def test_preparation_json_roster(self):
+        design=json.loads(Path(p.__file__).with_name("claim005_pilot_design.json").read_text())
+        batches=p.preparation_batches("instrument",design,13)
+        self.assertEqual(set(batches),{"near_asis","near_gone","conflict"})
+        for h in design["preparation_proposal"]["histories"]:
+            rows=batches[h["id"]]
+            self.assertEqual(len(rows),40)
+            self.assertEqual(sum(r["answer"]=="target0" for r in rows),round(20*h["anchor_c"]))
+            self.assertEqual(sum(r["answer"]=="yes" for r in rows),round(20*h["anchor_e"]))
+        self.assertEqual(len(p.anchor_contract()),101)
+        with self.assertRaises(ValueError): p.anchor_batch("instrument",.95,.05,13)
+
+    def test_same_cell_passage_is_not_resolved(self):
+        d=p.JointDraw(1,1,4,1,1,.05,.90,.20)
+        res=p.passage_plan([d],[],(2,3,5,9),(0,1,2),.005)
+        self.assertEqual(res["status"],"INCONCLUSIVE")
+        b=res["profiles"][0][-1]
+        self.assertEqual(b["entry_bracket"],[0,1])
+        self.assertEqual(b["exit_bracket"],[0,1])
+        self.assertEqual(b["duration_bracket"],[0,1])
+        path=lambda es:[(.2,e,.3) for e in es]
+        adjacent=p.passage_brackets(path((.9,.55,.45)),(0,1,2),.55,.45)
+        self.assertEqual(adjacent["duration_bracket"],[0,2])
+        separate=p.passage_brackets(path((.9,.55,.5,.45)),(0,1,2,3),.55,.45)
+        self.assertEqual(separate["duration_bracket"],[1,3])
+        self.assertTrue(separate["positive_duration_resolved"])
+        self.assertIsNone(p.passage_brackets(path((.9,.55,.5)),(0,1,2),.55,.45))
+
+    def test_exact_deadline_rounding(self):
+        d=p.JointDraw(1,1,4,1,1,.05,.90,.20)
+        dose=5.980262729617952
+        with localcontext() as ctx:
+            ctx.prec=100
+            exact=(Decimal.from_float(.102)/Decimal.from_float(.10)).ln()/(Decimal.from_float(dose)-4)
+            self.assertGreater(exact,Decimal.from_float(.01))
+            result=p.high_force_plan([d],dose,.102,(0,.01,.02))
+            self.assertGreaterEqual(Decimal.from_float(result["continuous_deadline"]),exact)
+        self.assertEqual(result["scheduled_deadline"],.02)
+        self.assertEqual(p.high_force_plan([d],dose,.102,(0,.01))["status"],"INCONCLUSIVE")
+        self.assertEqual(p.high_force_plan([d],dose,.10,(0,.01))["scheduled_deadline"],0)
+        for r in (Fraction(1),Fraction(51,50),Fraction(2),Fraction(10)):
+            b=p.log_upper(r)
+            with localcontext() as ctx:
+                ctx.prec=100
+                self.assertGreaterEqual(Decimal(b.numerator)/Decimal(b.denominator),
+                                        (Decimal(r.numerator)/Decimal(r.denominator)).ln())
+
+    def test_missing_whole_block_rejected(self):
+        roster=[str(i) for i in range(512)]
+        rows=[(b,arm,"return" if arm=="high" and int(b)<256 else "low_c_high_e")
+              for b in roster for arm in ("high","low")]
+        # Use the accepted common label spelling.
+        rows=[(b,a,l if l in q.LABELS else next(x for x in q.LABELS if x not in ("return","unresolved"))) for b,a,l in rows]
+        p.paired_return_contrast(rows,"high","low",roster)
+        with self.assertRaises(ValueError): p.paired_return_contrast(rows[:512],"high","low",roster)
+        with self.assertRaises(ValueError): p.return_fraction([(b,l) for b,a,l in rows[:512] if a=="high"],roster)
+
+    def test_force_scale_qualification(self):
+        groups=[(str(i),"clone") for i in range(256)]
+        def readings(saturated):
+            return [q.ForceReadout(b,c,u,.4,.7,.4,.7*math.exp((.1-(float(u>0) if saturated else u))*.1),.1)
+                    for b,c in groups for u in p.FORCE_DOSES]
+        rows=readings(False)
+        self.assertEqual(p.force_scale_qualification(rows,groups)["status"],"PASS")
+        self.assertEqual(p.force_scale_qualification(readings(True),groups)["status"],"FAIL")
+        with self.assertRaises(ValueError): p.force_scale_qualification(rows[:-len(p.FORCE_DOSES)],groups)
+
+    def test_training_mechanics_rival(self):
+        times=(0,.1,.2,.5,1)
+        forecasts=[p.mechanics_forecast(.15,.9,u,times,times,2.) for u in (0,.3,.8,1.4)]
+        self.assertAlmostEqual(forecasts[0]["trajectory"][-1][1],.9)
+        for f in forecasts:
+            self.assertTrue(all(c==.15 for c,e in f["trajectory"]))
+            q.validate_checkpoints(f,times,forecast=True,time_grid=times)
+        self.assertGreater(forecasts[1]["trajectory"][-1][1],forecasts[-1]["trajectory"][-1][1])
+        self.assertIn("training_mechanics",p.MODEL_NAMES)
+        self.assertNotIn("training_mechanics",s.MODELS)
+
+    def test_shortcut_inventory_and_mapping(self):
+        cells=p.shortcut_contract("instrument")
+        self.assertEqual(len(cells),72)
+        self.assertEqual(len({x["id"] for x in cells}),72)
+        self.assertTrue(all(len(p.encoded(c["prompt"]))<=32 for c in cells))
+        rows=[]
+        for c in cells:
+            x=.95 if c["expected_positive"] else .05
+            rows.append(("block",c["id"],q.Interval(x,x)))
+        self.assertEqual(p.qualify_shortcuts(rows,"instrument",["block"])["status"],"PASS")
+        self.assertEqual(p.qualify_shortcuts([(b,i,q.Interval(.95,.95)) for b,i,x in rows],"instrument",["block"])["status"],"FAIL")
+        with self.assertRaises(ValueError): p.qualify_shortcuts(rows[:-1],"instrument",["block"])
+        logit=dict.fromkeys(p.vocabulary(),-20.)
+        logit["target0"]=2.;logit["foil0"]=0.
+        a=p.shortcut_readout(logit,"instrument","bank1:C:chosen:correct")
+        b=p.shortcut_readout(logit,"instrument","bank1:C:chosen:exchange")
+        self.assertAlmostEqual(a["pair"]+b["pair"],1.)
+        self.assertEqual(a["pair_mass"],b["pair_mass"])
 
     def test_development_report_and_no_authorization(self):
         root=Path(p.__file__).parent
@@ -108,7 +207,9 @@ class PilotDesign(unittest.TestCase):
         self.assertFalse(design["empirical_execution_authorized"])
         self.assertFalse(any(design["authorization"].values()))
         self.assertIsNone(design["confirmation_proposal"]["actual_registered_n"])
-        report=json.loads((root/"claim005_pilot_development_report.json").read_text())
+        self.assertEqual(hashlib.sha256((root/"claim005_pilot_development_report.json").read_bytes()).hexdigest(),
+                         "bf39473a23130f4d31c7ef9b2ce8399f83d519ab77d3718545539a021663af02")
+        report=json.loads((root/"claim005_pilot_corrective_report.json").read_text())
         self.assertFalse(report["empirical_execution_authorized"])
         self.assertIsNone(report["actual_registration"])
         for name,digest in report["artifact_sha256"].items():
