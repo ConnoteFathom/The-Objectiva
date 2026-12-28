@@ -176,3 +176,85 @@ correct, and A35-01 to A35-05 are implemented. R36-02 and R36-03 should be fixed
 before any collection is authorized: one is a false-qualification door, the other
 rejects true proportionality. CLAIM-005 remains PROPOSED, and no empirical execution is
 authorized.
+
+---
+
+## Addendum: corrective revision a3359ee (2026-12-28 ET)
+
+Revision `a3359eeec3e923070227aa35d2078fd66bda82c4` answers R36-00 to R36-06 and
+Astra:S6.7d-01 to 03.
+
+**Reproduction.** On Python 3.13.18, NumPy 2.5.3: `claim005_trainer_checks` gives 6/6
+OK, and the contract, pilot and qualification tests give 49/49 OK (55 in all, as Sol
+reported). CI is recorded at the end.
+
+### How the R36 records were handled
+
+- **R36-00: resolved.** The installer line is quoted, and the "Checks" workflow now
+  starts on this head with all jobs. The decoder arithmetic job passed.
+- **R36-01: resolved.** The gradient fixture perturbs every tensor by N(0, 0.3) and uses
+  rtol 2e-4 (atol 2e-8).
+- **R36-02: resolved, by a ceiling.** The plan now freezes `measurement_uncertainty` as
+  UNREGISTERED, with null method, hash, parameters and coverage. Every archive-facing
+  instrument and force result is POINT_ONLY, and supplied intervals are diagnostics only.
+  That closes the false-qualification route until a real method is reviewed and bound.
+- **R36-03: mostly resolved.** All ticks 0 to 10 are archived with logits, weights and
+  optimizer state. Proportionality uses ticks 0 to 1 only (dt = 0.01). Nested prefixes
+  are ≤1.4, ≤4 and ≤16, all charged to the family, and the floor is applied per
+  prefix. Under the mechanics law, the first-update ratio rate(u)/(u·rate(1)) is
+  much closer to 1. With E₀ = 0.9 and r = 10, it is 0.972, 1.016, 1.131 and 1.862 at
+  u = 0.3, 1.4, 4 and 16, against 0.790, 1.126, 1.681 and 1.264 for the 10-update
+  average. Large per-update steps remain a finite-difference effect, as the doc says,
+  and the nested prefixes handle that.
+- **R36-06: resolved.** Threads are pinned in CI and in the collector, which also
+  refuses to run if NumPy is already imported, and records the environment.
+- I checked Astra's S6.7d-01 to 03 as implemented. Verification rebuilds the whole
+  selection from its archives and compares digests. The F5 planner needs the bound
+  verification digest, rejects κ draws outside the verified interval, and uses its
+  lower end. The archive validator checks every checkpoint, optimizer record, loss
+  component and objective composition.
+
+### New record
+
+**R36-07 (fix before any collection is authorized): with the first-update test, the
+force gate cannot pass at any feasible sample size, even on perfect data.** The
+Maurer–Pontil bound has a range term 7(b−a)x/(3(n−1)). The range is fixed a priori
+from the E floor: B = −ln(floor)/dt. Moving dt from 0.1 to 0.01 makes that range 10×
+wider, while the absolute residual tolerance stays at 0.05 in rate units. With 3
+histories, 5 rate candidates and 3 prefixes, the family for the first prefix is 1,110.
+Range terms then dominate everything else.
+
+I ran `qualify_prefixes` on a perfectly proportional, noise-free fixture. It had
+zero-width intervals, true k = 2, E₀ = 0.6, floor 0.05 and every planned dose:
+
+| blocks per cohort | status | κ interval | first residual interval | tolerance |
+| ---: | --- | --- | --- | ---: |
+| 256 | NOT_ESTABLISHED | [−60.5, 64.5] | ±81.2 | 0 |
+| 4,096 | NOT_ESTABLISHED | [−1.89, 5.89] | ±5.06 | 0 |
+| 65,536 | NOT_ESTABLISHED | [1.76, 2.24] | ±0.32 | 0.05 |
+
+(The tolerance is 0 at small n because it is tied to max(0, κ.lo).) A pass would need
+about 400,000 blocks per cohort for the first residual alone. Real measurement
+interval widths also scale as 1/dt in rate units. Sham and dose intervals are
+subtracted as if independent (`_sub`), so their shared ruler error does not cancel. So
+the gate is now safe against false qualification, but only because it cannot qualify
+anything. That makes F5 untestable by construction.
+
+Suggested directions, all prospective:
+
+1. **Bounded per-block summaries.** For each block, record whether its point (or jointly
+   constructed paired) residual lies within tolerance. Then bound the passing fraction,
+   which has range 1. Required n drops to hundreds.
+2. **Paired-difference intervals built jointly** for sham and dose at the same tick, so the
+   shared ruler error cancels, instead of worst-case `_sub`.
+3. **Tolerance and range in the same units as the window.** If the window is one update,
+   state the residual tolerance per update (or relative only), and derive the a priori
+   range from a design bound that fits that window, not from the E floor.
+
+### Disposition
+
+R36-00 to R36-06 are resolved (R36-03 within the finite-difference caveat). Astra's
+S6.7d-01 to 03 are implemented. There are no blockers for the construction as a
+construction, since everything is POINT_ONLY and collection stays locked. R36-07 has
+to be fixed before collection can be authorized, or the force gate and F5 stay
+untestable. CLAIM-005 remains PROPOSED, and no empirical execution is authorized.
