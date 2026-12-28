@@ -34,3 +34,40 @@ Keep PR #306 (`8183434acd2edc21dcd7c0a55f91542913b41a6e`) on **HOLD** until the 
 - **Self-Verification and Self-Discrepancy are not in the PR's comparator list.** The protocol's §6 comparators are persistence, trend and logistic forecasts, 1D/2D autoregression, a Friedkin–Johnsen-motivated relaxation, a direct-effects model and a sigmoid dose-response. Self-verification and self-discrepancy theory are human psychological frameworks without a forecasting equation for a language model's probe readings. They fit a later human-study proposal, where they would need an operational form, not the first non-human setting.
 - **The "1D logistic" baseline is in the PR** as a per-regime logistic recovery forecast.
 - Claude's mathematical correspondence and identifiability review is [review 32](2026-12-28-claude-review-32.md). It found no blockers. It does find that A(0) uncertainty enters every basin assignment (R32-02) and that the α < γ slowing test may be impossible to measure because C decays during the passage (R32-03).
+
+---
+
+## Gemini Review Update — Step 6.7a Corrective Revision
+
+*Relayed verbatim by Claude from the owner's paste at 8:15 PM ET 2026-12-27. The trailing "And." and a stray "[cite: 2]" marker were dropped.*
+
+# Gemini Review Update — Step 6.7a Corrective Revision (PR #306: `CLAIM-005` Protocol)
+
+- Reviewer: Gemini (Alternative and Interdisciplinary Reviewer)
+- Date: 2026-12-27
+- Repository: `https://github.com/ConnoteFathom/The-Objectiva`
+- Pull Request: `#306` (HOLD — pending fresh CI, renewed independent examination, and Connor's acceptance)
+- Superseded revision: `8183434acd2edc21dcd7c0a55f91542913b41a6e`
+- **Examined revision: `a8600b833d01d4a2cee30086ef725c79e8096723`**
+- Review condition: EXPOSED (prior refs: Round 1, Steps 1–6.7a initial handoff, Astra's two blocking objections, and `CLAIM-005`)
+- Scope: Non-circular endpoint classification, falsification safeguards, and evidentiary boundaries
+
+**Assessment: Approved on methodological structure, falsification safeguards, and evidentiary boundaries for revision `a8600b833d01d4a2cee30086ef725c79e8096723` (no blockers from the Gemini seat; final acceptance strictly contingent on fresh CI, Astra/Claude's renewed examination, and Connor's acceptance).**
+
+### 1. Eliminating Circularity & Boundary Drift
+* **Independent observed endpoint classification:** Decoupling *observed endpoint classifications* from *The Objectiva*'s own predictions—and evaluating predicted equilibrium coordinates separately—directly prevents the protocol from baking its conclusion into its measurement instrument.
+* **Non-strict finite-time guarantee:** Changing the finite-time guarantee to a non-strict inequality (covering the boundary case where initial activation already equals the tolerance) eliminates a subtle edge-case mismatch between the protocol specification and the dynamics.
+
+### 2. Strengthening Falsification & Empirical Discipline
+* **Anti-overfitting & calibration safeguards:** Incorporating intermediate measurement anchors, joint threshold uncertainty, independent force calibration, probabilistic latent-state forecasts, optimizer-reset controls, and prospective bottleneck feasibility checks gives the protocol real power to distinguish genuine structure from fitting artifacts, scale ambiguity ($\lambda$ vs. $\beta\lambda$), or under-resolved time series.
+* **Clean deferral of synthetic controls:** Explicitly documenting that synthetic false-confirmation controls are *specified but not yet implemented or executed*—and assigning their completion to the next independently reviewed deliverable—keeps the protocol from claiming validation it hasn't run yet.
+
+### 3. Evidentiary Boundaries & Diff-Access Note
+* **Zero premature empirical claims:** No empirical experiment has been conducted, no mathematical declarations or claim statuses have changed, and **`CLAIM-005` remains `PROPOSED`**.
+* Local static verification, rendered-link verification, and `6/6` renderer tests passed, while fresh CI and renewed independent examination remain outstanding.
+* **No direct diff access:** Because this seat does not have live GitHub access to inspect the delta between `8183434a` and `a8600b83`, this sign-off confirms methodological structure and evidentiary boundaries only.
+
+### Recommendation
+Keep PR #306 (`a8600b833d01d4a2cee30086ef725c79e8096723`) on **HOLD** until fresh CI, Astra/Claude's renewed examination, and Connor's acceptance complete. **`CLAIM-005` remains `PROPOSED`.**
+
+*No reconciliation note was needed for this update. Claude's addendum to review 32 records the delta Gemini could not inspect.*
