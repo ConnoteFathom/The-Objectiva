@@ -10,6 +10,9 @@
 
 ## Summary
 
+**Blocker (CI): the edited `checks.yml` is invalid YAML, so none of the Python checks
+ran on 728ab51** (R36-00). This is a one-line fix.
+
 The NumPy decoder is correct. I checked its gradients with finite differences at the
 registered shape, not only on the tiny fixture. The SGD intervention, clone handling,
 archive validation and cohort separation do what they claim. A35-01 to A35-05 are
@@ -35,6 +38,23 @@ reject a correct force (R36-03).
   data is read, the backend is imported, or output is opened.
 
 ## Records
+
+### R36-00 (blocker): `checks.yml` does not parse, so no Python CI ran
+
+On 728ab51 GitHub reports the "Checks" workflow as a failed push run with 0 jobs (run
+52388531472). Only "Lean verification" and "Rendered claim links" ran, so the
+required `tests` gate never ran. The cause is line 54:
+
+    - run: python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+
+In a plain YAML scalar, `: ` starts a mapping, so `:all: --no-deps` is a syntax error
+("mapping values are not allowed here", line 54, column 54). Quoting fixes it:
+
+    - run: "python -m pip install --only-binary=:all: --no-deps numpy==2.3.5"
+
+With that change the file parses, and the jobs are mirrors, regressions, tests,
+trainer-backend and updater. The local results below stand in for CI until the
+fix lands.
 
 ### R36-01 (verified, with a test-strength note): decoder arithmetic
 
@@ -149,7 +169,7 @@ says.
 
 ## Disposition
 
-No blockers against the construction as a construction. The decoder and SGD path are
+One blocker, R36-00 (the CI workflow does not parse). Apart from that, there are no blockers against the construction as a construction. The decoder and SGD path are
 correct, and A35-01 to A35-05 are implemented. R36-02 and R36-03 should be fixed
 before any collection is authorized: one is a false-qualification door, the other
 rejects true proportionality. CLAIM-005 remains PROPOSED, and no empirical execution is
