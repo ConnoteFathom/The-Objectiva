@@ -54,7 +54,9 @@ In a plain YAML scalar, `: ` starts a mapping, so `:all: --no-deps` is a syntax 
 
 With that change the file parses, and the jobs are mirrors, regressions, tests,
 trainer-backend and updater. The local results below stand in for CI until the
-fix lands.
+fix lands. The Lean job (run 52388589751) also ended in failure, but not because of
+the code. GitHub reports "The hosted runner lost communication with the server"
+during the rebuild step, and this PR changes no Lean files. It needs one re-run.
 
 ### R36-01 (verified, with a test-strength note): decoder arithmetic
 
