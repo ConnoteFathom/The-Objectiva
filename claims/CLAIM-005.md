@@ -196,3 +196,26 @@ training-mechanics boundary preservation and full-logit shortcut mass
 guard. Claude:A35-01–03 tracked before trainer registration; historical
 reports preserved. No empirical execution or promotion. See
 [second correction](../docs/STEP6_CLAIM005_PILOT.md#8-second-corrective-specification--astras67c-06-through-08).
+
+2026-12-28 — Step 6.7d construction candidate: [locked trainer and
+measurement instrument](../docs/STEP6_CLAIM005_TRAINER.md), block-level
+force equivalence and paired mechanics forecast profiles for A35-01–05.
+No proposed experimental weights run, actual interval estimator,
+calibration fit, sample registration, empirical execution or promotion.
+Independent review and a separate authorization remain required.
+
+
+2026-12-28 — Step 6.7d corrective construction (PR #315):
+[review 36 and Astra:S6.7d-01–03](../docs/STEP6_CLAIM005_TRAINER.md#7-corrective-construction--review-36-and-astras67d-0103).
+Fix workflow YAML, require complete archive payload and reconstructed
+selection evidence, bind conditional high-force schedules to the
+verified conversion and use first-update prefix scoring. The measurement
+uncertainty method is unregistered; archive diagnostics remain POINT_ONLY.
+No empirical execution or promotion.
+
+2026-12-28 — Step 6.7d second corrective construction (PR #315):
+[Astra:S6.7d-04 and Claude:R36-07](../docs/STEP6_CLAIM005_TRAINER.md#8-second-corrective-construction--astras67d-04).
+Reject a conditional deadline whose supplied initial bound excludes any
+intervention-onset draw; record reconciled planning inputs. R36-07 is a
+prerequisite to collection, not resolved by the construction fix. The
+archive-facing POINT_ONLY ceiling and execution lock remain in force.
