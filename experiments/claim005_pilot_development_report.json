@@ -1,0 +1,289 @@
+{
+  "actual_registration": null,
+  "artifact_sha256": {
+    "claim005_pilot.py": "05d0d785f4cb2c4ce557c2352e44d1aac99f4a2817e76d68d38f877446bb7d64",
+    "claim005_pilot_design.json": "44497c172e5fc76598c5cafb7b132578d2073b4be88fe379dfbf3e164ed2bc8a",
+    "claim005_qualification.py": "f331bec51b9f060cada97098b952e57a1ceb557eee2b5efd0623d1450b362de9",
+    "claim005_synthetic.py": "9104f0a96c1731c60326b7d53eee951dfb8a313f1dc268659c7addec0e6af9a7",
+    "claim005_synthetic_corrective_report.json": "d4b6d843944872a522f1b2f93f1fc7e026c7996d9bbf6748338982c4739c1b13"
+  },
+  "cadence_power": {
+    "actual_n": null,
+    "fixture_only_selection": null,
+    "records": [
+      {
+        "cadence": 1.0,
+        "expected_paired_advantage": 0.021634615384615384,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 1024
+      },
+      {
+        "cadence": 1.0,
+        "expected_paired_advantage": 0.021634615384615384,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 4096
+      },
+      {
+        "cadence": 1.0,
+        "expected_paired_advantage": 0.021634615384615384,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 8192
+      },
+      {
+        "cadence": 1.0,
+        "expected_paired_advantage": 0.021634615384615384,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 16384
+      },
+      {
+        "cadence": 0.5,
+        "expected_paired_advantage": 0.02375,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 1024
+      },
+      {
+        "cadence": 0.5,
+        "expected_paired_advantage": 0.02375,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 4096
+      },
+      {
+        "cadence": 0.5,
+        "expected_paired_advantage": 0.02375,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 8192
+      },
+      {
+        "cadence": 0.5,
+        "expected_paired_advantage": 0.02375,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 16384
+      },
+      {
+        "cadence": 0.25,
+        "expected_paired_advantage": 0.024872448979591837,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 1024
+      },
+      {
+        "cadence": 0.25,
+        "expected_paired_advantage": 0.024872448979591837,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 4096
+      },
+      {
+        "cadence": 0.25,
+        "expected_paired_advantage": 0.024872448979591837,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 8192
+      },
+      {
+        "cadence": 0.25,
+        "expected_paired_advantage": 0.024872448979591837,
+        "individual_passes": 0,
+        "joint_passes": 0,
+        "joint_power_interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "meets_fixture_power": false,
+        "n": 16384
+      }
+    ],
+    "replications": 128,
+    "scope": "one timing contrast; repeat after instrument calibration for every registered contrast"
+  },
+  "empirical_execution_authorized": false,
+  "equal_loss_null": {
+    "confidence_radius": 0.12915674311871714,
+    "favorable_witness": "PASS",
+    "individual_passes": 0,
+    "joint_pass_interval": [
+      0.0,
+      0.023132405251746757
+    ],
+    "joint_passes": 0,
+    "max_possible_advantage": 1.0,
+    "n": 1024,
+    "replicates": 128,
+    "same_expected_loss": 0.08,
+    "scope": "conditional score-level control, not full protocol type-I error"
+  },
+  "fixture_manifest_sha256": "4381030885992497ad72dbead5c74998e67fccafc6efa35beba8aeeab227f11e",
+  "kind": "SPECIFICATION_SYNTHETIC_ONLY",
+  "timing_replay": {
+    "accepted_report_unchanged": true,
+    "alternative_timing": {
+      "confirmation": {
+        "anchor": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165425618489584,
+          "status": "PASS"
+        },
+        "ar1": {
+          "lo": 0.3987331682086431,
+          "mean": 0.44439697265625,
+          "relative": 0.39992879231770834,
+          "status": "PASS"
+        },
+        "ar2": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165425618489584,
+          "status": "PASS"
+        },
+        "direct": {
+          "lo": 0.02786321378155974,
+          "mean": 0.07352701822916666,
+          "relative": 0.06614583333333333,
+          "status": "PASS"
+        },
+        "linear": {
+          "lo": 0.15744085050030973,
+          "mean": 0.20310465494791666,
+          "relative": 0.18276570638020834,
+          "status": "PASS"
+        },
+        "logistic": {
+          "lo": 0.08340520596905973,
+          "mean": 0.12906901041666666,
+          "relative": 0.11613362630208333,
+          "status": "PASS"
+        },
+        "persistence": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165425618489584,
+          "status": "PASS"
+        },
+        "sigmoid": {
+          "lo": 0.38021917081280976,
+          "mean": 0.4258829752604167,
+          "relative": 0.38326619466145834,
+          "status": "PASS"
+        }
+      },
+      "replication": {
+        "anchor": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165384928385417,
+          "status": "PASS"
+        },
+        "ar1": {
+          "lo": 0.3987331682086431,
+          "mean": 0.44439697265625,
+          "relative": 0.3999247233072917,
+          "status": "PASS"
+        },
+        "ar2": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165384928385417,
+          "status": "PASS"
+        },
+        "direct": {
+          "lo": 0.02778183357322641,
+          "mean": 0.07344563802083333,
+          "relative": 0.06606852213541667,
+          "status": "PASS"
+        },
+        "linear": {
+          "lo": 0.1573594702919764,
+          "mean": 0.20302327473958331,
+          "relative": 0.18268839518229166,
+          "status": "PASS"
+        },
+        "logistic": {
+          "lo": 0.08332382576072639,
+          "mean": 0.12898763020833331,
+          "relative": 0.11605631510416667,
+          "status": "PASS"
+        },
+        "persistence": {
+          "lo": 0.6394151343544765,
+          "mean": 0.6850789388020834,
+          "relative": 0.6165384928385417,
+          "status": "PASS"
+        },
+        "sigmoid": {
+          "lo": 0.38021917081280976,
+          "mean": 0.4258829752604167,
+          "relative": 0.3832621256510417,
+          "status": "PASS"
+        }
+      }
+    },
+    "forecast_sha256": "4ff8a9aa040113f448ad7f39243eb0d55f2eac8758062180a15f9f18ecfbe1d0",
+    "not_a_retroactive_upgrade": true,
+    "observation_sha256": "565ec7dc81a74d2382e1f7a3e3f7f1a1ee65176df39a9141b154c5af3c08181b"
+  },
+  "vocabulary_sha256": "f75b17682e14ff49faf93cf513b28e4750908a01fd2e860025b16f109ad6ac4a"
+}

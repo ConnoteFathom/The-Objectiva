@@ -172,3 +172,13 @@ missing observations, crossing uncertainty, distinct dose resolution and
 comparison controls strengthened; historical reports preserved. See
 [corrective examination](../docs/STEP6_CLAIM005_QUALIFICATION.md#7-second-corrective-revision--independent-examination-of-pr-308).
 No empirical execution or status change. Pending renewed examination.
+
+2026-12-27 — Step 6.7b reconciled within synthetic development scope.
+All three seats independently reproduced the 33/33 report and previous
+blockers withdrawn; PRs #308/#309 merged and CI passed. R34 and Astra's
+S6.7b-07/-08 remain design obligations. [Step 6.7c](../docs/STEP6_CLAIM005_PILOT.md)
+proposes a controlled neutral-token measurement and pilot specification,
+joint-profile forecast/eligibility helpers, prospective timing correction
+and statistical design controls. No actual model or empirical run,
+registration, promotion, or canonical change. Further construction and
+separate authorization required.
