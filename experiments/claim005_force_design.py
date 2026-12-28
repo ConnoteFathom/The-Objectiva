@@ -3,7 +3,7 @@
 No empirical sample size, ruler, variance model or confirmation is registered.
 Do not use point fixtures as evidence of actual interval coverage.
 """
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, replace
 from fractions import Fraction
 import math
 from statistics import fmean,variance
@@ -128,42 +128,106 @@ def qualify(rows,blocks,histories,doses,*,floor,dt=.1,rate_candidates=1,alpha=.0
             "scope":"conditional on independently validated intervals and fixed bounded independent blocks; not a registration"}
 
 
-def select_rate(rows_by_rate,blocks,histories,doses,rates,*,floor,dt=.1):
+def _prefixes(doses):
+    """Prespecified nested dose families; all must contain the sham/u=1."""
+    doses=tuple(doses)
+    return tuple(dict.fromkeys(tuple(u for u in doses if u<=cap)
+                               for cap in (1.4,4.,max(doses))))
+
+
+def qualify_prefixes(rows,blocks,histories,doses,*,floor,dt=.01,rate_candidates=1):
+    """Score every planned prefix with multiplicity charged up front.
+    Higher-dose floor failures do not erase lower-dose assigned evidence.
+    All rows, including excluded high-dose rows, must exist.
+    """
+    rows=list(rows);blocks=tuple(blocks);histories=tuple(histories);doses=tuple(doses)
+    expected={(b,h,u) for b in blocks for h in histories for u in doses}
+    if len(rows)!=len(expected) or {(r.block,r.history,r.dose) for r in rows}!=expected:
+        raise ValueError("missing or duplicate assigned force row")
+    # Validate full roster first, even if the block floor is violated.
+    prefixes=_prefixes(doses)
+    results=[]
+    for ds in prefixes:
+        if not {0.,1.}<=set(ds):raise ValueError("incomplete prefix")
+        sub=[r for r in rows if r.dose in ds]
+        result=qualify(sub,blocks,histories,ds,floor=floor,dt=dt,
+                       rate_candidates=rate_candidates*len(prefixes))
+        results.append({"doses":list(ds),"result":result})
+    best=next((r["result"] for r in reversed(results) if r["result"]["status"]=="PASS"),None)
+    return {**(best or {"status":"NOT_ESTABLISHED","qualified_doses":[]}),
+            "prefix_results":results,"dt":dt,"floor":floor}
+
+
+def select_rate(rows_by_rate,blocks,histories,doses,rates,*,floor,dt=.01):
     """Smallest qualifying prospective LR, only on frozen selection blocks."""
     rates=tuple(rates)
     if not rates or sorted(set(rates))!=list(rates) or any(q._finite(r)<=0 for r in rates) or set(rows_by_rate)!=set(rates):
         raise ValueError("missing proposed rate candidate")
-    blocks=tuple(blocks);histories=tuple(histories);doses=tuple(doses)
+    blocks=tuple(sorted(p._expected_roster(blocks)));histories=tuple(histories);doses=tuple(doses)
     if any(not b.startswith("force_select:") for b in blocks):raise ValueError("wrong selection cohort")
     rows_by_rate={r:list(rows) for r,rows in rows_by_rate.items()}
     if any(x.rate!=r for r,rows in rows_by_rate.items() for x in rows):raise ValueError("rate provenance mismatch")
-    results={str(r):qualify(rows_by_rate[r],blocks,histories,doses,floor=floor,dt=dt,
-                           rate_candidates=len(rates)) for r in rates}
+    results={str(r):qualify_prefixes(rows_by_rate[r],blocks,histories,doses,floor=floor,dt=dt,
+                                    rate_candidates=len(rates)) for r in rates}
     selected=next((r for r in rates if results[str(r)]["status"]=="PASS"),None)
-    return {"selected_rate":selected,"selection_blocks":list(blocks),"results":results,
-            "confirmation_authorized":False,"independent_verification_required":True}
+    body={"selected_rate":selected,"selection_blocks":list(blocks),"results":results,
+          "rates":list(rates),"doses":list(doses),"histories":list(histories),"floor":floor,"dt":dt,
+          "selection_rows_sha256":q.digest({str(r):[asdict(x) for x in sorted(rows_by_rate[r],key=lambda x:(x.block,x.history,x.dose))]
+                                           for r in rates}),
+          "confirmation_authorized":False,"independent_verification_required":True}
+    return {**body,"sha256":q.digest(body)}
 
 
-def verify_selected(selection,rows,blocks,histories,doses,*,floor,dt=.1):
-    blocks=tuple(blocks)
+def verify_selected(selection,rows,blocks,histories,doses,*,floor,dt=.01,
+                    selection_rows_by_rate=None,selection_blocks=None,rates=None):
+    """Recompute the complete prospective selection, never trust a named LR."""
+    blocks=tuple(sorted(p._expected_roster(blocks)))
     if any(not b.startswith("force_verify:") for b in blocks):raise ValueError("wrong verification cohort")
-    if set(blocks)&set(selection["selection_blocks"]):raise ValueError("qualification verification reuses selection blocks")
-    if selection["selected_rate"] is None:return {"status":"INCONCLUSIVE","reason":"no qualifying rate"}
+    if selection_rows_by_rate is None or selection_blocks is None or rates is None:
+        raise ValueError("complete prospective selection evidence required")
+    rebuilt=select_rate(selection_rows_by_rate,selection_blocks,histories,doses,rates,floor=floor,dt=dt)
+    if q.digest(selection)!=q.digest(rebuilt):raise ValueError("selection does not match reconstructed evidence")
+    if set(blocks)&set(rebuilt["selection_blocks"]):raise ValueError("qualification verification reuses selection blocks")
+    if rebuilt["selected_rate"] is None:return {"status":"INCONCLUSIVE","reason":"no qualifying rate"}
     rows=list(rows)
-    if any(x.rate!=selection["selected_rate"] for x in rows):raise ValueError("wrong verification learning rate")
-    result=qualify(rows,blocks,histories,doses,floor=floor,dt=dt)
-    return {**result,"rate":selection["selected_rate"],"verification_blocks":list(blocks)}
+    if any(x.rate!=rebuilt["selected_rate"] for x in rows):raise ValueError("wrong verification learning rate")
+    result=qualify_prefixes(rows,blocks,histories,doses,floor=floor,dt=dt)
+    # Never expand the selected roster based on verification data.
+    eligible=set(rebuilt["results"][str(rebuilt["selected_rate"])]["qualified_doses"])
+    result["qualified_doses"]=[u for u in result["qualified_doses"] if u in eligible]
+    body={**result,"rate":rebuilt["selected_rate"],"verification_blocks":list(blocks),
+          "selection_sha256":rebuilt["sha256"],
+          "verification_rows_sha256":q.digest([asdict(x) for x in sorted(rows,key=lambda x:(x.block,x.history,x.dose))])}
+    return {**body,"sha256":q.digest(body)}
 
 
-def qualified_high_force(result,draws,initial_upper,schedule):
-    """A35-01: choose only a verified registered dose satisfying joint F5."""
-    if result["status"]!="PASS" or not result.get("verification_blocks"):
-        return {"status":"INCONCLUSIVE","reason":"no verified force dose roster"}
+def qualified_high_force(result,draws,initial_upper,schedule,*,force_verification_sha256=None):
+    """Conditional synthetic planner with a conservative conversion guard.
+    Verification CI is not the support of a fitted distribution. Until a
+    joint uncertainty registration exists, require all supplied draw kappas
+    inside the independently resolved interval and calculate a conservative
+    schedule using its lower endpoint. This is not an empirical eligibility.
+    """
+    def no(reason):return {"status":"INCONCLUSIVE","reason":reason}
+    if result.get("status")!="PASS" or not result.get("verification_blocks"):
+        return no("no verified force dose roster")
+    digest=result.get("sha256")
+    if not digest or digest!=q.digest({k:v for k,v in result.items() if k!="sha256"}) or digest!=force_verification_sha256:
+        return no("unbound force verification artifact")
+    if not result.get("selection_sha256") or not result.get("verification_rows_sha256"):
+        return no("incomplete force verification lineage")
+    k=result.get("kappa",{});lo,hi=k.get("lo",0.),k.get("hi",0.)
+    draws=tuple(draws)
+    if not draws or not 0<lo<=hi or any(not lo<=d.kappa<=hi for d in draws):
+        return no("incompatible force conversion; joint uncertainty reconciliation required")
+    conservative=[replace(d,kappa=lo) for d in draws]
     for u in sorted(result["qualified_doses"]):
         if u>0:
-            result_u=p.high_force_plan(draws,u,initial_upper,schedule)
-            if result_u["status"]=="PASS":return {**result_u,"raw_dose":u}
-    return {"status":"INCONCLUSIVE","reason":"no qualified dose meets F5 joint margins and horizon"}
+            result_u=p.high_force_plan(conservative,u,initial_upper,schedule)
+            if result_u["status"]=="PASS":return {**result_u,"raw_dose":u,
+                "force_verification_sha256":digest,"joint_draw_sha256":q.digest([asdict(d) for d in draws]),
+                "conversion_interval":[lo,hi],"scope":"conditional synthetic schedule only; coverage not established"}
+    return no("no qualified dose meets F5 joint margins and horizon")
 
 
 @dataclass(frozen=True)

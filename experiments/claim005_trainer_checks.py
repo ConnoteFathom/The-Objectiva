@@ -13,8 +13,9 @@ class DecoderChecks(unittest.TestCase):
 
     def test_all_parameter_families_gradient(self):
         model=self.model
-        _,g=model.loss_grad(self.x,self.length,self.target)
         rng=np.random.default_rng(731)
+        for arr in model.p.values():arr += rng.normal(0,.3,arr.shape)
+        _,g=model.loss_grad(self.x,self.length,self.target)
         for name,arr in model.p.items():
             # Two representative entries and one largest analytic gradient
             # in every parameter tensor, including shared token embeddings.
@@ -25,8 +26,8 @@ class DecoderChecks(unittest.TestCase):
                 arr[ix]=old+h;lp=model.loss_grad(self.x,self.length,self.target)[0]
                 arr[ix]=old-h;lm=model.loss_grad(self.x,self.length,self.target)[0]
                 arr[ix]=old
-                self.assertAlmostEqual(float(g[name][ix]),(lp-lm)/(2*h),
-                                       delta=2e-6,msg=f"{name} {ix}")
+                np.testing.assert_allclose(float(g[name][ix]),(lp-lm)/(2*h),
+                                           rtol=2e-4,atol=2e-8,err_msg=f"{name} {ix}")
 
     def test_causal_and_right_padding(self):
         a,l=d.pack([(1,2)],0,7,5)

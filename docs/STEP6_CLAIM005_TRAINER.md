@@ -15,10 +15,16 @@ were run. No claims, Lean declarations or historical reports changed.
 
 ## 1. Construction and separation
 
+**Corrective revision:** The original construction was examined at
+`728ab511f0f03a04c9d457a9446f334149876743` (Claude review 36, PR #316,
+and Astra's independent examination). Historical statements below
+describe that revision; the corrective contract in section 7 supersedes
+the earlier checkpoint, qualification and archive-status details.
+
 | Artifact | Role |
 | --- | --- |
 | [Decoder](../experiments/claim005_decoder.py) | NumPy-only optional experiment backend: pre-LN causal decoder with tied token embedding/output, learned positions, multihead attention, two-layer width-64 architecture, MLP 128, tanh approximation to GELU, final layernorm, float32 independent normal initialization, analytic reverse derivatives. |
-| [Trainer and collector](../experiments/claim005_trainer.py) | Exact training sequences and answer-token CE, frozen independent cohort and seed inventory, cloned checkpoints, plain SGD and separate AdamW diagnostics, raw full-vocabulary readouts, archive verification, point ruler fitting and conditional measurement/force gates. |
+| [Trainer and collector](../experiments/claim005_trainer.py) | Exact training sequences and answer-token CE, frozen independent cohort and seed inventory, cloned checkpoints, plain SGD and separate AdamW diagnostics, raw full-vocabulary readouts, archive verification, point ruler fitting and point-only measurement/force diagnostics pending a registered interval method. |
 | [Block inference and fair rival forecasting](../experiments/claim005_force_design.py) | A35-01–05 prospective inference and qualification, paired model draws, forecast-only saturation. |
 | [Construction plan fixture](../experiments/claim005_trainer_plan_fixture.json) | One declared independent block per cohort, inventory and code hashes only. This is NOT an actual empirical allocation. |
 | [Contract checks](../tests/test_claim005_trainer_contract.py) and [arithmetic checks](../experiments/claim005_trainer_checks.py) | Synthetic and microfixture examination, not training the proposed experiment. |
@@ -212,3 +218,97 @@ isolated arithmetic tests. Full local testing and fresh GitHub CI
 must be reconciled; no local Lean rebuild is claimed. Plan fixture file
 SHA-256 `bed65ddd52dae512f53b46405352cc87c5a788ed8432b0348ea19d2bdc15ca78`;
 canonical plan digest `8ed435973b50438484a93072813ef78a815a17824f78782e60a16e7a103b0b95`.
+
+
+## 7. Corrective construction — review 36 and Astra:S6.7d-01–03
+
+**HOLD — construction only.** The original CI YAML contained an unquoted
+`--only-binary=:all:` scalar and GitHub reported a zero-job failure
+(run 52388531472). Quote the installer command; all five job mappings
+parse locally. The original Lean run 52388589751 lost its hosted runner,
+not a demonstrated Lean proof failure. Fresh CI on the corrected head
+is required; no Lean source changed. Pin OMP and OpenBLAS threads to 1
+in backend CI and in the proposed clean-process collector, record the
+environment and backend configuration, and do not infer cross-platform
+bitwise reproducibility from these pins. The arithmetic fixture now
+perturbs every parameter tensor and checks with a relative tolerance
+(2e-4, absolute 2e-8 for near-zero gradients). No registered model is run.
+
+- **R36-02:** freeze an explicit *unregistered* uncertainty specification
+  in the hashed plan (method, source hash, parameters and coverage are
+  null). No interval method or empirical uncertainty estimate is invented.
+  Archive-facing instrument results, force rows and force-stage results
+  are POINT_ONLY (or failure); point and supplied nonzero intervals can
+  only exercise diagnostic fixtures. Neither can establish qualification.
+  The actual interval estimator, its identity/parameters, nonzero interval
+  validation, synthetic coverage replay and joint error allocation must
+  be independently reviewed and bound to a future plan before collection
+  can be enabled. Existing low-level synthetic arithmetic PASS results
+  have no authority to authorize a dose, sample or empirical run.
+- **R36-03:** archive all ticks 0 through 10, each with full logits, model
+  identity and optimizer state, and use only ticks 0 and 1 (dt = .01)
+  for the force measurement. The first update is a finite difference,
+  not an exact derivative; nonlinear readouts may still fail. The
+  ten-update endpoint is not a proportionality test. Fix nested prefixes
+  at cutoffs 1.4, 4, and the full maximum (deduplicate identical prefixes);
+  all assigned dose records are retained. A dose below the E floor
+  disqualifies its containing prefix, not smaller prefixes. Charge all
+  prefixes and rate candidates to the simultaneous family. Select the
+  smallest rate with a passing prefix; verification may restrict but
+  never expand the selection-qualified dose roster. The floor and
+  sample sizes are not registered. No decision threshold is relaxed.
+- **Astra:S6.7d-02:** low-level verification re-runs the complete frozen
+  selection calculation from candidate rows, candidate inventory,
+  selection block identities, design and floor, and compares the entire
+  record and digest. Archive-facing verification additionally requires
+  the exact selection cohort archives and interval inventory, reproduces
+  their evidence hashes and selection result, and verifies the assigned
+  rate. Incomplete or retrospectively substituted decisions fail closed.
+  The unsupported empty selection record is rejected. These are internal
+  consistency checks, not contributor authentication.
+- **Astra:S6.7d-01:** the conditional synthetic high-force planner requires
+  the exact verification artifact digest and its selection/row provenance.
+  Reject draws outside the resolved positive conversion interval; this
+  is a deliberately conservative compatibility guard, **not** a claim
+  that a confidence interval is the distribution's support. Use the
+  verification lower conversion bound with every supplied parameter draw
+  for the F5 force and deadline calculation. Archive the conversion
+  interval, verification digest and draw digest. The demonstrated
+  incompatible kappa=8 draw cannot qualify from a kappa=1 verification.
+  Compatible draws with insufficient force cannot qualify either.
+  A future statistical plan must reconcile calibration and verification
+  uncertainty jointly; the current archive-facing POINT_ONLY result
+  cannot be used as a verified artifact. No empirical F5 eligibility.
+- **Astra:S6.7d-03:** archives now validate full vocabulary logits in
+  every required bank and shortcut, initial/final model digests and
+  matching checkpoint identities, optimizer types, rates, steps, moment
+  records, diagnostic-arm provenance, finite loss components and exact
+  objective composition, and required runtime metadata. Missing payloads
+  fail at the archive boundary even if rehashed. No claim of authentication
+  or proof that external records were honestly collected.
+
+The original plan fixture and six historical reports remain unchanged.
+The revised construction-only fixture is
+[claim005_trainer_plan_corrective_fixture.json](../experiments/claim005_trainer_plan_corrective_fixture.json).
+Its source hashes supersede those in the original plan. Both fixtures
+have one block per cohort and no registered empirical n. Tests exercise
+Astra's incompatible conversion and empty selection counterexamples,
+missing measurement/metadata/loss/checkpoint mutations, a point-only
+instrument guard, and a common first-update prefix with higher doses
+below the floor. Two initial positive score fixtures were unresolved
+under the stricter bounds; the historical-style conversion fixture
+uses a fixed floor .84 instead of .8, and the prefix fixture uses 16,384
+instead of 8,192 synthetic blocks. These are numerical fixture settings,
+not actual qualification settings, empirical n or a power result.
+No collection, model learning, confirmation or replication is authorized.
+CLAIM-005 stays PROPOSED.
+
+Corrective local checks: 49/49 standard-library focused tests and 6/6
+isolated decoder checks passed; Python 3.12.16, NumPy 2.3.5.
+The five-job workflow parses with PyYAML 6.0.3. Ordinary discovery
+finds 926 tests (396 mirrors, 66 updater, 464 regressions), plus the
+six backend checks. Full suite launched; completion and fresh CI
+are not asserted. Corrective fixture file SHA-256
+`203969bee5e205eac168e3d6a0b0392faa0839d49f2858dad1052a371807e8d5`;
+canonical plan digest
+`5ac1d8f85bf3a8eabcc560b78f21e2a040e152fc5ad714ad82bd4dccad68365f`.

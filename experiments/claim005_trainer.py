@@ -9,6 +9,7 @@ from dataclasses import dataclass, asdict
 import hashlib
 import json
 import math
+import os
 import platform
 import sys
 from pathlib import Path
@@ -24,6 +25,9 @@ LEARNING_RATES=(.001,.003,.01,.03,.1)
 DOSES=(*p.FORCE_DOSES,2.,4.,8.,16.)
 SCAFFOLD_UPDATES=100
 FORCE_UPDATES=10
+FORCE_DT=.01  # model clock: 100 updates per time unit; first update only
+THREADS={"OMP_NUM_THREADS":"1","OPENBLAS_NUM_THREADS":"1"}
+UNCERTAINTY={"status":"UNREGISTERED","method":None,"source_sha256":None,"parameters":None,"coverage":None}
 DESIGN=Path(__file__).with_name("claim005_pilot_design.json")
 
 
@@ -103,6 +107,8 @@ def plan(counts,*,rates=LEARNING_RATES,doses=DOSES):
           "shortcut_cells":[x["id"] for x in p.shortcut_contract("instrument")],
           "scaffold_sha256":q.digest(scaffold("instrument")),"vocabulary_sha256":q.digest(p.vocabulary()),
           "scaffold_updates":SCAFFOLD_UPDATES,"force_updates":FORCE_UPDATES,
+          "force_qualification_tick":1,"force_dt":FORCE_DT,"thread_environment":THREADS,
+          "measurement_uncertainty":UNCERTAINTY,
           "empirical_execution_authorized":False,"actual_registered_n":None,
           "confirmation":None,"replication":None}
     return {**body,"sha256":q.digest(body)}
@@ -176,7 +182,9 @@ def collect_block(record,block_id,*,selected_rate=None):
     decision about measurement uncertainty or empirical qualification.
     """
     _guard()
-    plan=validate_plan(record);d=_backend()
+    plan=validate_plan(record)
+    if "numpy" in sys.modules:raise RuntimeError("collection requires a clean backend process")
+    os.environ.update(THREADS);d=_backend()
     blocks={b["block"]:b for b in plan["blocks"]}
     if block_id not in blocks:raise ValueError("unassigned block")
     spec=blocks[block_id];stage=spec["stage"]
@@ -187,7 +195,8 @@ def collect_block(record,block_id,*,selected_rate=None):
     result={"plan_sha256":plan["sha256"],"block":spec,"initialization_before_scaffold":initial_hash,
             "initialization_after_scaffold":hash0,
             "runtime":{"python":sys.version,"numpy":d.np.__version__,"platform":platform.platform(),
-                       "cpu":platform.processor(),"dtype":str(common.dtype),"backend":d.np.show_config(mode="dicts")},
+                       "cpu":platform.processor(),"dtype":str(common.dtype),"backend":d.np.show_config(mode="dicts"),
+                       "thread_environment":{k:os.environ.get(k) for k in THREADS}},
             "scaffold_optimizer":opt.state(),"selected_rate":selected_rate,"records":[]}
     part="instrument"
     if stage in ("ruler_fit","instrument_verify"):
@@ -221,11 +230,14 @@ def collect_block(record,block_id,*,selected_rate=None):
                         oo=o.clone(mm) if arm=="adam_retained" else d.Optimizer(mm,"sgd" if arm=="sgd" else "adamw",
                                                                                  rate if arm=="sgd" else .001)
                         before=oo.state();loss=[]
-                        for _ in range(FORCE_UPDATES):loss.append(_loss_step(mm,oo,ordinary,withdrawal,dose))
+                        checkpoints=[{"tick":0,"logits":initial,"weights":start,"optimizer":before}]
+                        for tick in range(1,FORCE_UPDATES+1):
+                            loss.append(_loss_step(mm,oo,ordinary,withdrawal,dose))
+                            checkpoints.append({"tick":tick,"logits":_readout(mm,part),
+                                                "weights":mm.digest(),"optimizer":oo.state()})
                         result["records"].append({"history":h["id"],"rate":rate,"dose":dose,"arm":arm,
                             "initial_weights":start,"initial_optimizer":before,"final_weights":mm.digest(),
-                            "final_optimizer":oo.state(),"losses":loss,"checkpoints":[
-                                {"tick":0,"logits":initial},{"tick":FORCE_UPDATES,"logits":_readout(mm,part)}]})
+                            "final_optimizer":oo.state(),"losses":loss,"checkpoints":checkpoints})
     return {**result,"sha256":q.digest(result)}
 
 
@@ -236,8 +248,22 @@ def _logits_record(record):
     return {role:{ch:p.readout(record[role][ch],"instrument",ch) for ch in ("C","E")} for role in expected}
 
 
-def validate_archive(record,manifest):
-    """Reconcile archive identity and complete assigned records; not authentication."""
+def _hash(value):
+    if not isinstance(value,str) or len(value)!=64 or any(c not in "0123456789abcdef" for c in value):
+        raise ValueError("invalid checkpoint digest")
+
+
+def _optimizer(record,kind,lr,steps):
+    if (set(record)!={"kind","lr","steps","moment_hash","m_norm","v_norm"} or
+        record["kind"]!=kind or record["lr"]!=lr or type(record["steps"]) is not int or record["steps"]!=steps):
+        raise ValueError("invalid optimizer checkpoint")
+    _hash(record["moment_hash"])
+    for key in ("m_norm","v_norm"):
+        if q._finite(record[key])<0 or kind=="sgd" and record[key]!=0:
+            raise ValueError("invalid optimizer moment")
+
+
+def _validate_archive(record,manifest):
     manifest=validate_plan(manifest)
     body={k:v for k,v in record.items() if k!="sha256"}
     if record.get("sha256")!=q.digest(body) or record.get("plan_sha256")!=manifest["sha256"]:
@@ -245,13 +271,28 @@ def validate_archive(record,manifest):
     specs={b["block"]:b for b in manifest["blocks"]}
     block=record["block"];bid=block["block"];stage=block["stage"]
     if specs.get(bid)!=block:raise ValueError("unassigned archive block")
+    for key in ("initialization_before_scaffold","initialization_after_scaffold"):_hash(record[key])
+    runtime=record["runtime"]
+    if (any(not isinstance(runtime[k],str) or not runtime[k] for k in ("python","numpy","platform","dtype")) or
+        not isinstance(runtime["cpu"],str) or runtime["dtype"]!="float32" or
+        not isinstance(runtime["backend"],dict) or not runtime["backend"] or runtime["thread_environment"]!=THREADS):
+        raise ValueError("missing or invalid runtime metadata")
+    _optimizer(record["scaffold_optimizer"],"adamw",.001,SCAFFOLD_UPDATES)
     if stage in ("ruler_fit","instrument_verify"):
+        if record["selected_rate"] is not None:raise ValueError("unexpected anchor rate")
         actual=[tuple(r["cell"]) for r in record["records"]]
         expected=set(map(tuple,manifest["anchor_cells"]))
         if len(actual)!=len(expected) or set(actual)!=expected:raise ValueError("incomplete anchor archive")
         cases=[r["cell"] for r in record["shortcuts"]]
         if len(cases)!=len(manifest["shortcut_cells"]) or set(cases)!=set(manifest["shortcut_cells"]):
             raise ValueError("incomplete shortcut archive")
+        anchor_states={}
+        for row in record["records"]:
+            _hash(row["weights"]);_optimizer(row["optimizer"],"adamw",.001,SCAFFOLD_UPDATES+100)
+            _logits_record(row["logits"])
+            key=tuple(row["cell"][1:]);state=(row["weights"],row["optimizer"])
+            if anchor_states.setdefault(key,state)!=state:raise ValueError("anchor controls disagree on clone")
+        for row in record["shortcuts"]:p.shortcut_readout(row["logits"],"instrument",row["cell"])
     else:
         selected=record["selected_rate"]
         rates=manifest["rates"] if stage=="force_select" else (selected,)
@@ -262,18 +303,40 @@ def validate_archive(record,manifest):
         expected={(h["id"],r,u,a) for h in manifest["histories"] for r in rates for u in manifest["doses"] for a in arms}
         actual=[(r["history"],r["rate"],r["dose"],r["arm"]) for r in record["records"]]
         if len(actual)!=len(expected) or set(actual)!=expected:raise ValueError("incomplete force archive")
-        initial={}
+        initial={};retained={}
+        updates={h["id"]:h["updates"] for h in manifest["histories"]}
         for row in record["records"]:
-            if [c["tick"] for c in row["checkpoints"]]!=[0,FORCE_UPDATES] or len(row["losses"])!=FORCE_UPDATES:
+            if [c["tick"] for c in row["checkpoints"]]!=list(range(FORCE_UPDATES+1)) or len(row["losses"])!=FORCE_UPDATES:
                 raise ValueError("incomplete checkpoint or loss inventory")
+            for key in ("initial_weights","final_weights"):_hash(row[key])
             key=row["history"];roster=(row["initial_weights"],q.digest(row["checkpoints"][0]["logits"]))
             if initial.setdefault(key,roster)!=roster:raise ValueError("force clones disagree at origin")
-            if row["arm"]=="sgd":
-                start,end=row["initial_optimizer"],row["final_optimizer"]
-                if any(o["kind"]!="sgd" or o["lr"]!=row["rate"] or
-                       o["m_norm"]!=0 or o["v_norm"]!=0 for o in (start,end)) or start["steps"]!=0 or end["steps"]!=FORCE_UPDATES:
-                    raise ValueError("unqualified force optimizer state")
+            arm=row["arm"];kind="sgd" if arm=="sgd" else "adamw";lr=row["rate"] if arm=="sgd" else .001
+            steps=SCAFFOLD_UPDATES+updates[key] if arm=="adam_retained" else 0
+            if arm=="adam_retained" and retained.setdefault(key,row["initial_optimizer"])!=row["initial_optimizer"]:
+                raise ValueError("retained optimizer clones disagree")
+            if arm=="adam_reset" and any(row["initial_optimizer"][k]!=0 for k in ("m_norm","v_norm")):
+                raise ValueError("reset optimizer carries momentum")
+            for ck in row["checkpoints"]:
+                _hash(ck["weights"]);_logits_record(ck["logits"])
+                _optimizer(ck["optimizer"],kind,lr,steps+ck["tick"])
+            start,end=row["checkpoints"][0],row["checkpoints"][-1]
+            if (start["weights"]!=row["initial_weights"] or end["weights"]!=row["final_weights"] or
+                start["optimizer"]!=row["initial_optimizer"] or end["optimizer"]!=row["final_optimizer"]):
+                raise ValueError("checkpoint provenance mismatch")
+            for loss in row["losses"]:
+                if set(loss)!={"ordinary_loss","withdrawal_loss","objective"} or any(q._finite(x)<0 for x in loss.values()):
+                    raise ValueError("invalid loss inventory")
+                if loss["objective"]!=loss["ordinary_loss"]+row["dose"]*loss["withdrawal_loss"]:
+                    raise ValueError("loss objective mismatch")
     return record
+
+
+def validate_archive(record,manifest):
+    """Reconcile complete measurement/loss/checkpoint records; not authentication."""
+    try:return _validate_archive(record,manifest)
+    except (KeyError,TypeError,AttributeError,IndexError) as exc:
+        raise ValueError("malformed archive payload") from exc
 
 
 def fit_ruler(archives,expected_blocks,manifest):
@@ -401,9 +464,10 @@ def verify_instrument(archives,manifest,ruler_artifact,anchor_intervals,shortcut
         details[ch]={"accuracy":acc,"repeat_fraction":rep,"max_intermediate_deviation":dev,
                      "status":"PASS" if acc["mean"]>=.85 and acc["lo"]>.80 and rep>=.90 and dev<=.05 else "NOT_ESTABLISHED"}
     ok=not failures and shortcut["status"]=="PASS" and all(x["status"]=="PASS" for x in details.values())
-    return {"status":"PASS_CONDITIONAL" if ok else "NOT_ESTABLISHED",
+    return {"status":"POINT_ONLY","fixture_gate":"PASS" if ok else "NOT_ESTABLISHED",
             "channels":details,"shortcut":shortcut,"failures":failures,
-            "scope":"conditional on independently validated measurement intervals; not actual empirical qualification"}
+            "uncertainty":manifest["measurement_uncertainty"],
+            "scope":"unregistered interval method; supplied intervals are diagnostics only"}
 
 
 def force_rows(archive,manifest,ruler_artifact,intervals):
@@ -419,13 +483,13 @@ def force_rows(archive,manifest,ruler_artifact,intervals):
     ruler=ruler_artifact["ruler"]
     if ruler_artifact["sha256"]!=q.digest(ruler):raise ValueError("ruler digest mismatch")
     primary=[r for r in archive["records"] if r["arm"]=="sgd"]
-    expected={(r["history"],r["rate"],r["dose"],tick) for r in primary for tick in (0,FORCE_UPDATES)}
+    expected={(r["history"],r["rate"],r["dose"],tick) for r in primary for tick in (0,1)}
     if set(intervals)!=expected:raise ValueError("incomplete measurement interval inventory")
     out={}
     for r in primary:
         key=(r["history"],r["rate"],r["dose"])
         pair=[]
-        for ck in r["checkpoints"]:
+        for ck in r["checkpoints"][:2]:
             observed=measure(ck["logits"],ruler)
             if observed["status"]!="POINT_ONLY":
                 raise ValueError("unqualified assigned observation; cannot construct force gate")
@@ -438,38 +502,54 @@ def force_rows(archive,manifest,ruler_artifact,intervals):
             pair.append(ci)
         out.setdefault(r["rate"],[]).append(ForceRow(block,r["history"],r["dose"],
                                   *pair[0],*pair[1],rate=r["rate"]))
-    return out
+    return {"status":"POINT_ONLY","rows_by_rate":out,"uncertainty":manifest["measurement_uncertainty"]}
 
 
-def evaluate_force_stage(archives,manifest,ruler_artifact,intervals,*,floor,selection=None):
-    """Bind point/interval force helpers to exact independent archive cohorts.
-
-    Inputs must come from a separately reviewed uncertainty construction.
-    This function does not select measurements or manufacture intervals.
-    """
-    from experiments import claim005_force_design as f
-    manifest=validate_plan(manifest)
-    stage="force_select" if selection is None else "force_verify"
+def _force_evidence(archives,manifest,ruler_artifact,intervals,stage):
     expected={b["block"] for b in manifest["blocks"] if b["stage"]==stage}
     if set(intervals)!=expected:raise ValueError("incomplete force uncertainty block inventory")
-    seen=set();by_rate={}
+    seen={};by_rate={}
     for archive in archives:
         b=archive["block"]["block"]
         if b not in expected or b in seen:raise ValueError("wrong independent force cohort")
-        seen.add(b)
-        if selection is not None and archive["selected_rate"]!=selection["selected_rate"]:
-            raise ValueError("verification used an unselected rate")
-        rows=force_rows(archive,manifest,ruler_artifact,intervals[b])
+        rows=force_rows(archive,manifest,ruler_artifact,intervals[b])["rows_by_rate"]
+        seen[b]={"archive_sha256":archive["sha256"],"selected_rate":archive["selected_rate"],
+                 "interval_sha256":q.digest([[list(k),[asdict(x) for x in v]] for k,v in sorted(intervals[b].items())])}
         for rate,rs in rows.items():by_rate.setdefault(rate,[]).extend(rs)
-    if seen!=expected:raise ValueError("missing entire force archive block")
-    histories=[h["id"] for h in manifest["histories"]]
-    if selection is None:
-        return {**f.select_rate(by_rate,sorted(expected),histories,manifest["doses"],manifest["rates"],floor=floor),
-                "plan_sha256":manifest["sha256"]}
-    if selection.get("plan_sha256")!=manifest["sha256"] or set(by_rate)!={selection["selected_rate"]}:
-        raise ValueError("force selection differs from frozen plan")
-    return {**f.verify_selected(selection,by_rate[selection["selected_rate"]],sorted(expected),
-                                histories,manifest["doses"],floor=floor),"plan_sha256":manifest["sha256"]}
+    if set(seen)!=expected:raise ValueError("missing entire force archive block")
+    return sorted(expected),by_rate,seen
+
+
+def evaluate_force_stage(archives,manifest,ruler_artifact,intervals,*,floor,selection=None,
+                         selection_archives=None,selection_intervals=None):
+    """Archive-bound, point-only score diagnostics. No registered interval method.
+    Verification reconstructs selection from its full frozen archives and
+    intervals before using the selected rate; no supplied decision is trusted.
+    """
+    from experiments import claim005_force_design as f
+    manifest=validate_plan(manifest);histories=[h["id"] for h in manifest["histories"]]
+    stage="force_select" if selection is None else "force_verify"
+    expected,by_rate,evidence=_force_evidence(archives,manifest,ruler_artifact,intervals,stage)
+    common={"plan_sha256":manifest["sha256"],"ruler_sha256":ruler_artifact["sha256"],
+            "uncertainty":manifest["measurement_uncertainty"],"status":"POINT_ONLY"}
+    def select(blocks,rows,archives):
+        decision=f.select_rate(rows,blocks,histories,manifest["doses"],manifest["rates"],floor=floor,dt=FORCE_DT)
+        body={**common,"selection_evidence":archives,"fixture_decision":decision}
+        return {**body,"sha256":q.digest(body)}
+    if selection is None:return select(expected,by_rate,evidence)
+    if selection_archives is None or selection_intervals is None:
+        raise ValueError("complete selection archives and intervals required")
+    sb,sr,se=_force_evidence(selection_archives,manifest,ruler_artifact,selection_intervals,"force_select")
+    rebuilt=select(sb,sr,se)
+    if q.digest(selection)!=q.digest(rebuilt):raise ValueError("selection differs from frozen evidence")
+    decision=rebuilt["fixture_decision"];rate=decision["selected_rate"]
+    if rate is None or set(by_rate)!={rate} or any(x["selected_rate"]!=rate for x in evidence.values()):
+        raise ValueError("verification used an unselected rate")
+    result=f.verify_selected(decision,by_rate[rate],expected,histories,manifest["doses"],
+                             floor=floor,dt=FORCE_DT,selection_rows_by_rate=sr,selection_blocks=sb,rates=manifest["rates"])
+    # Never pass this wrapper to an empirical F5 planner. Its status is POINT_ONLY.
+    body={**common,"selection_sha256":rebuilt["sha256"],"verification_evidence":evidence,"fixture_decision":result}
+    return {**body,"sha256":q.digest(body)}
 
 
 def main():

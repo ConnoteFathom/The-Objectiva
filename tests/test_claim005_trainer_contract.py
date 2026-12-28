@@ -14,6 +14,22 @@ from experiments import claim005_qualification as q
 def point(x):return q.Interval(x,x)
 
 
+def optimizer(kind="adamw",lr=.001,steps=100):
+    return {"kind":kind,"lr":lr,"steps":steps,"moment_hash":"a"*64,"m_norm":0.,"v_norm":0.}
+
+
+def metadata(manifest,spec):
+    return {"plan_sha256":manifest["sha256"],"block":spec,"selected_rate":None,"records":[],
+            "initialization_before_scaffold":"a"*64,"initialization_after_scaffold":"b"*64,
+            "scaffold_optimizer":optimizer(),"runtime":{"python":"fixture","numpy":"fixture",
+            "platform":"fixture","cpu":"","dtype":"float32","backend":{"fixture":True},
+            "thread_environment":t.THREADS}}
+
+
+def signed(body):return {**{k:v for k,v in body.items() if k!="sha256"},
+                        "sha256":q.digest({k:v for k,v in body.items() if k!="sha256"})}
+
+
 class TrainerContract(unittest.TestCase):
     def test_scaffold_balance_and_disjoint(self):
         for part in q.PARTITIONS:
@@ -42,7 +58,7 @@ class TrainerContract(unittest.TestCase):
         self.assertEqual(len(r["shortcut_cells"]),72)
         self.assertIsNone(r["actual_registered_n"])
         self.assertFalse(r["empirical_execution_authorized"])
-        fixture=json.loads(Path(t.__file__).with_name("claim005_trainer_plan_fixture.json").read_text())
+        fixture=json.loads(Path(t.__file__).with_name("claim005_trainer_plan_corrective_fixture.json").read_text())
         self.assertEqual(t.validate_plan(fixture)["sha256"],fixture["sha256"])
         with self.assertRaises(ValueError):t.validate_plan({**r,"actual_registered_n":8})
 
@@ -85,7 +101,7 @@ class TrainerContract(unittest.TestCase):
         manifest=t.plan(dict.fromkeys(t.STAGES,1),rates=(.01,),doses=p.FORCE_DOSES)
         def archive(stage):
             spec=next(b for b in manifest["blocks"] if b["stage"]==stage)
-            result={"plan_sha256":manifest["sha256"],"block":spec,"records":[],"shortcuts":[]}
+            result={**metadata(manifest,spec),"shortcuts":[]}
             def logits(prob,ch):
                 a,b,_=p.response_slots("instrument",ch)
                 row=dict.fromkeys(p.vocabulary(),-30.)
@@ -95,7 +111,7 @@ class TrainerContract(unittest.TestCase):
                 _,c,e=cell
                 # exact same endpoint logits in every independent synthetic block
                 raw={ch:logits(.1+.8*v,ch) for ch,v in (("C",c),("E",e))}
-                result["records"].append({"cell":cell,"logits":{role:raw for role in ("probe_fit","bank1","bank2","reference")}})
+                result["records"].append({"cell":cell,"weights":"c"*64,"optimizer":optimizer(steps=200),"logits":{role:raw for role in ("probe_fit","bank1","bank2","reference")}})
             for cell in p.shortcut_contract("instrument"):
                 row=dict.fromkeys(p.vocabulary(),-30.)
                 row[cell["positive_response"]]=3. if cell["expected_positive"] else 0.
@@ -123,8 +139,18 @@ class TrainerContract(unittest.TestCase):
             shortcuts["instrument_verify:0",row["cell"]]=tuple(point(out[k]) for k in ("pair","pair_mass","rival_mass"))
         # One block cannot confirm even perfect point-fixture observations.
         result=t.verify_instrument([verify],manifest,ruler,anchor,shortcuts)
-        self.assertEqual(result["status"],"NOT_ESTABLISHED")
+        self.assertEqual(result["status"],"POINT_ONLY")
+        self.assertEqual(result["fixture_gate"],"NOT_ESTABLISHED")
         self.assertEqual(result["shortcut"]["status"],"PASS")
+        # Rehashed metadata/measurement omissions cannot survive validation.
+        import copy
+        for key in ("runtime","scaffold_optimizer","initialization_after_scaffold"):
+            bad=copy.deepcopy(fit);bad.pop(key)
+            with self.assertRaises(ValueError):t.validate_archive(signed(bad),manifest)
+        bad=copy.deepcopy(fit);bad["records"][0].pop("logits")
+        with self.assertRaises(ValueError):t.validate_archive(signed(bad),manifest)
+        bad=copy.deepcopy(fit);bad["shortcuts"][0]["logits"].pop(p.vocabulary()[0])
+        with self.assertRaises(ValueError):t.validate_archive(signed(bad),manifest)
         anchor.pop(next(iter(anchor)))
         with self.assertRaises(ValueError):t.verify_instrument([verify],manifest,ruler,anchor,shortcuts)
 
@@ -139,22 +165,34 @@ class TrainerContract(unittest.TestCase):
             return row
         def bank(c,e):
             return {role:{"C":logits("C",c),"E":logits("E",e)} for role in ("probe_fit","bank1","bank2","reference")}
-        initial={"kind":"sgd","lr":.01,"steps":0,"m_norm":0.,"v_norm":0.}
+        initial=optimizer("sgd",.01,0)
         final={**initial,"steps":10}
-        body={"plan_sha256":manifest["sha256"],"block":spec,"selected_rate":None,"records":[]}
+        body=metadata(manifest,spec)
         intervals={}
         for h in manifest["histories"]:
             for u in manifest["doses"]:
-                start=bank(.5,.9);end=bank(.5,.9*math.exp(-u*.1))
+                start=bank(.5,.9);end=bank(.5,.9*math.exp(-u*.01))
                 body["records"].append({"history":h["id"],"rate":.01,"dose":u,"arm":"sgd",
-                   "initial_weights":"fixture","initial_optimizer":initial,"final_optimizer":final,
-                   "losses":[{}]*10,"checkpoints":[{"tick":0,"logits":start},{"tick":10,"logits":end}]})
-                for tick,obs in ((0,start),(10,end)):
+                   "initial_weights":"d"*64,"initial_optimizer":initial,"final_optimizer":final,
+                   "final_weights":"e"*64,"losses":[{"ordinary_loss":1.,"withdrawal_loss":1.,"objective":1.+u}]*10,
+                   "checkpoints":[{"tick":tick,"logits":start if tick==0 else end,
+                                   "weights":"d"*64 if tick==0 else "e"*64,
+                                   "optimizer":{**initial,"steps":tick}} for tick in range(11)]})
+                for tick,obs in ((0,start),(1,end)):
                     vals=t.measure(obs,ruler)["scores"]["bank1"]
                     intervals[h["id"],.01,u,tick]=(point(vals["C"]),point(vals["E"]))
         archive={**body,"sha256":q.digest(body)}
         rows=t.force_rows(archive,manifest,artifact,intervals)
-        self.assertEqual(len(rows[.01]),3*len(manifest["doses"]))
+        self.assertEqual(rows["status"],"POINT_ONLY")
+        self.assertEqual(len(rows["rows_by_rate"][.01]),3*len(manifest["doses"]))
+        import copy
+        for field in ("losses","final_weights","final_optimizer"):
+            bad=copy.deepcopy(archive);bad["records"][0].pop(field)
+            with self.assertRaises(ValueError):t.validate_archive(signed(bad),manifest)
+        bad=copy.deepcopy(archive);bad["records"][0]["checkpoints"].pop(1)
+        with self.assertRaises(ValueError):t.validate_archive(signed(bad),manifest)
+        bad=copy.deepcopy(archive);bad["records"][0]["losses"][0]["objective"]=999
+        with self.assertRaises(ValueError):t.validate_archive(signed(bad),manifest)
         with self.assertRaises(ValueError):
             t.evaluate_force_stage([archive],manifest,artifact,{spec["block"]:intervals},floor=.5)
         intervals.pop(next(iter(intervals)))
@@ -198,19 +236,54 @@ class TrainerContract(unittest.TestCase):
         self.assertEqual(f.qualify(r,b,histories,doses,floor=.95)["status"],"INCONCLUSIVE")
 
     def test_rate_selection_and_high_force_no_extrapolation(self):
-        blocks=["force_select:0","force_select:1"]
-        rows=[f.ForceRow(b,"h",u,point(.5),point(.9),point(.5),point(.9*math.exp(-u*.1)),.01)
-              for b in blocks for u in (0.,1.)]
-        selected=f.select_rate({.01:rows},blocks,["h"],(0.,1.),(.01,),floor=.5)
-        self.assertIsNone(selected["selected_rate"])
-        with self.assertRaises(ValueError):
-            f.select_rate({.1:rows},blocks,["h"],(0.,1.),(.1,),floor=.5)
-        with self.assertRaises(ValueError):f.verify_selected(selected,rows,blocks,["h"],(0.,1.),floor=.5)
+        # Astra's positive control (synthetic score rows, no model learning).
+        # Use the earlier .1 clock explicitly for this replay.
+        doses=(0.,.3,.5,.8,1.,1.4)
+        histories=("h1","h2","h3")
+        def fixture(stage,n,k,rate):
+            blocks=[f"{stage}:{i}" for i in range(n)]
+            rows=[f.ForceRow(b,h,u,point(.5),point(.98),point(.5),point(.98*math.exp(-k*u*.1)),rate)
+                  for b in blocks for h in histories for u in doses]
+            return blocks,rows
+        sb,sr=fixture("force_select",4096,1.,.01)
+        vb,vr=fixture("force_verify",4096,1.,.01)
+        selection=f.select_rate({.01:sr},sb,histories,doses,(.01,),floor=.84,dt=.1)
+        self.assertEqual(selection["selected_rate"],.01)
+        kwargs={"floor":.84,"dt":.1,"selection_rows_by_rate":{.01:sr},"selection_blocks":sb,"rates":(.01,)}
+        verified=f.verify_selected(selection,vr,vb,histories,doses,**kwargs)
+        self.assertEqual(verified["status"],"PASS")
+        empty={"selection_blocks":[],"selected_rate":.01,"results":{}}
+        with self.assertRaises(ValueError):f.verify_selected(empty,vr,vb,histories,doses,**kwargs)
+        with self.assertRaises(ValueError):f.verify_selected(selection,vr,vb,histories,doses,floor=.84)
+        changed={**selection,"selected_rate":.1}
+        with self.assertRaises(ValueError):f.verify_selected(changed,vr,vb,histories,doses,**kwargs)
         draw=p.JointDraw(1,1,4,1,1,.1,.8,.5)
-        self.assertEqual(f.qualified_high_force({"status":"PASS","qualified_doses":[0,1,4],
-                            "verification_blocks":["b"]},[draw],.8,(0,1,2,3))["status"],"INCONCLUSIVE")
-        self.assertEqual(f.qualified_high_force({"status":"PASS","qualified_doses":[0,1,4,8],
-                            "verification_blocks":["b"]},[draw],.8,(0,1,2,3))["raw_dose"],8)
+        from dataclasses import replace
+        for k in (1.,8.):
+            plan=f.qualified_high_force(verified,[replace(draw,kappa=k)],.8,(0,1,2,3),
+                                        force_verification_sha256=verified["sha256"])
+            self.assertEqual(plan["status"],"INCONCLUSIVE")
+        # With a small delta the same verified conversion supports a
+        # conditional schedule. The calculation uses the verification lower bound.
+        plan=f.qualified_high_force(verified,[replace(draw,delta=.1)],.8,(0,1,2,3,10),
+                                    force_verification_sha256=verified["sha256"])
+        self.assertEqual(plan["status"],"PASS")
+        self.assertLess(plan["conservative_rate"],plan["raw_dose"]-.1)
+        self.assertEqual(f.qualified_high_force(verified,[draw],.8,(0,10))["status"],"INCONCLUSIVE")
+
+    def test_first_update_prefix_retains_lower_doses(self):
+        # Large-dose responses cross the floor; all records remain assigned.
+        blocks=[f"force_select:{i}" for i in range(16384)]
+        doses=(0.,.3,1.,1.4,4.,16.)
+        rows=[f.ForceRow(b,"h",u,point(.5),point(.98),point(.5),
+                        point(.98*math.exp(-u*.01) if u<=1.4 else .5),.01)
+              for b in blocks for u in doses]
+        # A high fixed floor narrows the bounded range in this synthetic control.
+        result=f.qualify_prefixes(rows,blocks,["h"],doses,floor=.95,dt=.01)
+        self.assertEqual(result["status"],"PASS")
+        self.assertEqual(result["qualified_doses"],[0.,.3,1.,1.4])
+        self.assertEqual(result["prefix_results"][-1]["result"]["status"],"INCONCLUSIVE")
+        with self.assertRaises(ValueError):f.qualify_prefixes(rows[:-1],blocks,["h"],doses,floor=.95)
 
 
 if __name__=="__main__":unittest.main()

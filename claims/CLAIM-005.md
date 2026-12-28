@@ -203,3 +203,12 @@ force equivalence and paired mechanics forecast profiles for A35-01–05.
 No proposed experimental weights run, actual interval estimator,
 calibration fit, sample registration, empirical execution or promotion.
 Independent review and a separate authorization remain required.
+
+
+2026-12-28 — Step 6.7d corrective construction (PR #315):
+[review 36 and Astra:S6.7d-01–03](../docs/STEP6_CLAIM005_TRAINER.md#7-corrective-construction--review-36-and-astras67d-0103).
+Fix workflow YAML, require complete archive payload and reconstructed
+selection evidence, bind conditional high-force schedules to the
+verified conversion and use first-update prefix scoring. The measurement
+uncertainty method is unregistered; archive diagnostics remain POINT_ONLY.
+No empirical execution or promotion.
