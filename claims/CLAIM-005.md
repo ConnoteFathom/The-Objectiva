@@ -146,3 +146,5 @@ Gemini's reconciliation (PR 244, since merged and reviewed).
 2026-12-19 — Maintainer-approved Step 1 reconciliation addendum proposal; review references and agreed refinements. Canonical status unchanged, merge pending.
 
 2026-12-27 — Step 6.7a proposed measurement and falsification plan, pending independent examination and maintainer acceptance. No new experiments or status changes.
+
+2026-12-27 — Step 6.7a corrective design following Astra:S6.7a-01–06 and Claude:R32-01–06, pending renewed examination. Common observation labels separated from root forecasts; finite-tolerance deadline made non-strict; qualification and synthetic-control gates strengthened. No run or status change.
