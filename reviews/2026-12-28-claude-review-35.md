@@ -217,3 +217,82 @@ pinned GFM link check. Lean "Standalone Mathlib verification" (run 52218138941) 
 CORE_PASS with 2,052 environment constants, 1,139 source theorems PASS and 1,066
 @proves PASS (5 EXTERNAL_NOT_RUN each). These counts match 9f668f4, as expected for
 a PR with no Lean change.
+
+---
+
+## Addendum: corrective revision d0cea0b (2026-12-28 ET)
+
+Revision `d0cea0b98ba46fbf2df3dabe7b7d0e4b241a7c70` answers R35-01 to R35-04 and
+Astra:S6.7c-01 to 05.
+
+**Reproduction.** On Python 3.13.18, 36/36 focused tests pass. `python -m
+experiments.claim005_pilot` regenerates the corrective report, SHA-256
+`fd7eb91e1d3e3f63246d45e05924225ff5fc8ca6c8874f60f61c712c98d15246`, byte-identical.
+The initial development report (`bf39473a…`), the accepted synthetic report and
+`claim005_qualification.py` are unchanged. CI is all green. Lean CORE_PASS is run
+52305816992 (2,052 / 1,139 / 1,066, unchanged).
+
+### How the R35 records were handled
+
+- **R35-01: resolved.** Force and sham now use fresh, stateless plain SGD on cloned
+  weights, and AdamW is kept only for preparation and as a diagnostic arm.
+  `force_scale_qualification` takes k = rate(0) − rate(1) per matched clone and
+  requires every dose's sham-adjusted rate to equal k·u. The limits are absolute
+  residual ≤ 0.05, relative ≤ 0.10, and direct C relative to sham ≤ 0.05, over
+  doses 0, 0.3, 0.5, 0.8, 1 and 1.4, with a whole-block roster. That is the gate
+  R35-01 asked for.
+- **R35-02 and R35-03: resolved by the second option.** The CE objective is kept.
+  A training-mechanics rival is registered: C fixed, and the pair logit
+  d ← d + (drift − r·u·σ(d))/100 per update, which is the E′ ≈ −kuE²(1−E) law.
+  C restoration and A are declared emergent, not trained. That is a coherent choice,
+  and the spec now says plainly that F1 can fail for this reason.
+- **R35-04: partly adopted.** The sampled null now calls `q.comparative_gate`, which I
+  checked. The variance-adaptive bound is deferred to the registration review. That
+  is acceptable, as long as it is decided before any n is chosen.
+
+I also checked the other code changes. `passage_brackets` allows a shared
+entry/exit cell, sets the lower duration to 0, and keeps the C floor on the upper
+duration (conservative). `log_upper` is a correct upper enclosure (atanh series plus
+a geometric tail bound z^{2T+1}/((2T+1)(1−z²))). Schedule eligibility is compared
+against the exact rational value. Return and paired helpers now require the frozen
+roster. The shortcut contract fits the 32-token context.
+
+### New records
+
+**A35-01 (before the 6.7d trainer is fixed): the SGD learning rate.** SGD's 0.001 is
+copied from AdamW, but the two are not on the same scale. Adam steps about lr per
+coordinate, while SGD steps lr × gradient. CE gradients at this initialization are
+likely well below 1, so the force per update may be orders of magnitude smaller.
+That has two consequences. Ten updates may not resolve a slope (k > 0 fails). F5
+needs κu > δ inside the qualified dose range, and the no-extrapolation rule then
+leaves F5 untested. Suggest registering a learning-rate selection step in
+qualification. Choose the SGD rate on qualification clones only, so that u = 1
+gives a resolved sham-adjusted slope. Also require the planned F5 dose to sit inside
+the qualified dose roster.
+
+**A35-02 (fix in 6.7d, before registration): the mechanics rival crashes at strong
+force.** `mechanics_forecast` maps each predicted raw E through `normalize`, which
+raises an error outside the anchor span. Example: anchors 0.05/0.95, E₀ = 0.9, u = 1,
+logit_rate = 40, a 0.1-step schedule to t = 6. The result is `ValueError:
+measurement beyond qualified scale`. So the rival can't produce a forecast where
+it predicts that E falls below the absent anchor. That is the regime F5 tests, and
+the ODE comparator never hits this. The no-clipping rule is right for
+*measurements*, not for *forecasts*. Clip the forecast to [0, 1] after mapping, or
+forecast and score on the raw scale.
+
+**A35-03 (fix in 6.7d, before registration): the rival's uncertainty.**
+`mechanics_forecast` returns a point forecast. Its label probabilities are one-hot and
+its time CDF is 0/1. The ODE gets `profile_forecast` over joint calibration draws.
+Brier and squared timing losses penalize overconfidence, so the ODE could win for a
+reason that has nothing to do with dynamics. The doc says the rival should "retain
+predictive uncertainty". The helper should take the same kind of calibration draws
+(rate, sham drift, raw E₀, ruler) and average over them the same way. Gemini's point
+about preserving uncertainty applies to both comparators.
+
+### Disposition
+
+No blockers against the corrective specification. R35-01 to R35-03 are resolved,
+and R35-04 is deferred to registration, which is acceptable. A35-01 to A35-03 belong
+to Step 6.7d construction and should be closed before any registration. I agree
+with moving to Step 6.7d (instrument and trainer construction), with empirical
+execution still gated. CLAIM-005 remains PROPOSED.

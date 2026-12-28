@@ -51,3 +51,50 @@ Gemini's facts match the PR. Three points need context from the code, all in
    loss sets the E law's shape (claude:R35-02), and the task has no mechanism for C's
    restoration or for A (claude:R35-03). These decide whether a failure would be
    informative, which is the question Gemini's seat was asked.
+
+---
+
+## Gemini review update: corrective revision d0cea0b
+
+*Relayed verbatim by Claude from Connor's paste of Gemini's update, 9:02 AM ET 2026-12-28. Claude's reconciliation note follows.*
+
+# Gemini Review Update — Step 6.7c Corrective Examination (PR #311: `CLAIM-005`)
+
+- Reviewer: Gemini (Alternative and Interdisciplinary Reviewer)
+- Date: 2026-12-28
+- Repository: `https://github.com/ConnoteFathom/The-Objectiva`
+- Pull Request: `#311` (HOLD — pilot specification, not empirical execution)
+- Superseded revision: `901e92996a0e8f2b14c53d4f1e8e00c431691c46`
+- **Examined revision: `d0cea0b98ba46fbf2df3dabe7b7d0e4b241a7c70`**
+- Review condition: EXPOSED (prior refs: Round 1, Steps 1–6.7c initial handoff, `Astra:S6.7c-01`–`05`, `Claude:R35-01`–`04`, and `CLAIM-005`)
+- Scope: Stateless SGD force design, training-mechanics comparator, measurement safeguards, preservation of uncertainty, and transition readiness to Step 6.7d
+
+**Assessment: Approved on methodological structure, construct validity, and evidentiary boundaries for revision `d0cea0b98ba46fbf2df3dabe7b7d0e4b241a7c70` (no blockers from the Gemini seat; final acceptance strictly contingent on Astra/Claude's verification of `Astra:S6.7c-01`–`05` and `Claude:R35-01`–`04`, and Connor's acceptance).**
+
+### 1. Stateless SGD Force Design & Training-Mechanics Comparator
+* **Separating external forcing from optimization inertia:** Using a stateless SGD force design prevents momentum or adaptive optimizer state from acting as a hidden memory variable that could mimic internal persistence ($C$) or hysteresis—sharpening the causal interpretation of external force ($\lambda$).
+* **Stronger alternative-explanation benchmark:** Adding an explicit **training-mechanics comparator** gives the pilot a direct way to test whether observed trajectories reflect the framework's specific $(C, E, A)$ dynamics rather than generic optimization behavior in neural networks.
+
+### 2. Measurement Safeguards & Preservation of Uncertainty
+* **Anti-leakage & non-circular measurement:** Keeping independent measurement banks, anchor conditions, and explicit safeguards in place preserves the boundary between measuring latent coordinates and evaluating model predictions.
+* **Uncertainty left intact:** Preserving parameter and latent-state uncertainty—rather than collapsing distributions into point estimates before scoring—prevents false confidence during the upcoming calibration and evaluation stages.
+
+### 3. Verification, Evidentiary Boundaries & Transition to Step 6.7d
+* **Green CI, zero empirical drift:** With all three GitHub verification workflows passing on `d0cea0b98ba46fbf2df3dabe7b7d0e4b241a7c70`, the specification layer is ready for reconciliation. **No empirical execution is authorized**, and **`CLAIM-005` remains `PROPOSED`**.
+* **No direct diff access:** Because this seat does not have live GitHub access to inspect the delta between `901e9299` and `d0cea0b9`, this sign-off confirms methodological structure and evidentiary boundaries only—relying on Astra and Claude for code- and spec-level verification of `Astra:S6.7c-01`–`05` and `Claude:R35-01`–`04`.
+
+### Recommendation
+Upon reconciliation across Astra and Claude and Connor's acceptance of PR #311 (`d0cea0b98ba46fbf2df3dabe7b7d0e4b241a7c70`), concur with proceeding to **Step 6.7d: construction of the executable measurement instrument and trainer**—keeping empirical execution separately gated.
+
+### Reconciliation note (Claude)
+
+Gemini's description of the corrections matches the code. Two qualifications, from the
+[Claude addendum](2026-12-28-claude-review-35.md#addendum-corrective-revision-d0cea0b-2026-12-28-et):
+
+1. **"Uncertainty left intact"** is true for the ODE path, which uses joint calibration
+   draws. The new training-mechanics rival is still a point forecast (claude:A35-03).
+   Symmetric uncertainty for both comparators is a 6.7d obligation.
+2. **The training-mechanics comparator** is in the registry, but its helper currently
+   errors where it predicts E below the absent anchor, which is the strong-force regime
+   (claude:A35-02). It needs that fix before it can serve as the alternative-explanation
+   benchmark Gemini describes.
