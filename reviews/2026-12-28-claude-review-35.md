@@ -310,7 +310,7 @@ examination.
 report regenerates byte-identical, SHA-256
 `ff14cf0b06cd68a7144ccf900fb51c5908fed07bef7fedcb990826cf00f79a6d`. All five earlier
 reports are unchanged (`bf39473a…`, `fd7eb91e…`, `d4b6d843…`, `749888d6…`,
-`89754936…`). CI is recorded at the end.
+`89754936…`). CI is all green, and Lean CORE_PASS is run 52378206262 (2,052 / 1,139 / 1,066, unchanged).
 
 ### Checked
 
