@@ -1,0 +1,214 @@
+# Step 6.7d — Trainer and measurement construction
+
+**EXPOSED — construction only, HOLD for independent examination.**
+Accepted base: `34516348e09deefd08855597b97457e8949585da` (PR #311,
+second correction `234e36a`; review records #314). All three CI workflows
+passed there; Astra withdrew all eight objections within specification scope.
+Connor approved construction. No empirical execution is authorized.
+
+This revision builds the actual forward/backward decoder, training and
+readout collector, and prospective qualification/forecasting contracts.
+It is not an empirical registration or result. No proposed experimental
+model weights were initialized, trained, downloaded or evaluated. Only
+tiny numerical arithmetic fixtures and synthetic score/manifest controls
+were run. No claims, Lean declarations or historical reports changed.
+
+## 1. Construction and separation
+
+| Artifact | Role |
+| --- | --- |
+| [Decoder](../experiments/claim005_decoder.py) | NumPy-only optional experiment backend: pre-LN causal decoder with tied token embedding/output, learned positions, multihead attention, two-layer width-64 architecture, MLP 128, tanh approximation to GELU, final layernorm, float32 independent normal initialization, analytic reverse derivatives. |
+| [Trainer and collector](../experiments/claim005_trainer.py) | Exact training sequences and answer-token CE, frozen independent cohort and seed inventory, cloned checkpoints, plain SGD and separate AdamW diagnostics, raw full-vocabulary readouts, archive verification, point ruler fitting and conditional measurement/force gates. |
+| [Block inference and fair rival forecasting](../experiments/claim005_force_design.py) | A35-01–05 prospective inference and qualification, paired model draws, forecast-only saturation. |
+| [Construction plan fixture](../experiments/claim005_trainer_plan_fixture.json) | One declared independent block per cohort, inventory and code hashes only. This is NOT an actual empirical allocation. |
+| [Contract checks](../tests/test_claim005_trainer_contract.py) and [arithmetic checks](../experiments/claim005_trainer_checks.py) | Synthetic and microfixture examination, not training the proposed experiment. |
+
+The app and ordinary Python test discovery remain standard-library only.
+An isolated CI job installs NumPy 2.3.5 on Python 3.13 and checks the backend.
+It is an additional required prerequisite of the existing aggregate
+`tests` job: failure, cancellation or skipping does not pass the aggregate.
+No Lean or pre-existing Python test job is removed or weakened.
+The local backend is NumPy 2.3.5 on Python 3.12.16; cross-machine bitwise
+training reproducibility is not assumed.
+
+The public collect command and block collector fail before model
+initialization, data access, or file output because the authorization gate
+is closed. No command-line switch can turn it on. A separate reviewed
+release and Connor's explicit execution authorization are needed. This is
+an operational safeguard, not a security sandbox against someone modifying
+the source or invoking backend arithmetic manually.
+
+## 2. Trainer and measurement
+
+- The initial architecture is unchanged except specifying the standard
+  tanh approximation to GELU and the CPU NumPy implementation. The
+  model is independently randomly initialized using a fixed block seed.
+  Right-padded inputs contain only prefixes; neither the answer nor EOS
+  enters the loss input. The complete vocabulary is scored at the last
+  unpadded prefix position. Causal masking excludes future tokens.
+- Fixed contextual scaffold: 72 rows, 36 per channel. Each channel
+  crosses correct/absent/conflicting markers with normal/exchanged
+  response mappings independently, with equal positive/negative labels.
+  For E there are three endorsement and three nonendorsement contexts;
+  C repeats its two contexts three times. Only train-role questions
+  are in these rows. The 72 held-out context questions and all independent
+  banks have different prompt identities. The model may fail to generalize.
+- Proposed 100 scaffold AdamW updates, then common checkpoint clone for
+  each preparation history or each distinct anchor mixture. The three
+  100-update histories remain exactly those from the accepted design.
+  Each primary forced/sham clone starts from the same prepared weights,
+  fresh stateless SGD, zero momentum/weight decay and the same ordinary
+  and E-only withdrawal batches. Full-vocabulary answer-token CE remains
+  the loss, not an imposed Objectiva dynamic. Separate retained/reset
+  AdamW arms use the fixed .001 preparation rate; they are diagnostic and
+  never used for force qualification.
+- Four independent qualification cohorts: ruler_fit, instrument_verify,
+  force_select, force_verify. The latter is conditionally assigned one
+  selected learning rate. Seed, model/optimizer hashes, source identities,
+  full logits and complete record rosters are retained; future authorized
+  collections also record runtime metadata. Hashes establish consistency,
+  not authenticity or a claim of statistical independence.
+- Fit a point affine ruler only from the independent ordinary binary
+  anchor probe_fit readings, using all frozen fit blocks. The separate
+  instrument verification cohorts must supply intervals for every cell,
+  bank and coordinate. The complete 101-anchor inventory, 72 shortcut
+  cells, independent reference deviation, worst balanced binary accuracy,
+  bank agreement and intermediate deviation checks cannot silently lose
+  a block or row. Full vocabulary logits are rederived; the declared
+  interval must contain each point, and mass safeguards apply across
+  the entire interval. Observations outside the ruler are unqualified,
+  never clipped. A bank interval must contain both bank/reference point
+  readings before it can accompany the force archive.
+- **The actual readout uncertainty estimator and joint coverage are still
+  outstanding.** Conditional interval gates do not estimate uncertainty
+  from one logit vector or manufacture precision from overlapping banks.
+  A point-only result is not a qualified observation.
+
+The real training archive collector is implemented but locked. The
+arithmetic checks use small, unrelated arrays and seeds: finite
+differences across every parameter family (including tied embeddings),
+causal/readout padding invariance, exact full-vocabulary cross entropy,
+stateless SGD scaling, AdamW retained/reset distinction and same-process
+float32 initialization/update reproducibility.
+
+## 3. A35-01, A35-04, A35-05 — Force identification
+
+Prospective grid for force SGD rate: .001, .003, .01, .03, .1.
+Prospective qualification dose grid: 0, .3, .5, .8, 1, 1.4, 2, 4, 8, 16.
+These are proposed finite grids for review, **not empirically qualified
+values**, and they may prove infeasible. The high-force F5 planner only
+considers a dose from the independently verified qualifying grid. If no
+dose meets the exact joint F5 and horizon requirements, F5 is untested.
+The deterministic selection rule is the smallest LR satisfying the entire
+selection-cohort gate; a disjoint verification cohort must qualify it
+again at the same rate. No outcomes or training results were used to
+choose these grids. No optional stopping or retry-until-pass.
+
+For every history and dose, use a complete crossed roster. At fixed dt
+and matched initial E, the sham-adjusted log rate is
+`D = (log(E_sham_final) - log(E_dose_final))/dt`. Each independent
+block contributes one value to the history-specific rate at u=1, its
+pooled mean K, each within-block paired history difference, and each
+residual D-u*K. This preserves the dependence from cloned starts and
+the estimated shared scale. All histories must have positive lower
+bounds; the paired history-difference interval must lie wholly within
+±0.10 times the positive lower bound on pooled K. Residual intervals
+must fit inside both ±0.05 and ±0.10*u times that same lower bound;
+the mean absolute direct C change upper bound must be <=0.05. No
+non-rejection-of-zero rule. No per-row residual cap. No history-dependent
+kappa introduced. A mean effect is not proof that every individual
+realization obeys the ODE.
+
+The proposed simultaneous bound uses the fixed-range empirical Bernstein
+inequality from [Maurer and Pontil (2009), Theorem 11](https://www.learningtheory.org/colt2009/papers/012.pdf):
+for a bounded block variable, sample variance V, range R, sample size n
+and family of F two-sided intervals, radius
+`sqrt(2*V*log(4*F/alpha)/n) + 7*R*log(4*F/alpha)/(3*(n-1))`.
+Both endpoint bounds of an uncertain input interval count separately.
+All prespecified learning-rate candidates, histories, paired differences,
+residuals and direct-C tests are included in the selection family.
+For E above the independently qualified fixed floor L, sham-adjusted
+rate range is ±(-log(L)/dt), with related fixed ranges for paired
+differences/residuals. A reading below the floor makes the gate
+inconclusive; no clipping, trimming or data-dependent range. The use
+of measurement intervals is conditional on their joint coverage; the
+combined alpha allocation (measurement, force selection and independent
+verification) still requires prospective registration. These are
+fixed-n bounds, not confidence sequences or permission for adaptive
+sample-size selection. The actual counts/floor/budget and power are
+not registered.
+
+Development fixtures deliberately show a common-force noisy block
+design can pass the equivalence gate with enough blocks, while the
+same 256-block fixture cannot resolve equivalence and 40% history
+difference fails. The artificial 8,192-block case is a deterministic
+score check, not a power estimate or recommended empirical n.
+All twelve Step 6.7c unsuccessful power configurations stay preserved.
+
+## 4. A35-02 and A35-03 — rival forecasts
+
+For training-mechanics forecasts only, propagate the raw pair probability
+through the accepted discrete recurrence under the identity ruler.
+Archive the raw trajectory, map it through each frozen calibration
+draw's affine ruler, and saturate **forecast values only** outside the
+ruler to the same [0,1] common outcome scale. A genuinely out-of-ruler
+measured observation remains unqualified. The stationary correction
+from 6.7c is unchanged.
+
+The mechanics comparator takes joint draws of rate, drift, raw E0,
+C0 and ruler, aggregates mean paths, endpoint probabilities and
+sampled-crossing CDFs exactly as the Objectiva candidate. The paired
+profile helper requires unique draw IDs, common calibration block
+resample identities and the identical normalized starting C/E between
+models; no confirmation or replication block IDs. Draws are at the
+prepared force onset; a proposed preparation history must be accounted
+for in the later calibration procedure. The helper consumes supplied
+draws: no fitted calibration parameters or uncertainty coverage is
+claimed. The other accepted comparator families still require real
+calibration fitting and matching uncertainty before registration.
+
+## 5. What remains before any pilot
+
+- Independently examine this exact trainer and measurement contract,
+  including the NumPy implementation, initialization/clone identity,
+  prompt leakage and all A35-01–05 choices.
+- Complete and review actual measurement interval construction,
+  metrological floor and combined uncertainty allocation. Define exact
+  qualification and calibration budgets, complete executable collectors
+  for calibration trajectory schedules, calibration-only fitting and
+  joint resampling (including latent A, rates, rulers and all rivals).
+- Prepare a separately authorized qualification/calibration release.
+  The current collection gate is closed. Neither this PR nor CI trains
+  the experimental model. Qualification can fail; confirmation remains
+  a subsequent separate decision.
+- Full five-feature estimators, empirical power and registered sample
+  design remain outstanding; re-run all controls at actual settings and
+  freeze predictions before confirmation/replication. No human study
+  authorized.
+
+The scope remains a controlled neutral-token learning system, not
+human cognition, consciousness, ordinary language competence or proof
+of empirical hysteresis. CLAIM-005 remains **PROPOSED** and the five
+formal statuses remain unchanged.
+
+## 6. Reproduction without empirical execution
+
+```sh
+python -m experiments.claim005_trainer plan --blocks-per-cohort 1 --out /tmp/claim005-plan.json
+python -m unittest tests.test_claim005_trainer_contract tests.test_claim005_pilot tests.test_claim005_qualification
+# Optional experiment backend only; app does not require NumPy:
+python -m experiments.claim005_trainer_checks
+```
+
+The committed plan fixture contains no learned parameters, calibration
+profiles, observed measurements or empirical n. All previous reports
+remain byte-for-byte unchanged. No empirical execution is authorized.
+
+Local construction checks: 54/54 focused tests (38 accepted synthetic and
+pilot tests, 10 new standard-library contract tests, 6 isolated backend
+arithmetic tests), six pinned-renderer tests, LINKS_ONLY_PASS and
+RENDERED_LINKS_PASS. The normal suite inventory is 925, plus the six
+isolated arithmetic tests. Full local testing and fresh GitHub CI
+must be reconciled; no local Lean rebuild is claimed. Plan fixture file
+SHA-256 `bed65ddd52dae512f53b46405352cc87c5a788ed8432b0348ea19d2bdc15ca78`;
+canonical plan digest `8ed435973b50438484a93072813ef78a815a17824f78782e60a16e7a103b0b95`.

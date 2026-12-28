@@ -42,19 +42,32 @@ jobs:
           python-version: "3.13"
       - run: python -m tests.ci_shards regressions
 
+  trainer-backend:
+    name: CLAIM-005 optional decoder arithmetic checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+      - run: python -m experiments.claim005_trainer_checks
+
   # Preserve the existing required check name. Do not let a skipped, failed
   # or cancelled prerequisite appear as a successful required check.
   tests:
-    needs: [mirrors, updater, regressions]
+    needs: [mirrors, updater, regressions, trainer-backend]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require all three test groups to pass
+      - name: Require all four verification groups to pass
         env:
           MIRRORS: ${{ needs.mirrors.result }}
           UPDATER: ${{ needs.updater.result }}
           REGRESSIONS: ${{ needs.regressions.result }}
+          TRAINER: ${{ needs['trainer-backend'].result }}
         run: |
-          printf 'mirrors=%s updater=%s regressions=%s\n' "$MIRRORS" "$UPDATER" "$REGRESSIONS"
-          test "$MIRRORS" = success && test "$UPDATER" = success && test "$REGRESSIONS" = success
+          printf 'mirrors=%s updater=%s regressions=%s trainer=%s\n' "$MIRRORS" "$UPDATER" "$REGRESSIONS" "$TRAINER"
+          test "$MIRRORS" = success && test "$UPDATER" = success && test "$REGRESSIONS" = success && test "$TRAINER" = success

@@ -196,3 +196,10 @@ training-mechanics boundary preservation and full-logit shortcut mass
 guard. Claude:A35-01–03 tracked before trainer registration; historical
 reports preserved. No empirical execution or promotion. See
 [second correction](../docs/STEP6_CLAIM005_PILOT.md#8-second-corrective-specification--astras67c-06-through-08).
+
+2026-12-28 — Step 6.7d construction candidate: [locked trainer and
+measurement instrument](../docs/STEP6_CLAIM005_TRAINER.md), block-level
+force equivalence and paired mechanics forecast profiles for A35-01–05.
+No proposed experimental weights run, actual interval estimator,
+calibration fit, sample registration, empirical execution or promotion.
+Independent review and a separate authorization remain required.
