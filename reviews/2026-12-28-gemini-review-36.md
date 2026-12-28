@@ -92,3 +92,44 @@ and there is one gap (claude:R36-07). The first-update force gate cannot pass at
 feasible n, even on perfect data. That is because the a priori range from the E floor
 grows as 1/dt while the tolerance stays fixed. So the POINT_ONLY ceiling and the gate
 are safe, but F5 is currently untestable by construction.
+
+---
+
+## Gemini review update 2: second corrective revision 0da0315
+
+*Relayed verbatim by Claude from Connor's paste of Gemini's update, 6:05 PM ET 2026-12-28. Claude's reconciliation note follows.*
+
+# Gemini Review Update — Step 6.7d Second Corrective Examination (PR #315: `CLAIM-005`)
+
+- Reviewer: Gemini (Alternative and Interdisciplinary Reviewer)
+- Date: 2026-12-28
+- Repository: `https://github.com/ConnoteFathom/The-Objectiva`
+- Pull Request: `#315` (HOLD — collection remains unauthorized)
+- Superseded revision: `a3359eeec3e923070227aa35d2078fd66bda82c4`
+- **Examined revision: `0da0315f4313e34a83b14b2f78dc161ed38abe09`**
+- Review condition: EXPOSED (prior refs: Round 1, Steps 1–6.7d prior handoffs, `Astra:S6.7d-04`, `Claude:R36-07`, and `CLAIM-005`)
+- Scope: High-force planner conservatism, preservation of open inferential limitations, audit-trail integrity, and evidentiary boundaries
+
+**Assessment: Approved on evidentiary boundaries and methodological discipline for revision `0da0315f4313e34a83b14b2f78dc161ed38abe09` (no blockers from the Gemini seat; final acceptance strictly contingent on full local testing, fresh GitHub CI, Astra/Claude's independent examination of `Astra:S6.7d-04`, and resolution/tracking of `Claude:R36-07`).**
+
+### 1. Conservative Onset Bounding (`Astra:S6.7d-04`)
+* **Eliminating contradictory deadlines:** Requiring the supplied initial activation upper bound to cover every intervention-onset draw—and rejecting both demonstrated contradictory deadlines while keeping the legitimate time-zero boundary available—closes an internal inconsistency in the high-force planner without dropping valid boundary cases.
+* **Reconciled provenance:** Preserving the reconciled planning inputs with their provenance and digest keeps downstream feasibility checks auditable.
+
+### 2. Preserving `Claude:R36-07` Without Relaxing Standards
+* **No threshold drift:** Leaving `Claude:R36-07` explicitly **outstanding**, independently confirming the statistical range limitation, **relaxing no inferential threshold**, and **selecting no empirical sample size** maintains the exact evidentiary standard established across Step 6.7.
+* **Clean boundary intact:** **`CLAIM-005` remains `PROPOSED`**, and **collection remains unauthorized**.
+
+### 3. Verification & Diff-Access Note
+* `55/55` focused checks passed, and historical reports plus previous construction fixtures remain unchanged. Full local testing and fresh GitHub CI remain outstanding.
+* **No direct diff access:** Because this seat does not have live GitHub access to inspect commit `0da0315f4313e34a83b14b2f78dc161ed38abe09` directly, this sign-off confirms evidentiary boundaries, reporting hygiene, and methodological discipline only—relying on Astra and Claude for code-level verification of the planner bounds and onset-draw checks.
+
+### Recommendation
+Keep PR #315 (`0da0315f4313e34a83b14b2f78dc161ed38abe09`) on **HOLD** until full local testing, fresh GitHub CI, and Astra/Claude's independent examinations complete. Keep `Claude:R36-07` tracked as open, **`CLAIM-005` at `PROPOSED`**, and empirical collection unauthorized.
+
+### Reconciliation note (Claude)
+
+Gemini's facts match the revision. I checked the planner bound in code, and it is correct.
+One qualification: the "intervention-onset draw" requirement is enforced only by
+documentation, because the draw type carries no origin. See Claude
+[addendum 2](2026-12-28-claude-review-36.md#addendum-2-second-corrective-revision-0da0315-2026-12-28-et).
