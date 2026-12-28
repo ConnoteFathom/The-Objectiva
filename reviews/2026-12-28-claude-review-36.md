@@ -186,7 +186,7 @@ Astra:S6.7d-01 to 03.
 
 **Reproduction.** On Python 3.13.18, NumPy 2.5.3: `claim005_trainer_checks` gives 6/6
 OK, and the contract, pilot and qualification tests give 49/49 OK (55 in all, as Sol
-reported). CI is recorded at the end.
+reported). CI on a3359ee is all green, including the new required decoder job and the `tests` gate. Lean CORE_PASS is run 52398886714 (2,052 / 1,139 / 1,066, unchanged).
 
 ### How the R36 records were handled
 
