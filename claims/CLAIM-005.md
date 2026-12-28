@@ -138,6 +138,21 @@ language-model results and inadequately tested human results remain
 distinct. CLAIM-005 remains PROPOSED; no human study, experiment, status
 promotion or change to canonical content follows from this design proposal.
 
+## Step 6.7b — Synthetic qualification controls (proposed)
+
+[Step 6.7a](../docs/STEP6_CLAIM005_PROTOCOL.md) was accepted after PRs
+#307 and #306 merged; all three seats and CI approved the design, not
+an experiment. Accepted main `ad2dded4cdc2c375925ff3e2376c016bce40ed77`.
+[Step 6.7b](../docs/STEP6_CLAIM005_QUALIFICATION.md) proposes an executable
+synthetic decision kernel, initial and corrected control reports, and
+the two further denominator/joint safeguards. The initial trial passed
+21/24 named controls; the revised trial passed 25/25. The positive
+synthetic trajectory comparison passed, but the complete comparative
+timing gate remains not established. No actual model was run and
+additional instrument implementation and review are required before
+pilot authorization. These are synthetic controls, not measured-system
+evidence. CLAIM-005 remains PROPOSED.
+
 ## Revision history
 
 2026-12-19 — Proposed separate record in response to claude:R2-02 and
@@ -148,3 +163,12 @@ Gemini's reconciliation (PR 244, since merged and reviewed).
 2026-12-27 — Step 6.7a proposed measurement and falsification plan, pending independent examination and maintainer acceptance. No new experiments or status changes.
 
 2026-12-27 — Step 6.7a corrective design following Astra:S6.7a-01–06 and Claude:R32-01–06, pending renewed examination. Common observation labels separated from root forecasts; finite-tolerance deadline made non-strict; qualification and synthetic-control gates strengthened. No run or status change.
+
+2026-12-27 — Step 6.7a accepted (PRs #307 and #306); Step 6.7b synthetic qualification proposal submitted for review. Initial failed controls and unresolved complete timing comparison retained. No empirical promotion or pilot authorization.
+
+2026-12-27 — Step 6.7b second corrective proposal after independent
+reproduction and Astra:S6.7b-01–06 / Claude:R33. Checkpoint completeness,
+missing observations, crossing uncertainty, distinct dose resolution and
+comparison controls strengthened; historical reports preserved. See
+[corrective examination](../docs/STEP6_CLAIM005_QUALIFICATION.md#7-second-corrective-revision--independent-examination-of-pr-308).
+No empirical execution or status change. Pending renewed examination.

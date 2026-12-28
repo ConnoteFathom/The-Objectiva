@@ -1,0 +1,209 @@
+{
+  "artifact_sha256": {
+    "claim005_qualification.py": "81a0d023ea24e4aee9e2f7f0e7ab5ccc25dbd5f176c2c0a44f6b0025e1f3e6b3",
+    "claim005_qualification_spec.json": "ea7c805db6e4c37ea0cb81c8c813d243c9383c15cc3326cafb4d754b437c7817",
+    "claim005_synthetic.py": "404d6afb92957a8254bb08f85b5850f3b5119b73360076564140d992d482455b"
+  },
+  "blocks_per_partition": 256,
+  "failed_controls": {
+    "detectable_score_gate": {
+      "details": {
+        "interval": [
+          0.0,
+          0.023132405251746757
+        ],
+        "joint_pass": 0,
+        "n": 128
+      },
+      "passed": false
+    },
+    "independent_ode_trajectory_recovery": {
+      "details": {
+        "full_support": false
+      },
+      "passed": false
+    },
+    "joint_not_marginal": {
+      "details": {
+        "joint_positive": {
+          "contingency": {
+            "low_c_high_e|True": 256
+          },
+          "joint": {
+            "hi": 1.0,
+            "lo": 0.8708432568812828,
+            "mean": 1.0,
+            "n": 256,
+            "status": "PASS"
+          },
+          "phenotype": {
+            "hi": 1.0,
+            "lo": 0.8708432568812828,
+            "mean": 1.0,
+            "n": 256,
+            "status": "PASS"
+          },
+          "root": {
+            "hi": 1.0,
+            "lo": 0.8708432568812828,
+            "mean": 1.0,
+            "n": 256,
+            "status": "PASS"
+          },
+          "status": "PASS"
+        },
+        "separated": {
+          "contingency": {
+            "low_c_high_e|False": 205,
+            "low_c_high_e|True": 614,
+            "other|True": 205
+          },
+          "joint": {
+            "hi": 0.6641877465593585,
+            "lo": 0.5350310034406415,
+            "mean": 0.599609375,
+            "n": 1024,
+            "status": "FAIL"
+          },
+          "phenotype": {
+            "hi": 0.8643830590593585,
+            "lo": 0.7352263159406415,
+            "mean": 0.7998046875,
+            "n": 1024,
+            "status": "INCONCLUSIVE"
+          },
+          "root": {
+            "hi": 0.8643830590593585,
+            "lo": 0.7352263159406415,
+            "mean": 0.7998046875,
+            "n": 1024,
+            "status": "INCONCLUSIVE"
+          },
+          "status": "FAIL"
+        }
+      },
+      "passed": false
+    }
+  },
+  "kind": "INITIAL_SYNTHETIC_CONTROL_ATTEMPT",
+  "note": "Initial predeclared synthetic attempt retained as negative evidence. 1024 is not divisible by five and the constructed 80% margins were 819/1024; paired Hoeffding intervals at 256 blocks were too wide for the proposed positive controls. Do not interpret this as real-model data.",
+  "ode_fixture_losses": {
+    "confirmation": {
+      "anchor": {
+        "endpoint": 0.88671875,
+        "time": 0.736328125,
+        "trajectory": 0.35828906283773404
+      },
+      "ar1": {
+        "endpoint": 0.88671875,
+        "time": 0.49869791666666663,
+        "trajectory": 0.25943327424534957
+      },
+      "ar2": {
+        "endpoint": 0.88671875,
+        "time": 0.736328125,
+        "trajectory": 0.2980299681047834
+      },
+      "direct": {
+        "endpoint": 0.11328125,
+        "time": 0.09309895833333333,
+        "trajectory": 0.09371715866066864
+      },
+      "linear": {
+        "endpoint": 0.2265625,
+        "time": 0.22265625,
+        "trajectory": 0.10910052376663826
+      },
+      "logistic": {
+        "endpoint": 0.11328125,
+        "time": 0.1484375,
+        "trajectory": 0.07006427635242099
+      },
+      "ode": {
+        "endpoint": 0.0,
+        "time": 0.05598958333333333,
+        "trajectory": 0.0011312120692809281
+      },
+      "persistence": {
+        "endpoint": 0.88671875,
+        "time": 0.736328125,
+        "trajectory": 0.3801526879142999
+      },
+      "sigmoid": {
+        "endpoint": 0.55859375,
+        "time": 0.4811197916666667,
+        "trajectory": 0.22630856311810763
+      }
+    },
+    "replication": {
+      "anchor": {
+        "endpoint": 0.88671875,
+        "time": 0.736328125,
+        "trajectory": 0.35834684076565926
+      },
+      "ar1": {
+        "endpoint": 0.88671875,
+        "time": 0.49869791666666663,
+        "trajectory": 0.25947520110615263
+      },
+      "ar2": {
+        "endpoint": 0.88671875,
+        "time": 0.736328125,
+        "trajectory": 0.2980708008887866
+      },
+      "direct": {
+        "endpoint": 0.11328125,
+        "time": 0.09309895833333333,
+        "trajectory": 0.0937412551753672
+      },
+      "linear": {
+        "endpoint": 0.2265625,
+        "time": 0.22265625,
+        "trajectory": 0.10915214023700867
+      },
+      "logistic": {
+        "endpoint": 0.11328125,
+        "time": 0.1484375,
+        "trajectory": 0.07010183908637445
+      },
+      "ode": {
+        "endpoint": 0.0,
+        "time": 0.05598958333333333,
+        "trajectory": 0.001136161147453168
+      },
+      "persistence": {
+        "endpoint": 0.88671875,
+        "time": 0.736328125,
+        "trajectory": 0.3801941203786121
+      },
+      "sigmoid": {
+        "endpoint": 0.55859375,
+        "time": 0.4811197916666667,
+        "trajectory": 0.22633844431256203
+      }
+    }
+  },
+  "passed": 21,
+  "report_sha256": "749888d657ff2801f94d40f53639f2122907ebd5428e562f5336a8926fec101f",
+  "score_gate_repetitions": {
+    "null": {
+      "interval": [
+        0.0,
+        0.023132405251746757
+      ],
+      "joint_pass": 0,
+      "n": 128
+    },
+    "positive": {
+      "interval": [
+        0.0,
+        0.023132405251746757
+      ],
+      "joint_pass": 0,
+      "n": 128
+    }
+  },
+  "seed": 67002,
+  "status": "FAIL",
+  "total": 24
+}
