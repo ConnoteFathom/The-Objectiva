@@ -33,7 +33,7 @@ on the one-step change, so R37-05 sketches where such a bound could come from.
   (SHA-256 `be7462cc…8e37`).
 - The diff against the accepted baseline `683ce79` adds six files (feasibility code,
   report, onset wrapper, tests, document, CLAIM-005 note) and changes nothing else.
-- CI is recorded at the end of this review.
+- CI on c6e458a is all green. Lean CORE_PASS is run 52411450306 (2,052 / 1,139 / 1,066, unchanged).
 
 ## R37-01 Support derivation: correct, and the numbers check by hand
 
