@@ -231,3 +231,16 @@ measurement coverage remain open before collection. No empirical n,
 qualification, execution or status promotion; prior artifacts and
 the POINT_ONLY execution lock are preserved. Independent examination
 and maintainer acceptance required.
+
+2026-12-28 — Step 6.7e accepted (PRs #320 and #319); accepted main
+`1f42bc9959088cbd87c8e53c5b94c5d2f5bbb65f`.
+[Step 6.7f](../docs/STEP6_CLAIM005_REFINEMENT.md) proposes full-contrast
+Taylor enclosures for shared-ruler uncertainty (R37-02), conditional
+real-arithmetic decoder displacement and CE-gradient bounds (R37-05),
+fixed fractional-mixture and relative-margin sensitivity (R37-03/04),
+and full-frame onset/block reconciliation (Astra:S6.7e-01/02).
+The illustrative norm envelope gives no useful displacement cap;
+population support, finite-precision and measurement coverage, actual
+noise and joint power remain outstanding. R36-07 stays open. No
+alternative method adopted, sample registered, empirical collection
+authorized or claim promoted. Independent examination required.
