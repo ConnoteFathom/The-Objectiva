@@ -278,3 +278,20 @@ not empirical evidence or complete forecasts. No gate weakened,
 sample size registered, method adopted or architecture selected.
 R36-07 remains open; POINT_ONLY and execution lock intact.
 Independent examination and maintainer acceptance required.
+
+2026-12-29 — Step 6.7h accepted (PRs #326 and #325); accepted main
+`682fd35f26e0be71679910cc9d2691bb83ce1f2a`.
+[Step 6.7i matched histories and Ambiture examination](../docs/STEP6_CLAIM005_AMBITURE.md)
+preserves R42-01–05 and Astra:S6.7i-01–04: numerical matched-history
+existence with equal cumulative force and duration, distinct history
+kernels, positive and zero-difference controls, prospective signed
+existence/direction/magnitude and coupled temporal predictions.
+Exact tangent controllability and a local analytical reachability
+argument are recorded separately from numerical matching and future
+formalization. Generic hidden-state and actual mechanics competitors
+are retained; neither zero residual nor nonzero separation alone
+establishes Ambiture. Synthetic point arithmetic only; empirical
+matching, coverage, fit provenance, power and R36-07 remain open.
+No new feature gate or empirical execution, architecture, statistical
+method, sample count or status promotion. Independent examination
+and maintainer acceptance required.
