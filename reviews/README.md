@@ -112,3 +112,5 @@ Independent reviews of The Objectiva under the participant protocol
 | 2026-12-28 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-28-gemini-review-38.md](2026-12-28-gemini-review-38.md) (Step 6.7f CLAIM-005 displacement and statistical refinement, PR 321) | `b0b5029` | EXPOSED |
 | 2026-12-28 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-28-claude-review-39.md](2026-12-28-claude-review-39.md) (Step 6.7g direction: frozen encoder with linear head, proposal) | `6927418` | EXPOSED |
 | 2026-12-28 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-28-gemini-review-39.md](2026-12-28-gemini-review-39.md) (Step 6.7f corrective and Step 6.7g direction, PR 321) | `6927418` | EXPOSED |
+| 2026-12-29 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-29-claude-review-40.md](2026-12-29-claude-review-40.md) (Step 6.7g bounded architectures, PR 323) | `11cc8d5` | EXPOSED |
+| 2026-12-29 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-29-gemini-review-40.md](2026-12-29-gemini-review-40.md) (Step 6.7g bounded architectures, PR 323) | `11cc8d5` | EXPOSED |
