@@ -124,3 +124,9 @@ No blockers. All mathematics and fixtures are verified independently.
   fourth positive state, or fix the rival's gain, before arguing against a two-parameter rival.
 
 R36-07 remains open. CLAIM-005 remains PROPOSED, and collection remains locked.
+
+## CI at 73b625c
+
+All three workflows on `73b625c` passed: Checks, Rendered claim links, and Lean verification.
+Lean verification ended CORE_PASS (run 52632836905): 2,052 environment constants; 1,139 source
+theorems PASS and 1,066 @proves PASS, with 5 EXTERNAL_NOT_RUN as before.
