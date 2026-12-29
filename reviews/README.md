@@ -116,3 +116,5 @@ Independent reviews of The Objectiva under the participant protocol
 | 2026-12-29 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-29-gemini-review-40.md](2026-12-29-gemini-review-40.md) (Step 6.7g bounded architectures, PR 323) | `11cc8d5` | EXPOSED |
 | 2026-12-29 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-29-claude-review-41.md](2026-12-29-claude-review-41.md) (Step 6.7h feedback controls and joint relations, PR 325) | `0abbdce` | EXPOSED |
 | 2026-12-29 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-29-gemini-review-41.md](2026-12-29-gemini-review-41.md) (Step 6.7h joint predictive examination, PR 325) | `0abbdce` | EXPOSED |
+| 2026-12-29 | Claude (Opus 5.5) | Architectural and conceptual | [2026-12-29-claude-review-42.md](2026-12-29-claude-review-42.md) (Step 6.7i Ambiture direction, proposal) | `main after PR 326` | EXPOSED |
+| 2026-12-29 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2026-12-29-gemini-review-42.md](2026-12-29-gemini-review-42.md) (Step 6.7i Ambiture direction, proposal) | `main after PR 326` | EXPOSED |
