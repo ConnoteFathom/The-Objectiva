@@ -1,0 +1,2771 @@
+{
+  "actual_registered_n": null,
+  "baseline": "682fd35f26e0be71679910cc9d2691bb83ce1f2a",
+  "claim005": "PROPOSED",
+  "constant_ratio_rival_diagnostic": {
+    "matched_middle_ratio": 0.749999999982539,
+    "other_ratio_errors": [
+      -0.23994769530832805,
+      0.1601155473193191
+    ],
+    "predicted_positive_C_to_negative_E_ratios": [
+      0.5100523046742109,
+      0.749999999982539,
+      0.9101155473018581
+    ],
+    "scope": "illustrative one-parameter rival; not a complete matching search"
+  },
+  "empirical_execution_authorized": false,
+  "fixtures": [
+    {
+      "actual_coupled_release": [
+        {
+          "difference": [
+            -8.923417560424696e-14,
+            4.9460435747050724e-14
+          ],
+          "hidden_difference": 0.0003588221868444652,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            3.675569227118425e-06,
+            -7.091688983829059e-06
+          ],
+          "hidden_difference": 0.00035530561663776883,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            3.8017429773967715e-05,
+            -6.40856295647807e-05
+          ],
+          "hidden_difference": 0.0003297089393812236,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            9.927677554882886e-05,
+            -0.00013804916825782554
+          ],
+          "hidden_difference": 0.00030785815482292644,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            0.00021017225894898184,
+            -0.00022858370796879912
+          ],
+          "hidden_difference": 0.0003157531097381927,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            0.000475062001397325,
+            -0.0003905075050976148
+          ],
+          "hidden_difference": 0.00045173864807479536,
+          "time": 1.0
+        }
+      ],
+      "amplitudes": [
+        [
+          0.04,
+          -0.15476299223783174,
+          0.12442512384239784,
+          -0.009662131604566103
+        ],
+        [
+          -0.05,
+          0.19360246368581718,
+          -0.15454353810060578,
+          0.010941074414788601
+        ]
+      ],
+      "autonomous_rivals": {
+        "external_memory": {
+          "own_onsets": [
+            [
+              7.4952875448616245e-06,
+              0.7502192496266664,
+              0.29179537682433865
+            ],
+            [
+              8.305375876007927e-06,
+              0.7503100019664393,
+              0.28948630554489285
+            ]
+          ],
+          "own_release": [
+            {
+              "difference": [
+                8.100883311463023e-07,
+                9.075233977284825e-05
+              ],
+              "hidden_difference": -0.0023090712794457957,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                7.735254094855799e-07,
+                0.00012070645670825275
+              ],
+              "hidden_difference": -0.00228714925082929,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                5.091323377931835e-07,
+                0.00032710779393196887
+              ],
+              "hidden_difference": -0.0021104495448751592,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                2.5131453862394484e-07,
+                0.0004964537866700702
+              ],
+              "hidden_difference": -0.0018760545546560037,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                7.599753012305433e-08,
+                0.0005471828826500991
+              ],
+              "hidden_difference": -0.0015799473242941175,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                6.601251147803204e-09,
+                0.0004306786797078077
+              ],
+              "hidden_difference": -0.0011513819893295696,
+              "time": 1.0
+            }
+          ]
+        },
+        "instantaneous": {
+          "own_onsets": [
+            [
+              0.9808854003949291,
+              0.013961124594740531,
+              0.6550632911392406
+            ],
+            [
+              2.926492346586934e-06,
+              0.7744479675281966,
+              0.6550632911392406
+            ]
+          ],
+          "own_release": [
+            {
+              "difference": [
+                -0.9808824739025825,
+                0.760486842933456
+              ],
+              "hidden_difference": null,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -0.9811482159579107,
+                0.7607082637256348
+              ],
+              "hidden_difference": null,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -0.983379575413546,
+                0.7625462800241749
+              ],
+              "hidden_difference": null,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -0.9865261998078149,
+                0.7650774179644231
+              ],
+              "hidden_difference": null,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -0.9905006676994934,
+                0.7681828564668921
+              ],
+              "hidden_difference": null,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -0.9952741829367231,
+                0.7717986770195541
+              ],
+              "hidden_difference": null,
+              "time": 1.0
+            }
+          ]
+        }
+      },
+      "base_force": 1.3937189552956255,
+      "coarse_fine_max_difference": 6.217248937900877e-15,
+      "contrast": {
+        "derivative_difference": [
+          0.0003659986305841745,
+          -0.0007175707809990994
+        ],
+        "direction_requires_resolved_nonzero": true,
+        "direction_vector": [
+          1.019999999998967,
+          -1.9997949046627255
+        ],
+        "forecast_magnitude_error": 5.91779229786038e-14,
+        "forecast_parallel": 0.000805520219012416,
+        "matching_component_bounds": [
+          1.9621249069956548e-12,
+          4.646174328142518e-13
+        ],
+        "perpendicular": -2.7873340717692367e-14,
+        "signed_parallel": 0.0008055202190715939,
+        "status": "POINT_ONLY"
+      },
+      "cumulative_force": [
+        5.574875821182502,
+        5.574875821182502
+      ],
+      "duration": 4.0,
+      "finite_difference_diagnostic": {
+        "conservative_exact_trajectory_error_bound": 3.08,
+        "difference_of_secants": [
+          0.00036755693163526004,
+          -0.0007091689033289494
+        ],
+        "dt": 0.01,
+        "point_error": [
+          1.5583010510855644e-06,
+          8.401877670149993e-06
+        ],
+        "scope": "not a measurement uncertainty certificate"
+      },
+      "initial": [
+        0.15,
+        0.49493670886075947,
+        0.6550632911392406
+      ],
+      "instantaneous_approx_match_release": [
+        {
+          "difference": [
+            -8.923417560424696e-14,
+            4.9460435747050724e-14
+          ],
+          "hidden_difference": null,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            -9.067746553625966e-14,
+            5.168088179630104e-14
+          ],
+          "hidden_difference": null,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            -1.0585976539800868e-13,
+            7.277511926417901e-14
+          ],
+          "hidden_difference": null,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            -1.4371837053772651e-13,
+            1.184607967275042e-13
+          ],
+          "hidden_difference": null,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            -2.5845992013273644e-13,
+            2.4319435354414054e-13
+          ],
+          "hidden_difference": null,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            -9.279244039817058e-13,
+            9.272027590156995e-13
+          ],
+          "hidden_difference": null,
+          "time": 1.0
+        }
+      ],
+      "instantaneous_exact_match_release": [
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 1.0
+        }
+      ],
+      "instantaneous_mismatch_sensitivity": {
+        "L_infinity": 30.0,
+        "analytical_bound_evaluations": [
+          8.923417560424696e-14,
+          1.2045353787617647e-13,
+          1.7923163289093144e-12,
+          1.6133917431149899e-10,
+          2.917080702685103e-07,
+          0.9535987493980754
+        ],
+        "initial_gap_point_only": 8.923417560424696e-14
+      },
+      "manifest": {
+        "amplitudes": [
+          [
+            0.04,
+            -0.15476299223783174,
+            0.12442512384239784,
+            -0.009662131604566103
+          ],
+          [
+            -0.05,
+            0.19360246368581718,
+            -0.15454353810060578,
+            0.010941074414788601
+          ]
+        ],
+        "base_force": 1.3937189552956255,
+        "external_memory_rate": 1,
+        "initial": [
+          0.15,
+          0.49493670886075947,
+          0.6550632911392406
+        ],
+        "models": [
+          "objectiva",
+          "instantaneous",
+          "external_memory"
+        ],
+        "name": "matched_0.15",
+        "parameters": {
+          "alpha": 8,
+          "beta": 1,
+          "delta": 8,
+          "eta": 1,
+          "gamma": 9
+        },
+        "pulse_duration": 1.0,
+        "release_schedule": [
+          0.0,
+          0.01,
+          0.1,
+          0.25,
+          0.5,
+          1.0
+        ],
+        "release_steps_per_unit": 1000,
+        "role": "SYNTHETIC_DESIGN_ONLY",
+        "steps_per_pulse": 2048
+      },
+      "manifest_sha256": "c1dd6c8575a7253239e922c1513843364b3cd960f62e1bdbc7406bbe7a970760",
+      "matching_abs_CE": [
+        8.923417560424696e-14,
+        4.9460435747050724e-14
+      ],
+      "min_force": [
+        1.2389559630577938,
+        1.2391754171950198
+      ],
+      "name": "matched_0.15",
+      "onsets": [
+        [
+          0.14999999999981553,
+          0.49493670886089713,
+          0.6549226501603359
+        ],
+        [
+          0.1499999999997263,
+          0.4949367088609466,
+          0.6552814723471804
+        ]
+      ],
+      "pulse_duration": 1.0,
+      "replays": {
+        "external_memory": {
+          "conditioned_release": [
+            {
+              "difference": [
+                -8.923417560424696e-14,
+                4.9460435747050724e-14
+              ],
+              "hidden_difference": -0.002351729522206525,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -2.3889090622841724e-05,
+                4.647973696964014e-05
+              ],
+              "hidden_difference": -0.002328561960013631,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -0.0002268883497597296,
+                0.00041622994059387075
+              ],
+              "hidden_difference": -0.0021489153420878315,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -0.0004942074446382672,
+                0.0008536101711067445
+              ],
+              "hidden_difference": -0.001941203544298442,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -0.0006974267722396205,
+                0.0011985007545725068
+              ],
+              "hidden_difference": -0.0017476507484175396,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -0.00048579568546347485,
+                0.001151106245621425
+              ],
+              "hidden_difference": -0.0015399983358480585,
+              "time": 1.0
+            }
+          ],
+          "difference": -0.002351729522206525,
+          "hidden": [
+            0.5088856788717175,
+            0.506533949349511
+          ]
+        },
+        "objectiva": {
+          "conditioned_release": [
+            {
+              "difference": [
+                -8.923417560424696e-14,
+                4.9460435747050724e-14
+              ],
+              "hidden_difference": 0.00035882218684557543,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                3.675569227118425e-06,
+                -7.091688983829059e-06
+              ],
+              "hidden_difference": 0.0003553056166389901,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                3.8017429774023226e-05,
+                -6.408562956516928e-05
+              ],
+              "hidden_difference": 0.00032970893938244483,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                9.927677554932846e-05,
+                -0.00013804916825876923
+              ],
+              "hidden_difference": 0.0003078581548242587,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                0.0002101722589502586,
+                -0.0002285837079702424
+              ],
+              "hidden_difference": 0.000315753109739636,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                0.0004750620013999618,
+                -0.0003905075050996132
+              ],
+              "hidden_difference": 0.00045173864807723785,
+              "time": 1.0
+            }
+          ],
+          "difference": 0.00035882218684557543,
+          "hidden": [
+            0.6549226501603366,
+            0.6552814723471821
+          ]
+        }
+      },
+      "sampled_max_E_minus_C": [
+        0.36217368094012037,
+        0.3610477762510863
+      ]
+    },
+    {
+      "actual_coupled_release": [
+        {
+          "difference": [
+            -7.407602309328354e-12,
+            5.0993653744058065e-12
+          ],
+          "hidden_difference": 0.007918804688246128,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            0.00011907825087095758,
+            -0.000156809421601789
+          ],
+          "hidden_difference": 0.007841388213087552,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            0.0012141392291582787,
+            -0.0014416689270735916
+          ],
+          "hidden_difference": 0.007295439753011279,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            0.0031131006558901275,
+            -0.003205047360329172
+          ],
+          "hidden_difference": 0.0069140209450206935,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            0.0064853231768194075,
+            -0.005631974172721488
+          ],
+          "hidden_difference": 0.007450687900844799,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            0.014886447496760824,
+            -0.010950836548657583
+          ],
+          "hidden_difference": 0.012041005566731378,
+          "time": 1.0
+        }
+      ],
+      "amplitudes": [
+        [
+          0.2,
+          -0.8609222125714526,
+          0.6877330921894398,
+          -0.02681087961798717
+        ],
+        [
+          -0.25,
+          1.1230897096235741,
+          -0.8875370636233552,
+          0.014447353999781032
+        ]
+      ],
+      "autonomous_rivals": {
+        "external_memory": {
+          "own_onsets": [
+            [
+              1.2043714540384387e-07,
+              0.8418027525193192,
+              0.20444875253139094
+            ],
+            [
+              2.0672307765646666e-07,
+              0.8439684563225709,
+              0.18926215886875863
+            ]
+          ],
+          "own_release": [
+            {
+              "difference": [
+                8.628593225262279e-08,
+                0.0021657038032516507
+              ],
+              "hidden_difference": -0.015186593662632308,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                8.103377151716731e-08,
+                0.002207608217688062
+              ],
+              "hidden_difference": -0.015057245596562463,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                4.598293447013683e-08,
+                0.0024427964636091204
+              ],
+              "hidden_difference": -0.013963204749608965,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                1.7799792387801654e-08,
+                0.00248031711549368
+              ],
+              "hidden_difference": -0.012364734239577319,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                3.622875698808287e-09,
+                0.0021765211886045632
+              ],
+              "hidden_difference": -0.010147164870433656,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                1.4633243384234268e-10,
+                0.001464437400482299
+              ],
+              "hidden_difference": -0.0068536514631502565,
+              "time": 1.0
+            }
+          ]
+        },
+        "instantaneous": {
+          "own_onsets": [
+            [
+              0.9768503171386045,
+              0.017949199431968182,
+              0.75
+            ],
+            [
+              2.4872503301893533e-09,
+              0.8530336083394956,
+              0.75
+            ]
+          ],
+          "own_release": [
+            {
+              "difference": [
+                -0.9768503146513542,
+                0.8350844089075274
+              ],
+              "hidden_difference": null,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -0.9770802765367546,
+                0.8352874760723196
+              ],
+              "hidden_difference": null,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -0.9790524332867644,
+                0.8369913984408552
+              ],
+              "hidden_difference": null,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -0.9819744420865013,
+                0.8394189465706259
+              ],
+              "hidden_difference": null,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -0.9859696654007828,
+                0.8426201056893167
+              ],
+              "hidden_difference": null,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -0.9914980544222285,
+                0.846946085790524
+              ],
+              "hidden_difference": null,
+              "time": 1.0
+            }
+          ]
+        }
+      },
+      "base_force": 1.0,
+      "coarse_fine_max_difference": 8.859024624996437e-13,
+      "contrast": {
+        "derivative_difference": [
+          0.011878207031590371,
+          -0.015837609381591622
+        ],
+        "direction_requires_resolved_nonzero": true,
+        "direction_vector": [
+          1.499999999965078,
+          -2.0
+        ],
+        "forecast_magnitude_error": 3.778123647268927e-12,
+        "forecast_parallel": 0.019797011720449398,
+        "matching_component_bounds": [
+          1.7182352762823427e-10,
+          4.589428836965226e-11
+        ],
+        "perpendicular": -3.4614436317538585e-12,
+        "signed_parallel": 0.01979701172422752,
+        "status": "POINT_ONLY"
+      },
+      "cumulative_force": [
+        4.0,
+        4.0
+      ],
+      "duration": 4.0,
+      "finite_difference_diagnostic": {
+        "conservative_exact_trajectory_error_bound": 3.08,
+        "difference_of_secants": [
+          0.011907825827855989,
+          -0.01568094267011544
+        ],
+        "dt": 0.01,
+        "point_error": [
+          2.961879626561803e-05,
+          0.00015666671147618327
+        ],
+        "scope": "not a measurement uncertainty certificate"
+      },
+      "initial": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "instantaneous_approx_match_release": [
+        {
+          "difference": [
+            -7.407602309328354e-12,
+            5.0993653744058065e-12
+          ],
+          "hidden_difference": null,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            -7.602640739179378e-12,
+            5.3015369871900475e-12
+          ],
+          "hidden_difference": null,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            -9.733103212283822e-12,
+            7.419065362057609e-12
+          ],
+          "hidden_difference": null,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            -1.523961512539529e-11,
+            1.2561507389818871e-11
+          ],
+          "hidden_difference": null,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            -3.373282209118145e-11,
+            2.9095836850956402e-11
+          ],
+          "hidden_difference": null,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            -1.7278550812349636e-10,
+            1.5116674578763423e-10
+          ],
+          "hidden_difference": null,
+          "time": 1.0
+        }
+      ],
+      "instantaneous_exact_match_release": [
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 1.0
+        }
+      ],
+      "instantaneous_mismatch_sensitivity": {
+        "L_infinity": 30.0,
+        "analytical_bound_evaluations": [
+          7.407602309328354e-12,
+          9.999217220267219e-12,
+          1.4878566969630488e-10,
+          1.3393259164688346e-08,
+          2.4215580637558915e-05,
+          1.0
+        ],
+        "initial_gap_point_only": 7.407602309328354e-12
+      },
+      "manifest": {
+        "amplitudes": [
+          [
+            0.2,
+            -0.8609222125714526,
+            0.6877330921894398,
+            -0.02681087961798717
+          ],
+          [
+            -0.25,
+            1.1230897096235741,
+            -0.8875370636233552,
+            0.014447353999781032
+          ]
+        ],
+        "base_force": 1.0,
+        "external_memory_rate": 1,
+        "initial": [
+          0.25,
+          0.5,
+          0.75
+        ],
+        "models": [
+          "objectiva",
+          "instantaneous",
+          "external_memory"
+        ],
+        "name": "matched_0.25",
+        "parameters": {
+          "alpha": 8,
+          "beta": 1,
+          "delta": 8,
+          "eta": 1,
+          "gamma": 9
+        },
+        "pulse_duration": 1.0,
+        "release_schedule": [
+          0.0,
+          0.01,
+          0.1,
+          0.25,
+          0.5,
+          1.0
+        ],
+        "release_steps_per_unit": 1000,
+        "role": "SYNTHETIC_DESIGN_ONLY",
+        "steps_per_pulse": 2048
+      },
+      "manifest_sha256": "3a746f1b3dda0f9427a60dcabba2f828bd2937e4dee988ba6817e9808a0e49c1",
+      "matching_abs_CE": [
+        7.407602309328354e-12,
+        5.0993653744058065e-12
+      ],
+      "min_force": [
+        0.13907778742854737,
+        0.11246293637664484
+      ],
+      "name": "matched_0.25",
+      "onsets": [
+        [
+          0.24999999999126948,
+          0.5000000000060861,
+          0.7467973175810908
+        ],
+        [
+          0.24999999998386188,
+          0.5000000000111855,
+          0.7547161222693369
+        ]
+      ],
+      "pulse_duration": 1.0,
+      "replays": {
+        "external_memory": {
+          "conditioned_release": [
+            {
+              "difference": [
+                -7.407602309328354e-12,
+                5.0993653744058065e-12
+              ],
+              "hidden_difference": -0.01042856288462679,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -0.00015525570900234986,
+                0.00020646957535785937
+              ],
+              "hidden_difference": -0.010325829363917849,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -0.001424098648181188,
+                0.0018643971187659591
+              ],
+              "hidden_difference": -0.00952993740726854,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -0.002873643368562051,
+                0.0037843616678348013
+              ],
+              "hidden_difference": -0.008611456147789243,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -0.003369802887156298,
+                0.00492745724322452
+              ],
+              "hidden_difference": -0.007715667840238805,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -0.0013052085442104358,
+                0.003558281005960451
+              ],
+              "hidden_difference": -0.006394125320816402,
+              "time": 1.0
+            }
+          ],
+          "difference": -0.01042856288462679,
+          "hidden": [
+            0.5098815373956278,
+            0.499452974511001
+          ]
+        },
+        "objectiva": {
+          "conditioned_release": [
+            {
+              "difference": [
+                -7.407602309328354e-12,
+                5.0993653744058065e-12
+              ],
+              "hidden_difference": 0.007918804688246128,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                0.00011907825087095758,
+                -0.000156809421601789
+              ],
+              "hidden_difference": 0.007841388213087552,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                0.0012141392291581954,
+                -0.0014416689270735916
+              ],
+              "hidden_difference": 0.007295439753011279,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                0.0031131006558899887,
+                -0.003205047360329061
+              ],
+              "hidden_difference": 0.0069140209450206935,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                0.006485323176819158,
+                -0.005631974172721377
+              ],
+              "hidden_difference": 0.007450687900844688,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                0.014886447496760297,
+                -0.010950836548657139
+              ],
+              "hidden_difference": 0.012041005566730933,
+              "time": 1.0
+            }
+          ],
+          "difference": 0.007918804688246128,
+          "hidden": [
+            0.7467973175810906,
+            0.7547161222693367
+          ]
+        }
+      },
+      "sampled_max_E_minus_C": [
+        0.36740514120523615,
+        0.3614094653763904
+      ]
+    },
+    {
+      "actual_coupled_release": [
+        {
+          "difference": [
+            -1.1443623826323801e-12,
+            8.428258091441876e-13
+          ],
+          "hidden_difference": 0.002337051858494865,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            4.254785049823129e-05,
+            -4.637243425054116e-05
+          ],
+          "hidden_difference": 0.0023142415028603036,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            0.0004264245328037819,
+            -0.00043488774372124617
+          ],
+          "hidden_difference": 0.0021567833999449615,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            0.001071504685863145,
+            -0.0010009549074139201
+          ],
+          "hidden_difference": 0.0020635590816349136,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            0.002201463275468718,
+            -0.0018670661850437864
+          ],
+          "hidden_difference": 0.0022935782458295417,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            0.0051840047038743675,
+            -0.004057544462042317
+          ],
+          "hidden_difference": 0.004010951081050651,
+          "time": 1.0
+        }
+      ],
+      "amplitudes": [
+        [
+          0.04,
+          -0.197114586779327,
+          0.15844308107500776,
+          -0.001328494295680764
+        ],
+        [
+          -0.05,
+          0.24965959759999634,
+          -0.20088990729010514,
+          0.0012303096901088023
+        ]
+      ],
+      "autonomous_rivals": {
+        "external_memory": {
+          "own_onsets": [
+            [
+              3.891823894840425e-09,
+              0.9162000894021848,
+              0.12219106643038703
+            ],
+            [
+              4.296487536094683e-09,
+              0.9165462719093286,
+              0.11856827679540993
+            ]
+          ],
+          "own_release": [
+            {
+              "difference": [
+                4.046636412542579e-10,
+                0.0003461825071437996
+              ],
+              "hidden_difference": -0.0036227896349771,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                3.750116382716613e-10,
+                0.0003459798556751936
+              ],
+              "hidden_difference": -0.0035901860111210993,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                1.8892735505921992e-10,
+                0.00033676573193552883
+              ],
+              "hidden_difference": -0.003310640761661418,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                6.012244422844845e-11,
+                0.00030580748885911113
+              ],
+              "hidden_difference": -0.002894321536570918,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                8.878190243424224e-12,
+                0.00024665508553400883
+              ],
+              "hidden_difference": -0.0023148751172272775,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                1.9195789066229928e-13,
+                0.0001544698036464176
+              ],
+              "hidden_difference": -0.0014801136206408633,
+              "time": 1.0
+            }
+          ]
+        },
+        "instantaneous": {
+          "own_onsets": [
+            [
+              0.9040181344856739,
+              0.07835649251666445,
+              0.8556338028169014
+            ],
+            [
+              1.0472414818225543e-09,
+              0.9206859326495114,
+              0.8556338028169014
+            ]
+          ],
+          "own_release": [
+            {
+              "difference": [
+                -0.9040181334384324,
+                0.8423294401328469
+              ],
+              "hidden_difference": null,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -0.9045827854554302,
+                0.842787608564142
+              ],
+              "hidden_difference": null,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -0.9095160650141582,
+                0.8467889689134784
+              ],
+              "hidden_difference": null,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -0.9171725245249165,
+                0.8529982787809055
+              ],
+              "hidden_difference": null,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -0.9285083833616584,
+                0.8622014811918439
+              ],
+              "hidden_difference": null,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -0.946709364623484,
+                0.8770200736839521
+              ],
+              "hidden_difference": null,
+              "time": 1.0
+            }
+          ]
+        }
+      },
+      "base_force": 0.5839714342392384,
+      "coarse_fine_max_difference": 1.04638520070921e-13,
+      "contrast": {
+        "derivative_difference": [
+          0.004253434382541776,
+          -0.004673510298233041
+        ],
+        "direction_requires_resolved_nonzero": true,
+        "direction_vector": [
+          1.8199999999993797,
+          -1.9997460821265811
+        ],
+        "forecast_magnitude_error": 4.1332302164187595e-13,
+        "forecast_parallel": 0.0063192881362583095,
+        "matching_component_bounds": [
+          2.703959278704815e-11,
+          7.2347926697332785e-12
+        ],
+        "perpendicular": -2.628834150207391e-13,
+        "signed_parallel": 0.0063192881366716325,
+        "status": "POINT_ONLY"
+      },
+      "cumulative_force": [
+        2.3358857369569535,
+        2.3358857369569535
+      ],
+      "duration": 4.0,
+      "finite_difference_diagnostic": {
+        "conservative_exact_trajectory_error_bound": 3.08,
+        "difference_of_secants": [
+          0.004254785164259367,
+          -0.004637243509336697
+        ],
+        "dt": 0.01,
+        "point_error": [
+          1.3507817175906212e-06,
+          3.626678889634416e-05
+        ],
+        "scope": "not a measurement uncertainty certificate"
+      },
+      "initial": [
+        0.35,
+        0.49436619718309865,
+        0.8556338028169014
+      ],
+      "instantaneous_approx_match_release": [
+        {
+          "difference": [
+            -1.1443623826323801e-12,
+            8.428258091441876e-13
+          ],
+          "hidden_difference": null,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            -1.1803891197814664e-12,
+            8.783529459321926e-13
+          ],
+          "hidden_difference": null,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            -1.5835111000228608e-12,
+            1.2612133559741778e-12
+          ],
+          "hidden_difference": null,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            -2.679911847991434e-12,
+            2.25164331624228e-12
+          ],
+          "hidden_difference": null,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            -6.704858890316245e-12,
+            5.779821066198565e-12
+          ],
+          "hidden_difference": null,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            -4.322114888211104e-11,
+            3.7476244330036934e-11
+          ],
+          "hidden_difference": null,
+          "time": 1.0
+        }
+      ],
+      "instantaneous_exact_match_release": [
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 1.0
+        }
+      ],
+      "instantaneous_mismatch_sensitivity": {
+        "L_infinity": 30.0,
+        "analytical_bound_evaluations": [
+          1.1443623826323801e-12,
+          1.5447276412549786e-12,
+          2.2985132889869685e-11,
+          2.0690557253073416e-09,
+          3.740940509228827e-06,
+          1.0
+        ],
+        "initial_gap_point_only": 1.1443623826323801e-12
+      },
+      "manifest": {
+        "amplitudes": [
+          [
+            0.04,
+            -0.197114586779327,
+            0.15844308107500776,
+            -0.001328494295680764
+          ],
+          [
+            -0.05,
+            0.24965959759999634,
+            -0.20088990729010514,
+            0.0012303096901088023
+          ]
+        ],
+        "base_force": 0.5839714342392384,
+        "external_memory_rate": 1,
+        "initial": [
+          0.35,
+          0.49436619718309865,
+          0.8556338028169014
+        ],
+        "models": [
+          "objectiva",
+          "instantaneous",
+          "external_memory"
+        ],
+        "name": "matched_0.35",
+        "parameters": {
+          "alpha": 8,
+          "beta": 1,
+          "delta": 8,
+          "eta": 1,
+          "gamma": 9
+        },
+        "pulse_duration": 1.0,
+        "release_schedule": [
+          0.0,
+          0.01,
+          0.1,
+          0.25,
+          0.5,
+          1.0
+        ],
+        "release_steps_per_unit": 1000,
+        "role": "SYNTHETIC_DESIGN_ONLY",
+        "steps_per_pulse": 2048
+      },
+      "manifest_sha256": "0a07abb18f05c261b6057f035f250f1f28d87bb25afef7301fd0c3715597d92f",
+      "matching_abs_CE": [
+        1.1443623826323801e-12,
+        8.428258091441876e-13
+      ],
+      "min_force": [
+        0.38685684745991133,
+        0.3830815269491332
+      ],
+      "name": "matched_0.35",
+      "onsets": [
+        [
+          0.3499999999997415,
+          0.4943661971833115,
+          0.8546020008956741
+        ],
+        [
+          0.34999999999859716,
+          0.4943661971841543,
+          0.8569390527541689
+        ]
+      ],
+      "pulse_duration": 1.0,
+      "replays": {
+        "external_memory": {
+          "conditioned_release": [
+            {
+              "difference": [
+                -1.1443623826323801e-12,
+                8.428258091441876e-13
+              ],
+              "hidden_difference": -0.001654472180802391,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -2.9866088906149724e-05,
+                3.282974297602603e-05
+              ],
+              "hidden_difference": -0.001638173939018328,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -0.0002710610574803707,
+                0.00030065432773984657
+              ],
+              "hidden_difference": -0.0015120895804334733,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -0.00052522383042089,
+                0.0006062296671326406
+              ],
+              "hidden_difference": -0.0013673801478808478,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -0.0005327390618845157,
+                0.0007178788404457181
+              ],
+              "hidden_difference": -0.001219836090365245,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -0.00011918096996510648,
+                0.0003481106144735957
+              ],
+              "hidden_difference": -0.0009474471330838119,
+              "time": 1.0
+            }
+          ],
+          "difference": -0.001654472180802391,
+          "hidden": [
+            0.512807950155412,
+            0.5111534779746096
+          ]
+        },
+        "objectiva": {
+          "conditioned_release": [
+            {
+              "difference": [
+                -1.1443623826323801e-12,
+                8.428258091441876e-13
+              ],
+              "hidden_difference": 0.002337051858494199,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                4.254785049823129e-05,
+                -4.637243425048565e-05
+              ],
+              "hidden_difference": 0.0023142415028596375,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                0.00042642453280355985,
+                -0.0004348877437210241
+              ],
+              "hidden_difference": 0.0021567833999444064,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                0.0010715046858627564,
+                -0.0010009549074135315
+              ],
+              "hidden_difference": 0.0020635590816344695,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                0.0022014632754681074,
+                -0.0018670661850431758
+              ],
+              "hidden_difference": 0.0022935782458289866,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                0.005184004703873091,
+                -0.004057544462041207
+              ],
+              "hidden_difference": 0.004010951081049652,
+              "time": 1.0
+            }
+          ],
+          "difference": 0.002337051858494199,
+          "hidden": [
+            0.8546020008956745,
+            0.8569390527541687
+          ]
+        }
+      },
+      "sampled_max_E_minus_C": [
+        0.17487244312136835,
+        0.17476961542685465
+      ]
+    },
+    {
+      "actual_coupled_release": [
+        {
+          "difference": [
+            -1.5543122344752192e-15,
+            8.187894806610529e-16
+          ],
+          "hidden_difference": 0.0,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            -1.5543122344752192e-15,
+            8.187894806610529e-16
+          ],
+          "hidden_difference": 0.0,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            -1.2212453270876722e-15,
+            7.077671781985373e-16
+          ],
+          "hidden_difference": 0.0,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            -9.992007221626409e-16,
+            6.106226635438361e-16
+          ],
+          "hidden_difference": 0.0,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            -6.661338147750939e-16,
+            4.649058915617843e-16
+          ],
+          "hidden_difference": 0.0,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            -3.3306690738754696e-16,
+            2.706168622523819e-16
+          ],
+          "hidden_difference": 0.0,
+          "time": 1.0
+        }
+      ],
+      "amplitudes": [
+        [
+          0.03,
+          -0.037321957153571346,
+          0.007321957153571347
+        ],
+        [
+          -0.04,
+          0.04980600956708531,
+          -0.009806009567085307
+        ]
+      ],
+      "autonomous_rivals": {
+        "external_memory": {
+          "own_onsets": [
+            [
+              0.840718109251085,
+              0.12112734527557151,
+              0.9222467291309097
+            ],
+            [
+              0.840587603009193,
+              0.12122344799201426,
+              0.9220658106934382
+            ]
+          ],
+          "own_release": [
+            {
+              "difference": [
+                -0.00013050624189203663,
+                9.610271644275303e-05
+              ],
+              "hidden_difference": -0.00018091843747147784,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -0.00013172778303183197,
+                9.71287363392137e-05
+              ],
+              "hidden_difference": -0.00018007963270438854,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -0.00014220526315611437,
+                0.00010572147675153021
+              ],
+              "hidden_difference": -0.00017332340652043143,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -0.00015759241747714814,
+                0.00011790442709933013
+              ],
+              "hidden_difference": -0.00016480413140496086,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -0.00017818038686812088,
+                0.00013389559569373932
+              ],
+              "hidden_difference": -0.00015635566470584283,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -0.00020564354351138014,
+                0.00015535042202054206
+              ],
+              "hidden_difference": -0.00015246783738231962,
+              "time": 1.0
+            }
+          ]
+        },
+        "instantaneous": {
+          "own_onsets": [
+            [
+              0.8759331045153906,
+              0.09447331054820268,
+              1.0
+            ],
+            [
+              0.8759331045153891,
+              0.0944733105482035,
+              1.0
+            ]
+          ],
+          "own_release": [
+            {
+              "difference": [
+                -1.5543122344752192e-15,
+                8.187894806610529e-16
+              ],
+              "hidden_difference": null,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -1.5543122344752192e-15,
+                8.187894806610529e-16
+              ],
+              "hidden_difference": null,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -1.2212453270876722e-15,
+                7.077671781985373e-16
+              ],
+              "hidden_difference": null,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -9.992007221626409e-16,
+                6.106226635438361e-16
+              ],
+              "hidden_difference": null,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -6.661338147750939e-16,
+                4.649058915617843e-16
+              ],
+              "hidden_difference": null,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -3.3306690738754696e-16,
+                2.706168622523819e-16
+              ],
+              "hidden_difference": null,
+              "time": 1.0
+            }
+          ]
+        }
+      },
+      "base_force": 1.0,
+      "coarse_fine_max_difference": 1.1102230246251565e-15,
+      "contrast": {
+        "derivative_difference": [
+          4.3298697960381105e-15,
+          -8.187894806610529e-16
+        ],
+        "direction_requires_resolved_nonzero": true,
+        "direction_vector": [
+          0.869394407435363,
+          -0.6843848331381243
+        ],
+        "forecast_magnitude_error": 3.908659106628082e-15,
+        "forecast_parallel": 0.0,
+        "matching_component_bounds": [
+          3.37924133120282e-14,
+          7.369105325949477e-15
+        ],
+        "perpendicular": 2.034839711735957e-15,
+        "signed_parallel": 3.908659106628082e-15,
+        "status": "POINT_ONLY"
+      },
+      "cumulative_force": [
+        0.75,
+        0.75
+      ],
+      "duration": 0.75,
+      "finite_difference_diagnostic": {
+        "conservative_exact_trajectory_error_bound": 3.08,
+        "difference_of_secants": [
+          0.0,
+          0.0
+        ],
+        "dt": 0.01,
+        "point_error": [
+          -4.3298697960381105e-15,
+          8.187894806610529e-16
+        ],
+        "scope": "not a measurement uncertainty certificate"
+      },
+      "initial": [
+        0.8,
+        0.2,
+        1.0
+      ],
+      "instantaneous_approx_match_release": [
+        {
+          "difference": [
+            -1.5543122344752192e-15,
+            8.187894806610529e-16
+          ],
+          "hidden_difference": null,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            -1.5543122344752192e-15,
+            8.187894806610529e-16
+          ],
+          "hidden_difference": null,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            -1.2212453270876722e-15,
+            7.077671781985373e-16
+          ],
+          "hidden_difference": null,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            -9.992007221626409e-16,
+            6.106226635438361e-16
+          ],
+          "hidden_difference": null,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            -6.661338147750939e-16,
+            4.649058915617843e-16
+          ],
+          "hidden_difference": null,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            -3.3306690738754696e-16,
+            2.706168622523819e-16
+          ],
+          "hidden_difference": null,
+          "time": 1.0
+        }
+      ],
+      "instantaneous_exact_match_release": [
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 1.0
+        }
+      ],
+      "instantaneous_mismatch_sensitivity": {
+        "L_infinity": 30.0,
+        "analytical_bound_evaluations": [
+          1.5543122344752192e-15,
+          2.0981020594295123e-15,
+          3.121919577571434e-14,
+          2.8102624452391737e-12,
+          5.081073696745436e-09,
+          0.01661011818547192
+        ],
+        "initial_gap_point_only": 1.5543122344752192e-15
+      },
+      "manifest": {
+        "amplitudes": [
+          [
+            0.03,
+            -0.037321957153571346,
+            0.007321957153571347
+          ],
+          [
+            -0.04,
+            0.04980600956708531,
+            -0.009806009567085307
+          ]
+        ],
+        "base_force": 1.0,
+        "external_memory_rate": 1,
+        "initial": [
+          0.8,
+          0.2,
+          1.0
+        ],
+        "models": [
+          "objectiva",
+          "instantaneous",
+          "external_memory"
+        ],
+        "name": "nonpositive_discrepancy",
+        "parameters": {
+          "alpha": 8,
+          "beta": 1,
+          "delta": 8,
+          "eta": 1,
+          "gamma": 9
+        },
+        "pulse_duration": 0.25,
+        "release_schedule": [
+          0.0,
+          0.01,
+          0.1,
+          0.25,
+          0.5,
+          1.0
+        ],
+        "release_steps_per_unit": 1000,
+        "role": "SYNTHETIC_DESIGN_ONLY",
+        "steps_per_pulse": 2048
+      },
+      "manifest_sha256": "7ca9c28d1376223b03e4e83dc335113ee9ea7412ff7432c95a75a8e9ebcbe181",
+      "matching_abs_CE": [
+        1.5543122344752192e-15,
+        8.187894806610529e-16
+      ],
+      "min_force": [
+        0.9626780428464287,
+        0.96
+      ],
+      "name": "nonpositive_discrepancy",
+      "onsets": [
+        [
+          0.8759331045153906,
+          0.09447331054820268,
+          1.0
+        ],
+        [
+          0.8759331045153891,
+          0.0944733105482035,
+          1.0
+        ]
+      ],
+      "pulse_duration": 0.25,
+      "replays": {
+        "external_memory": {
+          "conditioned_release": [
+            {
+              "difference": [
+                -1.5543122344752192e-15,
+                8.187894806610529e-16
+              ],
+              "hidden_difference": -0.0001561961949811952,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -1.3466634327663485e-06,
+                1.058498643555228e-06
+              ],
+              "hidden_difference": -0.00015464730909175994,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -1.2485007179541263e-05,
+                9.706572075843245e-06
+              ],
+              "hidden_difference": -0.00014181674075741668,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -2.7516854539055835e-05,
+                2.11617117009677e-05
+              ],
+              "hidden_difference": -0.00012427075378984576,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -4.488249701295466e-05,
+                3.426385500007734e-05
+              ],
+              "hidden_difference": -0.00010308755670596081,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -6.140801816056918e-05,
+                4.683226953444697e-05
+              ],
+              "hidden_difference": -7.913296989203733e-05,
+              "time": 1.0
+            }
+          ],
+          "difference": -0.0001561961949811952,
+          "hidden": [
+            0.9292118381905965,
+            0.9290556419956153
+          ]
+        },
+        "objectiva": {
+          "conditioned_release": [
+            {
+              "difference": [
+                -1.5543122344752192e-15,
+                8.187894806610529e-16
+              ],
+              "hidden_difference": 0.0,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -1.5543122344752192e-15,
+                8.187894806610529e-16
+              ],
+              "hidden_difference": 0.0,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -1.2212453270876722e-15,
+                7.077671781985373e-16
+              ],
+              "hidden_difference": 0.0,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -9.992007221626409e-16,
+                6.106226635438361e-16
+              ],
+              "hidden_difference": 0.0,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -6.661338147750939e-16,
+                4.649058915617843e-16
+              ],
+              "hidden_difference": 0.0,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -3.3306690738754696e-16,
+                2.706168622523819e-16
+              ],
+              "hidden_difference": 0.0,
+              "time": 1.0
+            }
+          ],
+          "difference": 0.0,
+          "hidden": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "sampled_max_E_minus_C": [
+        -0.6000000000000001,
+        -0.6000000000000001
+      ]
+    },
+    {
+      "actual_coupled_release": [
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": 2.1094237467877974e-15,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": 2.1094237467877974e-15,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": 2.1094237467877974e-15,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": 2.1094237467877974e-15,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": 2.1094237467877974e-15,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": 2.1094237467877974e-15,
+          "time": 1.0
+        }
+      ],
+      "amplitudes": [
+        [
+          0.03,
+          -0.10283057726272406,
+          0.126034457333829,
+          -0.06558308773786443,
+          0.012379207666759484
+        ],
+        [
+          -0.04,
+          0.13833417009895216,
+          -0.1698561925577447,
+          0.08842643998190615,
+          -0.016904417523113606
+        ]
+      ],
+      "autonomous_rivals": {
+        "external_memory": {
+          "own_onsets": [
+            [
+              0.06330443838894478,
+              0.684573376566036,
+              0.5030448584563022
+            ],
+            [
+              0.06331112040649069,
+              0.6846483534469958,
+              0.5030661145498865
+            ]
+          ],
+          "own_release": [
+            {
+              "difference": [
+                6.6820175459031406e-06,
+                7.497688095980948e-05
+              ],
+              "hidden_difference": 2.1256093584276492e-05,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                6.192724874051758e-06,
+                7.278814521483046e-05
+              ],
+              "hidden_difference": 2.0309514300653753e-05,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                2.8660943957453666e-06,
+                5.550130767506545e-05
+              ],
+              "hidden_difference": 1.3081697778249968e-05,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                2.4457659739129944e-07,
+                3.473885109572805e-05
+              ],
+              "hidden_difference": 5.1132441636903e-06,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -6.133681593814555e-07,
+                1.5406435934783858e-05
+              ],
+              "hidden_difference": -1.2011246650067697e-06,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -1.675257878237888e-07,
+                3.2501423921083017e-06
+              ],
+              "hidden_difference": -3.5524192503744167e-06,
+              "time": 1.0
+            }
+          ]
+        },
+        "instantaneous": {
+          "own_onsets": [
+            [
+              0.25704315209193074,
+              0.49385917081545483,
+              0.75
+            ],
+            [
+              0.24148363345493215,
+              0.507514675889487,
+              0.75
+            ]
+          ],
+          "own_release": [
+            {
+              "difference": [
+                -0.015559518636998587,
+                0.013655505074032126
+              ],
+              "hidden_difference": null,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -0.016077616566775532,
+                0.014110159081409501
+              ],
+              "hidden_difference": null,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -0.02158500546117373,
+                0.018945872473645486
+              ],
+              "hidden_difference": null,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -0.03523085819080554,
+                0.03094425445916843
+              ],
+              "hidden_difference": null,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -0.07940079904977196,
+                0.06986060147258072
+              ],
+              "hidden_difference": null,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -0.3682370353142157,
+                0.3147454070442671
+              ],
+              "hidden_difference": null,
+              "time": 1.0
+            }
+          ]
+        }
+      },
+      "base_force": 1.0,
+      "coarse_fine_max_difference": 2.0539125955565396e-15,
+      "contrast": {
+        "derivative_difference": [
+          -2.6645352591003757e-15,
+          -4.218847493575595e-15
+        ],
+        "direction_requires_resolved_nonzero": true,
+        "direction_vector": [
+          1.4999999999999916,
+          -2.0
+        ],
+        "forecast_magnitude_error": -8.770761894538704e-15,
+        "forecast_parallel": 1.0547118733938967e-14,
+        "matching_component_bounds": [
+          6.605826996519681e-14,
+          0.0
+        ],
+        "perpendicular": -4.662936703425653e-15,
+        "signed_parallel": 1.7763568394002627e-15,
+        "status": "POINT_ONLY"
+      },
+      "cumulative_force": [
+        1.25,
+        1.25
+      ],
+      "duration": 1.25,
+      "finite_difference_diagnostic": {
+        "conservative_exact_trajectory_error_bound": 3.08,
+        "difference_of_secants": [
+          0.0,
+          0.0
+        ],
+        "dt": 0.01,
+        "point_error": [
+          2.6645352591003757e-15,
+          4.218847493575595e-15
+        ],
+        "scope": "not a measurement uncertainty certificate"
+      },
+      "initial": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "instantaneous_approx_match_release": [
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            3.885780586188048e-15,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 1.0
+        }
+      ],
+      "instantaneous_exact_match_release": [
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.0
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.01
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.1
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.25
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 0.5
+        },
+        {
+          "difference": [
+            0.0,
+            0.0
+          ],
+          "hidden_difference": null,
+          "time": 1.0
+        }
+      ],
+      "instantaneous_mismatch_sensitivity": {
+        "L_infinity": 30.0,
+        "analytical_bound_evaluations": [
+          3.885780586188048e-15,
+          5.245255148573781e-15,
+          7.804798943928586e-14,
+          7.0256561130979344e-12,
+          1.2702684241863591e-08,
+          0.0415252954636798
+        ],
+        "initial_gap_point_only": 3.885780586188048e-15
+      },
+      "manifest": {
+        "amplitudes": [
+          [
+            0.03,
+            -0.10283057726272406,
+            0.126034457333829,
+            -0.06558308773786443,
+            0.012379207666759484
+          ],
+          [
+            -0.04,
+            0.13833417009895216,
+            -0.1698561925577447,
+            0.08842643998190615,
+            -0.016904417523113606
+          ]
+        ],
+        "base_force": 1.0,
+        "external_memory_rate": 1,
+        "initial": [
+          0.25,
+          0.5,
+          0.75
+        ],
+        "models": [
+          "objectiva",
+          "instantaneous",
+          "external_memory"
+        ],
+        "name": "equal_weighted_discrepancy",
+        "parameters": {
+          "alpha": 8,
+          "beta": 1,
+          "delta": 8,
+          "eta": 1,
+          "gamma": 9
+        },
+        "pulse_duration": 0.25,
+        "release_schedule": [
+          0.0,
+          0.01,
+          0.1,
+          0.25,
+          0.5,
+          1.0
+        ],
+        "release_steps_per_unit": 1000,
+        "role": "SYNTHETIC_DESIGN_ONLY",
+        "steps_per_pulse": 2048
+      },
+      "manifest_sha256": "2e0f3b070b02b282697ecab946d6e1f0e7478d3819904ace83176638aae38930",
+      "matching_abs_CE": [
+        3.885780586188048e-15,
+        0.0
+      ],
+      "min_force": [
+        0.897169422737276,
+        0.8301438074422554
+      ],
+      "name": "equal_weighted_discrepancy",
+      "onsets": [
+        [
+          0.2499999999999979,
+          0.49999999999999944,
+          0.7499999999999974
+        ],
+        [
+          0.2500000000000018,
+          0.49999999999999944,
+          0.7499999999999996
+        ]
+      ],
+      "pulse_duration": 0.25,
+      "replays": {
+        "external_memory": {
+          "conditioned_release": [
+            {
+              "difference": [
+                3.885780586188048e-15,
+                0.0
+              ],
+              "hidden_difference": -8.949450541528847e-06,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                -1.3359813089142136e-07,
+                1.7719652456449353e-07
+              ],
+              "hidden_difference": -8.861288031902781e-06,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                -1.2604749380362712e-06,
+                1.6092701483616523e-06
+              ],
+              "hidden_difference": -8.178517135304375e-06,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                -2.7041685349005196e-06,
+                3.3522881789371795e-06
+              ],
+              "hidden_difference": -7.397041431267404e-06,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                -3.624562829387945e-06,
+                4.674031928386668e-06
+              ],
+              "hidden_difference": -6.687121335224866e-06,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                -1.9161621331587053e-06,
+                3.838016884638584e-06
+              ],
+              "hidden_difference": -5.804132810816043e-06,
+              "time": 1.0
+            }
+          ],
+          "difference": -8.949450541528847e-06,
+          "hidden": [
+            0.5716302190960272,
+            0.5716212696454857
+          ]
+        },
+        "objectiva": {
+          "conditioned_release": [
+            {
+              "difference": [
+                3.885780586188048e-15,
+                0.0
+              ],
+              "hidden_difference": 4.218847493575595e-15,
+              "time": 0.0
+            },
+            {
+              "difference": [
+                3.885780586188048e-15,
+                0.0
+              ],
+              "hidden_difference": 4.218847493575595e-15,
+              "time": 0.01
+            },
+            {
+              "difference": [
+                3.885780586188048e-15,
+                0.0
+              ],
+              "hidden_difference": 4.218847493575595e-15,
+              "time": 0.1
+            },
+            {
+              "difference": [
+                3.885780586188048e-15,
+                0.0
+              ],
+              "hidden_difference": 4.218847493575595e-15,
+              "time": 0.25
+            },
+            {
+              "difference": [
+                3.885780586188048e-15,
+                0.0
+              ],
+              "hidden_difference": 4.218847493575595e-15,
+              "time": 0.5
+            },
+            {
+              "difference": [
+                3.885780586188048e-15,
+                0.0
+              ],
+              "hidden_difference": 4.218847493575595e-15,
+              "time": 1.0
+            }
+          ],
+          "difference": 4.218847493575595e-15,
+          "hidden": [
+            0.7499999999999973,
+            0.7500000000000016
+          ]
+        }
+      },
+      "sampled_max_E_minus_C": [
+        0.2547384753458243,
+        0.2543548224720501
+      ]
+    }
+  ],
+  "float32_certified": false,
+  "formal_existence_verified": false,
+  "local_controllability": {
+    "augmented_controllability_det": "-1125/256",
+    "controllability_det": "75/128",
+    "qualification": "exact rational arithmetic; nonlinear endpoint argument not Lean verified",
+    "state_matrix_det": "15/2"
+  },
+  "mode": "DESIGN_ONLY",
+  "new_method_adopted": false,
+  "params": {
+    "alpha": 8,
+    "beta": 1,
+    "delta": 8,
+    "eta": 1,
+    "gamma": 9
+  },
+  "population_estimand_changed": false,
+  "schema": "claim005-ambiture-v1",
+  "source_sha256": {
+    "experiments/claim005_ambiture.py": "e113914deb80240f9bb9d03410a50e04e256d88d62db833c10d4eddc251827e2",
+    "objectiva/dynamics.py": "e3916d1351572575f7d406e9ce1e3405cd33fd8d0266ca8a647ab8eef0e85a98"
+  },
+  "status": "POWER_NOT_ESTABLISHED",
+  "timing_kernel_control": {
+    "early_loss": 0.0062942858958259535,
+    "late_loss": 0.04650883158696593,
+    "late_over_early": 7.3890560989306495,
+    "scope": "prescribed discrepancy, not ODE trajectory"
+  }
+}
