@@ -244,3 +244,12 @@ population support, finite-precision and measurement coverage, actual
 noise and joint power remain outstanding. R36-07 stays open. No
 alternative method adopted, sample registered, empirical collection
 authorized or claim promoted. Independent examination required.
+
+2026-12-28 — Step 6.7f corrective amendment (PR #321):
+[Astra:S6.7f-01/02](../docs/STEP6_CLAIM005_REFINEMENT.md#6-corrective-amendment-after-astras-examination).
+Report outward excess from returned interval endpoints and preserve the
+exact supplied step in both enclosure calculations. Initial report
+preserved; all six conditional ruler intervals and feasibility
+conclusions unchanged. Claude:R38-03 withdraws the per-block support
+proposal; R38-04 alternatives remain unadopted. No empirical execution
+or promotion. R36-07 remains open and collection locked.

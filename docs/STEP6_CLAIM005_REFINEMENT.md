@@ -247,3 +247,53 @@ alternative inferential design, freeze all assignment and fit identities,
 jointly evaluate all gates and cost, and seek the author's separate
 authorization. No sample allocation follows from this examination.
 CLAIM-005 remains PROPOSED. The collection lock is unchanged.
+
+## 6. Corrective amendment after Astra's examination
+
+The initial PR #321 revision `b0b5029bf2c3c46c79251778ad7487782e7044ec`
+was reproduced by all independent seats; Astra requested two blocking
+numerical corrections. Both original counterexamples fail against that
+revision and pass against this amendment, using exact rational log
+bounds rather than comparisons to rounded library logarithms.
+
+- **Astra:S6.7f-01 — outward-rounded excess.** The true extrema lie
+  between the outward interval and the appropriate sampled witnesses.
+  Compute the lower excess certificate as an outward upper bound of
+  max(0, witness_upper - returned_lower), and the upper certificate as
+  an outward upper bound of max(0, returned_upper - witness_lower).
+  The returned binary64 endpoints are converted back into exact
+  rationals before these differences. This includes final endpoint
+  rounding. For a fixed 0-to-1 ruler, raw points 0.5 and 0.25, coefficients
+  +1,-1 and dt=1, both excess certificates now enclose the corresponding
+  errors relative to log(2).
+- **Astra:S6.7f-02 — exact common time step.** Pass the original accepted
+  int/float time step to the paired enclosure, not a float conversion
+  of its rational representation. Both calculations now divide by
+  the same exact value. Regression checks the reported dt=2^53+1
+  counterexample with raw intervals [0.5,0.51] and [0.25,0.25], also
+  examining the opposite sign and dt=2^53+3.
+
+The [initial report](../experiments/claim005_refinement_initial_report.json)
+is preserved byte-for-byte (SHA-256
+`9d104b7bd29862286c76cfa30310240ac1f366fd19d8a92896434ee222314e7e`).
+The [corrected report](../experiments/claim005_refinement_report.json)
+has SHA-256
+`a350d1e78e64f5b96330f5665fa01690636bf28bcb1bc26d5600bcbb8906aa98`.
+All six synthetic ruler intervals are identical; eleven of twelve
+excess fields increased by the required rounding allowance. The
+remaining report data are identical apart from the amended source
+and report identities. The regression enforces this comparison.
+
+Claude:R38-03 withdraws the per-block predictable-support proposal:
+a block-specific cap conditioned on prepared weights would require a
+corresponding conditional-mean restriction, not merely the present
+population-mean null. No such estimand change is adopted. Claude:R38-04
+identifies possible future directions: a substantially larger block
+budget; a separately reviewed different estimand; a separately
+reviewed instrument change; or recording the present design as not
+practically examinable while leaving the claim proposed. These require
+the author's decision and are not selected by this numerical amendment.
+Astra's archive reconstruction and prospective preparation verification
+obligations remain outstanding. R36-07 remains unresolved, no sample
+size or alternative test is adopted, and collection remains locked.
+Renewed independent examination and CI are required.

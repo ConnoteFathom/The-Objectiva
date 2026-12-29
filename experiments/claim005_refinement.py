@@ -49,7 +49,8 @@ def tight_ruler(raw,box,coefficients,*,floor,dt,subdivisions=32):
     second-derivative remainder. Sampling the curve supplies witnessed
     inner extrema bounds, not a proof that extrema are at the samples.
     """
-    dt=s._fraction(dt)
+    input_dt=dt
+    dt=s._fraction(input_dt)
     if dt<=0 or not 0<floor<1 or type(subdivisions) is not int or not 1<=subdivisions<=256:
         raise ValueError("invalid ruler design")
     if not raw or not set(coefficients)<=set(raw):
@@ -75,15 +76,19 @@ def tight_ruler(raw,box,coefficients,*,floor,dt,subdivisions=32):
         witness_hi.append(_fixed_bound(high,coeff,x)[0])
     l,u=min(outer_lo)/dt,max(outer_hi)/dt
     # Previous helper is another valid enclosure; intersection cannot
-    # enlarge it. Its cap is fixed for reproducibility, not tuning.
-    old=s.joint_log_contrast(raw,box,coeff,floor=floor,dt=float(dt),subdivisions=8)
+    # enlarge it provided both paths use the same exact time step.
+    # Keep the supplied int/float instead of coercing an exact int to float.
+    old=s.joint_log_contrast(raw,box,coeff,floor=floor,dt=input_dt,subdivisions=8)
     l=max(l,s._fraction(old.lo));u=min(u,s._fraction(old.hi))
     lo_w=min(witness_lo)/dt;hi_w=max(witness_hi)/dt
     if l>u:raise ArithmeticError("inconsistent independent enclosures")
     enclosure=s._out(l,u)
+    # The reported excess must bound the excess of the returned binary64
+    # interval, including its final outward rounding.
+    returned_lo,returned_hi=Q(enclosure.lo),Q(enclosure.hi)
     return {"interval":enclosure,
-            "lower_excess_upper_bound":s._out(0,max(Q(0),lo_w-l)).hi,
-            "upper_excess_upper_bound":s._out(0,max(Q(0),u-hi_w)).hi,
+            "lower_excess_upper_bound":s._out(0,max(Q(0),lo_w-returned_lo)).hi,
+            "upper_excess_upper_bound":s._out(0,max(Q(0),returned_hi-hi_w)).hi,
             "subdivisions":subdivisions,"coverage":None}
 
 

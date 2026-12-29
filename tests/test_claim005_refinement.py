@@ -5,6 +5,7 @@ from fractions import Fraction as Q
 from itertools import product
 from math import comb
 import copy
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -95,6 +96,36 @@ class RulerTests(unittest.TestCase):
         with self.assertRaises(ValueError):r.tight_ruler({"a":point(.01),"b":point(.6)},box,c,floor=.05,dt=.01)
 
 
+    def test_fixed_ruler_excess_includes_outward_binary64_rounding(self):
+        # Astra:S6.7f-01: exact contrast log(2). Compare certificates
+        # to rational bounds on the actual log, not to rounded math.log.
+        box=s.AffineBox(point(0.),point(1.))
+        raw={"a":point(.5),"b":point(.25)}
+        c={"a":Q(1),"b":Q(-1)}
+        result=r.tight_ruler(raw,box,c,floor=.05,dt=1)
+        iv=result["interval"]
+        l,u=s.log_bounds(Q(2))
+        self.assertLessEqual(Q(iv.lo),l)
+        self.assertLessEqual(u,Q(iv.hi))
+        self.assertGreaterEqual(Q(result["lower_excess_upper_bound"]),u-Q(iv.lo))
+        self.assertGreaterEqual(Q(result["upper_excess_upper_bound"]),Q(iv.hi)-l)
+
+    def test_intersection_preserves_exact_integer_time_step(self):
+        # Astra:S6.7f-02: an accepted integer is not necessarily
+        # exactly representable in binary64. Test both contrast signs.
+        box=s.AffineBox(point(0.),point(1.))
+        raw={"a":q.Interval(.5,.51),"b":point(.25)}
+        for dt in (2**53+1,2**53+3):
+            for sign in (1,-1):
+                c={"a":Q(sign),"b":Q(-sign)}
+                iv=r.tight_ruler(raw,box,c,floor=.05,dt=dt)["interval"]
+                for x in (.5,.51):
+                    l,u=s.log_bounds(Q(x)/Q(.25))
+                    if sign==-1:l,u=-u,-l
+                    self.assertLessEqual(Q(iv.lo),l/dt)
+                    self.assertLessEqual(u/dt,Q(iv.hi))
+
+
 class ProvenanceTests(unittest.TestCase):
     def test_complete_sampling_frame_bound(self):
         draw=o.PreparationDraw("draw:0",("calibration:0","calibration:0"),
@@ -167,6 +198,27 @@ class ProductTests(unittest.TestCase):
                    for null,tail in ((-.05,"above"),(.05,"below"))):
                 mass+=comb(n,k)
         self.assertEqual(int(fixture["accepted_binomial_mass_numerator"]),mass)
+
+    def test_initial_report_preserved_and_correction_narrow(self):
+        path=Path(r.__file__).with_name("claim005_refinement_initial_report.json")
+        data=path.read_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(),
+                         "9d104b7bd29862286c76cfa30310240ac1f366fd19d8a92896434ee222314e7e")
+        initial=json.loads(data)
+        corrected=json.loads(path.with_name("claim005_refinement_report.json").read_text())
+        # No change to the conditional intervals, power calculations,
+        # feasibility conclusions, or other bound inputs.
+        for old,new in zip(initial["conditional_ruler"],corrected["conditional_ruler"],strict=True):
+            for key in ("lower_excess_upper_bound","upper_excess_upper_bound"):
+                self.assertGreaterEqual(new["new"][key],old["new"][key])
+                new["new"][key]=old["new"][key]
+        self.assertEqual(set(initial["source_sha256"]),set(corrected["source_sha256"]))
+        for key in initial["source_sha256"]:
+            if key!="claim005_refinement.py":
+                self.assertEqual(initial["source_sha256"][key],corrected["source_sha256"][key])
+        corrected["source_sha256"]=initial["source_sha256"]
+        corrected["sha256"]=initial["sha256"]
+        self.assertEqual(initial,corrected)
 
     def test_report_replay_and_scope(self):
         report=json.loads(Path(r.__file__).with_name("claim005_refinement_report.json").read_text())
