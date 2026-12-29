@@ -208,5 +208,7 @@ the intervals were already valid, which is why the six report intervals are iden
 They were still real soundness defects in a helper that claims exactness, and catching
 them was right.
 
+**CI.** All green on 6927418. Lean CORE_PASS is run 52422038957 (2,052 / 1,139 / 1,066, unchanged).
+
 **Disposition.** No blockers. R36-07 remains open, the R38-04 options remain the author's
-decision, CLAIM-005 remains PROPOSED, and collection remains locked. CI is recorded below.
+decision, CLAIM-005 remains PROPOSED, and collection remains locked.
