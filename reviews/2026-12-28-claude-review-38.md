@@ -168,3 +168,45 @@ No blockers. R37-02 is resolved. R37-03 and R37-04 are addressed as candidates a
 adopted, which is correct. R37-05's per-block form is withdrawn (R38-03). R36-07 remains
 open, and R38-04 lists the options for the author. CLAIM-005 remains PROPOSED, and
 collection remains locked.
+
+---
+
+## Addendum: corrective revision 6927418 (2026-12-28 ET)
+
+Revision `69274182ac7dbe12b23aa22125025d0b86c4353d` answers astra:S6.7f-01 and
+astra:S6.7f-02, records my R38-03 withdrawal, and leaves the R38-04 options to the
+author.
+
+**Reproduction.**
+
+- All 72 focused tests pass.
+- The corrected report reproduces exactly (SHA-256 `a350d1e7…aa98`).
+- The preserved initial report is byte-identical to b0b5029's (`9d104b7b…4e7e`).
+- The code diff is limited to `tight_ruler`.
+- All six ruler intervals in the report are unchanged. Only the excess certificates moved,
+  and only in their last digits.
+
+**Both of Astra's counterexamples, checked independently.** I used 80-digit decimal
+logarithms, not the repository's own log routine. Each "contained" check tests the true
+value at every combination of raw endpoints.
+
+| Case | b0b5029 | 6927418 |
+| --- | --- | --- |
+| S6.7f-01: ruler 0 to 1, raw 0.5 and 0.25, dt = 1, true value log 2 | Interval contains log 2, but the excess certificates (about 1e-32) are below the actual gaps (2.3e-17 below, 8.8e-17 above) | Both certificates cover the gaps |
+| S6.7f-02: dt = 2^53 + 1, raw [0.5, 0.51] and [0.25, 0.25], both signs | Interval misses the true value | Contained |
+| dt = 2^53 + 3, same raw values, both signs | Contained | Contained |
+
+Both fixes are correct:
+
+- The certificates now run from the returned binary64 endpoints, so they include the final
+  outward rounding.
+- The old enclosure is now divided by the same exact dt as the new one, so the
+  intersection is sound.
+
+Neither defect touched the registered setting. At dt = 0.01, float(dt) is unchanged, and
+the intervals were already valid, which is why the six report intervals are identical.
+They were still real soundness defects in a helper that claims exactness, and catching
+them was right.
+
+**Disposition.** No blockers. R36-07 remains open, the R38-04 options remain the author's
+decision, CLAIM-005 remains PROPOSED, and collection remains locked. CI is recorded below.
