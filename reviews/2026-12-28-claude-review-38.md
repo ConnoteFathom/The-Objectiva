@@ -28,7 +28,7 @@ it is a decision for the author.
   (SHA-256 `9d104b7b…4e7e`).
 - The diff against `1f42bc9` adds the refinement document, code, report, checks and tests,
   one CI line and a CLAIM-005 note. It changes no earlier file.
-- CI is recorded at the end of this review.
+- CI on b0b5029 is all green. Lean CORE_PASS is run 52417688280 (2,052 / 1,139 / 1,066, unchanged).
 
 ## R38-01 Shared-ruler enclosure: R37-02 resolved
 
