@@ -265,3 +265,16 @@ is scoped to that encoder. Original decoder preserved. Actual support,
 float32 certification, representational capacity, measurement coverage
 and power remain unestablished; R36-07 stays open. No method adoption,
 empirical n, collection or promotion. Independent examination required.
+
+2026-12-29 — Step 6.7g accepted (PRs #324 and #323); accepted main
+`9714c434f6020d80d8891500e03dfbdbf4764c65`.
+[Step 6.7h feedback controls and joint prediction design](../docs/STEP6_CLAIM005_FEEDBACK_CONTROLS.md)
+preserves Astra:S6.7g-03–05: positive-force and kick-dependent
+destinations, generic smooth-feedback fold slowing, and computed-floor
+correspondence. Preserves linked per-draw threshold, root, kick, branch
+and high-force relations, with revised Claude:R40-03/04 feasibility
+and capacity qualifications. Toy rivals and numerical examples are
+not empirical evidence or complete forecasts. No gate weakened,
+sample size registered, method adopted or architecture selected.
+R36-07 remains open; POINT_ONLY and execution lock intact.
+Independent examination and maintainer acceptance required.
