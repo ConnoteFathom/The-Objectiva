@@ -253,3 +253,15 @@ preserved; all six conditional ruler intervals and feasibility
 conclusions unchanged. Claude:R38-03 withdraws the per-block support
 proposal; R38-04 alternatives remain unadopted. No empirical execution
 or promotion. R36-07 remains open and collection locked.
+
+2026-12-29 — Step 6.7f accepted (PRs #322 and #321); accepted main
+`96bd082189d676020286995c16bd447ee6599bde`.
+[Step 6.7g architecture design](../docs/STEP6_CLAIM005_BOUNDED_ARCHITECTURE.md)
+examines uniform real-arithmetic frozen-feature Gram and projected
+nonlinear caps, exact CE mechanics and artificial force, geometry and
+feedback controls (R39-03–05, Astra:S6.7g-01/02). The population
+mean estimand and tolerances are unchanged; inference on one encoder
+is scoped to that encoder. Original decoder preserved. Actual support,
+float32 certification, representational capacity, measurement coverage
+and power remain unestablished; R36-07 stays open. No method adoption,
+empirical n, collection or promotion. Independent examination required.
