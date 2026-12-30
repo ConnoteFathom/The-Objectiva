@@ -146,3 +146,16 @@ candidate if it is adopted, plus an anchor-scatter budget. Adopting either the p
 candidate remains Connor's decision.
 
 R36-07 remains OPEN. CLAIM-005 remains PROPOSED, and collection remains locked.
+
+## CI
+
+All three workflows passed on both revisions (Checks, Rendered claim links and Lean
+verification).
+
+| Revision | Lean run | Result |
+| --- | --- | --- |
+| `82284b3` | 52668025502 | CORE_PASS |
+| `efde426` | 52668462365 | CORE_PASS |
+
+Both Lean runs had 2,052 environment constants; 1,139 source theorems PASS and 1,066 @proves
+PASS, with 5 EXTERNAL_NOT_RUN as before.
