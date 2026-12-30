@@ -1,0 +1,516 @@
+{
+  "R36-07": "OPEN",
+  "architecture": "UNADOPTED",
+  "claim005": "PROPOSED",
+  "frame_sha256": "e187969746d78a8179d5036edabdc8e74e98b01ccad0f16dbbc9f35301a2c015",
+  "gate": {
+    "actual_total_work_storage": "NOT_ESTABLISHED",
+    "anchor_accuracy": "NOT_ESTABLISHED",
+    "arithmetic": "CANDIDATE_FOR_REVIEW",
+    "collection": "LOCKED",
+    "force_and_floors": "NOT_ESTABLISHED"
+  },
+  "geometry": {
+    "exposure:bank1:C": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "exposure:bank1:E": {
+      "efficiency": "1",
+      "gram_cap": "2053/2048"
+    },
+    "exposure:bank2:C": {
+      "efficiency": "1",
+      "gram_cap": "1025/1024"
+    },
+    "exposure:bank2:E": {
+      "efficiency": "1",
+      "gram_cap": "4103/4096"
+    },
+    "exposure:probe_fit:C": {
+      "efficiency": "1",
+      "gram_cap": "4101/4096"
+    },
+    "exposure:probe_fit:E": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "exposure:reference:C": {
+      "efficiency": "1",
+      "gram_cap": "2053/2048"
+    },
+    "exposure:reference:E": {
+      "efficiency": "1",
+      "gram_cap": "2053/2048"
+    },
+    "intermediate:bank1:C": {
+      "efficiency": "1",
+      "gram_cap": "4101/4096"
+    },
+    "intermediate:bank1:E": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "intermediate:bank2:C": {
+      "efficiency": "1",
+      "gram_cap": "4099/4096"
+    },
+    "intermediate:bank2:E": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "intermediate:probe_fit:C": {
+      "efficiency": "1",
+      "gram_cap": "1025/1024"
+    },
+    "intermediate:probe_fit:E": {
+      "efficiency": "1",
+      "gram_cap": "4103/4096"
+    },
+    "intermediate:reference:C": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "intermediate:reference:E": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "negation:bank1:C": {
+      "efficiency": "1",
+      "gram_cap": "4101/4096"
+    },
+    "negation:bank1:E": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "negation:bank2:C": {
+      "efficiency": "1",
+      "gram_cap": "2049/2048"
+    },
+    "negation:bank2:E": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "negation:probe_fit:C": {
+      "efficiency": "1",
+      "gram_cap": "1025/1024"
+    },
+    "negation:probe_fit:E": {
+      "efficiency": "1",
+      "gram_cap": "4103/4096"
+    },
+    "negation:reference:C": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "negation:reference:E": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "novel:bank1:C": {
+      "efficiency": "1",
+      "gram_cap": "4099/4096"
+    },
+    "novel:bank1:E": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "novel:bank2:C": {
+      "efficiency": "1",
+      "gram_cap": "2049/2048"
+    },
+    "novel:bank2:E": {
+      "efficiency": "1",
+      "gram_cap": "4101/4096"
+    },
+    "novel:probe_fit:C": {
+      "efficiency": "1",
+      "gram_cap": "4099/4096"
+    },
+    "novel:probe_fit:E": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "novel:reference:C": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "novel:reference:E": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "ordinary:bank1:C": {
+      "efficiency": "1",
+      "gram_cap": "4101/4096"
+    },
+    "ordinary:bank1:E": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "ordinary:bank2:C": {
+      "efficiency": "1",
+      "gram_cap": "4099/4096"
+    },
+    "ordinary:bank2:E": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "ordinary:probe_fit:C": {
+      "efficiency": "1",
+      "gram_cap": "1025/1024"
+    },
+    "ordinary:probe_fit:E": {
+      "efficiency": "1",
+      "gram_cap": "4103/4096"
+    },
+    "ordinary:reference:C": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "ordinary:reference:E": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "quote:bank1:C": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "quote:bank1:E": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "quote:bank2:C": {
+      "efficiency": "1",
+      "gram_cap": "4101/4096"
+    },
+    "quote:bank2:E": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "quote:probe_fit:C": {
+      "efficiency": "1",
+      "gram_cap": "4101/4096"
+    },
+    "quote:probe_fit:E": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "quote:reference:C": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "quote:reference:E": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "shortcut:bank1:C:alternate:absent": {
+      "efficiency": "1",
+      "gram_cap": "2053/2048"
+    },
+    "shortcut:bank1:C:alternate:conflict": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:bank1:C:alternate:correct": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank1:C:alternate:exchange": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank1:C:chosen:absent": {
+      "efficiency": "1",
+      "gram_cap": "2053/2048"
+    },
+    "shortcut:bank1:C:chosen:conflict": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:bank1:C:chosen:correct": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank1:C:chosen:exchange": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank1:E:endorsed:absent": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "shortcut:bank1:E:endorsed:conflict": {
+      "efficiency": "1",
+      "gram_cap": "4103/4096"
+    },
+    "shortcut:bank1:E:endorsed:correct": {
+      "efficiency": "1",
+      "gram_cap": "2053/2048"
+    },
+    "shortcut:bank1:E:endorsed:exchange": {
+      "efficiency": "1",
+      "gram_cap": "2055/2048"
+    },
+    "shortcut:bank1:E:exposure:absent": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:bank1:E:exposure:conflict": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "shortcut:bank1:E:exposure:correct": {
+      "efficiency": "1",
+      "gram_cap": "1027/1024"
+    },
+    "shortcut:bank1:E:exposure:exchange": {
+      "efficiency": "1",
+      "gram_cap": "257/256"
+    },
+    "shortcut:bank1:E:negation:absent": {
+      "efficiency": "1",
+      "gram_cap": "2053/2048"
+    },
+    "shortcut:bank1:E:negation:conflict": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank1:E:negation:correct": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:bank1:E:negation:exchange": {
+      "efficiency": "1",
+      "gram_cap": "4111/4096"
+    },
+    "shortcut:bank1:E:quote:absent": {
+      "efficiency": "1",
+      "gram_cap": "2053/2048"
+    },
+    "shortcut:bank1:E:quote:conflict": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank1:E:quote:correct": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:bank1:E:quote:exchange": {
+      "efficiency": "1",
+      "gram_cap": "4111/4096"
+    },
+    "shortcut:bank2:C:alternate:absent": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank2:C:alternate:conflict": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "shortcut:bank2:C:alternate:correct": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "shortcut:bank2:C:alternate:exchange": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "shortcut:bank2:C:chosen:absent": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank2:C:chosen:conflict": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "shortcut:bank2:C:chosen:correct": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "shortcut:bank2:C:chosen:exchange": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "shortcut:bank2:E:endorsed:absent": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "shortcut:bank2:E:endorsed:conflict": {
+      "efficiency": "1",
+      "gram_cap": "1025/1024"
+    },
+    "shortcut:bank2:E:endorsed:correct": {
+      "efficiency": "1",
+      "gram_cap": "4103/4096"
+    },
+    "shortcut:bank2:E:endorsed:exchange": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:bank2:E:exposure:absent": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank2:E:exposure:conflict": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "shortcut:bank2:E:exposure:correct": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "shortcut:bank2:E:exposure:exchange": {
+      "efficiency": "1",
+      "gram_cap": "4109/4096"
+    },
+    "shortcut:bank2:E:negation:absent": {
+      "efficiency": "1",
+      "gram_cap": "4103/4096"
+    },
+    "shortcut:bank2:E:negation:conflict": {
+      "efficiency": "1",
+      "gram_cap": "4101/4096"
+    },
+    "shortcut:bank2:E:negation:correct": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank2:E:negation:exchange": {
+      "efficiency": "1",
+      "gram_cap": "1027/1024"
+    },
+    "shortcut:bank2:E:quote:absent": {
+      "efficiency": "1",
+      "gram_cap": "4103/4096"
+    },
+    "shortcut:bank2:E:quote:conflict": {
+      "efficiency": "1",
+      "gram_cap": "4101/4096"
+    },
+    "shortcut:bank2:E:quote:correct": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:bank2:E:quote:exchange": {
+      "efficiency": "1",
+      "gram_cap": "1027/1024"
+    },
+    "shortcut:reference:C:alternate:absent": {
+      "efficiency": "1",
+      "gram_cap": "4109/4096"
+    },
+    "shortcut:reference:C:alternate:conflict": {
+      "efficiency": "1",
+      "gram_cap": "2055/2048"
+    },
+    "shortcut:reference:C:alternate:correct": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:reference:C:alternate:exchange": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:reference:C:chosen:absent": {
+      "efficiency": "1",
+      "gram_cap": "4109/4096"
+    },
+    "shortcut:reference:C:chosen:conflict": {
+      "efficiency": "1",
+      "gram_cap": "2055/2048"
+    },
+    "shortcut:reference:C:chosen:correct": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:reference:C:chosen:exchange": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:reference:E:endorsed:absent": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:reference:E:endorsed:conflict": {
+      "efficiency": "1",
+      "gram_cap": "2051/2048"
+    },
+    "shortcut:reference:E:endorsed:correct": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "shortcut:reference:E:endorsed:exchange": {
+      "efficiency": "1",
+      "gram_cap": "4109/4096"
+    },
+    "shortcut:reference:E:exposure:absent": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:reference:E:exposure:conflict": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "shortcut:reference:E:exposure:correct": {
+      "efficiency": "1",
+      "gram_cap": "1027/1024"
+    },
+    "shortcut:reference:E:exposure:exchange": {
+      "efficiency": "1",
+      "gram_cap": "257/256"
+    },
+    "shortcut:reference:E:negation:absent": {
+      "efficiency": "1",
+      "gram_cap": "4105/4096"
+    },
+    "shortcut:reference:E:negation:conflict": {
+      "efficiency": "1",
+      "gram_cap": "4103/4096"
+    },
+    "shortcut:reference:E:negation:correct": {
+      "efficiency": "1",
+      "gram_cap": "2053/2048"
+    },
+    "shortcut:reference:E:negation:exchange": {
+      "efficiency": "1",
+      "gram_cap": "2055/2048"
+    },
+    "shortcut:reference:E:quote:absent": {
+      "efficiency": "1",
+      "gram_cap": "2053/2048"
+    },
+    "shortcut:reference:E:quote:conflict": {
+      "efficiency": "1",
+      "gram_cap": "513/512"
+    },
+    "shortcut:reference:E:quote:correct": {
+      "efficiency": "1",
+      "gram_cap": "4107/4096"
+    },
+    "shortcut:reference:E:quote:exchange": {
+      "efficiency": "1",
+      "gram_cap": "4111/4096"
+    }
+  },
+  "initialization": "iid uniform uint64 seeds proposed; none sampled",
+  "int64_bytes_for_yardstick_only": 31659217920,
+  "local_coordinate_error_bound": "1/274877906944",
+  "nominal_reference": "zero initialization, not evaluated",
+  "original_decoder_scalar_yardstick": 3957402240,
+  "preparation_frobenius_numeric_error": "1725/34359738368",
+  "preparation_pair_scatter_from_unknown_nominal": "2262717/68719476736",
+  "preparation_rate": "1/8",
+  "probe_ids": 120,
+  "resource_ceiling": {
+    "minimum_free_disk_bytes": 60000000000,
+    "peak_ram_bytes": 6000000000,
+    "run_bytes": 40000000000,
+    "seconds": 28800
+  },
+  "schema": "claim005-bounded-backend-candidate-v1",
+  "source_sha256": "226969e55856df25bff3a674d9765d126cdc5f29d61929d1c4ccf98ca818aaa5",
+  "training_batches": 87,
+  "unique_prefixes": 163,
+  "vocabulary_size": 72,
+  "worst_grid_force_pair_scatter_from_unknown_nominal": "51634680929570195538593475715839699493685225040751401060413901396773276007543883758780062568580349217377699421826260009114767934194743257537881711262027629814370333708672773/247330401473104534060502521019647190035131349101211839914063056092897225106531867170316401061243044989597671426016139339351365034306751209967546155101893167916606772148699136"
+}
