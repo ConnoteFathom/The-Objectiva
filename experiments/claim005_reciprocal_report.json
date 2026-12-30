@@ -1,0 +1,570 @@
+{
+  "accumulator_limit": {
+    "K": 2.182857900567831,
+    "absolute_residuals": [
+      5.53722444916564e-05,
+      0.0009253066272552398,
+      6.304134000197472e-05,
+      1.1559729381948355e-05,
+      0.0006045776673600379,
+      1.250005026672423e-07
+    ],
+    "calibration_indices": [
+      0,
+      1
+    ],
+    "fixture_order": [
+      "matched_0.15",
+      "matched_0.25",
+      "matched_0.35",
+      "matched_0.40",
+      "nonpositive_discrepancy",
+      "equal_weighted_discrepancy"
+    ],
+    "held_out_indices": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "negative_exposure_integrals": [
+      0.00013901497769276783,
+      0.004051620269556132,
+      0.0010995187537731308,
+      0.0003011563027341568,
+      -0.00027696611272899076,
+      5.726461024035197e-08
+    ],
+    "predictions": [
+      0.00030344994235391903,
+      0.008844111315501368,
+      0.0024000931984961738,
+      0.0006573814147290516,
+      -0.0006045776673600379,
+      1.250005068860898e-07
+    ],
+    "relative_calibration_sse": 0.037467388471214225,
+    "scope": "conditional finite-history limit g*rho -> K, not a bounded autonomous rival",
+    "signed_residuals": [
+      -5.53722444916564e-05,
+      0.0009253066272552398,
+      6.304134000197472e-05,
+      1.1559729381948355e-05,
+      -0.0006045776673600379,
+      1.250005026672423e-07
+    ],
+    "targets": [
+      0.00035882218684557543,
+      0.007918804688246128,
+      0.002337051858494199,
+      0.0006458216853471033,
+      0.0,
+      4.218847493575595e-15
+    ]
+  },
+  "actual_registered_n": null,
+  "baseline": "ad28d1f387fb676395724ffae64969d6faacfd3b",
+  "claim005": "PROPOSED",
+  "dwell": {
+    "duration": 0.16,
+    "force_start_end": [
+      0.5000000000000001,
+      0.1330165868439496
+    ],
+    "initial": [
+      0.5,
+      0.5,
+      1.0
+    ],
+    "nominal_final": [
+      0.47841274040258525,
+      0.47841274040258525,
+      1.0
+    ],
+    "scope": "common open-loop nominal force; different force schedule from crossings; point trajectories",
+    "sharp_numerical_vs_analytical_max_difference": 6.661338147750939e-16,
+    "steps": 2048,
+    "width_rows": [
+      {
+        "crossing_conditional_loss": 0.0,
+        "crossing_max_sampled_CE_difference": 0.0,
+        "dwell_conditional_loss": 0.0,
+        "dwell_final_rounded_minus_sharp": [
+          1.6653345369377348e-16,
+          5.551115123125783e-16,
+          0.0
+        ],
+        "dwell_max_sampled_CE_difference": 6.661338147750939e-16,
+        "epsilon": 0.0,
+        "grid_refinement_max_difference": 1.1379786002407855e-13
+      },
+      {
+        "crossing_conditional_loss": 5.3478633537336834e-08,
+        "crossing_max_sampled_CE_difference": 1.2883432820576246e-08,
+        "dwell_conditional_loss": 3.6964052758447164e-06,
+        "dwell_final_rounded_minus_sharp": [
+          -6.162326411374153e-07,
+          6.028011927949883e-07,
+          -3.72808172743877e-06
+        ],
+        "dwell_max_sampled_CE_difference": 6.162326411374153e-07,
+        "epsilon": 0.0001,
+        "grid_refinement_max_difference": 2.886579864025407e-15
+      },
+      {
+        "crossing_conditional_loss": 3.863010837187676e-06,
+        "crossing_max_sampled_CE_difference": 9.382063883012215e-07,
+        "dwell_conditional_loss": 3.696405275844716e-05,
+        "dwell_final_rounded_minus_sharp": [
+          -6.162323576808237e-06,
+          6.0280144280611125e-06,
+          -3.728081725007382e-05
+        ],
+        "dwell_max_sampled_CE_difference": 6.162323576808237e-06,
+        "epsilon": 0.001,
+        "grid_refinement_max_difference": 4.107825191113079e-15
+      },
+      {
+        "crossing_conditional_loss": 6.521199111644991e-05,
+        "crossing_max_sampled_CE_difference": 1.5879164523169287e-05,
+        "dwell_conditional_loss": 0.0001848202637922358,
+        "dwell_final_rounded_minus_sharp": [
+          -3.081155496670318e-05,
+          3.014012759339213e-05,
+          -0.00018640408611225734
+        ],
+        "dwell_max_sampled_CE_difference": 3.081155496670318e-05,
+        "epsilon": 0.005,
+        "grid_refinement_max_difference": 1.6653345369377348e-15
+      },
+      {
+        "crossing_conditional_loss": 0.00018702301338335687,
+        "crossing_max_sampled_CE_difference": 4.259382911564469e-05,
+        "dwell_conditional_loss": 0.0003696405275844716,
+        "dwell_final_rounded_minus_sharp": [
+          -6.162295251443961e-05,
+          6.028039369382343e-05,
+          -0.00037280817192519855
+        ],
+        "dwell_max_sampled_CE_difference": 6.162295251443961e-05,
+        "epsilon": 0.01,
+        "grid_refinement_max_difference": 3.6637359812630166e-15
+      },
+      {
+        "crossing_conditional_loss": 0.0006793205188619111,
+        "crossing_max_sampled_CE_difference": 0.0001320249157006903,
+        "dwell_conditional_loss": 0.0009241013189611792,
+        "dwell_final_rounded_minus_sharp": [
+          -0.0001540561982838473,
+          0.00015070202081907125,
+          -0.0009320204274786414
+        ],
+        "dwell_max_sampled_CE_difference": 0.0001540561982838473,
+        "epsilon": 0.025,
+        "grid_refinement_max_difference": 2.1649348980190553e-15
+      },
+      {
+        "crossing_conditional_loss": 0.0015823402675085767,
+        "crossing_max_sampled_CE_difference": 0.0002851705164512719,
+        "dwell_conditional_loss": 0.0018482026379223583,
+        "dwell_final_rounded_minus_sharp": [
+          -0.0003081084375426979,
+          0.0003014074822113022,
+          -0.0018640408468620917
+        ],
+        "dwell_max_sampled_CE_difference": 0.0003081084375426979,
+        "epsilon": 0.05,
+        "grid_refinement_max_difference": 4.551914400963142e-15
+      },
+      {
+        "crossing_conditional_loss": 0.0034200021202736783,
+        "crossing_max_sampled_CE_difference": 0.00059299073986252,
+        "dwell_conditional_loss": 0.0036964052758447167,
+        "dwell_final_rounded_minus_sharp": [
+          -0.0006162009213936392,
+          0.0006028286164043717,
+          -0.003728081658691762
+        ],
+        "dwell_max_sampled_CE_difference": 0.0006162009213936392,
+        "epsilon": 0.1,
+        "grid_refinement_max_difference": 1.1102230246251565e-15
+      }
+    ]
+  },
+  "empirical_execution_authorized": false,
+  "family_A": {
+    "amplitudes": [
+      [
+        0.15,
+        -0.2,
+        0.1,
+        -0.1,
+        0.05
+      ],
+      [
+        0.19,
+        -0.3665469287426617,
+        0.21088726769279745,
+        -0.0851385197336004,
+        0.05079818078346465
+      ]
+    ],
+    "base_force": 1.0,
+    "initial": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "pulse_duration": 1.0,
+    "replays": [
+      {
+        "accumulator_conditional_delta": -5.962635343153054e-15,
+        "actual_coupled_release": [
+          {
+            "difference": [
+              -3.3306690738754696e-16,
+              6.522560269672795e-16
+            ],
+            "hidden_difference": -0.0004809457866042921,
+            "time": 0.0
+          },
+          {
+            "difference": [
+              -3.0907063195417805e-06,
+              2.4116120713041367e-06
+            ],
+            "hidden_difference": -0.0004761602960701161,
+            "time": 0.01
+          },
+          {
+            "difference": [
+              -2.7484258167453923e-05,
+              2.1292005983990225e-05
+            ],
+            "hidden_difference": -0.0004351777437662241,
+            "time": 0.1
+          },
+          {
+            "difference": [
+              -5.6177005995583507e-05,
+              4.324263236942655e-05
+            ],
+            "hidden_difference": -0.0003745609552222584,
+            "time": 0.25
+          },
+          {
+            "difference": [
+              -7.969072584057546e-05,
+              6.116829712466548e-05
+            ],
+            "hidden_difference": -0.000291708365234955,
+            "time": 0.5
+          },
+          {
+            "difference": [
+              -7.975875296239998e-05,
+              6.13912509332265e-05
+            ],
+            "hidden_difference": -0.00017693006721075655,
+            "time": 1.0
+          }
+        ],
+        "cumulative_force": [
+          5.0,
+          5.0
+        ],
+        "external_exposure_difference": 2.73157283467787e-15,
+        "minimum_forces": [
+          0.8,
+          0.6334530712573383
+        ],
+        "objectiva_conditional_delta_A": -0.0004809461600514917,
+        "retained_discrepancy_difference": 0.0004809461600514917,
+        "steps_per_pulse": 2048,
+        "terminal_difference": [
+          -3.3306690738754696e-16,
+          6.522560269672795e-16,
+          -0.0004809457866042921
+        ]
+      },
+      {
+        "accumulator_conditional_delta": -4.972177407829423e-09,
+        "actual_coupled_release": [
+          {
+            "difference": [
+              -7.328363471614807e-10,
+              5.489208115827537e-10
+            ],
+            "hidden_difference": -0.00048094592205361053,
+            "time": 0.0
+          },
+          {
+            "difference": [
+              -3.0914329480769e-06,
+              2.412156633754825e-06
+            ],
+            "hidden_difference": -0.00047616043017140175,
+            "time": 0.01
+          },
+          {
+            "difference": [
+              -2.7484931010790525e-05,
+              2.1292512413076392e-05
+            ],
+            "hidden_difference": -0.0004351778663254091,
+            "time": 0.1
+          },
+          {
+            "difference": [
+              -5.617759693510305e-05,
+              4.32430796524913e-05
+            ],
+            "hidden_difference": -0.000374561060709544,
+            "time": 0.25
+          },
+          {
+            "difference": [
+              -7.969119946804604e-05,
+              6.116865802741761e-05
+            ],
+            "hidden_difference": -0.00029170844738846124,
+            "time": 0.5
+          },
+          {
+            "difference": [
+              -7.975905224610891e-05,
+              6.139148090915023e-05
+            ],
+            "hidden_difference": -0.000176930117038121,
+            "time": 1.0
+          }
+        ],
+        "cumulative_force": [
+          5.0,
+          5.0
+        ],
+        "external_exposure_difference": 2.2778291736424993e-09,
+        "minimum_forces": [
+          0.8,
+          0.6334530712573383
+        ],
+        "objectiva_conditional_delta_A": -0.00048094578660365627,
+        "retained_discrepancy_difference": 0.00048094578660365627,
+        "steps_per_pulse": 4096,
+        "terminal_difference": [
+          -7.328363471614807e-10,
+          5.489208115827537e-10,
+          -0.00048094592205361053
+        ]
+      },
+      {
+        "accumulator_conditional_delta": -2.1163223549993244e-09,
+        "actual_coupled_release": [
+          {
+            "difference": [
+              -3.094317024832094e-10,
+              2.3176961738702317e-10
+            ],
+            "hidden_difference": -0.0004809458434300584,
+            "time": 0.0
+          },
+          {
+            "difference": [
+              -3.091013124234543e-06,
+              2.4118419962720905e-06
+            ],
+            "hidden_difference": -0.00047616035233044585,
+            "time": 0.01
+          },
+          {
+            "difference": [
+              -2.7484542218014774e-05,
+              2.1292219776071486e-05
+            ],
+            "hidden_difference": -0.0004351777951843161,
+            "time": 0.1
+          },
+          {
+            "difference": [
+              -5.617725541107177e-05,
+              4.3242821150681066e-05
+            ],
+            "hidden_difference": -0.00037456099947907884,
+            "time": 0.25
+          },
+          {
+            "difference": [
+              -7.969092567905456e-05,
+              6.116844940169675e-05
+            ],
+            "hidden_difference": -0.0002917083997017178,
+            "time": 0.5
+          },
+          {
+            "difference": [
+              -7.975887918565405e-05,
+              6.139134792663634e-05
+            ],
+            "hidden_difference": -0.00017693008811447974,
+            "time": 1.0
+          }
+        ],
+        "cumulative_force": [
+          5.0,
+          5.0
+        ],
+        "external_exposure_difference": 9.695190669300103e-10,
+        "minimum_forces": [
+          0.8,
+          0.6334530712573383
+        ],
+        "objectiva_conditional_delta_A": -0.00048094592205307884,
+        "retained_discrepancy_difference": 0.00048094592205307884,
+        "steps_per_pulse": 8192,
+        "terminal_difference": [
+          -3.094317024832094e-10,
+          2.3176961738702317e-10,
+          -0.0004809458434300584
+        ]
+      }
+    ]
+  },
+  "family_B": {
+    "accumulator_conditional_delta": -0.0006045776673593972,
+    "actual_coupled_release": [
+      {
+        "difference": [
+          -1.2212453270876722e-15,
+          5.689893001203927e-16
+        ],
+        "hidden_difference": 0.0,
+        "time": 0.0
+      },
+      {
+        "difference": [
+          -1.2212453270876722e-15,
+          5.689893001203927e-16
+        ],
+        "hidden_difference": 0.0,
+        "time": 0.01
+      },
+      {
+        "difference": [
+          -9.992007221626409e-16,
+          4.996003610813204e-16
+        ],
+        "hidden_difference": 0.0,
+        "time": 0.1
+      },
+      {
+        "difference": [
+          -7.771561172376096e-16,
+          4.440892098500626e-16
+        ],
+        "hidden_difference": 0.0,
+        "time": 0.25
+      },
+      {
+        "difference": [
+          -4.440892098500626e-16,
+          3.677613769070831e-16
+        ],
+        "hidden_difference": 0.0,
+        "time": 0.5
+      },
+      {
+        "difference": [
+          -3.3306690738754696e-16,
+          2.220446049250313e-16
+        ],
+        "hidden_difference": 0.0,
+        "time": 1.0
+      }
+    ],
+    "cumulative_force": [
+      0.75,
+      0.75
+    ],
+    "external_exposure_difference": 0.0002769661127286972,
+    "minimum_forces": [
+      0.9626780428464287,
+      0.96
+    ],
+    "objectiva_conditional_delta_A": -0.0,
+    "retained_discrepancy_difference": 0.0,
+    "steps_per_pulse": 4096,
+    "terminal_difference": [
+      -1.2212453270876722e-15,
+      5.689893001203927e-16,
+      0.0
+    ]
+  },
+  "formal_existence_verified": false,
+  "mode": "DESIGN_ONLY",
+  "schema": "claim005-reciprocal-v1",
+  "search_attempts": [
+    {
+      "amplitudes": [
+        0.19,
+        -0.33279001306846057,
+        0.25539801227563363,
+        -0.17568302580246298,
+        0.06307502659528991
+      ],
+      "c": 0.25,
+      "duration": 0.3,
+      "status": "NUMERICAL_MATCH"
+    },
+    {
+      "amplitudes": [
+        0.19,
+        -0.36654607494146935,
+        0.21088440421735283,
+        -0.08513651241659377,
+        0.05079818314071029
+      ],
+      "c": 0.25,
+      "duration": 1.0,
+      "status": "NUMERICAL_MATCH"
+    },
+    {
+      "c": 0.25,
+      "duration": 2.0,
+      "reason": "no improving design step",
+      "status": "SEARCH_FAILED"
+    },
+    {
+      "amplitudes": [
+        0.19,
+        -0.33228295284792,
+        0.2510491615867605,
+        -0.1702202190859101,
+        0.06145401034706957
+      ],
+      "c": 0.35,
+      "duration": 0.3,
+      "status": "NUMERICAL_MATCH"
+    },
+    {
+      "c": 0.35,
+      "duration": 1.0,
+      "reason": "no improving design step",
+      "status": "SEARCH_FAILED"
+    },
+    {
+      "c": 0.35,
+      "duration": 2.0,
+      "reason": "invalid synthetic history",
+      "status": "SEARCH_FAILED"
+    }
+  ],
+  "source_sha256": {
+    "experiments/claim005_ambiture.py": "e113914deb80240f9bb9d03410a50e04e256d88d62db833c10d4eddc251827e2",
+    "experiments/claim005_ambiture_report.json": "b378a4e9e7940e258770ed902b7d00a965a90d3d92a885b3b546bd1b64da5b5c",
+    "experiments/claim005_boundary.py": "092675da7756c8c3525d1c0e1971aa52b028e933301d8a8e3337b3d197219ced",
+    "experiments/claim005_boundary_report.json": "2933c2e8bd96ca26883cbff72a3aede4ed51807cbb23cae9a818de7ef56142fe",
+    "experiments/claim005_reciprocal.py": "69bff97df84ab37c7aedc1f23d7a1607ac1201992f0083acb3d2ac2aa4578013",
+    "objectiva/dynamics.py": "e3916d1351572575f7d406e9ce1e3405cd33fd8d0266ca8a647ab8eef0e85a98"
+  },
+  "status": "POINT_ONLY"
+}
