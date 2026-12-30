@@ -171,3 +171,9 @@ No blockers. All mathematics and fixtures are verified independently.
 - My R43-02 ratios are corrected to 8.5 to about 170 times.
 
 R36-07 remains open. CLAIM-005 remains PROPOSED, and collection remains locked.
+
+## CI at 224904c
+
+All three workflows on `224904c` passed: Checks, Rendered claim links, and Lean verification.
+Lean verification ended CORE_PASS (run 52638784072): 2,052 environment constants; 1,139 source
+theorems PASS and 1,066 @proves PASS, with 5 EXTERNAL_NOT_RUN as before.
