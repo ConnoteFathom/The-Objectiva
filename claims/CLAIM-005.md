@@ -311,3 +311,18 @@ complete rivals, formal nonlinear reachability, validated measurement,
 power and R36-07 remain outstanding. No empirical run or new gate,
 statistical method, architecture, width, sample size or status
 promotion is authorized. Independent examination required.
+
+2026-12-29 — Step 6.7j accepted (PRs #330 and #332); accepted main
+`ad28d1f387fb676395724ffae64969d6faacfd3b`.
+[Step 6.7k reciprocal controls and precision arithmetic](../docs/STEP6_CLAIM005_RECIPROCAL.md)
+records the conditional exposure-accumulator limit, both complementary
+matched-history families (numerical point matches, not formal
+reachability), and an exact nominal positive-force boundary dwell
+with numerical sharp/rounded comparisons (R44-02/03, Astra:S6.7j-02/03).
+The separate R36-07 work examines conditional linear dose curvature
+support and complete prefix precision arithmetic, with adverse and
+incompatible scenarios preserved. Actual support, interval coverage,
+complete rival calibration and empirical power remain unestablished.
+No gate, sample size, architecture or inferential method is adopted;
+CLAIM-005 remains PROPOSED and empirical execution locked. Independent
+review and maintainer acceptance required.
