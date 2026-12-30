@@ -194,7 +194,8 @@ def rate_sweep(fixtures):
     def describe(row,gain):
         predictions=[gain*x for x in row[1:7]]
         return {"rate":row[0],"common_gain":gain,"predicted_deltas":predictions,
-                "absolute_residuals":[v-t for v,t in zip(predictions,targets)],
+                "signed_residuals":[v-t for v,t in zip(predictions,targets)],
+                "absolute_residuals":[abs(v-t) for v,t in zip(predictions,targets)],
                 "relative_residuals_positive":[predictions[i]/targets[i]-1 for i in range(4)]}
     return {"fixture_order":[x["name"] for x in fixtures],"objectiva_deltas":targets,
             "grid_columns":["rho",*[x["name"] for x in fixtures],"two_fixture_gain","two_fixture_relative_sse",
