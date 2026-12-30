@@ -181,7 +181,7 @@ An additional repeated-crossing fixture starts (.5,.5,1) under
 continuous positive sin² pulses: base .1, alternating amplitudes
 -.08 and +1.4, eight repetitions, duration .01 per pulse, total
 duration .16. Fixed nominal force range [.02,1.5]. The sharp
-sampled path changes sign five times (zeros skipped when counting
+sampled path changes sign five times after the start (zeros skipped when counting
 sign changes). The ε=.05 alternative has a maximum C/E checkpoint
 difference about 2.85e-4. Changing pulse amplitudes and initial
 offsets is synthetic design exploration, not calibration against
@@ -268,3 +268,83 @@ support, finite-precision certification, complete calibrated rival
 comparison and feasible sample registration remain outstanding.
 No empirical model was trained or evaluated; no parameter, smoothing
 width, new feature gate or alternative protocol has been adopted.
+
+
+## 6. Reconciliation of review 44 and Astra's 6.7j examination
+
+The three seats approve the construction within scope. Astra:S6.7j-01
+identified a reporting defect: the original field named
+`absolute_residuals` stored signed prediction-minus-target differences.
+The corrected report stores both `signed_residuals` and
+`absolute_residuals` (the actual absolute values), for both conditional
+gain diagnostics. Gains, rates, objectives, forecasts and the two detail
+tables are unchanged. The independently reproduced [initial report](../experiments/claim005_boundary_initial_report.json)
+is retained byte for byte (SHA-256
+`f26ac6acc01854a56a145d809196531a40042bf2dc2093a23836204c17686ec7`).
+The new regression checks both definitions, including the signed
+negative control. This is a reporting correction, not a revised score.
+
+Preserve the following findings (Claude R44-02/03 and Astra:S6.7j-02/03)
+for the next synthetic construction and eventual examination. They are
+not additional empirical evidence or approved registration choices.
+
+**Accumulator limit.** The original scan was finite, not a rate
+optimization over all positive rates. For a fixed finite common
+history, if ρ→0+ and gain × ρ→K, then
+
+    g Δh(T) → -K ∫₀ᵀ ΔE(s) ds.
+
+This follows by dominated convergence on the finite interval. Astra's
+independent limiting two-fixture fit gives K≈2.182858, relative SSE
+≈.037467, and a nonpositive-discrepancy prediction ≈-.000604578
+against Objectiva zero. This simpler external-exposure accumulator
+is to be kept as a conditional comparator, not inferred to be an
+admissible autonomous bounded hidden-state model. Claude's correction
+to R43-02: the four fixed-gain shortfalls over the submitted grid are
+roughly 170, 24, 12 and 8.5 times (not the earlier broad estimate).
+The next construction should calculate the limit directly and
+attempt reciprocal synthetic matched-history controls:
+
+- Equal unweighted external exposure, unequal temporally weighted
+  positive discrepancy: accumulator zero, Objectiva nonzero.
+- Equal temporally weighted positive discrepancy, unequal unweighted
+  external exposure: Objectiva zero, accumulator nonzero.
+
+The existing nonpositive control illustrates the second direction.
+Attainability of the first under the same initial-state, observable
+endpoint, force-duration and cumulative-force constraints remains
+unestablished. Preserve unsuccessful design attempts.
+
+**Crossings versus dwelling.** For a fixed smooth history with a
+simple interior crossing of z=E-C at t*, with ż(t*)≠0, the leading
+unweighted integral of the smoothing excess over that crossing
+is ε²/(6|ż(t*)|) as ε→0. Substituting z as a local coordinate gives
+∫₋ε^ε (ε-|z|)²/(4ε) dz = ε²/6. The contribution to the conditional
+A loss includes the factor η exp(-η(T-t*)). Endpoint or tangential
+crossings need their own qualifications. This is a conditional
+local asymptotic, not a universal scaling theorem for autonomous
+observable trajectories. Claude reports approximately quadratic
+C/E separation in the sampled crossing examples. The finite-horizon
+linear upper bound in section 4 is still valid; do not use it as a
+sharp power estimate.
+
+For a prescribed history dwelling exactly at z=0 for duration T,
+the same-history conditional A loss is exactly
+ε(1-exp(-ηT))/4; it is linear in ε (and approximately ηεT/4
+for small ηT). A positive-duration near-boundary dwell may therefore
+be a higher-sensitivity prospective design than isolated crossings.
+Construction must establish a feasible common positive-force schedule
+or a prespecified observable-only feedback law, distinguish
+conditional replay from autonomous trajectories, and keep any
+failure or rival departure. Do not use unmeasured A as an empirical
+controller or assume both rivals can dwell on the same path. The
+next investigation should retain the existing crossings and compare
+their finite-window readout separation with dwell designs; actual
+measurement resolution, calibration, admissibility and power remain
+open.
+
+No new feature gate, test family, statistical method, architecture,
+empirical sample size, or collection authorization follows from this
+reconciliation. R36-07 remains outstanding, CLAIM-005 remains
+PROPOSED. The minor correction needs refreshed checks and
+independent confirmation before merger.
