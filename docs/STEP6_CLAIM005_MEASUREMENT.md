@@ -107,7 +107,9 @@ The probability that all n such blocks satisfy the lower endpoint
 condition is at most 2^-n; the other reference controls can only
 reduce that probability. The example assumes independent identical
 draws, with that exact anchor distribution and no measurement error.
-It is not a general impossibility theorem for all instruments.
+The noiseless common-population case with a positive ruler radius fails deterministically.
+The particular symmetric numbers are illustrative. A more general
+probabilistic bound is given in the corrective reconciliation below.
 
 Do not discard failures, clip observed normalized scores, or use
 confidence intervals conditional on qualification to rescue this
@@ -118,7 +120,9 @@ choice to retain an inconclusive qualification or to review a
 distinct reference-domain policy that scores signed, un-clipped
 anchor deviations without changing the unit/floor requirement for
 force trajectories. The latter would be a consequential change and
-is neither implemented nor authorized here.
+is not implemented in this construction. The author subsequently authorized
+a separately reviewed signed-deviation candidate, not empirical execution
+or an automatic change to the accepted scorer.
 
 ## 4. Uniform candidate support and per-block replay (R45-04)
 
@@ -210,3 +214,66 @@ is needed before any change to the measurement acceptance rule or
 adoption of a narrower instrument/estimand. There is no empirical
 execution authorization. No new optional mathematical exploration
 is needed to proceed.
+
+
+## 6. Review 46 corrective reconciliation
+
+The original report is preserved in
+[claim005_measurement_initial_report.json](../experiments/claim005_measurement_initial_report.json)
+(SHA-256 `9862bb3161af42f97bd7108f4a3f7ea57c9b140a9fb8bcd4c38e9563713cb709`).
+
+- Astra:S6.7l-01: materialize the dose iterator once before uniform
+  certification; reuse the immutable inventory in reference replay.
+  Require the ordered history-by-dose roster to match exactly before a
+  point diagnostic. The original tuple and one-shot iterator produce
+  identical complete 12-row artifacts. Freeze batch and starting-head
+  inventories once at the reference boundary too.
+- Astra:S6.7l-02: the recorded dose format is binary64. Require exact
+  rational round-trip identity for every dose before using that format.
+  Existing represented floats are unchanged. A rational that rounds
+  onto another identity (including 1 + 2^-55), a nonrepresentable rational
+  or an overflowing integer is rejected, not silently rounded. The exact
+  rational segment-floor helper remains independent of serialization.
+
+### Anchor qualification bound (Astra:S6.7l-03)
+
+Let X be the absent-anchor raw value averaged within a fit block and Y
+the corresponding raw value within a verification block, using
+comparable anchor measurements sampled independently from the same
+population. Both lie in [0,1] and have equal expected means.
+There are n fit blocks and m verification blocks. On complete
+qualification the upper absent bound cannot be truncated at one,
+because a ruler with that bound cannot qualify positive span.
+Hence a_hi >= Xbar + r, with r²=log(8/alpha)/(2n);
+outward measurement interval uncertainty can only increase that
+necessary bound. Each corresponding verification observation must
+be at least a_hi, so Ybar-Xbar >= r. Hoeffding on the independent
+summands with ranges 1/n and 1/m gives
+
+    P(complete qualification) <= exp(-2r²/(1/n+1/m))
+                              = (alpha/8)^(m/(n+m)).
+
+At alpha=.01, the ceilings for m/n=.5, 1, 2 and 4 are
+about 10.77%, 3.54%, 1.16% and .48%. These are probability upper
+bounds, not measured qualification rates. The equal-cohort ceiling
+persists as both sizes increase. It does not assert zero probability
+for every possible instrument or a deliberately different reference
+population. The broader bound resolves the structural limitation
+under its stated common-population assumptions more precisely than
+the symmetric example alone.
+
+The author explicitly authorized construction and independent review
+of a signed-deviation reference-anchor policy (separate candidate).
+The current gate is unchanged by this corrective amendment.
+The policy must preserve all reference accuracy margins,
+intermediate-level accuracy, full mass checks, positive ruler span,
+complete failure accounting and strict trajectory unit/floor rules.
+No method or instrument adoption or collection authorization follows.
+
+R46-03: at alpha=.01 the variance-independent Hoeffding radius
+requires at least 133,693 independently drawn fit blocks to reach
+.005 even for identical represented readouts (rounding excluded).
+An empirical-Bernstein ruler is a candidate for separate review;
+its variance, endpoint measurement slack, and joint error budget
+must be accounted for. R46-04: the smaller continuous-dose floor
+is a validity refinement; not a precision improvement.

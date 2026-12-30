@@ -181,6 +181,22 @@ class MeasurementTests(unittest.TestCase):
                 self.assertLessEqual(c["raw_bank"]["lo"],r["reference_bank"]["lo"])
                 self.assertGreaterEqual(c["raw_bank"]["hi"],r["reference_bank"]["hi"])
 
+    def test_one_shot_reference_dose_inventory(self):
+        ordinary=report.support_fixture()["complete_reference_block"]
+        replay=report.support_fixture(iterator=True)["complete_reference_block"]
+        self.assertEqual(ordinary,replay)
+        self.assertEqual(len(replay["rows"]),12)
+        self.assertEqual(len({(r["history"],r["dose"]) for r in replay["rows"]}),12)
+
+    def test_nonrepresentable_dose_rejected(self):
+        # The helper's accepted recorded IDs are binary64. No rational
+        # dose may silently round onto another identifier.
+        for doses in ((Q(0),Q(1),Q(1)+Q(1,2**55)),(0,Q(3,10),1),(0,1,2**2000)):
+            with self.assertRaisesRegex(ValueError,"exact recorded identity"):
+                u.dose_inventory(doses)
+        self.assertEqual(u.dose_inventory(iter((0.,.3,1.,1.4))),
+                         tuple(map(Q,(0.,.3,1.,1.4))))
+
     def test_intersect_only_valid_support(self):
         self.assertEqual(u.intersect_true_support(q.Interval(-.1,.2),.15),q.Interval(-.1,.15))
         with self.assertRaises(ValueError):u.intersect_true_support(q.Interval(.2,.3),.15)

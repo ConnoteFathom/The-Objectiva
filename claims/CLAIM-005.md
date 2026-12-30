@@ -342,3 +342,13 @@ coverage and joint power remain unestablished. R36-07 stays OPEN;
 no method, architecture, error allocation or sample size adopted.
 CLAIM-005 stays PROPOSED and collection stays locked. Independent
 review and maintainer acceptance required.
+
+2026-12-29 — Step 6.7l corrective review 46: Astra:S6.7l-01/02
+addressed by complete, immutable reference dose rosters and lossless
+binary64 dose identities. The initial report is preserved. The
+[corrective reconciliation](../docs/STEP6_CLAIM005_MEASUREMENT.md#6-review-46-corrective-reconciliation)
+records Astra:S6.7l-03's common-population qualification probability
+upper bound and the author's authorization to construct a separately
+reviewed signed-deviation reference policy. The accepted gate is
+unchanged. R46-03/04 and R36-07 remain tracked; no empirical execution,
+gate adoption or sample registration authorized.

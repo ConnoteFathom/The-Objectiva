@@ -33,6 +33,30 @@ def segment_floor(endpoint_floor,unit_logit_cap,doses):
     return l-d*d*h*h/32
 
 
+def dose_inventory(doses):
+    """Freeze once, with exact round-trip identity in the recorded format.
+
+    The public certificate records binary64 dose identifiers. Reject
+    rationals/integers that are not exactly representable, rather than
+    rounding them to another assigned dose. Floats are represented exactly
+    as rationals for all calculations, including the usual decimal grid.
+    """
+    ds=tuple(map(m.rational,doses))
+    if not ds or tuple(sorted(set(ds)))!=ds or ds[0]!=0 or Q(1) not in ds:
+        raise ValueError("invalid frozen dose prefix")
+    try:
+        represented=tuple(float(u) for u in ds)
+    except OverflowError as exc:
+        raise ValueError("dose cannot retain exact recorded identity") from exc
+    if any(not math.isfinite(v) or Q(v)!=u for u,v in zip(ds,represented)) or len(set(represented))!=len(ds):
+        raise ValueError("dose cannot retain exact recorded identity")
+    return ds
+
+
+def _freeze_batch(batch):
+    return tuple(tuple(row) for row in batch)
+
+
 def _scale(iv,x):
     lo,hi=iv;x=m.rational(x)
     return min(lo*x,hi*x),max(lo*x,hi*x)
@@ -76,6 +100,7 @@ def reference_step(frame,weights,ordinary,withdrawal,lr,dose):
     All rows of both means and all softmax classes participate.
     """
     d=_features(frame);lr,u=map(m.rational,(lr,dose))
+    ordinary,withdrawal=_freeze_batch(ordinary),_freeze_batch(withdrawal)
     if lr<=0 or u<0:raise ValueError("invalid step")
     w=tuple(tuple(m.rational(v) for v in row) for row in weights)
     box=_weight_box(tuple(tuple((x,x) for x in row) for row in w),len(next(iter(d.values()))))
@@ -116,11 +141,12 @@ def uniform_certificate(frame,head_envelopes,ordinary,withdrawal,doses,lr,box,fl
     This is conditional on the *generation* procedure enforcing that envelope
     for all possible blocks. Checking observed heads alone cannot supply it.
     """
-    d=_features(frame);ds=tuple(map(m.rational,doses));lr,dt,L=map(m.rational,(lr,dt,floor))
+    d=_features(frame);ds=dose_inventory(doses);lr,dt,L=map(m.rational,(lr,dt,floor))
+    ordinary,withdrawal=_freeze_batch(ordinary),_freeze_batch(withdrawal)
     if lr<=0 or dt<=0 or not 0<L<1 or len(head_envelopes)<2:
         raise ValueError("invalid prospective support design")
-    if not ds or tuple(sorted(set(ds)))!=ds or ds[0]!=0 or Q(1) not in ds:
-        raise ValueError("invalid frozen dose prefix")
+    if any(not isinstance(h,str) or not h for h in head_envelopes):
+        raise ValueError("invalid history identifiers")
     envelopes={h:_weight_box(w,len(next(iter(d.values())))) for h,w in head_envelopes.items()}
     K=len(next(iter(envelopes.values())))
     if any(len(w)!=K for w in envelopes.values()) or not 0<=positive<K or not 0<=negative<K or positive==negative:
@@ -189,9 +215,13 @@ def reference_block(frame,head_envelopes,prepared_heads,ordinary,withdrawal,dose
     Observed membership is necessary but cannot justify population-wide
     support. No authentication of input weights or actual backend is claimed.
     """
-    uniform=uniform_certificate(frame,head_envelopes,ordinary,withdrawal,doses,lr,box,floor,dt,positive,negative)
-    if set(prepared_heads)!=set(head_envelopes):raise ValueError("incomplete prepared history roster")
+    ds=dose_inventory(doses)
+    ordinary,withdrawal=_freeze_batch(ordinary),_freeze_batch(withdrawal)
     d=_features(frame);width=len(next(iter(d.values())))
+    head_envelopes={h:_weight_box(w,width) for h,w in head_envelopes.items()}
+    prepared_heads={h:tuple(tuple(map(m.rational,row)) for row in w) for h,w in prepared_heads.items()}
+    uniform=uniform_certificate(frame,head_envelopes,ordinary,withdrawal,ds,lr,box,floor,dt,positive,negative)
+    if set(prepared_heads)!=set(head_envelopes):raise ValueError("incomplete prepared history roster")
     fails=[];out=[]
     for h,w in sorted(prepared_heads.items()):
         w=tuple(tuple(map(m.rational,row)) for row in w)
@@ -200,7 +230,7 @@ def reference_block(frame,head_envelopes,prepared_heads,ordinary,withdrawal,dose
             raise ValueError("wrong prepared head shape")
         if any(not lo<=v<=hi for row,er in zip(w,envelope) for v,(lo,hi) in zip(row,er)):
             fails.append([h,"outside_population_envelope"])
-        for dose in doses:
+        for dose in ds:
             step=reference_step(frame,w,ordinary,withdrawal,lr,dose)
             observed=bank_interval(frame,step,frame.probe,positive,negative)
             # Validate the actual first-update reference enclosure against
@@ -209,6 +239,9 @@ def reference_block(frame,head_envelopes,prepared_heads,ordinary,withdrawal,dose
             if observed.lo<declared["lo"] or observed.hi>declared["hi"]:
                 fails.append([h,float(dose),"outside_uniform_readout_enclosure"])
             out.append({"history":h,"dose":float(dose),"reference_bank":vars(observed)})
+    expected=[(h,float(u)) for h in sorted(head_envelopes) for u in ds]
+    if [(r["history"],r["dose"]) for r in out]!=expected:
+        raise ValueError("reference replay does not match the frozen history-dose inventory")
     body={"status":"POINT_ONLY" if uniform["status"]=="CONDITIONAL_SUPPORT" and not fails else "INCONCLUSIVE",
           "uniform_sha256":uniform["sha256"],"prepared_heads_sha256":q.digest(
               {h:[[str(m.rational(x)) for x in row] for row in w] for h,w in sorted(prepared_heads.items())}),

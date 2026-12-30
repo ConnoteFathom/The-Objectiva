@@ -38,7 +38,7 @@ def coverage_fixture(n,alpha,wide=False):
             "scope":"one artificial correlated-anchor distribution; not empirical coverage"}
 
 
-def support_fixture():
+def support_fixture(*,iterator=False):
     frame=a.FeatureFrame.build(a.digest("artificial-measurement-frame-v1"),("ordinary","withdrawal"),
         ("probe1","probe2"),{"ordinary":(Q(1,4),),"withdrawal":(Q(1,2),),
          "probe1":(Q(1,2),),"probe2":(-Q(1,4),)})
@@ -53,7 +53,7 @@ def support_fixture():
     good=u.uniform_certificate(frame,envelopes,ordinary,withdrawal,ds,lr,box,.05,.01,0,1)
     failed=u.uniform_certificate(frame,bad,ordinary,withdrawal,ds,lr,box,.05,.01,0,1)
     prepared={h:weights for h in envelopes}
-    checked=u.reference_block(frame,envelopes,prepared,ordinary,withdrawal,ds,lr,box,.05,.01,0,1)
+    checked=u.reference_block(frame,envelopes,prepared,ordinary,withdrawal,iter(ds) if iterator else ds,lr,box,.05,.01,0,1)
     outside=u.reference_block(frame,envelopes,{**prepared,"history_B":((Q(2),Q(2)),(-Q(2),-Q(2)))},
                               ordinary,withdrawal,ds,lr,box,.05,.01,0,1)
     rows=[r for r in checked["rows"] if r["history"]=="history_A"]
