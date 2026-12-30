@@ -11,8 +11,8 @@ empirical verdict is authorized. CLAIM-005 remains PROPOSED.
 identify a structural qualification barrier when independently sampled
 reference anchors must lie wholly inward of their own uncertain mean
 anchors. On equally sized fit and verification cohorts, the stated
-Hoeffding procedure implies a 3.54% upper bound at illustrative alpha
-.01, under the common-population assumptions. This is not an empirical
+Hoeffding procedure bounds the probability by at most approximately
+3.54% at illustrative alpha .01, under the common-population assumptions. This is not an empirical
 qualification rate. Increasing the two cohorts proportionally does
 not remove that bound.
 
@@ -130,3 +130,7 @@ common-population probability argument; then reconcile the ruler,
 population generation, numeric backend and cost as one qualification
 feasibility package. Do not expand optional Ambiture investigations
 before these ledger prerequisites are resolved.
+
+Step 6.7n separately examines shared-ruler cancellation and the joint
+resource budget; the original candidate and report remain reproducible.
+See [joint feasibility](STEP6_CLAIM005_JOINT_FEASIBILITY.md).
