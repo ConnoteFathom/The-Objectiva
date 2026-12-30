@@ -374,3 +374,13 @@ unadopted error allocation. No actual population, numerical backend,
 measurement coverage or power is established. No method, population,
 resource commitment or sample size is adopted; R36-07 OPEN,
 CLAIM-005 PROPOSED and empirical collection locked.
+
+
+2026-12-30 — Step 6.7n corrective reconciliation (Astra:S6.7n-01):
+the historical initial report is preserved; an exact sigmoid
+bank displacement bound eliminates both incompatible kappa=1
+scenarios before resource arithmetic. Remaining conditional counts
+are recomputed. R48-02/03 establish reference-tail and joint
+population/backend/resource go/no-go prerequisites for separately
+reviewed construction. See [review 48 correction](../docs/STEP6_CLAIM005_JOINT_FEASIBILITY.md#6-review-48-corrective-reconciliation--astras67n-01).
+R36-07 OPEN, CLAIM-005 PROPOSED, empirical collection locked.

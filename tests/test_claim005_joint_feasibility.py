@@ -2,6 +2,8 @@
 from fractions import Fraction as Q
 from itertools import product
 import json
+import math
+import hashlib
 import random
 import unittest
 
@@ -115,6 +117,45 @@ class JointFeasibilityTests(unittest.TestCase):
         self.assertEqual(work["force_verify"]["archived_logit_scalars"],
                          5*legacy["verification"]["archived_logit_scalars_per_block"])
 
+    def test_sigmoid_displacement_rejects_both_incompatible_means(self):
+        plan=j.t.plan(dict.fromkeys(j.t.STAGES,1))
+        prefix=j.f._prefixes(plan["doses"])[0]
+        for scatter,pair,cap in ((0,0,.9823863636363637),(.01,.02,.9220565410199557)):
+            R,_,_=j.maximum_ruler_extent(Q(1,10),Q(9,10),scatter,pair)
+            support=j.force_support(prefix,3,Q(1,10)+R,Q(4,5)-2*R,
+                                     unit_logit_cap=Q(1,400),floor=.05,dt=.01)
+            self.assertGreater(support["legacy_unit"],1)
+            self.assertAlmostEqual(support["unit"],cap)
+            self.assertLess(support["unit"],.995)
+            for fam in (1110,222):
+                result=j.force_requirement(prefix,fam,support,1.,.01,.005,.005,.005,.015)
+                self.assertIsNone(result["n_arithmetic"])
+                self.assertIn("exceeds",result["reason"])
+                result=j.force_requirement(prefix,fam,support,.5,.01,.005,.005,.005,.015)
+                self.assertIsNotNone(result["n_arithmetic"])
+        # The general maximum is not always at the largest absent anchor.
+        self.assertEqual(j.sigmoid_rate_cap(Q(1,400),Q(3,5),Q(1,4),Q(1,20),Q(1,100)),5)
+        # If the floor probability already exceeds 1/2, the lower endpoint maximizes.
+        self.assertEqual(j.sigmoid_rate_cap(1,0,Q(4,5),Q(3,4),1),Q(2,5))
+
+    def test_sigmoid_bound_for_mixed_sign_displacements(self):
+        rng=random.Random(42)
+        for _ in range(500):
+            aa=rng.uniform(0,.6)
+            D=rng.uniform(.25,1-aa)
+            a=rng.uniform(0,aa)
+            L=rng.uniform(.02,.4)
+            unit=rng.uniform(.0001,.03)
+            u=rng.uniform(.1,1.4)
+            p=[rng.uniform(a+D*L+.05,.95) for _ in range(7)]
+            z=[math.log(x/(1-x)) for x in p]
+            y=[1/(1+math.exp(-(x+rng.uniform(-unit*u,unit*u)))) for x in z]
+            r0,r1=sum(p)/len(p),sum(y)/len(y)
+            if min(r0,r1)<a+D*L:continue
+            cap=j.sigmoid_rate_cap(unit,aa,D,L,.01)
+            truth=abs(math.log(r1-a)-math.log(r0-a))/(.01*u)
+            self.assertLessEqual(truth,float(cap)+1e-12)
+
     def test_report_reproducibility_and_locks(self):
         result=report.build_report()
         path=j.Path(j.__file__).with_name("claim005_joint_feasibility_report.json")
@@ -125,3 +166,10 @@ class JointFeasibilityTests(unittest.TestCase):
             self.assertFalse(result[key])
         self.assertIsNone(result["registered_n"])
         self.assertEqual(result["R36-07"],"OPEN")
+        initial=path.with_name("claim005_joint_feasibility_initial_report.json")
+        self.assertEqual(hashlib.sha256(initial.read_bytes()).hexdigest(),
+                         "dce530b2d32639d606dc91f1c1e9254fad7a56863d63a64247b1d92fb3702ccb")
+        for row in result["force_arithmetic"]:
+            if row["scatter"] in (0.,.01) and row["kappa"]==1.:
+                self.assertFalse(row["joint_arithmetic_available"])
+                self.assertEqual(row["original_decoder_schedule_scale"],{})

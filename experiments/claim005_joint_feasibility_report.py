@@ -93,7 +93,7 @@ def build_report():
              root/"claim005_feasibility.py",root/"claim005_precision.py",
              root/"claim005_bounded_architecture.py",root/"claim005_force_design.py",
              root/"claim005_trainer.py")
-    return {"schema":"claim005-joint-feasibility-v1","base":j.BASE,
+    return {"schema":"claim005-joint-feasibility-v2","base":j.BASE,
             "status":"POWER_NOT_ESTABLISHED","CLAIM-005":"PROPOSED","R36-07":"OPEN",
             "empirical_execution_authorized":False,"registered_n":None,
             "policy_adopted":False,"ruler_adopted":False,"alpha_allocation_adopted":False,
@@ -107,6 +107,8 @@ def build_report():
             "existing_perfect_accuracy_minimum":j.perfect_verification_n(.05),
             "hypothetical_perfect_accuracy_minimum":n_verify,
             "force_prefix":prefix,"force_arithmetic":force,
+            "historical_initial_report_sha256":hashlib.sha256(
+                (root/"claim005_joint_feasibility_initial_report.json").read_bytes()).hexdigest(),
             "force_assumptions":{"unit_logit_cap":.0025,"floor":.05,"dt":.01,
                  "endpoint_sample_sd":.01,"endpoint_mean_slack":.005,
                  "direct_C_endpoint_sd":.005,"direct_C_upper_mean":.005,

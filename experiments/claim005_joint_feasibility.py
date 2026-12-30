@@ -215,6 +215,26 @@ def all_block_probability(block_success, count):
     return float(p**count) if count<=10000 else float(p)**count
 
 
+def sigmoid_rate_cap(unit_logit_cap, absent_upper, span_lower, floor, dt):
+    """Exact upper bound on absolute unit-dose bank log displacement.
+
+    Compare the lower endpoint bank to a common increase of every logit by
+    d*u; the latter dominates the other bank even for mixed-sign steps.
+    Along this monotone comparison the normalized lower floor holds.
+    Jensen gives r' <= d*u*r*(1-r), and r*(1-r)/(r-a) decreases in r>a.
+    At r=a+l, l=D*L, maximize (a+l)*(1-a-l) over 0<=a<=a_max.
+    Clamp its maximizing probability 1/2 to that interval, rather than
+    assuming the right endpoint is the maximum for every possible ruler.
+    All calculations are exact rationals; no numerical backend is certified.
+    """
+    d,aa,D,L,delta=map(m.rational,(unit_logit_cap,absent_upper,span_lower,floor,dt))
+    if d<0 or not 0<=aa<1 or not Q(1,4)<=D<=1 or aa+D>1 or not 0<L<1 or delta<=0:
+        raise ValueError("invalid bank displacement premises")
+    ell=D*L
+    pstar=max(ell,min(Q(1,2),aa+ell))
+    return d*pstar*(1-pstar)/(delta*ell)
+
+
 def force_support(doses, histories, absent_upper, span_lower, *,
                   unit_logit_cap, floor, dt):
     """Conditional same-estimand support using the reviewed continuous-dose floor.
@@ -232,8 +252,10 @@ def force_support(doses, histories, absent_upper, span_lower, *,
     if seg<=0:
         raise ValueError("continuous-dose floor not certified even conditionally")
     B=_log_upper(1/L)/delta
+    sigmoid=sigmoid_rate_cap(d,aa,D,L,delta)
+    legacy_unit=min(B,a.log_rate_cap(d,aa,D,L,delta))
     def rate(v):
-        return min(B,a.log_rate_cap(d*v,aa,D,L,delta))
+        return min(B,a.log_rate_cap(d*v,aa,D,L,delta),v*sigmoid)
     B1=rate(Q(1))
     def residual(v):
         return min(rate(v)+v*B1,precision.curvature_radius(d,v,seg,delta)
@@ -241,7 +263,10 @@ def force_support(doses, histories, absent_upper, span_lower, *,
     return {"unit":s._out(0,B1).hi,"history":s._out(0,2*B1).hi,
             "residual":{float(v):s._out(0,residual(v)).hi for v in ds if v>0},
             "dose_rate":{float(v):s._out(0,rate(v)).hi for v in ds if v>0},
-            "segment_floor":str(seg)}
+            "segment_floor":str(seg),
+            "legacy_unit":s._out(0,legacy_unit).hi,
+            "sigmoid_unit_cap_exact":str(sigmoid),
+            "sigmoid_unit_cap":s._out(0,sigmoid).hi}
 
 
 def force_requirement(prefix, family, support, kappa, sd, slack,
@@ -257,7 +282,8 @@ def force_requirement(prefix, family, support, kappa, sd, slack,
     if (kappa<=0 or min(sd,slack,direct_sd,direct_upper)<0 or not 0<alpha<1
         or type(family) is not int or family<1):
         raise ValueError("invalid force precision assumptions")
-    if any(kappa*Q(v)>Q(support["dose_rate"][v]) for v in prefix if v>0):
+    if (("sigmoid_unit_cap_exact" in support and kappa>Q(support["sigmoid_unit_cap_exact"]))
+        or any(kappa*Q(v)>Q(support["dose_rate"][v]) for v in prefix if v>0)):
         return {"n_arithmetic":None,"reason":"stipulated proportional mean exceeds conditional support"}
     x=_log_upper(4*family/alpha)
     def radius(n,width,stdev):
