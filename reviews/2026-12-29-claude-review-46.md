@@ -147,3 +147,9 @@ No blockers on mathematical correctness. Two execution prerequisites:
 - **R46-03:** the ruler cohort size or method.
 
 R36-07 remains OPEN. CLAIM-005 remains PROPOSED, and collection remains locked.
+
+## CI at afa4370
+
+All three workflows on `afa4370` passed: Checks, Rendered claim links, and Lean verification.
+Lean verification ended CORE_PASS (run 52659068443): 2,052 environment constants; 1,139 source
+theorems PASS and 1,066 @proves PASS, with 5 EXTERNAL_NOT_RUN as before.
