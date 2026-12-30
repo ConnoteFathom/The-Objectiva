@@ -295,3 +295,19 @@ matching, coverage, fit provenance, power and R36-07 remain open.
 No new feature gate or empirical execution, architecture, statistical
 method, sample count or status promotion. Independent examination
 and maintainer acceptance required.
+
+2026-12-29 — Step 6.7i accepted (PRs #329 and #328); accepted main
+`6f15f194cc82e7fc31e7ea8de4bd2db4d9c94ca8`.
+[Step 6.7j discrepancy boundary](../docs/STEP6_CLAIM005_BOUNDARY.md)
+preserves R43-02 and Astra:S6.7i-05/06. Four positive matched states,
+601 common-rate alternatives, a conditional shared-gain sensitivity
+diagnostic with held-out positive and zero controls, the rounded
+discrepancy rival, prior-fixture preservation, signed boundary offsets
+and repeated crossings. Exact analytical onset-acceleration and
+finite-window perturbation relations are distinguished from numerical
+point trajectories. Finite resolution cannot discriminate every
+arbitrarily small smoothing width. Independent calibration,
+complete rivals, formal nonlinear reachability, validated measurement,
+power and R36-07 remain outstanding. No empirical run or new gate,
+statistical method, architecture, width, sample size or status
+promotion is authorized. Independent examination required.
