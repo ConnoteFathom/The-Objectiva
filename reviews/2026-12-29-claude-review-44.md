@@ -177,3 +177,36 @@ R36-07 remains open. CLAIM-005 remains PROPOSED, and collection remains locked.
 All three workflows on `224904c` passed: Checks, Rendered claim links, and Lean verification.
 Lean verification ended CORE_PASS (run 52638784072): 2,052 environment constants; 1,139 source
 theorems PASS and 1,066 @proves PASS, with 5 EXTERNAL_NOT_RUN as before.
+
+## Addendum: Sol's correction at 3823928
+
+Examined revision `38239289a4fbad13953e4d6176c4fd097025ac13`, Sol's correction for
+astra:S6.7j-01 plus the section-6 reconciliation. No blockers.
+
+- **Reproduction.** The 11 boundary tests pass. The script regenerates the committed report
+  byte for byte, and both detail tables are unchanged from 224904c. The preserved
+  `claim005_boundary_initial_report.json` has SHA-256 `f26ac6ac…6ec7`, which is the report
+  I reproduced at 224904c.
+- **Scope of the change.** I compared the old and new reports field by field. The only
+  differences are:
+  - the source hash
+  - the new `signed_residuals` lists
+  - the `absolute_residuals` entries that were negative before (indices 0 and 4 of both
+    diagnostics), which now hold their absolute values
+
+  Gains, rates, predictions and tables are untouched, so this is a reporting correction, as
+  stated.
+- **Accumulator limit.** I computed the ρ → 0 limit independently: a Richardson
+  extrapolation of Δh/ρ from the two lowest grid rates, then a two-fixture relative
+  least-squares gain. I get K = 2.18277, relative SSE 0.037451 and a nonpositive-control
+  prediction of −0.00060455. Astra reports 2.182858, 0.037467 and −0.000604578. These agree
+  to about 4e-5 relative, which is within the error of my extrapolation.
+- **Section 6 wording.** It states R44-02 and R44-03 correctly.
+  - The crossing asymptotic ε²/(6|ż|) is correctly qualified: simple interior crossing,
+    weight η·exp(−η(T − t*)), and not a theorem for autonomous paths.
+  - The exact dwell loss ε(1 − e^{−ηT})/4 follows from the convolution with H_ε − H = ε/4
+    at z = 0.
+- **Reciprocal controls.** The two proposed matched-history controls are the right
+  completion of R44-02. One has equal unweighted exposure and unequal weighted positive
+  discrepancy; the other is the reverse. Together they test the hinge from both sides.
+  Keeping the first one's attainability open, and preserving failed attempts, is correct.
