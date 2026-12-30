@@ -352,3 +352,12 @@ upper bound and the author's authorization to construct a separately
 reviewed signed-deviation reference policy. The accepted gate is
 unchanged. R46-03/04 and R36-07 remain tracked; no empirical execution,
 gate adoption or sample registration authorized.
+
+2026-12-29 — Step 6.7m: the author authorized construction and
+independent review of the [signed reference-only policy candidate](../docs/STEP6_CLAIM005_REFERENCE_POLICY.md).
+The original measurement gate remains unchanged; all accuracy and mass
+margins, complete assignment accounting and strict force-trajectory
+domain/floor conditions are preserved. A separate variance-adaptive
+ruler candidate examines R46-03 without selecting an error allocation
+or sample size. The diagnostic remains POINT_ONLY or INCONCLUSIVE.
+R36-07 is OPEN, CLAIM-005 is PROPOSED, collection is locked.

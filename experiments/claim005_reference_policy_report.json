@@ -1,0 +1,176 @@
+{
+  "adopted": false,
+  "anchor_cases": {
+    "0.04": {
+      "deviation": {
+        "hi": -0.07356608478802992,
+        "lo": -0.07644110275689224
+      },
+      "score": {
+        "hi": -0.07356608478802992,
+        "lo": -0.07644110275689224
+      },
+      "target": 0.0,
+      "within_margin": false
+    },
+    "0.1": {
+      "deviation": {
+        "hi": 0.0012500000000000011,
+        "lo": -0.0012531328320802017
+      },
+      "score": {
+        "hi": 0.0012500000000000011,
+        "lo": -0.0012531328320802017
+      },
+      "target": 0.0,
+      "within_margin": true
+    },
+    "0.5": {
+      "deviation": {
+        "hi": 0.0012500000000000844,
+        "lo": -0.0012500000000000289
+      },
+      "score": {
+        "hi": 0.5012500000000001,
+        "lo": 0.49874999999999997
+      },
+      "target": 0.5,
+      "within_margin": true
+    },
+    "0.9": {
+      "deviation": {
+        "hi": 0.0012531328320803947,
+        "lo": -0.0012500000000000844
+      },
+      "score": {
+        "hi": 1.0012531328320804,
+        "lo": 0.9987499999999999
+      },
+      "target": 1.0,
+      "within_margin": true
+    },
+    "0.96": {
+      "deviation": {
+        "hi": 0.07644110275689231,
+        "lo": 0.07356608478802973
+      },
+      "score": {
+        "hi": 1.0764411027568923,
+        "lo": 1.0735660847880297
+      },
+      "target": 1.0,
+      "within_margin": false
+    }
+  },
+  "anchor_ceiling_alpha_0.01": {
+    "0.5": 0.1077217345015942,
+    "1": 0.035355339059327376,
+    "2": 0.01160397208403195,
+    "4": 0.004759134846789695
+  },
+  "artificial_128_summary": {
+    "channels": {
+      "C": {
+        "accuracy": {
+          "hi": 1.0,
+          "lo": 0.8591990848191776,
+          "mean": 1.0,
+          "n": 128
+        },
+        "max_intermediate_deviation": 0.00250313283208059,
+        "repeat_fraction": 1.0,
+        "status": "PASS"
+      },
+      "E": {
+        "accuracy": {
+          "hi": 1.0,
+          "lo": 0.8591990848191776,
+          "mean": 1.0,
+          "n": 128
+        },
+        "max_intermediate_deviation": 0.00250313283208059,
+        "repeat_fraction": 1.0,
+        "status": "PASS"
+      }
+    },
+    "fixture_gate": "PASS"
+  },
+  "assigned_rows": 808,
+  "bad_block_failures": [
+    [
+      "ordinary",
+      0.0,
+      0.0,
+      "reference",
+      "C",
+      "reference_accuracy"
+    ]
+  ],
+  "good_block_failures": [],
+  "method_sha256": "d022dc9072e33bf00e8a4992a0c4a0053668c2f149f2f14cf504d6604f50b842",
+  "ruler_precision_fixture": {
+    "alpha": 0.01,
+    "bernstein_intervals": [
+      {
+        "hi": 0.10228518859229795,
+        "lo": 0.09771481140770207
+      },
+      {
+        "hi": 0.902285188592298,
+        "lo": 0.897714811407702
+      },
+      {
+        "hi": 0.10228518859229795,
+        "lo": 0.09771481140770207
+      },
+      {
+        "hi": 0.902285188592298,
+        "lo": 0.897714811407702
+      }
+    ],
+    "bernstein_radii": [
+      [
+        0.002285188592297935,
+        0.002285188592297935
+      ],
+      [
+        0.0022851885922979356,
+        0.0022851885922979356
+      ],
+      [
+        0.002285188592297935,
+        0.002285188592297935
+      ],
+      [
+        0.0022851885922979356,
+        0.0022851885922979356
+      ]
+    ],
+    "hoeffding_intervals": [
+      {
+        "hi": 0.11828197435681925,
+        "lo": 0.08171802564318076
+      },
+      {
+        "hi": 0.9182819743568194,
+        "lo": 0.8817180256431807
+      },
+      {
+        "hi": 0.11828197435681925,
+        "lo": 0.08171802564318076
+      },
+      {
+        "hi": 0.9182819743568194,
+        "lo": 0.8817180256431807
+      }
+    ],
+    "hoeffding_radius": 0.018281974356819244,
+    "n": 10000,
+    "note": "unadopted variance-adaptive ruler, no joint family registered",
+    "sd_approx": 0.01
+  },
+  "scope": "artificial fixtures only; no measurement or empirical sample size",
+  "shortcut_failures": [],
+  "status": "POINT_ONLY",
+  "strict_force_diagnostic": "INCONCLUSIVE"
+}
