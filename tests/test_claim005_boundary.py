@@ -74,6 +74,17 @@ class BoundaryExamination(unittest.TestCase):
         self.assertEqual(s["objectiva_deltas"][4],0)
         self.assertGreater(s["common_same_positive_sign_rates"],0)
 
+    def test_residual_sign_and_absolute_value(self):
+        s=self.r["memory_rate_sweep"]
+        targets=s["objectiva_deltas"]
+        for key in ("synthetic_calibration_only","all_four_positive_oracle_only"):
+            row=s[key]
+            residuals=[v-t for v,t in zip(row["predicted_deltas"],targets)]
+            self.assertEqual(row["signed_residuals"],residuals)
+            self.assertEqual(row["absolute_residuals"],[abs(v) for v in residuals])
+            self.assertLess(row["signed_residuals"][4],0)
+            self.assertGreater(row["absolute_residuals"][4],0)
+
     def test_boundary_path_and_repeated_crossings(self):
         center=self.boundaries["offset_+0.000"]
         w=next(x for x in center["width_rows"] if x["epsilon"]==.05)
@@ -128,6 +139,8 @@ class BoundaryExamination(unittest.TestCase):
         for name,data in self.details.items():
             self.assertEqual(data.encode(),(root/name).read_bytes())
             self.assertEqual(hashlib.sha256(data.encode()).hexdigest(),self.r["detail_tables"][name]["sha256"])
+        self.assertEqual(hashlib.sha256((root/"claim005_boundary_initial_report.json").read_bytes()).hexdigest(),
+                         "f26ac6acc01854a56a145d809196531a40042bf2dc2093a23836204c17686ec7")
         for key in ("empirical_execution_authorized","new_width_registered","population_estimand_changed","formal_existence_verified"):
             self.assertFalse(self.r[key])
         self.assertIsNone(self.r["actual_registered_n"])
