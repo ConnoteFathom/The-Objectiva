@@ -1937,11 +1937,11 @@
   "memory_rate_sweep": {
     "all_four_positive_oracle_only": {
       "absolute_residuals": [
-        -6.301718287179389e-05,
+        6.301718287179389e-05,
         0.0008221483734036777,
         4.323170472365998e-05,
         7.240621655830374e-06,
-        -0.0005976835993577514,
+        0.0005976835993577514,
         1.2359790853757854e-07
       ],
       "common_gain": 2159.18842007669,
@@ -1959,6 +1959,14 @@
         0.10382228199465393,
         0.018498393420980808,
         0.011211487350318405
+      ],
+      "signed_residuals": [
+        -6.301718287179389e-05,
+        0.0008221483734036777,
+        4.323170472365998e-05,
+        7.240621655830374e-06,
+        -0.0005976835993577514,
+        1.2359790853757854e-07
       ]
     },
     "common_same_positive_sign_rates": 174,
@@ -2117,11 +2125,11 @@
     "scope": "conditional sampled-grid sensitivity; neither calibrated population nor complete rival matching",
     "synthetic_calibration_only": {
       "absolute_residuals": [
-        -5.8314005522943334e-05,
+        5.8314005522943334e-05,
         0.0009611259156854218,
         8.107722994459172e-05,
         1.7624042518976125e-05,
-        -0.000607186521649519,
+        0.000607186521649519,
         1.2556306428488547e-07
       ],
       "calibration_indices": [
@@ -2149,6 +2157,14 @@
         0.1213726002248825,
         0.034692097075171846,
         0.02728933220863272
+      ],
+      "signed_residuals": [
+        -5.8314005522943334e-05,
+        0.0009611259156854218,
+        8.107722994459172e-05,
+        1.7624042518976125e-05,
+        -0.000607186521649519,
+        1.2556306428488547e-07
       ]
     }
   },
@@ -2443,7 +2459,7 @@
   ],
   "source_sha256": {
     "experiments/claim005_ambiture.py": "e113914deb80240f9bb9d03410a50e04e256d88d62db833c10d4eddc251827e2",
-    "experiments/claim005_boundary.py": "8b124dcea35e4ceec55e2b2f44b1892c831a4b3dab9c7d5e18250753559cff3b",
+    "experiments/claim005_boundary.py": "092675da7756c8c3525d1c0e1971aa52b028e933301d8a8e3337b3d197219ced",
     "objectiva/dynamics.py": "e3916d1351572575f7d406e9ce1e3405cd33fd8d0266ca8a647ab8eef0e85a98"
   },
   "status": "POWER_NOT_ESTABLISHED"
