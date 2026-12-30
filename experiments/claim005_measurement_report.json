@@ -1,0 +1,1123 @@
+{
+  "R36-07": "OPEN",
+  "anchor_fixture": {
+    "alpha": 0.01,
+    "intervals": [
+      {
+        "hi": 0.2616913505148183,
+        "lo": 0.0
+      },
+      {
+        "hi": 1.0,
+        "lo": 0.7383086494851816
+      },
+      {
+        "hi": 0.2716913505148183,
+        "lo": 0.0
+      },
+      {
+        "hi": 1.0,
+        "lo": 0.7483086494851816
+      }
+    ],
+    "n": 128,
+    "radius": 0.16159135051481824
+  },
+  "architecture_adopted": false,
+  "baseline": "cf9f73b312f9997aaa3c433182050d18f255f23c",
+  "boundary_diagnostic": {
+    "absent": {
+      "hi": 0.101,
+      "lo": 0.099
+    },
+    "established": {
+      "hi": 0.901,
+      "lo": 0.899
+    },
+    "rows": [
+      {
+        "normalized": null,
+        "qualified_domain": false,
+        "raw": 0.1
+      },
+      {
+        "normalized": {
+          "hi": 0.02624999999999999,
+          "lo": 0.023749999999999983
+        },
+        "qualified_domain": true,
+        "raw": 0.12
+      },
+      {
+        "normalized": {
+          "hi": 0.5012500000000001,
+          "lo": 0.49874999999999997
+        },
+        "qualified_domain": true,
+        "raw": 0.5
+      },
+      {
+        "normalized": {
+          "hi": 0.9762500000000001,
+          "lo": 0.9737499999999999
+        },
+        "qualified_domain": true,
+        "raw": 0.88
+      },
+      {
+        "normalized": null,
+        "qualified_domain": false,
+        "raw": 0.9
+      }
+    ],
+    "scope": "near-boundary failure at exact nominal anchors; no changed gate"
+  },
+  "claim005": "PROPOSED",
+  "coverage_fixtures": [
+    {
+      "alpha": 0.01,
+      "exact_joint_coverage": "1",
+      "exact_noncoverage": "0",
+      "n": 16,
+      "scope": "one artificial correlated-anchor distribution; not empirical coverage",
+      "span_qualified_probability": "0",
+      "wide_no_span_null": false
+    },
+    {
+      "alpha": 0.01,
+      "exact_joint_coverage": "1",
+      "exact_noncoverage": "0",
+      "n": 64,
+      "scope": "one artificial correlated-anchor distribution; not empirical coverage",
+      "span_qualified_probability": "1",
+      "wide_no_span_null": false
+    },
+    {
+      "alpha": 0.01,
+      "exact_joint_coverage": "1",
+      "exact_noncoverage": "0",
+      "n": 128,
+      "scope": "one artificial correlated-anchor distribution; not empirical coverage",
+      "span_qualified_probability": "1",
+      "wide_no_span_null": false
+    },
+    {
+      "alpha": 0.01,
+      "exact_joint_coverage": "170097197439254000557235905623750771355/170141183460469231731687303715884105728",
+      "exact_noncoverage": "43986021215231174451398092133334373/170141183460469231731687303715884105728",
+      "n": 128,
+      "scope": "one artificial correlated-anchor distribution; not empirical coverage",
+      "span_qualified_probability": "0",
+      "wide_no_span_null": true
+    }
+  ],
+  "dominant_other_fixture": {
+    "intervals": {
+      "pair": {
+        "hi": 0.7310585786300049,
+        "lo": 0.7310585786300048
+      },
+      "pair_mass": {
+        "hi": 1.9496647037874862e-21,
+        "lo": 1.9480103425623798e-21
+      },
+      "rival_mass": {
+        "hi": 1.6543612251060553e-24,
+        "lo": 8.271806125530276e-25
+      }
+    },
+    "qualified_mass": false
+  },
+  "empirical_execution_authorized": false,
+  "measurement_coverage_registered": false,
+  "method_adopted": false,
+  "readout_fixture": {
+    "pair": {
+      "hi": 0.7310585786300049,
+      "lo": 0.7310585786300048
+    },
+    "pair_mass": {
+      "hi": 0.9554157720245721,
+      "lo": 0.955415772024572
+    },
+    "rival_mass": {
+      "hi": 0.0006369175425061145,
+      "lo": 0.0006369175425061144
+    }
+  },
+  "registered_n": null,
+  "schema": "claim005-measurement-design-v1",
+  "scope": "numerical enclosure + conditional independent-block coverage arithmetic; not latent-state coverage or measured power",
+  "segment_floor_decimal": 0.01249996875,
+  "segment_floor_exact": "399999/32000000",
+  "source_sha256": {
+    "experiments/claim005_feasibility.py": "3c728a17fbcc8b652ee46c4a15d92846541e533cf2519ba944f06ec29c887ade",
+    "experiments/claim005_measurement.py": "2a1d26cf1b99523a2bf70ab20fb473056d23d3c6c826997d7a8d1e83647b662d",
+    "experiments/claim005_measurement_report.py": "a10992a6a426d292122be1d0ca75f7b99759f05efdda31b33ca88d670df953e3",
+    "experiments/claim005_population_support.py": "728030f48cc4ee4382602de55206276faaac6666a96e16b5a09c25da24296421",
+    "experiments/claim005_trainer.py": "2824d61cea85ff4a788c7b4615a8e2a63b83933a13c89796fef87b65f5fdc5a9"
+  },
+  "status": "CONSTRUCTION_ONLY",
+  "support_fixture": {
+    "complete_reference_block": {
+      "empirical_execution_authorized": false,
+      "failures": [],
+      "numerical_execution_certified": false,
+      "population_generation_certified": false,
+      "prepared_heads_sha256": "88ab841588671fbd8bc40046f34367e97bf82c61d72f564c160af274e9ec7e68",
+      "rows": [
+        {
+          "dose": 0.0,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.5791676890568684,
+            "lo": 0.5791676890568683
+          }
+        },
+        {
+          "dose": 0.3,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.5790758139214081,
+            "lo": 0.579075813921408
+          }
+        },
+        {
+          "dose": 0.5,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.5790145605082714,
+            "lo": 0.5790145605082713
+          }
+        },
+        {
+          "dose": 0.8,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.578922675409143,
+            "lo": 0.5789226754091429
+          }
+        },
+        {
+          "dose": 1.0,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.5788614153595882,
+            "lo": 0.5788614153595881
+          }
+        },
+        {
+          "dose": 1.4,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.5787388873088357,
+            "lo": 0.5787388873088356
+          }
+        },
+        {
+          "dose": 0.0,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.5791676890568684,
+            "lo": 0.5791676890568683
+          }
+        },
+        {
+          "dose": 0.3,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.5790758139214081,
+            "lo": 0.579075813921408
+          }
+        },
+        {
+          "dose": 0.5,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.5790145605082714,
+            "lo": 0.5790145605082713
+          }
+        },
+        {
+          "dose": 0.8,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.578922675409143,
+            "lo": 0.5789226754091429
+          }
+        },
+        {
+          "dose": 1.0,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.5788614153595882,
+            "lo": 0.5788614153595881
+          }
+        },
+        {
+          "dose": 1.4,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.5787388873088357,
+            "lo": 0.5787388873088356
+          }
+        }
+      ],
+      "sha256": "3e681c99d353e33ab231ce6221a1f0565dbc197510c2d8c308e768cb846a37e0",
+      "status": "POINT_ONLY",
+      "uniform_sha256": "8f69693665dfc972046f8363a3c23b3e811121ab1a1c83825b68c8eb318b5827"
+    },
+    "conditional": {
+      "dose_prefix": [
+        0.0,
+        0.3,
+        0.5,
+        0.8,
+        1.0,
+        1.4
+      ],
+      "dt": "5764607523034235/576460752303423488",
+      "empirical_execution_authorized": false,
+      "failed": [],
+      "floor": "3602879701896397/72057594037927936",
+      "frame_sha256": "5fb2ea0445f088db53e8b1db17238f355e1403e3277c95d73269b123269f937b",
+      "head_envelope": {
+        "history_A": [
+          [
+            [
+              "1/20",
+              "3/20"
+            ],
+            [
+              "3/20",
+              "1/4"
+            ]
+          ],
+          [
+            [
+              "-1/10",
+              "0"
+            ],
+            [
+              "-3/20",
+              "-1/20"
+            ]
+          ]
+        ],
+        "history_B": [
+          [
+            [
+              "0",
+              "1/5"
+            ],
+            [
+              "1/10",
+              "3/10"
+            ]
+          ],
+          [
+            [
+              "-3/20",
+              "1/20"
+            ],
+            [
+              "-1/5",
+              "0"
+            ]
+          ]
+        ]
+      },
+      "lr": "1/1000",
+      "negative": 1,
+      "numerical_execution_certified": false,
+      "ordinary": [
+        [
+          "ordinary",
+          0
+        ]
+      ],
+      "population_generation_certified": false,
+      "positive": 0,
+      "rows": [
+        {
+          "dose": 0.0,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6288414900637312,
+              "lo": 0.5554583802681705
+            },
+            "probe2": {
+              "hi": 0.5962225154379812,
+              "lo": 0.5337610510055513
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6125320027508563,
+            "lo": 0.5446097156368609
+          }
+        },
+        {
+          "dose": 0.3,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6290165230447227,
+              "lo": 0.5552731792975989
+            },
+            "probe2": {
+              "hi": 0.5964030583209426,
+              "lo": 0.5335744011446026
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6127097906828326,
+            "lo": 0.5444237902211008
+          }
+        },
+        {
+          "dose": 0.5,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6291331928845142,
+              "lo": 0.5551497034498948
+            },
+            "probe2": {
+              "hi": 0.5965234057426788,
+              "lo": 0.5334499626784277
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6128282993135965,
+            "lo": 0.5442998330641613
+          }
+        },
+        {
+          "dose": 0.8,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6293081693937272,
+              "lo": 0.5549644769145289
+            },
+            "probe2": {
+              "hi": 0.5967039050915168,
+              "lo": 0.5332632971792145
+            }
+          },
+          "raw_bank": {
+            "hi": 0.613006037242622,
+            "lo": 0.5441138870468717
+          }
+        },
+        {
+          "dose": 1.0,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6294248015492162,
+              "lo": 0.5548409840701032
+            },
+            "probe2": {
+              "hi": 0.5968242234487527,
+              "lo": 0.5331388483354874
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6131245124989845,
+            "lo": 0.5439899162027952
+          }
+        },
+        {
+          "dose": 1.4,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6296580205662002,
+              "lo": 0.554593978078169
+            },
+            "probe2": {
+              "hi": 0.5970648252023782,
+              "lo": 0.5328899382909067
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6133614228842892,
+            "lo": 0.5437419581845379
+          }
+        },
+        {
+          "dose": 0.0,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6631246497899262,
+              "lo": 0.5181794827031386
+            },
+            "probe2": {
+              "hi": 0.625919323528566,
+              "lo": 0.5025624775650143
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6445219866592462,
+            "lo": 0.5103709801340764
+          }
+        },
+        {
+          "dose": 0.3,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6632921720482895,
+              "lo": 0.5179922280289648
+            },
+            "probe2": {
+              "hi": 0.6260949151805203,
+              "lo": 0.502374982138182
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6446935436144049,
+            "lo": 0.5101836050835734
+          }
+        },
+        {
+          "dose": 0.5,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6634038307627402,
+              "lo": 0.5178673887686321
+            },
+            "probe2": {
+              "hi": 0.6262119578350229,
+              "lo": 0.502249984812623
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6448078942988815,
+            "lo": 0.5100586867906276
+          }
+        },
+        {
+          "dose": 0.8,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.663571284624008,
+              "lo": 0.5176801257006697
+            },
+            "probe2": {
+              "hi": 0.6263874941169858,
+              "lo": 0.5020624883018374
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6449793893704969,
+            "lo": 0.5098713070012535
+          }
+        },
+        {
+          "dose": 1.0,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.663682897710758,
+              "lo": 0.517555280893057
+            },
+            "probe2": {
+              "hi": 0.6265044998211847,
+              "lo": 0.501937490302467
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6450936987659713,
+            "lo": 0.5097463855977621
+          }
+        },
+        {
+          "dose": 1.4,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6639060690718224,
+              "lo": 0.5173055847182658
+            },
+            "probe2": {
+              "hi": 0.626738466815335,
+              "lo": 0.5016874935928026
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6453222679435786,
+            "lo": 0.5094965391555342
+          }
+        }
+      ],
+      "ruler": {
+        "absent": {
+          "hi": 0.101,
+          "lo": 0.099
+        },
+        "established": {
+          "hi": 0.901,
+          "lo": 0.899
+        }
+      },
+      "segment_raw_floor": "1035862411981314042638772592190728199/25961484292674138142652481646100480000",
+      "sha256": "8f69693665dfc972046f8363a3c23b3e811121ab1a1c83825b68c8eb318b5827",
+      "status": "CONDITIONAL_SUPPORT",
+      "support": {
+        "history": 1.7656641604010026,
+        "residual": {
+          "0.3": 0.2678371547995657,
+          "0.5": 0.44497262431384027,
+          "0.8": 0.7085418780570985,
+          "1.0": 0.8828320802005013,
+          "1.4": 1.2439316609191426
+        },
+        "unit": 0.8828320802005013
+      },
+      "unit_logit_cap": "1/400",
+      "withdrawal": [
+        [
+          "withdrawal",
+          1
+        ]
+      ]
+    },
+    "frame_scope": "artificial frozen feature vectors; not a selected encoder",
+    "outside_envelope_reference_block": {
+      "empirical_execution_authorized": false,
+      "failures": [
+        [
+          "history_B",
+          "outside_population_envelope"
+        ],
+        [
+          "history_B",
+          0.0,
+          "outside_uniform_readout_enclosure"
+        ],
+        [
+          "history_B",
+          0.3,
+          "outside_uniform_readout_enclosure"
+        ],
+        [
+          "history_B",
+          0.5,
+          "outside_uniform_readout_enclosure"
+        ],
+        [
+          "history_B",
+          0.8,
+          "outside_uniform_readout_enclosure"
+        ],
+        [
+          "history_B",
+          1.0,
+          "outside_uniform_readout_enclosure"
+        ],
+        [
+          "history_B",
+          1.4,
+          "outside_uniform_readout_enclosure"
+        ]
+      ],
+      "numerical_execution_certified": false,
+      "population_generation_certified": false,
+      "prepared_heads_sha256": "5714cbacaf00abb052697205e35a87f3f80438c9f1a88b733ae56434a3d6b1cd",
+      "rows": [
+        {
+          "dose": 0.0,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.5791676890568684,
+            "lo": 0.5791676890568683
+          }
+        },
+        {
+          "dose": 0.3,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.5790758139214081,
+            "lo": 0.579075813921408
+          }
+        },
+        {
+          "dose": 0.5,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.5790145605082714,
+            "lo": 0.5790145605082713
+          }
+        },
+        {
+          "dose": 0.8,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.578922675409143,
+            "lo": 0.5789226754091429
+          }
+        },
+        {
+          "dose": 1.0,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.5788614153595882,
+            "lo": 0.5788614153595881
+          }
+        },
+        {
+          "dose": 1.4,
+          "history": "history_A",
+          "reference_bank": {
+            "hi": 0.5787388873088357,
+            "lo": 0.5787388873088356
+          }
+        },
+        {
+          "dose": 0.0,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.9750510538657349,
+            "lo": 0.9750510538657348
+          }
+        },
+        {
+          "dose": 0.3,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.9750382986616737,
+            "lo": 0.9750382986616736
+          }
+        },
+        {
+          "dose": 0.5,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.9750297916940273,
+            "lo": 0.9750297916940271
+          }
+        },
+        {
+          "dose": 0.8,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.9750170259930193,
+            "lo": 0.9750170259930192
+          }
+        },
+        {
+          "dose": 1.0,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.9750085120247458,
+            "lo": 0.9750085120247457
+          }
+        },
+        {
+          "dose": 1.4,
+          "history": "history_B",
+          "reference_bank": {
+            "hi": 0.974991475682119,
+            "lo": 0.9749914756821189
+          }
+        }
+      ],
+      "sha256": "382ebe71a859f310a8d8c73423bccbf90028aa22a29af0e1d4de402439722126",
+      "status": "INCONCLUSIVE",
+      "uniform_sha256": "8f69693665dfc972046f8363a3c23b3e811121ab1a1c83825b68c8eb318b5827"
+    },
+    "reference_rows": [
+      {
+        "dose": 0.0,
+        "history": "history_A",
+        "reference_bank": {
+          "hi": 0.5791676890568684,
+          "lo": 0.5791676890568683
+        }
+      },
+      {
+        "dose": 0.3,
+        "history": "history_A",
+        "reference_bank": {
+          "hi": 0.5790758139214081,
+          "lo": 0.579075813921408
+        }
+      },
+      {
+        "dose": 0.5,
+        "history": "history_A",
+        "reference_bank": {
+          "hi": 0.5790145605082714,
+          "lo": 0.5790145605082713
+        }
+      },
+      {
+        "dose": 0.8,
+        "history": "history_A",
+        "reference_bank": {
+          "hi": 0.578922675409143,
+          "lo": 0.5789226754091429
+        }
+      },
+      {
+        "dose": 1.0,
+        "history": "history_A",
+        "reference_bank": {
+          "hi": 0.5788614153595882,
+          "lo": 0.5788614153595881
+        }
+      },
+      {
+        "dose": 1.4,
+        "history": "history_A",
+        "reference_bank": {
+          "hi": 0.5787388873088357,
+          "lo": 0.5787388873088356
+        }
+      }
+    ],
+    "wide_envelope": {
+      "dose_prefix": [
+        0.0,
+        0.3,
+        0.5,
+        0.8,
+        1.0,
+        1.4
+      ],
+      "dt": "5764607523034235/576460752303423488",
+      "empirical_execution_authorized": false,
+      "failed": [
+        [
+          "history_B",
+          0.0
+        ],
+        [
+          "history_B",
+          0.3
+        ],
+        [
+          "history_B",
+          0.5
+        ],
+        [
+          "history_B",
+          0.8
+        ],
+        [
+          "history_B",
+          1.0
+        ],
+        [
+          "history_B",
+          1.4
+        ]
+      ],
+      "floor": "3602879701896397/72057594037927936",
+      "frame_sha256": "5fb2ea0445f088db53e8b1db17238f355e1403e3277c95d73269b123269f937b",
+      "head_envelope": {
+        "history_A": [
+          [
+            [
+              "1/20",
+              "3/20"
+            ],
+            [
+              "3/20",
+              "1/4"
+            ]
+          ],
+          [
+            [
+              "-1/10",
+              "0"
+            ],
+            [
+              "-3/20",
+              "-1/20"
+            ]
+          ]
+        ],
+        "history_B": [
+          [
+            [
+              "-199/10",
+              "201/10"
+            ],
+            [
+              "-99/5",
+              "101/5"
+            ]
+          ],
+          [
+            [
+              "-401/20",
+              "399/20"
+            ],
+            [
+              "-201/10",
+              "199/10"
+            ]
+          ]
+        ]
+      },
+      "lr": "1/1000",
+      "negative": 1,
+      "numerical_execution_certified": false,
+      "ordinary": [
+        [
+          "ordinary",
+          0
+        ]
+      ],
+      "population_generation_certified": false,
+      "positive": 0,
+      "rows": [
+        {
+          "dose": 0.0,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6288414900637312,
+              "lo": 0.5554583802681705
+            },
+            "probe2": {
+              "hi": 0.5962225154379812,
+              "lo": 0.5337610510055513
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6125320027508563,
+            "lo": 0.5446097156368609
+          }
+        },
+        {
+          "dose": 0.3,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6290165230447227,
+              "lo": 0.5552731792975989
+            },
+            "probe2": {
+              "hi": 0.5964030583209426,
+              "lo": 0.5335744011446026
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6127097906828326,
+            "lo": 0.5444237902211008
+          }
+        },
+        {
+          "dose": 0.5,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6291331928845142,
+              "lo": 0.5551497034498948
+            },
+            "probe2": {
+              "hi": 0.5965234057426788,
+              "lo": 0.5334499626784277
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6128282993135965,
+            "lo": 0.5442998330641613
+          }
+        },
+        {
+          "dose": 0.8,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6293081693937272,
+              "lo": 0.5549644769145289
+            },
+            "probe2": {
+              "hi": 0.5967039050915168,
+              "lo": 0.5332632971792145
+            }
+          },
+          "raw_bank": {
+            "hi": 0.613006037242622,
+            "lo": 0.5441138870468717
+          }
+        },
+        {
+          "dose": 1.0,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6294248015492162,
+              "lo": 0.5548409840701032
+            },
+            "probe2": {
+              "hi": 0.5968242234487527,
+              "lo": 0.5331388483354874
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6131245124989845,
+            "lo": 0.5439899162027952
+          }
+        },
+        {
+          "dose": 1.4,
+          "history": "history_A",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 0.6296580205662002,
+              "lo": 0.554593978078169
+            },
+            "probe2": {
+              "hi": 0.5970648252023782,
+              "lo": 0.5328899382909067
+            }
+          },
+          "raw_bank": {
+            "hi": 0.6133614228842892,
+            "lo": 0.5437419581845379
+          }
+        },
+        {
+          "dose": 0.0,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 1.0,
+              "lo": 0.0
+            },
+            "probe2": {
+              "hi": 1.0,
+              "lo": 2.498085449910143e-22
+            }
+          },
+          "raw_bank": {
+            "hi": 1.0,
+            "lo": 1.2490427249550716e-22
+          }
+        },
+        {
+          "dose": 0.3,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 1.0,
+              "lo": 0.0
+            },
+            "probe2": {
+              "hi": 1.0,
+              "lo": 2.498085449910143e-22
+            }
+          },
+          "raw_bank": {
+            "hi": 1.0,
+            "lo": 1.2490427249550716e-22
+          }
+        },
+        {
+          "dose": 0.5,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 1.0,
+              "lo": 0.0
+            },
+            "probe2": {
+              "hi": 1.0,
+              "lo": 2.498085449910143e-22
+            }
+          },
+          "raw_bank": {
+            "hi": 1.0,
+            "lo": 1.2490427249550716e-22
+          }
+        },
+        {
+          "dose": 0.8,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 1.0,
+              "lo": 0.0
+            },
+            "probe2": {
+              "hi": 1.0,
+              "lo": 2.489813643784613e-22
+            }
+          },
+          "raw_bank": {
+            "hi": 1.0,
+            "lo": 1.2449068218923064e-22
+          }
+        },
+        {
+          "dose": 1.0,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 1.0,
+              "lo": 0.0
+            },
+            "probe2": {
+              "hi": 1.0,
+              "lo": 2.489813643784613e-22
+            }
+          },
+          "raw_bank": {
+            "hi": 1.0,
+            "lo": 1.2449068218923064e-22
+          }
+        },
+        {
+          "dose": 1.4,
+          "history": "history_B",
+          "probe_boxes": {
+            "probe1": {
+              "hi": 1.0,
+              "lo": 0.0
+            },
+            "probe2": {
+              "hi": 1.0,
+              "lo": 2.489813643784613e-22
+            }
+          },
+          "raw_bank": {
+            "hi": 1.0,
+            "lo": 1.2449068218923064e-22
+          }
+        }
+      ],
+      "ruler": {
+        "absent": {
+          "hi": 0.101,
+          "lo": 0.099
+        },
+        "established": {
+          "hi": 0.901,
+          "lo": 0.899
+        }
+      },
+      "segment_raw_floor": "1035862411981314042638772592190728199/25961484292674138142652481646100480000",
+      "sha256": "91b0e2fb807547a201bf1c15721c57f81061db2c382d9af96693a10c7f58db1b",
+      "status": "INCONCLUSIVE",
+      "support": null,
+      "unit_logit_cap": "1/400",
+      "withdrawal": [
+        [
+          "withdrawal",
+          1
+        ]
+      ]
+    }
+  },
+  "target": "finite fixed readout roster from exact represented logits"
+}

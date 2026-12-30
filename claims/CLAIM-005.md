@@ -326,3 +326,19 @@ complete rival calibration and empirical power remain unestablished.
 No gate, sample size, architecture or inferential method is adopted;
 CLAIM-005 remains PROPOSED and empirical execution locked. Independent
 review and maintainer acceptance required.
+
+2026-12-29 — Step 6.7k accepted (PRs #333 and #334); accepted main
+`cf9f73b312f9997aaa3c433182050d18f255f23c`.
+[Step 6.7l measurement and population-support candidates](../docs/STEP6_CLAIM005_MEASUREMENT.md)
+provides deterministic outward readout intervals for complete represented
+logits, independent fit-block shared-ruler uncertainty arithmetic,
+archive-facing paired summaries, a conditional uniform bounded-head
+support certificate and complete exact-real reference replay.
+Astra:S6.7k-01/02 are addressed in the new candidate path; R45-03/04/05
+are preserved. An explicit anchor-domain feasibility challenge is
+recorded without changing the reference or force gate. Actual population
+generation, numerical execution correspondence, measurement validity,
+coverage and joint power remain unestablished. R36-07 stays OPEN;
+no method, architecture, error allocation or sample size adopted.
+CLAIM-005 stays PROPOSED and collection stays locked. Independent
+review and maintainer acceptance required.
