@@ -50,7 +50,7 @@ def encode(prefix):
     return tuple(out)+(X_SCALE,)
 
 
-def roster():
+def roster(encoder=encode):
     """Freeze the actual instrument wording and training-prefix geometry only."""
     part = "instrument"
     design = json.loads(trainer.DESIGN.read_text())
@@ -75,7 +75,7 @@ def roster():
     train_prefixes = {x for rows in train.values() for (x,_),_ in rows}
     if train_prefixes & set(probes.values()):
         raise ValueError("training/probe overlap")
-    features = {k:encode(k) for k in train_prefixes|set(probes.values())}
+    features = {k:encoder(k) for k in train_prefixes|set(probes.values())}
     def dot(x,y): return sum(a*b for a,b in zip(features[x],features[y]))
     withdraw = train["withdrawal"]
     geometry = {}
@@ -89,7 +89,7 @@ def roster():
             "features":[(k,features[k]) for k in sorted(features)],"geometry":geometry}
 
 
-def initial_head(seed,classes):
+def initial_head(seed,classes,*,width=DIM+1,domain=DOMAIN):
     """A prospective bounded initialization map, not a sampling procedure.
 
     Independent blocks would use independently sampled uniform uint64 seeds;
@@ -97,15 +97,17 @@ def initial_head(seed,classes):
     """
     if type(seed) is not int or not 0<=seed<1<<64 or not 2<=classes<=CLASSES:
         raise ValueError("invalid population seed or class count")
+    if type(width) is not int or width<2 or not isinstance(domain,str) or not domain:
+        raise ValueError("invalid head geometry")
     cap = int(JITTER*W_SCALE)
     return tuple(tuple(cap if hashlib.sha256(
-        f"{DOMAIN}:init:{seed}:{k}:{j}".encode()).digest()[0]&1 else -cap
-        for j in range(DIM+1)) for k in range(classes))
+        f"{domain}:init:{seed}:{k}:{j}".encode()).digest()[0]&1 else -cap
+        for j in range(width)) for k in range(classes))
 
 
-def _x(x):
+def _x(x,width):
     x = tuple(x)
-    if (len(x)!=DIM+1 or any(type(v) is not int for v in x) or x[-1]!=X_SCALE
+    if (width<2 or len(x)!=width or any(type(v) is not int for v in x) or x[-1]!=X_SCALE
             or sum(map(abs,x[:-1]))>X_SCALE):
         raise ValueError("feature outside uniform envelope")
     return x
@@ -113,15 +115,15 @@ def _x(x):
 
 def _w(w):
     w = tuple(tuple(row) for row in w)
-    if not 2<=len(w)<=CLASSES or any(
-        len(row)!=DIM+1 or any(type(v) is not int for v in row) for row in w):
+    if not 2<=len(w)<=CLASSES or len(w[0])<2 or any(
+        len(row)!=len(w[0]) or any(type(v) is not int for v in row) for row in w):
         raise ValueError("complete integer head required")
     return w
 
 
 def logits(w,x):
     """Exact integer dot product; divide by LOGIT_SCALE for represented logits."""
-    w,x = _w(w),_x(x)
+    w = _w(w); x = _x(x,len(w[0]))
     return tuple(sum(a*b for a,b in zip(row,x)) for row in w)
 
 
@@ -145,17 +147,19 @@ def probabilities(z):
 def gradient(w,rows):
     """All rows in a finite mean, with exact multiplicity grouping."""
     w = _w(w)
-    rows = tuple((_x(x),y) for x,y in rows)
+    width=len(w[0])
+    rows = tuple((_x(x,width),y) for x,y in rows)
     if not rows or any(type(y) is not int or not 0<=y<len(w) for _,y in rows):
         raise ValueError("invalid training inventory")
     counts = {}
     for x,y in rows: counts.setdefault(x,Counter())[y] += 1
-    lo = [[0]*(DIM+1) for _ in w]; hi = [[0]*(DIM+1) for _ in w]
+    lo = [[0]*width for _ in w]; hi = [[0]*width for _ in w]
     for x,ys in sorted(counts.items()):
         n = sum(ys.values())
+        active=[(j,v) for j,v in enumerate(x) if v]
         for k,(a,b) in enumerate(probabilities(logits(w,x))):
             a,b = n*a-ys[k]*P_SCALE,n*b-ys[k]*P_SCALE
-            for j,v in enumerate(x):
+            for j,v in active:
                 lo[k][j]+=min(a*v,b*v); hi[k][j]+=max(a*v,b*v)
     den = len(rows)*X_SCALE*P_SCALE
     return tuple(tuple((Q(a,den),Q(b,den)) for a,b in zip(r,s)) for r,s in zip(lo,hi))
@@ -176,6 +180,8 @@ def step(w,ordinary,withdrawal,lr,dose):
     for row,gg,hh in zip(w,g,h):
         nxt = []
         for x,(a,b),(c,d) in zip(row,gg,hh):
+            if a==b==0 and (u==0 or c==d==0):
+                nxt.append(x); continue
             lo,hi=Q(x,W_SCALE)-lr*(b+u*d),Q(x,W_SCALE)-lr*(a+u*c)
             v=round((lo+hi)*W_SCALE/2)
             e=max(abs(Q(v,W_SCALE)-lo),abs(Q(v,W_SCALE)-hi))
@@ -185,11 +191,12 @@ def step(w,ordinary,withdrawal,lr,dose):
     return tuple(new),err
 
 
-def error_budget(classes,steps,*,initial_scatter=False):
+def error_budget(classes,steps,*,initial_scatter=False,width=DIM+1):
     """Frobenius bound versus exact-real updates from same or zero initial head."""
     if type(classes) is not int or not 2<=classes<=CLASSES:
         raise ValueError("invalid class count")
-    n=classes*(DIM+1)
+    if type(width) is not int or width<2:raise ValueError("invalid geometry")
+    n=classes*width
     root=math.isqrt(n)
     root+=root*root!=n
     err=root*JITTER if initial_scatter else Q(0)
@@ -197,7 +204,7 @@ def error_budget(classes,steps,*,initial_scatter=False):
         lr,u=map(measurement.rational,(lr,u))
         if not 0<lr<=PREP_LR or not 0<=u<=MAX_DOSE:
             raise ValueError("unsupported error schedule")
-        err=max(Q(1),2*lr*(1+u)-1)*err+root*STEP_ERROR
+        err=max(Q(1),lr*(1+u)-1)*err+root*STEP_ERROR
     return err
 
 
@@ -222,7 +229,7 @@ def build_report():
     force=[(Q(trainer.LEARNING_RATES[-1]),Q(MAX_DOSE))]*trainer.FORCE_UPDATES
     source=Path(__file__)
     slot_count=3_957_402_240
-    return {"schema":"claim005-bounded-backend-candidate-v1",
+    return {"schema":"claim005-bounded-backend-corrective-v2",
         "source_sha256":hashlib.sha256(source.read_bytes()).hexdigest(),
         "frame_sha256":arch.digest(frame),"vocabulary_size":k,
         "training_batches":len(frame["train"]),"probe_ids":len(frame["probes"]),
@@ -238,7 +245,7 @@ def build_report():
         "gate":{"arithmetic":"CANDIDATE_FOR_REVIEW",
                 "anchor_accuracy":"NOT_ESTABLISHED","force_and_floors":"NOT_ESTABLISHED",
                 "actual_total_work_storage":"NOT_ESTABLISHED","collection":"LOCKED"},
-        "architecture":"UNADOPTED","claim005":"PROPOSED","R36-07":"OPEN"}
+        "architecture":"ANALYTICALLY_EXCLUDED_AS_QUALIFICATION_CANDIDATE","claim005":"PROPOSED","R36-07":"OPEN"}
 
 
 if __name__=="__main__":

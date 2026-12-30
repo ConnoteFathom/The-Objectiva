@@ -1,5 +1,11 @@
 # Step 6.7o — Bounded-head arithmetic candidate (not adopted)
 
+> **Review 49 disposition (December 30):** the original signed-ngram
+> encoder and scaffold schedule are analytically excluded as a complete
+> qualification instrument. Sections 1–5 preserve the initial construction;
+> the corrected numerical bound, executable exclusions, and a separate
+> unadopted contextual capacity candidate are in section 6 below.
+
 ## Scope and stopping criterion
 
 This addresses R48-02/R48-03 and R36-07's population-generation and
@@ -205,3 +211,211 @@ open additional exploratory branches merely to improve conditional
 arithmetic. If the instrument cannot meet its accuracy, support
 and resource requirements, record that limitation without weakening
 the existing tests.
+
+## 6. Review 49 corrective reconciliation
+
+### R49-02 — Sharper softmax covariance bound
+
+For any real vector v, v^T Cov(p) v is the variance of the
+random variable taking values v_i with probabilities p_i.
+Popoviciu's inequality gives variance at most
+(max_i v_i - min_i v_i)^2/4. This follows by taking the
+midpoint of the enclosing interval as the reference in the
+second moment: the variance is the minimum second moment about
+a constant. By Cauchy–Schwarz the range is at most sqrt(2)||v||,
+so the covariance operator norm is at most 1/2. With augmented
+squared input norm at most 2, the CE objective's Hessian is
+positive semidefinite and bounded above by 1+u after summing
+ordinary and u-weighted withdrawal means, as in section 3.
+
+The gradient step map therefore has Lipschitz constant
+max(1, lr*(1+u)-1), by integrating the symmetric Hessian on
+the segment between the heads. On the entire frozen force grid
+lr*(1+u) <= 1.7 (up to representation of the decimal rates),
+so all grid steps are nonexpansive. The old propagation formula
+is superseded, not the local dyadic error guarantee. For the
+original frame, after preparation and the worst ten-update force
+schedule the uniform raw pair scatter relative to an exact-real
+unevaluated zero-init nominal is at most 3.292813e-5 (formerly
+0.209). To compare with a *represented* nominal, also include
+its own same-seed numerical error. The original report is
+preserved byte for byte as
+`experiments/claim005_bounded_backend_initial_report.json`
+(SHA-256 7984aa23e73174b45af539f3eca1c4fc2191f7af6186b2c90721e9062169ebd8).
+The corrected report explicitly marks the original architecture
+analytically excluded. This improvement does not prove accuracy.
+
+### Astra:S6.7o-01/02 — Two independent exclusions
+
+The new structural report reproducibly checks the original frozen
+frame before considering a replacement. All six role/channel
+groups have precisely one exchange-displacement vector across
+opposing contexts. By linearity the original pair logit gap
+changes by the same offset k under the swap. The unchanged
+0.8/0.2 directional gate requires k <= -2 log 4 for a positive
+context and k >= 2 log 4 for a negative context, impossible
+regardless of the fitted head.
+
+Independently, the original scaffold has 72 rows, four equally
+frequent target classes, 100 updates at lr=1/8, maximum squared
+input norm 4159/4096, and positive cross-Gram products. At a
+fixed evaluated probe, a designated target's cumulative CE
+gradient contribution to its logit is at most
+B=100*(1/8)*(1/4)*(4159/4096), because the softmax term subtracts
+a nonnegative contribution. Class-summed gradient increments
+are zero, including when evaluated at the represented head.
+The logit perturbation from initialization and accumulated local
+step rounding is at most epsilon=2*(2^-20+100*2^-38).
+The mean gradient increment of the other 70 classes is at least
+-2B/70; Jensen's inequality lower-bounds their total exponential
+mass by 70*exp(-2B/70-epsilon). The designated pair contributes
+at most 2*exp(B+epsilon). Hence unconditional pair mass is at
+most 1/(1+35*exp(-72B/70-2epsilon)). An exact outward exponential
+enclosure gives an upper bound 0.42760730, strictly less than
+0.5. No later anchor updates can repair this common-checkpoint
+obstruction. Both counterexamples are regression-tested; no
+qualification run of this original instrument is warranted.
+These are failures of an instrument, not adverse evidence for
+or against the underlying framework.
+
+### Separate contextual capacity construction (unadopted)
+
+The original prefix/batch/label and probe/response inventories
+are unchanged. The new fixed feature map is in
+`experiments/claim005_contextual_candidate.py`. It introduces no
+target label, truth condition, expected verdict, or learned
+weight at feature construction. All inputs are literal prefix
+tokens and the public grammar of the question. It is deliberately
+a structured lexical instrument, not a general-purpose language
+model. The following are candidates, not canonical choices:
+
+- Sixteen signed hash-bucket presence features retain all prefix
+  tokens, including task markers and question wording.
+- For an explicit response pair, locate the literal context
+  between the subject and the declared question-template suffix.
+  The response pair identifies an unordered pair-specific block;
+  the lexical order of the two displayed identities determines
+  a sign. The context bag is multiplied by this sign. Swapping
+  displayed slots thus reverses the interaction, as opposed to
+  making a constant additive shift. No meaning is inferred
+  from the contextual words. The pair-group feature is a
+  separate positive indicator.
+- Ordinary questions retain their given task marker as a
+  task-specific feature. Other lexical features and a common
+  bias remain. The contextual slot parser is restricted to the
+  frozen grammar and rejects unsupported explicit forms.
+- The base contributes at most 16/64 nonbias L1, the signed
+  context bag at most 32/64, and the pair indicator 16/64.
+  Ordinary marker contribution is at most 32/64. Thus nonbias
+  L1 <=1 and augmented squared L2 <=2 for every supported
+  prefix, independent of observed responses. The exact roster
+  maximum is 1283/1024; the complete width with bias is 165.
+  No feature search or outcome-dependent choice is used.
+
+**Capacity, not qualification.** On unsigned context-bag rows,
+independent of the desired truth signs, exact row reduction gives
+full row rank 2 of 2 (C) and 5 of 5 (E). All held-out explicit
+context bags occur in the training scaffold; the bank wording,
+marker, and slot variants remain distinct prompts. This is
+transfer across templates for already represented context words,
+not evidence of generalization to new meanings. For each pair,
+an invertible pivot submatrix gives a maximum inverse absolute
+row sum 64/5 (using dyadic feature values). Any assignment of
+pair gaps +2 or -2 to these distinct contexts is therefore
+representable, with each member's logit contribution opposite
+and bounded in magnitude by 1. With a pair-group boost of 8 to
+both designated logits (weight 32 on the 1/4 indicator), and
+all other features ignored by this existence argument, the
+two designated logits are at least 7 for each explicit prompt.
+The other 70 logits can be zero because the two instrument
+pairs are disjoint. Thus the full-vocabulary pair mass can
+exceed 0.5 simultaneously with the prescribed gap requirements
+(2 > log 4). The inverse calculation uses no expected labels;
+no actual head with the specific verdicts was created or used
+as an initialization. This is only a capacity witness for
+arbitrary signs, not proof of what CE training reaches.
+
+To remove the specific 100-step optimization-budget obstruction,
+propose **2,000 scaffold updates at the preexisting candidate
+lr=1/8**, selected prospectively as one finite, reviewable budget
+(not tuned on any nominal results). Anchor/history updates stay
+100. The larger schedule and pair-selective geometry no longer
+imply the original mass impossibility; actual attainable mass
+at this checkpoint, ordinary and intermediate anchor accuracy,
+training transfer and signed force responses remain untested.
+The rank argument supplies no guarantee on convergence. The
+unchanged full gate must still be used, without exemptions for
+the parse, controls, or mass. If this one candidate fails the
+predeclared nominal test, record no-go instead of blindly increasing
+the schedule. The architecture could still suppress the intended
+dynamical phenomena; the original decoder remains available for
+separate work. Neither a representability witness nor qualification
+of this candidate establishes predictive superiority.
+
+The dyadic arithmetic now accepts a consistent finite width;
+it checks the same L1 envelope, full vocabulary, complete row
+multiplicities and local error bound. The 2^-38 coordinate
+enclosure carries over without change. By the same refined
+nonexpansive recurrence after 2,100 preparation and ten force
+steps, the replacement's same-seed Frobenius bound is
+8.367e-7 and its raw pair scatter from the *unevaluated exact-real
+zero-init nominal* is at most 5.240e-5. These bounds are not
+coverage of assigned anchors. The rounded common start requires
+a matched exact-real step enclosing the realized point before
+applying the affine-dose support law. Measured floor, ruler
+span, covariance-aware intervals, mass and residual equivalence
+must be checked jointly. The largest observed-frame Gram cap
+against the withdrawal prefix is 1281/1024; the report records
+exact 2*lr*G unit pair-gap caps at all planned rates. There is
+still only one withdrawal prefix; small cross-probe variations
+may make a shared-force measurement or interpretation fail.
+
+### R49-03/04/05 — Scope decision and preflight budget
+
+The narrow deterministic qualification of a single fixed system
+is a **proposal pending the author's consequential scope
+decision**. It would be a diagnostic about this instrument,
+not a population-level empirical claim. The population is
+uniformly concentrated, so its seed-level variation cannot
+substitute for replication over different architectures,
+prompts, or systems. A single-system run would not promote
+CLAIM-005 or support the wider inference by itself. A broader
+population requires separately reviewed initialization and
+statistical precision. No option is adopted here.
+
+The nonexecuting report counts one fully crossed proposed nominal
+preflight from the actual inventory: 2,000 common scaffold
+updates; 81 distinct anchor states plus three histories at 100
+updates each; 150 force branches (three histories, five rates,
+ten doses), 10 updates per branch. Total 11,900 arithmetic steps,
+101 complete anchor-cell readings and all 72 shortcut prompts,
+with all 8 bank/channel logits at each of 11 force checkpoints.
+Conservatively storing repeated initial logits uses 1,013,760
+scalars or 8,110,080 bytes as packed int64, excluding weights,
+metadata, intervals and scratch. The 8-hour ceiling gives at
+most about 2.42 seconds per step before overhead. This is an
+inventory count, not an estimate of runtime or total disk usage.
+The review's 0.07 s per old-width step on its four-core cloud
+container and decoder statistical yardstick cannot establish
+throughput on the author's i7-4790 or the revised head.
+Any execution proposal must include budget and time-stop accounting
+with all partial/failed cases retained; no logging reduction.
+The 6 GB RAM / 40 GB footprint / 60 GB actual free SSD /
+8-hour CPU / no-paid-compute ceiling remains unchanged.
+
+Before an actual nominal preflight can occur: separate author
+approval for its scope and execution, reviewed runner and full
+roster/interval/archive safeguards, and prospective go/no-go
+against all existing signed reference, shortcut direction/mass,
+force domain/floor, calibration/residual and resource requirements.
+Use no outcome-dependent changes or retries; failure or inability
+to certify is a documented no-go, not empirical falsification.
+A nominal pass would still not authorize independent confirmation.
+The previous unadopted statistical plan is retained.
+
+**Disposition:** R49-02 corrected; S6.7o-01/02 established and
+original candidate excluded; one contextual capacity replacement
+constructed without execution, pending independent examination.
+R49-03 and architectural adoption remain author decisions.
+R49-04/05 actual runtime/complete nominal accuracy unestablished.
+R36-07 OPEN, CLAIM-005 PROPOSED, collection LOCKED.

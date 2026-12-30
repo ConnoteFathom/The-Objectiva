@@ -106,7 +106,7 @@ class BoundedBackendTests(unittest.TestCase):
         self.assertEqual(b.error_budget(72,steps,initial_scatter=True),
                          69*(b.JITTER+200*b.STEP_ERROR))
         self.assertEqual(b.error_budget(72,[(Q(1,8),16)]*2),
-                         69*b.STEP_ERROR*Q(17,4))
+                         69*b.STEP_ERROR*Q(17,8))
         report=b.build_report()
         self.assertEqual(report,json.loads(json.dumps(report)))
         self.assertEqual(report,json.loads(Path(b.__file__).with_name(
