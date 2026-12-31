@@ -1,0 +1,24 @@
+{
+  "average_missing_mass_upper_strict": "9/20",
+  "classification": "OUTCOME_FREE_CONDITIONAL_MATHEMATICAL_CERTIFICATE",
+  "concave_tangent_upper_outward": "-119617697/1000000000",
+  "descent_correction_upper_outward": "244381/200000000",
+  "geometry": {
+    "C_shortcuts": 24,
+    "distinct_rows": 48,
+    "feature_frame_sha256": "6ff44a150f1dadc2e66cc62e33a849265c73603c36c76663d262c8d2c90cc076",
+    "h": "5/32",
+    "total_rows": 72
+  },
+  "nominal_training": "NOT_RUN",
+  "old_exact_margin_upper": "1408661/1024000",
+  "old_margin_budget": "3125/2048",
+  "old_numeric_correct_probability_upper": "638633/800000",
+  "old_numeric_gap_error_upper": "13625/4294967296",
+  "old_steps": 2000,
+  "per_step_margin_budget": "25/32768",
+  "replacement_exact_margin_lower_strict": "8/5",
+  "replacement_numeric_gap_error_upper": "13625/2147483648",
+  "replacement_steps": 4000,
+  "scope": "C directional threshold only; no other shortcut, anchor or force condition certified"
+}

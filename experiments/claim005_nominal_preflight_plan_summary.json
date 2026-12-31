@@ -1,0 +1,37 @@
+{
+  "ceiling": {
+    "minimum_free_disk_bytes": 60000000000,
+    "peak_ram_bytes": 6000000000,
+    "run_bytes": 40000000000,
+    "seconds": 28800
+  },
+  "counts": {
+    "logit_scalars": 1013760,
+    "readouts": 14080,
+    "steps": 13900,
+    "tasks": 235
+  },
+  "execution_gate": "SEPARATE_REVIEWED_AUTHORIZATION_REQUIRED",
+  "frame_sha256": "6ff44a150f1dadc2e66cc62e33a849265c73603c36c76663d262c8d2c90cc076",
+  "policy": {
+    "accuracy": 0.85,
+    "direct_C_margin": 0.05,
+    "direction": 0.8,
+    "force_floor": 0.05,
+    "history_relative_margin": 0.1,
+    "intermediate_deviation": 0.05,
+    "minimum_span": 0.25,
+    "opposing_direction": 0.2,
+    "pair_mass": 0.5,
+    "population_confidence_gate": "NOT_APPLICABLE_NOT_PASSED",
+    "reference_margin": 0.05,
+    "repeat_fraction": 0.9,
+    "residual_absolute_margin": 0.05,
+    "rival_mass_strict_upper": 0.5
+  },
+  "schema": "claim005-nominal-preflight-v1",
+  "scope": "ONE_FIXED_SYSTEM_NECESSARY_CONDITIONS_ONLY",
+  "sha256": "61cc1548291d76d6dd2723cda52011faebf98793b5195c427bae9a3c46d59dbc",
+  "stop_rule": "shortcut no-go stops anchors and force; anchor no-go stops force; otherwise all rate/dose branches; resource or integrity abort is no-go",
+  "width": 165
+}
