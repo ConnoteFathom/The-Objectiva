@@ -37,11 +37,11 @@ The plan generator freezes the exact original instrument vocabulary,
 training multiplicities, all 101 anchor cells, 72 shortcut prompts,
 all eight bank/channel readouts, three histories, five rates, ten
 doses and eleven force checkpoints. It uses the contextual feature
-frame from Step 6.7o, 2,000 scaffold updates and 100 anchor/history
+frame from Step 6.7o, 4,000 scaffold updates and 100 anchor/history
 updates, candidate preparation learning rate 1/8, ten full-batch
 stateless dyadic SGD updates per force branch. No online feature
 selection, optimizer alternatives, stochastic head sampling, or
-tuned schedule. Retained/reset optimizer arms and all paired-rival
+outcome-tuned schedule. The prospective revision is justified in section 7. Retained/reset optimizer arms and all paired-rival
 calibration remain independent future obligations; this is explicitly
 not the original decoder's registered experimental protocol.
 
@@ -53,12 +53,12 @@ The plan command only constructs this inventory.
 
 | Planned item | Count |
 |---|---:|
-| Scaffold updates | 2,000 |
+| Scaffold updates | 4,000 |
 | Distinct anchor preparations | 81 x 100 |
 | History preparations | 3 x 100 |
 | Force branches | 150 x 10 |
 | Total tasks including preparations | 235 |
-| Total SGD steps | 11,900 |
+| Total SGD steps | 13,900 |
 | Full-vocabulary readouts | 14,080 |
 | Point logit scalars | 1,013,760 |
 
@@ -187,10 +187,16 @@ peak use and complete storage are unknown. The plan is not
 permission to spend resources. No cloud or paid execution and
 no automatic fallback. A failed resource ceiling is a no-go.
 
-The entry point `run(directory)` checks a source-level
-`EXECUTION_AUTHORIZED=False` **before** any head initialization,
-filesystem writes, or model-update call. No command-line
-switch or environment override is provided. Only planning and
+The entry point `run(directory)` checks the separate source-level
+`claim005_nominal_authorization.AUTHORIZATION = None` before planning,
+and validates a nonempty maintainer approval reference and the exact
+reviewed plan digest before Budget, initialization, filesystem writes,
+or model updates. This record is excluded from the immutable plan
+identity, archived separately, and bound into the decision seal.
+Inspection uses the archived record, not the current lock state, so
+relocking does not alter the plan or invalidate a sealed archive.
+The record is provenance, not cryptographic authentication. No
+command-line switch or environment override is provided. Only planning and
 non-training archive inspection are available. An author-approved
 separate reviewed unlock is required for the first real run.
 The original app and collector are untouched. Do not bypass
@@ -206,5 +212,103 @@ main. If the construction is accepted, present the single
 bounded preflight for explicit execution approval; no further
 exploratory mathematics is necessary to ask that question.
 The actual outcomes must determine whether it is worth proceeding.
+
+## 7. Review 50 corrective reconciliation (December 30)
+
+Astra:S6.7p-01 survives independent examination. The original 2,000-step
+plan summary is retained byte-for-byte as
+`claim005_nominal_preflight_initial_plan_summary.json`. The new
+`claim005_scaffold_schedule.py` checks the frozen row geometry and
+verifies the inequalities below with rational log/exp enclosures,
+without calling any model update. It is an arithmetic certificate
+conditional on the following analytical argument, not a Lean proof.
+
+**Symmetry.** In each marker/context group, response exchange preserves
+noncontextual coordinates, reverses the context vector, exchanges the
+two target classes, and preserves multiplicity. In the zero-start
+full-batch exact-real dynamics, noncontextual rows are equal within each
+designated pair and within the 68 remaining classes. On each context
+block only its own pair has nonzero weights, opposite across its two
+rows: paired exchanges cancel the other gradients. The two C contexts
+have matched noncontextual coordinates per marker and signed context
+vectors v+ and v- with delta=v+−v-, squared norm 2h² and dot products
++h² and −h², h=10/64. Starting from zero, the C pair difference is
+parallel to delta; the two contexts have equal pair mass and opposite
+margin. The multiplicities (each context is one quarter of the batch)
+give m_(t+1)=m_t+a[1−P_t tanh(m_t/2)], a=eta*h²/4=25/32768.
+This same correctly oriented margin applies to all 24 C shortcuts,
+verified against their frozen context and response correspondence.
+
+**Missing mass constraint.** Write x,y for time-averaged missing
+assigned-pair mass on C and E rows, z,w for their outside-both-pairs
+masses. For each row let P be own-pair mass, Q other-pair mass, R outside
+mass. The noncontextual own-vs-other logit difference is
+log(P/Q)−log cosh(m/2), and the own-vs-outside difference is
+log(34P/R)−log cosh(m/2) (with that row's own oriented margin).
+Dropping the nonnegative log cosh terms and applying concavity of the
+perspective-log terms gives a time-average upper bound on minus the
+noncontextual weight-gradient inner product:
+[F(x,z)+F(y,w)]/2, with F(x,z)=(x−z)log((1−x)/(x−z))
++z log(34(1−x)/z). Boundary values follow by limits.
+
+Telescoping the squared noncontextual weights contributes that
+inner product and eta/(2T) times summed squared projected gradients
+to ||W_N,T||²/(2 eta T). Bias and pair-marker coordinates alone give
+the lower bound (125/128)[x²+(x−z)²+y²+(y−w)²]
++(125/8)[(x−y+w)²+(y−x+z)²]. The marker coefficients use
+marker 1/4, half the rows per pair, and equal target counts within
+each pair; the bias weights are eta*T/4 times their signed mass
+contrasts. Discarding all other squared weights only weakens the
+bound. With covariance operator norm <=1/2 and augmented squared
+norm <=2, the CE gradient is 1-Lipschitz; even the weaker descent
+correction log(72)/(2T(1−eta)) < .00123 suffices. Thus F-average
+minus the displayed lower bound, G, must be >= −epsilon.
+
+G is concave: perspective-log terms are concave and the remaining
+terms are negative squares. Its supporting tangent at the rational
+point (.45,.331881,.194810,.011525), maximized over the enclosing
+box [.45,1] x [0,1]^3 using outward rational derivative intervals,
+is <= −.119617697. This excludes x>=.45; no optimizer or fitted
+trajectory is used.
+
+**Old schedule.** Set phi(v)=2/(1+exp(v)), H(v)=(exp(v)−1+v)/2.
+The comparison v_(t+1)=v_t+a P_t phi(v_t) obeys
+0<=m_t−v_t<=a sum_{j<t}(1−P_j) by monotonicity and nonexpansion
+of v -> v+aP phi(v). Each H increment is <=a P_t exp(a).
+With A=T*a, therefore m_T <= A*x+H^-1(A(1−x)exp(a)).
+For x<=.45 this bound is increasing in x: the inverse is >.5,
+where H'(v)>exp(a). At x=.45 the inverse is <.689, giving
+m_T <= 1408661/1024000 < log(4). Including the dyadic gap-error
+allowance, the correct probability is <= .79829125 < .80.
+Hence the original schedule is analytically excluded.
+
+**Prospective replacement.** With T=4,000, the same recurrence
+has increment >=a phi(m_t). Convexity of H yields H(m_T)>=T*a;
+T*a>H(1.6), hence m_T>1.6, with numerical error still leaving
+a gap above log(4). This removes the specific C direction
+obstruction; it does not certify E, the other shortcut conditions,
+anchor calibration, or force. No outcomes were examined to choose
+the replacement; no threshold, feature, dose, or rate changed.
+The new longest lineage is 4,110 updates, so the per-logit error
+bound is 2*109*4110*2^-38 (about 3.26e-6). The 13,900 total steps
+fit the same planning ceiling subject to actual throughput and
+resource checks. Review 50's cloud synthetic timing suggests
+roughly 74 minutes for the revised scaffold plus other steps,
+not a benchmark on Connor's machine.
+
+R50-02 is addressed by the separate authorization record and
+archived seal binding. R50-05 uses exact rational intended decimal
+thresholds in the diagnostic comparisons; the represented dose,
+clock and strict force floor contract is unchanged. A Stage A
+pass only shows that the frozen context/slot encoder and a trained
+head reproduce its familiar contexts, not that the learner
+discovered a contextual mapping or generalized to new contexts.
+The withdrawal is still largely a bias shift; a Stage C no-go
+remains a legitimate outcome.
+
+Fresh CI and independent examination of the corrected pinned
+revision are required. Once accepted, ask Connor separately for
+authorization of exactly this single-system preflight. Do not
+run it, alter the lock, or interpret this proof as qualification.
 
 CLAIM-005 PROPOSED. R36-07 OPEN. Empirical execution LOCKED.

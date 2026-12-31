@@ -42,9 +42,10 @@ class NominalPreflightTests(unittest.TestCase):
 
     def test_complete_locked_plan(self):
         plan=self.plan
-        self.assertEqual(plan["counts"],{"tasks":235,"steps":11900,
+        self.assertEqual(plan["counts"],{"tasks":235,"steps":13900,
                                          "readouts":14080,"logit_scalars":1013760})
-        self.assertFalse(plan["execution_authorized"])
+        self.assertIsNone(n.authorization.AUTHORIZATION)
+        self.assertEqual(plan["execution_gate"],"SEPARATE_REVIEWED_AUTHORIZATION_REQUIRED")
         self.assertEqual(len(n._read_roster(plan)),14080)
         self.assertEqual(plan["sha256"],n.sha({k:v for k,v in plan.items() if k!="sha256"}))
         self.assertTrue(all(Q(x["lr"])*(1+Q(x["dose"]))<=2 for x in plan["tasks"]))
@@ -58,13 +59,30 @@ class NominalPreflightTests(unittest.TestCase):
                 with self.assertRaises(PermissionError):n.run(out)
             self.assertFalse(out.exists())
 
+    @staticmethod
+    def authorization_record(plan):
+        return {"schema":"claim005-nominal-authorization-v1","scope":n.SCOPE,
+                "maintainer":"Connor M. Craven","decision":"AUTHOR_AUTHORIZED_EXECUTION",
+                "plan_sha256":plan["sha256"],"approval_reference":"ARTIFICIAL_UNIT_TEST_ONLY"}
+
+    def test_authorization_is_separate_and_stale_record_rejected(self):
+        record=self.authorization_record(self.plan)
+        with patch.object(n.authorization,"AUTHORIZATION",record):
+            self.assertEqual(n.plan(),self.plan)
+        record["plan_sha256"]="0"*64
+        with tempfile.TemporaryDirectory() as d:
+            out=Path(d)/"never-created"
+            with patch.object(n.authorization,"AUTHORIZATION",record),patch.object(n,"Budget",side_effect=AssertionError("budget must not start")),patch.object(b,"step",side_effect=AssertionError("training must not start")):
+                with self.assertRaises(PermissionError):n.run(out)
+            self.assertFalse(out.exists())
+
     def test_full_vocab_numeric_enclosure(self):
         # Artificial logits with unequal designated classes, including a rival.
         z=[(-3+(i%5))*b.LOGIT_SCALE for i in range(n.K)]
         idx={v:i for i,v in enumerate(n.c.VOCAB)}
         a,neg,rivals=p.response_slots("instrument","C")
         z[idx[a]]=2*b.LOGIT_SCALE;z[idx[neg]]=b.LOGIT_SCALE
-        updates=2100;eps=2*n.ROOT*updates*b.STEP_ERROR
+        updates=4100;eps=2*n.ROOT*updates*b.STEP_ERROR
         exact={k:(Q(v,b.LOGIT_SCALE)-eps,Q(v,b.LOGIT_SCALE)+eps) for k,v in zip(n.c.VOCAB,z)}
         got=n.readout(iter(z),updates,"ordinary:reference:C")
         expected={"pair":m.box_mass({a:exact[a],neg:exact[neg]},(a,)),
@@ -139,7 +157,7 @@ class NominalPreflightTests(unittest.TestCase):
         frame={"features":[],"probes":{}}
         task={"id":"artificial","phase":"force","parent":None,"steps":1,
               "checkpoints":[{"tick":1,"reads":[]}]}
-        manifest={"frame_sha256":arch.digest(frame),"tasks":[task],"sha256":"synthetic"}
+        manifest={"frame_sha256":arch.digest(frame),"tasks":[task],"sha256":"1"*64}
         w=n._zero();digest=n._digest_head(w)
         f=io.BytesIO();journal=n.Journal(f)
         journal.append("start",{"task":"artificial","tick":0,"head_sha256":digest})
@@ -168,15 +186,22 @@ class NominalPreflightTests(unittest.TestCase):
         task={"id":"artificial","phase":"force","parent":None,"steps":1,
               "ordinary":"artificial","withdrawal":"artificial","lr":"1/8","dose":"0",
               "checkpoints":[{"tick":1,"reads":[]}]}
-        manifest={"frame_sha256":arch.digest(frame),"tasks":[task],"sha256":"synthetic"}
+        manifest={"frame_sha256":arch.digest(frame),"tasks":[task],"sha256":"1"*64}
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"fixture"
-            with patch.object(n,"EXECUTION_AUTHORIZED",True),patch.object(n,"plan",return_value=manifest),patch.object(b,"roster",return_value=frame),patch.object(n,"_batch",return_value=()),patch.object(b,"step",side_effect=lambda w,*args:(w,Q(0))) as step,patch.object(n.shutil,"disk_usage",return_value=SimpleNamespace(free=100_000_000_000)),patch.object(n,"_peak_ram",return_value=1_000_000):
+            with patch.object(n.authorization,"AUTHORIZATION",self.authorization_record(manifest)),patch.object(n,"plan",return_value=manifest),patch.object(b,"roster",return_value=frame),patch.object(n,"_batch",return_value=()),patch.object(b,"step",side_effect=lambda w,*args:(w,Q(0))) as step,patch.object(n.shutil,"disk_usage",return_value=SimpleNamespace(free=100_000_000_000)),patch.object(n,"_peak_ram",return_value=1_000_000):
                 result=n.run(path)
                 self.assertEqual(step.call_count,1)
+                n.authorization.AUTHORIZATION=None  # relock; archive remains inspectable
                 self.assertEqual(result["status"],"NO_GO")
                 self.assertEqual(n.inspect(path)["resource_seal"],"INTERNALLY_CONSISTENT")
                 self.assertEqual(n.inspect(path)["status"],"NO_GO")
+                authpath=path/"authorization.json"
+                saved=authpath.read_bytes()
+                altered=json.loads(saved);altered["approval_reference"]="changed"
+                authpath.write_text(json.dumps(altered))
+                with self.assertRaises(ValueError):n.inspect(path)
+                authpath.write_bytes(saved)
                 report=json.loads((path/"report.json").read_text());report["status"]="NECESSARY_CONDITIONS_ONLY_PASS"
                 (path/"report.json").write_text(json.dumps(report))
                 with self.assertRaises(ValueError):n.inspect(path)

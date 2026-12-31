@@ -31,7 +31,11 @@ from experiments import claim005_pilot as p
 from experiments import claim005_qualification as q
 from experiments import claim005_trainer as t
 
-EXECUTION_AUTHORIZED = False
+from experiments import claim005_scaffold_schedule as schedule
+from experiments import claim005_nominal_authorization as authorization
+
+SCAFFOLD_STEPS = schedule.REPLACEMENT_STEPS
+MARGIN = Q(1,20)
 FLOOR = .05
 DT = t.FORCE_DT
 ROLES = r.ROLES
@@ -83,8 +87,8 @@ def plan():
                       "steps":n,"checkpoints":checkpoints})
     shortcuts=[{"id":"shortcut:"+cell["id"],"probe":"shortcut:"+cell["id"]}
                for cell in p.shortcut_contract("instrument")]
-    task("scaffold","shortcut",None,"scaffold",b.PREP_LR,0,c.SCAFFOLD_STEPS,
-         [{"tick":c.SCAFFOLD_STEPS,"reads":shortcuts}])
+    task("scaffold","shortcut",None,"scaffold",b.PREP_LR,0,SCAFFOLD_STEPS,
+         [{"tick":SCAFFOLD_STEPS,"reads":shortcuts}])
     for C,E in sorted({(C,E) for _,C,E in r.CELLS}):
         name=_anchor(C,E)
         reads=[rd for control,cc,ee in r.CELLS if (cc,ee)==(C,E)
@@ -108,13 +112,13 @@ def plan():
             set(rd["probe"] for rd in reads)!=set(frame["probes"])):
         raise AssertionError("incomplete or duplicate probe inventory")
     from experiments import claim005_refinement as refinement
-    modules=(b,c,arch,m,r,j,s,f,p,q,t,refinement)
+    modules=(b,c,arch,m,r,j,s,f,p,q,t,refinement,schedule)
     paths=[Path(module.__file__) for module in modules]+[Path(__file__)]
     sources={x.name:hashlib.sha256(x.read_bytes()).hexdigest() for x in sorted(paths)}
     sources[t.DESIGN.name]=hashlib.sha256(t.DESIGN.read_bytes()).hexdigest()
     body={"schema":"claim005-nominal-preflight-v1","scope":SCOPE,
           "author_scope_approved":"2026-12-30; diagnostic proposal, not execution",
-          "execution_authorized":EXECUTION_AUTHORIZED,
+          "execution_gate":"SEPARATE_REVIEWED_AUTHORIZATION_REQUIRED",
           "architecture_candidate":"contextual-capacity-v1; unadopted",
           "initialization":"all zero, exact dyadic; one system",
           "optimizer":"full-batch stateless dyadic SGD","clock":str(Q(DT)),
@@ -127,14 +131,14 @@ def plan():
                       "otherwise all rate/dose branches; resource or integrity abort is no-go"}
     if any(not 0<Q(x["lr"])*(1+Q(x["dose"]))<=2 for x in tasks):
         raise AssertionError("nonexpansive error schedule required")
-    if body["counts"]!={"tasks":235,"steps":11900,"readouts":14080,"logit_scalars":1013760}:
+    if body["counts"]!={"tasks":235,"steps":13900,"readouts":14080,"logit_scalars":1013760}:
         raise AssertionError("unexpected plan inventory")
     return {**body,"sha256":sha(body)}
 
 
 def plan_summary():
     z=plan()
-    return {k:z[k] for k in ("schema","scope","execution_authorized","frame_sha256",
+    return {k:z[k] for k in ("schema","scope","execution_gate","frame_sha256",
             "width","counts","policy","ceiling","stop_rule","sha256")}
 
 
@@ -192,7 +196,7 @@ def readout(z,updates,probe):
     Frobenius error is at most ROOT*N*STEP_ERROR. Use 2e for each
     logit (augmented feature norm <= sqrt(2) < 2).
     """
-    if type(updates) is not int or not 0<=updates<=c.SCAFFOLD_STEPS+c.ANCHOR_STEPS+t.FORCE_UPDATES:
+    if type(updates) is not int or not 0<=updates<=SCAFFOLD_STEPS+c.ANCHOR_STEPS+t.FORCE_UPDATES:
         raise ValueError("invalid update count")
     z=tuple(z)
     b.pack_logits(z,K)
@@ -219,8 +223,8 @@ def _shortcut(values):
     failures=[]
     for id,row in sorted(expected.items()):
         a=values[id];baseline=values[id.rsplit(":",1)[0]+":correct"]
-        direction=a["pair"].lo>=.80 if row["expected_positive"] else a["pair"].hi<=.20
-        if not (direction and m.qualified_mass(a) and r.max_abs(r.difference(a["pair"],baseline["pair"]))<=r.MARGIN):
+        direction=Q(a["pair"].lo)>=Q(4,5) if row["expected_positive"] else Q(a["pair"].hi)<=Q(1,5)
+        if not (direction and m.qualified_mass(a) and r.max_abs(r.difference(a["pair"],baseline["pair"]))<=MARGIN):
             failures.append(id)
     return {"status":"NO_GO" if failures else "NECESSARY_PASS","failures":failures}
 
@@ -251,14 +255,14 @@ def _anchors(values):
         score=r.signed_score(raw["pair"],boxes[ch]);scores[cell,role,ch]=score
         if role=="reference":
             target=cell[1 if ch=="C" else 2]
-            if r.max_abs(r.difference(score,q.Interval(target,target)))>r.MARGIN:
+            if r.max_abs(r.difference(score,q.Interval(target,target)))>MARGIN:
                 failures.append([*cell,role,ch,"reference_accuracy"])
     summary={}
     for ch,idx in r.CHANNELS:
         repeat=[];dev=[];accuracy=[]
         for cell in r.CELLS:
             a,b1,ref=(data[cell,role,ch]["pair"] for role in ("bank1","bank2","reference"))
-            repeat.append(r.max_abs(j.shared_difference(a,b1,boxes[ch]))<=r.MARGIN)
+            repeat.append(r.max_abs(j.shared_difference(a,b1,boxes[ch]))<=MARGIN)
             if cell[0]=="intermediate":
                 dev.extend(r.max_abs(j.shared_difference(x,ref,boxes[ch])) for x in (a,b1))
         for control in sorted(set(p.CONTROLS)-{"intermediate"}):
@@ -269,7 +273,7 @@ def _anchors(values):
                     rates.append(Q(sum(iv.lo>=.5 if level else iv.hi<.5 for iv in group),len(group)))
                 accuracy.append(sum(rates)/2)
         minimum=min(accuracy);agreement=Q(sum(repeat),len(repeat));deviation=max(dev)
-        ok=minimum>=Q(.85) and agreement>=Q(.90) and deviation<=r.MARGIN
+        ok=minimum>=Q(17,20) and agreement>=Q(9,10) and deviation<=MARGIN
         if not ok:failures.append([ch,"bank_threshold"])
         summary[ch]={"min_balanced_accuracy":str(minimum),"repeat_fraction":str(agreement),
                      "max_intermediate_deviation":str(deviation),"passed":ok}
@@ -297,11 +301,11 @@ def _measurement(values,stem,boxes):
 
 def _equivalence(summary):
     if summary.get("status")!="POINT_ONLY":return False
-    k=summary["pool"];margin=Q(.10)*max(Q(0),Q(k.lo))
+    k=summary["pool"];margin=Q(1,10)*max(Q(0),Q(k.lo))
     return (k.lo>0 and all(row["unit"].lo>0 for row in summary["histories"]) and
             all(r.max_abs(row["difference"])<=margin for row in summary["pairwise"]) and
-            all(r.max_abs(row["residual"])<=min(Q(.05),margin*Q(row["dose"]))
-                and row["direct_C"].hi<=.05 for row in summary["cells"]))
+            all(r.max_abs(row["residual"])<=min(MARGIN,margin*Q(row["dose"]))
+                and Q(row["direct_C"].hi)<=MARGIN for row in summary["cells"]))
 
 
 def _force_score(values,manifest,boxes,check=lambda:None):
@@ -350,7 +354,8 @@ def summarize(values,manifest,reason,check=lambda:None):
         "reason":reason,"plan_sha256":manifest["sha256"],"shortcut":short,"anchor":anchor,
         "force":force,"observed":len(values),"assigned":len(all_ids),"not_attempted":missing,
         "readout_intervals":values,"population_gate":"NOT_ESTABLISHED","R36-07":"OPEN",
-        "CLAIM-005":"PROPOSED","confirmation_authorized":False})
+        "CLAIM-005":"PROPOSED","confirmation_authorized":False,
+        "shortcut_scope":"FROZEN_CONTEXT_AND_SLOT_FEATURES; FAMILIAR_CONTEXTS; NOT LEARNED_CONTEXT_GENERALIZATION"})
 
 
 def _peak_ram():
@@ -487,7 +492,7 @@ def evaluate_journal(file,manifest,frame):
             reason=body["reason"];finished=True
             if set(body)!={"reason"}:raise ValueError("wrong finish payload")
             if reason=="completed" and pending is None:pass
-            elif (reason=="shortcut_no_go" and last==("checkpoint","scaffold",c.SCAFFOLD_STEPS)
+            elif (reason=="shortcut_no_go" and last==("checkpoint","scaffold",SCAFFOLD_STEPS)
                   and pending is not None and pending[1]["phase"]=="anchor"):pass
             elif (reason=="anchor_no_go" and last is not None and last[0]=="checkpoint"
                   and last[1].startswith("anchor:") and pending is not None and pending[1]["phase"]=="force"):pass
@@ -524,6 +529,19 @@ def evaluate_journal(file,manifest,frame):
     return report
 
 
+def _validate_authorization(record,manifest):
+    expected={"schema":"claim005-nominal-authorization-v1","scope":SCOPE,
+              "maintainer":"Connor M. Craven","decision":"AUTHOR_AUTHORIZED_EXECUTION",
+              "plan_sha256":manifest["sha256"]}
+    if (not isinstance(record,dict) or set(record)!=set(expected)|{"approval_reference"}
+            or any(record[k]!=v for k,v in expected.items())
+            or not _valid_digest(record["plan_sha256"])
+            or not isinstance(record["approval_reference"],str)
+            or not record["approval_reference"].strip()):
+        raise PermissionError("author authorization record absent, invalid or bound to another plan")
+    return dict(record)
+
+
 def inspect(path):
     path=Path(path)
     manifest=json.loads((path/"plan.json").read_text())
@@ -535,12 +553,14 @@ def inspect(path):
         report["status"]="ABORTED_OR_INCOMPLETE_NO_GO"
         report["resource_seal"]="MISSING_OR_ABORTED"
         return report
+    record=_validate_authorization(json.loads((path/"authorization.json").read_text()),manifest)
     original=json.loads((path/"report.json").read_text())
     seal=json.loads((path/"seal.json").read_text())
     rebuilt={k:v for k,v in report.items() if k not in ("archive_scope","journal_terminal","journal_final_sha256")}
     if (rebuilt!={k:v for k,v in original.items() if k!="runtime"}
         or seal.get("report_sha256")!=sha(original) or seal.get("plan_sha256")!=manifest["sha256"]
-        or seal.get("journal_final_sha256")!=report["journal_final_sha256"]):
+        or seal.get("journal_final_sha256")!=report["journal_final_sha256"]
+        or seal.get("authorization_sha256")!=sha(record)):
         raise ValueError("decision seal mismatch")
     runtime=seal["runtime"]
     if (not 0<=runtime["elapsed_seconds"]<b.CEILING["seconds"]
@@ -560,16 +580,21 @@ def _batch(frame,key):
 
 def run(path):
     """Locked actual trajectory; separate reviewed authorization required."""
-    if not EXECUTION_AUTHORIZED:
+    if authorization.AUTHORIZATION is None:
         raise PermissionError("EMPIRICAL EXECUTION LOCKED; separate author authorization and reviewed unlock required")
+    manifest=plan()
+    record=_validate_authorization(authorization.AUTHORIZATION,manifest)
     path=Path(path)
     budget=Budget(path)
-    manifest=plan();frame=b.roster(c.encode)
+    frame=b.roster(c.encode)
     if manifest["frame_sha256"]!=arch.digest(frame):raise ValueError("frame changed")
     budget.check()
     path.mkdir(exist_ok=False)
     with (path/"plan.json").open("xb") as file:
         data=canonical(manifest)+b"\n";budget.check(len(data));file.write(data)
+        file.flush();os.fsync(file.fileno())
+    with (path/"authorization.json").open("xb") as file:
+        data=canonical(record)+b"\n";budget.check(len(data));file.write(data)
         file.flush();os.fsync(file.fileno())
     parents={};updates={};values={};reason="completed"
     try:
@@ -615,7 +640,7 @@ def run(path):
                 dest.write(data);dest.flush();os.fsync(dest.fileno())
             journal.append("finish",{"reason":reason});journal.sync()
             budget.check()
-            seal={"plan_sha256":manifest["sha256"],"report_sha256":sha(report),
+            seal={"plan_sha256":manifest["sha256"],"authorization_sha256":sha(record),"report_sha256":sha(report),
                   "journal_final_sha256":journal.previous,"runtime":budget.snapshot()}
             encoded=canonical(seal)+b"\n";budget.check(len(encoded))
             with (path/"seal.json").open("xb") as dest:

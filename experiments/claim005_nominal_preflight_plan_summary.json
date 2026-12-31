@@ -8,10 +8,10 @@
   "counts": {
     "logit_scalars": 1013760,
     "readouts": 14080,
-    "steps": 11900,
+    "steps": 13900,
     "tasks": 235
   },
-  "execution_authorized": false,
+  "execution_gate": "SEPARATE_REVIEWED_AUTHORIZATION_REQUIRED",
   "frame_sha256": "6ff44a150f1dadc2e66cc62e33a849265c73603c36c76663d262c8d2c90cc076",
   "policy": {
     "accuracy": 0.85,
@@ -31,7 +31,7 @@
   },
   "schema": "claim005-nominal-preflight-v1",
   "scope": "ONE_FIXED_SYSTEM_NECESSARY_CONDITIONS_ONLY",
-  "sha256": "4e3ecb7063b1ca23e36b666fd5835e565e0fd6de377a176e2edbf91190684bbb",
+  "sha256": "61cc1548291d76d6dd2723cda52011faebf98793b5195c427bae9a3c46d59dbc",
   "stop_rule": "shortcut no-go stops anchors and force; anchor no-go stops force; otherwise all rate/dose branches; resource or integrity abort is no-go",
   "width": 165
 }
