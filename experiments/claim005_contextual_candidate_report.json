@@ -1,0 +1,85 @@
+{
+  "R36-07": "OPEN",
+  "architecture": "UNADOPTED",
+  "backend_source_sha256": "88aad6b2f3056f8d08c7065bb44616cfe690281afa9baff45a50b288f621219c",
+  "capacity": {
+    "foil0/target0": {
+      "all_probe_contexts_in_scaffold": true,
+      "arbitrary_pair_gap_2_weight_abs_bound": "64/5",
+      "distinct_contexts": 2,
+      "pair_group_boost_weight": 32,
+      "rank": 2
+    },
+    "no/yes": {
+      "all_probe_contexts_in_scaffold": true,
+      "arbitrary_pair_gap_2_weight_abs_bound": "64/5",
+      "distinct_contexts": 5,
+      "pair_group_boost_weight": 32,
+      "rank": 5
+    }
+  },
+  "capacity_not_training": true,
+  "claim005": "PROPOSED",
+  "estimand": "AUTHOR_DECISION_REQUIRED",
+  "execution": "LOCKED",
+  "max_norm_squared": "1283/1024",
+  "nominal_preflight_only_work": {
+    "ceiling": {
+      "minimum_free_disk_bytes": 60000000000,
+      "peak_ram_bytes": 6000000000,
+      "run_bytes": 40000000000,
+      "seconds": 28800
+    },
+    "distinct_anchor_states": 81,
+    "force_branches": 150,
+    "histories": 3,
+    "packed_point_logit_bytes": 8110080,
+    "point_logit_scalars": 1013760,
+    "seconds_per_step_budget_before_overhead": 2.4201680672268906,
+    "sgd_steps": 11900
+  },
+  "original_exclusion": {
+    "distinct_exchange_vectors": {
+      "bank1:C": 1,
+      "bank1:E": 1,
+      "bank2:C": 1,
+      "bank2:E": 1,
+      "reference:C": 1,
+      "reference:E": 1
+    },
+    "exchange_impossible": true,
+    "max_norm_squared": "4159/4096",
+    "maximum_pair_logit_increment": "103975/32768",
+    "minimum_cross_gram": "2047/2048",
+    "pair_mass_impossible": true,
+    "pair_mass_upper": "1208925819614629174706176/2827187064846715635929141",
+    "pair_mass_upper_decimal": 0.42760729724836044,
+    "scaffold_rows": 72,
+    "target_counts": {
+      "foil0": 18,
+      "no": 18,
+      "target0": 18,
+      "yes": 18
+    }
+  },
+  "original_frame_sha256": "e187969746d78a8179d5036edabdc8e74e98b01ccad0f16dbbc9f35301a2c015",
+  "prep_plus_worst_force_pair_scatter_from_unknown_nominal": "14401843/274877906944",
+  "prep_plus_worst_force_same_seed_error": "114995/137438953472",
+  "probe_ids": 120,
+  "qualification": "NOT_ESTABLISHED",
+  "replacement_frame_sha256": "6ff44a150f1dadc2e66cc62e33a849265c73603c36c76663d262c8d2c90cc076",
+  "scaffold_rate": "1/8",
+  "scaffold_steps_candidate": 2000,
+  "schema": "claim005-contextual-capacity-candidate-v1",
+  "source_sha256": "a9cb06c8ceecb61e7895fd0314c73b0da349a384e6f36a84521c39ef609cf848",
+  "training_batches": 87,
+  "unit_pair_logit_displacement_caps": {
+    "0.001": "1476892447401371007/590295810358705651712",
+    "0.003": "4430677342204113021/590295810358705651712",
+    "0.01": "7384462237006855035/295147905179352825856",
+    "0.03": "1384586669438785239/18446744073709551616",
+    "0.1": "4615288898129284557/18446744073709551616"
+  },
+  "width_with_bias": 165,
+  "withdrawal_max_gram": "1281/1024"
+}
