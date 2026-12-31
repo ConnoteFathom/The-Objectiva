@@ -361,3 +361,26 @@ domain/floor conditions are preserved. A separate variance-adaptive
 ruler candidate examines R46-03 without selecting an error allocation
 or sample size. The diagnostic remains POINT_ONLY or INCONCLUSIVE.
 R36-07 is OPEN, CLAIM-005 is PROPOSED, collection is locked.
+
+2026-12-30 — Step 6.7m and reviews 46/47 merged at
+`7b70e4ef5daf494abe633314279f1fb77deb86d8` (PRs #335–338).
+[Step 6.7n joint qualification feasibility](../docs/STEP6_CLAIM005_JOINT_FEASIBILITY.md)
+addresses Astra:S6.7m-01 by enclosing common-ruler bank/reference
+differences directly, preserving the assigned target checks and strict
+force domain. R47-03 receives a conditional joint fit-scatter,
+verification-tail, force-precision and workload budget including
+adverse scenarios, centered versus full-width cases and a separate
+unadopted error allocation. No actual population, numerical backend,
+measurement coverage or power is established. No method, population,
+resource commitment or sample size is adopted; R36-07 OPEN,
+CLAIM-005 PROPOSED and empirical collection locked.
+
+
+2026-12-30 — Step 6.7n corrective reconciliation (Astra:S6.7n-01):
+the historical initial report is preserved; an exact sigmoid
+bank displacement bound eliminates both incompatible kappa=1
+scenarios before resource arithmetic. Remaining conditional counts
+are recomputed. R48-02/03 establish reference-tail and joint
+population/backend/resource go/no-go prerequisites for separately
+reviewed construction. See [review 48 correction](../docs/STEP6_CLAIM005_JOINT_FEASIBILITY.md#6-review-48-corrective-reconciliation--astras67n-01).
+R36-07 OPEN, CLAIM-005 PROPOSED, empirical collection locked.
