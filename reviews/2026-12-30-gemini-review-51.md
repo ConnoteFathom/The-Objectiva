@@ -56,7 +56,6 @@ causes. Claude adds two points.
   endpoints that stop short of 0 and 1 pushes a perfectly calibrated reading outward by
   (1/span − 1)·|t − .5|. At span .912 that is .024 at .25 and .75, and .034 at .15:
   roughly 40–60% of the observed shift.
-- **The S-curve reading is incomplete (R51-02).** Levels .05, .10 and .90 passed. A
-  monotone over-polarization, and the ruler alone, both predict equal or larger shifts at
-  .10 and .90 than at .25 and .75. The per-level readings at all nine levels are needed
-  before any cause can be named.
+- **The S-curve reading holds (R51-02, corrected after Claude inspected the archive).**
+  The normalized response is about σ(1.23–1.33·logit t). Levels .10 and .90 passed only
+  narrowly, at .048. There is also a small C×E interaction of about .008.
