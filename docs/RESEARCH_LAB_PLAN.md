@@ -28,8 +28,9 @@ interval, a stage result or a status.
 
 ## 2. Runs and updates
 
-- While a run's lock file exists, the updater downloads new versions but does not
-  install them.
+- While a run's lock file exists, the updater may still download new versions, but it
+  refuses to install them, even when the author presses Update now. Installing already
+  needs the author's click; this closes the gap during a run.
 - **O1. Complete, independently inspectable source snapshots.**
   - At launch, the runner copies *every* file listed in `plan["sources"]` into
     `<run>/sources/`, including the design file. It records each file's sha256 and the
