@@ -145,3 +145,82 @@ R50-02 is fixed.
 
 Checks: success (52878978878). Lean verification and rendered claim links did not trigger,
 because the diff is outside their paths.
+
+## Addendum: corrective at `5a6c8ba` (9:20 PM ET)
+
+**No blocking findings.** Astra:S6.7p-01 is reconciled correctly, and R50-02 is fixed. I
+have one recommendation that is consequential for the first run (R50-06).
+
+**Reproduction.**
+
+- The four focused test files give 22 passed (20 + 2).
+- `plan()` gives sha256 `61cc1548…59dbc`, matching the committed summary. It has 235
+  tasks and 13,900 steps.
+- Checks run 52882040154 passed. Lean did not trigger, because the diff is outside its
+  paths.
+
+**The old schedule is excluded (verified).** The supporting-tangent bound is −.119617697
+in exact arithmetic. As an independent check, I ran a random search with local refinement
+(40M points) of G over x ≥ .45, 0 ≤ z ≤ x and 0 ≤ w ≤ y. Its maximum is −0.1196375, and
+it sits on the boundary at the stated tangent point. So the bound is a valid upper bound
+and is well below −ε = −.00122.
+
+The rest of the chain also checks out:
+
+- A·x = .6866 at x = .45, and H(.689) = .8404 > A(1−x)e^a = .8393, so the inverse is
+  below .689.
+- That gives m_T ≤ 1.3757 < log 4 = 1.3863.
+- The bound increases in x for v > .5, because H′(v) = (e^v+1)/2 > e^a.
+
+The original 2,000-step plan therefore cannot reach the .80 C direction. It is right that
+the plan summary is kept byte for byte.
+
+**The replacement passes the C direction (verified).** P_t ≤ 1 gives an increment of at
+least a(1 − tanh(m/2)) = aφ(m). Since H′ = 1/φ, convexity gives H(m_{t+1}) − H(m_t) ≥ a.
+So H(m_T) ≥ T·a = 3.0518 > H(1.6) = 2.7765, and σ(1.6) = .832 > .80, with a numerical
+allowance of 6.3e-6. The code asserts the geometry premises (48 rows, h = 5/32, the
+exchange symmetry, and the 24 C shortcut correspondences) and they pass. I did not
+re-derive the symmetry reduction to m_{t+1} = m_t + a[1 − P_t·tanh(m_t/2)] independently.
+I also did not simulate the scaffold on the frozen frame, because that would expose a
+Stage A outcome before the registered run.
+
+**R50-02 is resolved (verified).**
+
+- `execution_authorized` is gone from the hashed body, and
+  `claim005_nominal_authorization` is not among the hashed modules.
+- `run()` validates the record against `plan()` before `Budget` and before any write.
+- The record is archived and bound into the seal (`authorization_sha256`).
+- `inspect()` reads the archived record, not the current lock, so locking the file again
+  no longer breaks inspection.
+- One remaining fact: `inspect()` still requires `manifest == plan()` from the current
+  hashed sources. Inspection must therefore run at the run's commit. That is intended
+  binding, but the run procedure should state it.
+- The `approval_reference` should cite the author's actual authorizing message and its
+  time.
+
+**Thresholds (verified).** The exact rationals (Q(4,5), Q(1,5), Q(17,20), Q(9,10), Q(1,20)
+and Q(1,10)) replace the float literals.
+
+**Workload (fits).** The scaffold is now 4,000 × ~1.1 s ≈ 73 min on the synthetic timing
+from R50-03, plus about 20 minutes for everything else. That is about 1.5 h here, against
+8 h.
+
+### R50-06: certify the E direction and pair mass before authorizing. Recommendation
+
+The certificate covers **only the C direction**, as its `scope` field says. Stage A also
+requires the E direction (≥ .80 / ≤ .20 on the no/yes pair, which has 5 distinct contexts
+rather than 2), own-pair mass ≥ .50 and rival mass < .50 at every shortcut, and invariance
+within .05. If any of these is just as predictably out of reach at T = 4,000, then the one
+pre-registered run would end in an analytically foreseeable Stage A NO_GO. That would spend
+the run without learning anything.
+
+I recommend running the same outcome-free check, one of these two:
+
+- **(a)** the analogous lower bound for the E margin, and a final-time bound on own-pair
+  mass; or
+- **(b)** at least an exclusion test for each condition, like the one that caught the C
+  direction.
+
+Record which conditions are certified and which are left to the run. Run the check
+*before* the author's execution authorization. It needs no model updates and does not
+change any threshold. This is not a blocker for merging the construction.
