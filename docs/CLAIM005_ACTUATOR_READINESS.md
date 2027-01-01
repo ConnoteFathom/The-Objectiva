@@ -56,7 +56,11 @@ pair gap across operations gives
         <= gh - T_tv(gh) + 2 O_y.
 
 The endpoint substitution uses monotonicity of g-T_tv(g). When v=0, D=0.
-Use rational outward scalar bounds for these endpoints. For nonnegative
+Before applying either endpoint, widen the incoming prefix gap interval by
+the full score pad on both sides (R58-04). This covers an incoming
+computed-state gap rather than assuming it is the exact-real gap. Retain
+the separate pre-command pad as well. Use rational outward scalar bounds
+for these endpoints. For nonnegative
 actuator Gram c_z, subtract between c_z D_lo and c_z D_hi from the E probe
 gap after accounting for +/- O_z ordinary drift. The exact conditional C
 pair receives no actuator displacement. The probability boxes also include
@@ -70,10 +74,14 @@ could pass.
 At each probe an actuated E logit pair moves by +/- c_z D/2. The other
 vocabulary logits have no actuator move. For either own pair the numerator
 or complement (but not both) can acquire that extra displacement.
-Consequently its log-odds can decline by at most 2 O_z+c_z D_hi/2.
-For a general rival subset its log-odds can increase by at most
-2 O_z+c_z D_hi. Apply these bounds to the certified initial group mass bounds,
-then add the score padding, and require own mass >=.5 and rival mass <.5.
+Consequently its log-odds can vary in either direction by at most
+2 O_z+c_z D_hi/2. For a general rival subset the corresponding absolute
+bound is 2 O_z+c_z D_hi. Apply both directions to the certified initial
+group mass interval endpoints with score padding, returning outward
+two-sided probability boxes. Above/below the scalar arithmetic domain,
+use conservative monotone/support bounds. Require own lower mass >=.5
+AND rival upper mass <.5; all component gates and the combined sufficiency
+predicate are strictly Boolean (Astra:S6.7t-01).
 This argument preserves the full denominator, even for C. The synthetic
 floor and mass counterexamples remain as regression controls; a failure of
 the sufficient bound is not a new observation or an impossibility proof.
@@ -83,9 +91,14 @@ actuator local errors; each <=2^-38. With fixed command and nonexpansive
 ordinary (eta<=1/8) and actuator, Frobenius error <=ROOT*N*2^-38. The max
 anchor lineage remains 5000; force lineage is 4000+100+10+10=4120,
 including both operations at every clock (zero can skip). Logit error is
-<=2ROOT*N*2^-38. A computed scorer endpoint includes one further such
-uncertainty shift; relative odds require 8ROOT*N*2^-38 padding versus exact
-state. The screen's force pad uses 4120, conservatively at all clocks.
+<=2ROOT*N*2^-38 relative to the exact-real zero-initialized execution of
+the same frozen preparation and specified ordinary/actuator maps at the
+same clock. A computed scorer endpoint includes one further such
+uncertainty shift; relative odds require 8ROOT*N*2^-38 padding versus that
+exact state. The screen's force pad uses 4120, conservatively at all clocks,
+also widening the initial prefix and first-sham prefix gap bounds. When
+the supplied hull already encloses its exact-real gap, this extra initial
+widening is conservative.
 
 Existing dyadic exp bounds and scorer: each reduced [0,1] exponential has
 width <=1/24! plus two outward 2^-80 cuts; at most seven successive squarings
@@ -123,8 +136,9 @@ performed by this module.
 For each history the existing ordinary-only first-sham readouts furnish
 outer gap endpoints for each independent bank. The true bank midpoint
 gap and midpoint of the Gram range give an analytic center, with the
-original mismatch certificate. Use delta <= v/(1-p_prefix,max), the
-worst Gram ratio and all permitted anchors to bound point transfer. The
+original mismatch certificate. Before bounding the shift, expand the
+inferred prefix gap on both sides by the score pad. Use
+delta <= v/(1-p_prefix,max), the worst Gram ratio and all permitted anchors to bound point transfer. The
 log-hull radius uses half the full bank gap range, half the Gram range
 times the shift cap, the complete score pad, and the absolute raw pad
 divided by the raw offset floor. The derivative factor is bounded by
@@ -139,8 +153,28 @@ bounds the direct-C interval, with outward allowance.
 The screen checks exactly 13,200 trajectory readout assignments and all
 15 rate/prefix cases. It requires all 24 initial and 120 first-sham
 readout triples, and records failures rather than deleting branches.
-An arithmetic premise failure is not qualified; minimum/maximum
-summary values on an incomplete arithmetic row are not coverage claims.
+
+Astra:S6.7t-02: independently assess all 144 supplied triples (including
+probe-fit, both banks and reference) under the original strict unit/floor,
+own-pair and rival-mass rules. Preserve each failure with its assignment
+identity; every initial failure disallows every row, and each first-sham
+failure disallows all three prefixes at its rate. Also compare all three
+supplied first-sham intervals against their respective two-sided
+analytical enclosures for the same zero-dose first tick, with the full
+numerical allowances. Disjoint intervals, or an unavailable analytical
+enclosure, fail consistency. Overlap is necessary, not authentication or
+proof of simultaneous coverage. Never narrow a failed supplied interval
+by intersecting with an analytical enclosure.
+
+Report **analytical_sufficient** (trajectory envelopes and first-update
+budgets, the latter still conditional on the supplied sham hulls),
+**supplied_measurement_eligible**, **sham_compatible**, and
+**operational_sufficient** separately. The legacy **sufficient** flag is
+their conjunction; even this is conditional screen sufficiency, never
+qualification of the future run. All supplied failures and conflicts
+are retained in the returned record with assignment identities. An
+arithmetic premise failure is not qualified; minimum/maximum summary
+values on an incomplete arithmetic row are not coverage claims.
 Do not use a passing first-update result to replace the all-tick gate.
 
 ## 5. Resource and comparator decision
@@ -179,10 +213,17 @@ forecast protocols before any downstream outcomes; use same joint scoring,
 and retain the previously required rival families. No distinct,
 information-matched discriminating forecast is demonstrated by this
 construction. This prevents an instrumentation success from being promoted
-as CLAIM-005 evidence. The maintainer must explicitly decide if a future
-run is worth doing for qualification alone, after independent review;
-otherwise record inadequate discrimination and preserve all progress.
-Do not manufacture a downstream win merely to justify another attempt.
+as CLAIM-005 evidence. Review 58 confirms that an exact-state matched
+mechanics null leaves no independent discrimination for this apparatus:
+the imposed E response and direct C invariance cannot establish the
+theory. The recommendation is to stop before attempt 003 unless the
+maintainer explicitly identifies a separate qualification-only purpose.
+A restricted-information predictive-compression study would require a
+new, explicitly approved estimand and frozen forecast protocol; it is not
+authorized or proposed as a change to this plan. Preserve the negative
+records, all instrument progress and this inadequate-discrimination
+finding. Do not manufacture a downstream win merely to justify another
+attempt.
 
 This submission is a consolidated mathematical readiness screen and
 decision boundary, not the runtime adapter, a frozen execution plan or a
