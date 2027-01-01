@@ -47,6 +47,19 @@ universal empirical impossibility result. The proposed Step 7 provenance
 and prior-art examination is separate from formal verification and
 requires its own review; no originality conclusion has been reached.
 
+## Step 7.1 — Public-source provenance inventory
+
+[Public-source edition and provenance register](../docs/STEP7_PUBLIC_PROVENANCE.md)
+records the earliest located public repository implementation, reader and
+Lean additions; authenticates the exact three December PDF blobs across
+their addition, merger and the pinned ledger source; and distinguishes
+the repository's archive citation history from independently retrieved
+archive contents. The original public pre-Lean manuscript and actual
+Zenodo version/file correspondence remain unassessed. No private
+source metadata is included. This bounded inventory changes no
+first-version field, originality conclusion, claim status or empirical
+authorization.
+
 ## Source provenance and review snapshots
 
 - Paper source snapshot: `0435397d9a070a09b74ababc80eb0126ba65e53d`. [Untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Git blob `327ead407623296f28d448b8ceac5f4084cfc884`. Cross-checked with [typeset copy](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis-typeset.pdf), Git blob `9a1d019a8bbaefc45fdb1227915fb49760a69501`. Page numbers in the records use the untypeset PDF.
