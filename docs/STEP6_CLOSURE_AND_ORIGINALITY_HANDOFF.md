@@ -56,9 +56,19 @@ The first preflight is identified in the 6.7q record by source
 `61cc1548291d76d6dd2723cda52011faebf98793b5195c427bae9a3c46d59dbc`.
 Review 51 (#347) records the anchor failure; review 55 (#353) records
 the force failure and a structural explanation conditional on the
-registered design. Neither review claims to have independently examined
-the unavailable private archive. This consolidation does not access or
-reanalyze either private archive. Both failed qualification records
+registered design. [Claude Review 51](../reviews/2026-12-30-claude-review-51.md)
+records independent inspection of the attempt-001 ZIP supplied by the
+maintainer (SHA-256 c2e50d5b…bc7f24): a separate extraction, training
+disabled, an exact reconstruction of the archived NO_GO report, an
+INTERNALLY_CONSISTENT resource seal and 880 of 14,080 readouts. R51-02
+was corrected using those archived readings.
+[Claude Review 55](../reviews/2027-01-01-claude-review-55.md) explicitly
+records that the attempt-002 archive was unavailable; its examination
+was of the implementation and conditional mathematical explanation,
+not a reproduction of attempt-002 measurements. Archive inspection
+does not establish independent replay of the original gradient
+transitions. This consolidation does not access or reanalyze either
+private archive. Both failed qualification records
 remain evidence about the examined instruments, not confirmatory
 measurements of the paper's five empirical features.
 The research lab architecture plan (#346) is a separate planning
@@ -169,46 +179,148 @@ This handoff proposes a separate documentary and mathematical review,
 not a claim of novelty or a new empirical experiment. Adopt its scope
 only after independent examination and maintainer acceptance.
 
-1. Inventory the earliest available author-provided or published
-   editions, dated repository snapshots, archive records and later
-   revised/Lean editions. Seek the original pre-Lean edition and
-   version-specific DOIs (not only concept DOI). Record source location,
-   date and its meaning, version, PDF or source hash, access limitations
-   and correspondence with the ledger's pinned December revision.
-   Mark missing or unverified editions as such; do not infer dates
-   from file names, current text, or successful formal compilation.
-2. Build a claim-part crosswalk for CLAIM-001–006, distinguishing exact
-   first-version statements, later revisions, newly derived boundary
-   results, mathematical assumptions, proofs and empirical proposals.
-   Record changed or absent statements only after inspecting the
-   relevant version; retain unassessed where access is missing.
-3. Search prior art using documented query terms, databases, dates,
-   inclusion criteria, sources and citation trails. Include established
-   scalar dynamical systems, invariant domains, bifurcation and
-   stability arguments, critical-slowing and memory/latent-state
-   constructions as applicable, and the existing reviewer references.
-   Compare actual equations, quantifiers, assumptions, conclusions
-   and proof methods. Use primary sources where accessible and record
-   both supporting and adverse comparisons.
-4. For each claim part distinguish standard theorem/application,
-   reformulation or relabeling, distinct combination, candidate
-   distinct mathematical result, and unresolved. Record precise
-   equivalences, non-equivalences and counterexamples; do not equate
-   new terminology with new mathematics. Distinguish dated provenance
-   from priority and novelty; an unsuccessful bounded search does not
-   establish that no prior work exists.
-5. Sol constructs the source inventory and crosswalk; request Claude's
-   architectural comparison, Gemini's independent literature and
-   cross-domain comparison, and Astra's adversarial equivalence and
-   counterexample review at pinned revisions. Keep the EXPOSED
-   review condition and reviewer ownership; invite human specialists
-   to examine any candidate distinct result before strong priority or
-   novelty language.
-6. Submit a reproducible source register, version differences,
-   claim-by-claim comparisons, search limitations and proposed ledger
-   provenance updates. No claim promotion or formal-status change
-   follows automatically. Missing editions or unresolved prior art
-   may remain unassessed. Stop rather than manufacture a novelty verdict.
+The following prospective protocol incorporates Claude R63-04, Gemini
+review 63 and Astra:S6.8-02–04 (EXPOSED; Astra's review relayed by the
+maintainer). Review records: [PR #370](https://github.com/ConnoteFathom/The-Objectiva/pull/370).
+This is a methodology proposal for adoption, not a completed originality
+examination. The archive attribution correction above addresses
+Claude R63-02 and Astra:S6.8-01.
+
+### 7.1 — Earliest-edition authentication
+
+Inventory author-provided and published editions, including the
+original Exonegalysis draft and early Lexomorphia Objectiva material,
+Zenodo concept and version-specific DOIs, Google Drive document
+revision history where accessible and authorized, public reels, and
+the first repository commits. Include later revised and Lean editions.
+For each record identify the exact source and version, access status,
+date and what the date means (creation, modification, publication,
+archive deposit, revision or Git author/committer date), content hash
+where obtainable, and correspondence with the pinned December revision.
+Distinguish an authenticated dated text from a claimed earlier drafting
+date. Do not infer first-version presence from an earlier title,
+metadata alone, or a later revised text. Identify missing or
+unretrievable editions. Ask the maintainer for the original artifact or
+revision export where needed; do not publish private drafts, revision
+histories or private identifying information without permission.
+Record the development of the formalism and of interpretive naming
+separately, including dates when a definition or equation first
+appears in authenticated evidence. Record documented exposure to
+relevant prior work if available; unknown exposure is not evidence of
+independent discovery. No provenance inference from theorem verification.
+
+### 7.2 — Claim-part version crosswalk
+
+Build a claim-part crosswalk for CLAIM-001–006. For each version record
+the exact statement location, formal assumptions, equations, conclusion,
+proof method (if present), formalization, interpretive terminology and
+empirical proposal separately. Distinguish first-version statements,
+later revisions and newly derived boundary results. Use yes, no,
+changed, unassessed or not applicable with exact version evidence;
+absence may be recorded only after examining the relevant edition
+adequately. Track earliest authenticated authorial evidence separately
+from the earliest located external precedent and any documented
+exposure. Preserve differences between historical priority, independent
+discovery and the mathematical relationship; uncertainty remains
+unassessed rather than favoring either novelty or precedence.
+
+### 7.3 — Prior-art search and terminology translation
+
+Start from actual equations, assumptions and theorem statements rather
+than project vocabulary. The following is a seed list of search
+families, not a set of established correspondences or citations:
+
+- Logistic and replicator dynamics, including C(1-C) with decay;
+  SIS/SIR compartment models; Lotka–Volterra and kappa-rival systems.
+- Saddle-node bifurcations, bistability, hysteresis and critical slowing;
+  invariant sets, Kamke/Hirsch monotone systems, Bendixson–Dulac,
+  area contraction (NoLoop), Lyapunov and contraction theory.
+- Adaptive control; leaky integrators, fading memory and latent states
+  (A); Haken's slaving principle as a comparison target for 4.4c.
+- Dual-memory cognitive architectures, belief revision, computational
+  linguistics, and previously proposed cross-domain correspondences.
+- Existing reviewer references, general results from which the claims
+  might follow, and backward/forward citation trails.
+
+Translate bespoke terms into relevant conventional mathematical or
+disciplinary language, but mark translation hypotheses as such. Record
+query strings, databases, search dates, inclusion/exclusion criteria,
+retrieval and coverage limitations, and supporting and adverse matches.
+Expand the seed list where a documented citation trail warrants it.
+
+**Retrieval-only citation rule (all seats):** use retrieved primary
+sources for substantive prior-art claims, with DOI, arXiv ID or ISBN
+where applicable, exact edition or version, page/theorem/section and
+access date. Where no such identifier exists, use a verifiable stable
+primary-source location and pinpoint reference. A search snippet,
+secondary summary, model recollection or bibliographic suggestion is
+a lead, not evidence for the underlying theorem. Keep unretrieved
+references in a clearly marked unverified lead list; do not cite them
+as established prior art. Document inaccessible sources and common AI
+blind spots. Independent AI agreement is not independent source evidence.
+
+### 7.4 — Prospective contribution and equivalence rubric
+
+For each claim part keep separate fields for terminology/concepts,
+governing equations, mathematical results, proof methods, synthesis,
+mechanical formalization (including Lean), and interpretation.
+A standard theorem may have a distinct formalization or application;
+a distinctive interpretive framework does not establish novel mathematics.
+Each axis may receive a different disposition; no overall novelty
+score or automatic transfer between axes.
+
+| Classification | Required comparison |
+| --- | --- |
+| Standard result or application | Retrieved precedent establishes the same proposition, or an explicit routine specialization with the necessary hypotheses. |
+| Reformulation or relabeling | An explicit, sufficiently scoped equivalence shows the same relevant structure or conclusion in different notation or vocabulary. |
+| Distinct combination (candidate) | Known components are connected in a specifically identified dependency graph or system construction differing from the located precedents; record dependencies and what the combination adds. This is not itself a novel theorem. |
+| Potentially distinct mathematical result | A precisely stated consequence, with assumptions and proof, that is not reduced to a known result or routine composition in the documented examination. Identify the exact obstruction to proposed reductions; candidate only, pending adversarial and specialist examination. |
+| Unresolved / unassessed | Source, coverage, equivalence, derivation, or priority evidence is insufficient. |
+
+Apply the matching standard to each contribution axis (for example,
+proof-method originality requires comparison of arguments;
+formalization originality requires comparison of mechanical proof
+records; interpretive originality requires examination of prior
+interpretations). A negative literature search cannot establish
+historical priority.
+
+Search for disguised equivalence through changes of variables,
+parameter substitutions, time rescaling, coordinate permutations and
+complements, alternative representations, restrictions of
+higher-dimensional systems and direct applications of general
+theorems. Require an explicit map or derivation that checks domains,
+hypotheses, parameter ranges and conclusions; label one-way implication,
+restricted equivalence, full equivalence or non-equivalence precisely.
+Preserve failed reductions, counterexamples and unresolved cases.
+Superficial resemblance and superficial difference are both inadequate.
+
+### 7.5 — Independent examination
+
+Sol constructs the source inventory and claim-part crosswalk; request
+Claude's architectural, mathematical dependency and provenance
+examination, Gemini's independent literature and cross-domain
+comparison, and Astra's adversarial equivalence, reduction and
+counterexample examination at pinned revisions. Keep the EXPOSED
+review condition, independent source retrieval and reviewer ownership.
+Record reviewer-qualified findings, and invite human specialists to
+examine candidate distinct results before strong originality or
+historical priority language. A successful Lean build is evidence for
+the stated formal theorem, not for its novelty. Keep documented
+disagreements and limits.
+
+### 7.6 — Reconciliation and ledger handoff
+
+Submit a reproducible source register, version differences,
+claim-by-claim comparisons, evidence-linked contribution classifications,
+search limitations and proposed ledger provenance updates. Preserve
+earliest authenticated authorial evidence, earliest located external
+precedent, exact correspondence and documented exposure separately.
+An earlier precedent is compatible with independent rediscovery; neither
+independent discovery nor priority is inferred without evidence.
+No claim promotion or formal-status change follows automatically.
+Missing editions or unresolved prior art may remain unassessed.
+Stop rather than manufacture a novelty verdict. No empirical execution
+or reopening of Step 6.7 follows from this investigation.
 
 Later independently authorized work may examine the linguistic and
 philosophical foundations and prepare a research manuscript for human
