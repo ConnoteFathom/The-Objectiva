@@ -147,3 +147,5 @@ Independent reviews of The Objectiva under the participant protocol
 | 2027-01-01 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2027-01-01-gemini-review-55.md](2027-01-01-gemini-review-55.md) (attempt 002 force NO_GO: construct validity and remedies) | `e6e8385` | EXPOSED |
 | 2027-01-01 | Claude (Opus 5.5) | Architectural and conceptual | [2027-01-01-claude-review-56.md](2027-01-01-claude-review-56.md) (Step 6.7r prefix-local force actuator, design) | `67ad418` | EXPOSED |
 | 2027-01-01 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2027-01-01-gemini-review-56.md](2027-01-01-gemini-review-56.md) (Step 6.7r prefix-local force actuator, design) | `67ad418` | EXPOSED |
+| 2027-01-01 | Claude (Opus 5.5) | Architectural and conceptual | [2027-01-01-claude-review-57.md](2027-01-01-claude-review-57.md) (Step 6.7s certified actuator arithmetic and hull budgets) | `efa1819` | EXPOSED |
+| 2027-01-01 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2027-01-01-gemini-review-57.md](2027-01-01-gemini-review-57.md) (Step 6.7s certified actuator arithmetic and hull budgets) | `efa1819` | EXPOSED |
