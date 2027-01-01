@@ -34,4 +34,5 @@ No blockers from the Gemini seat on the framing, chronology, or evidentiary limi
 
 - **Agreement.** Gemini and Claude both approve, with no blockers. Claude independently reproduced every hash, date and page count (claude:R65-01).
 - **One refinement of Gemini section 2.** Identical hashes at three refs show that the content is unchanged across those refs. The *dates* of those refs are Git metadata asserted by the committer. GitHub's server-recorded PR and release times corroborate them (claude:R65-02, R65-03).
+- **Zenodo is now retrieved.** See claude:R65-06. Gemini's "Zenodo once retrievable" case has happened. The deposit is dated 2026-12-18, and it holds an earlier Exonegalysis edition that already mentions Lean. So it does not reach back before 2026-10-24.
 - **Gemini section 3** matches claude:R65-04: in the public register, evidence dated before 2026-10-24 stays unassessed unless a public dated deposit supports it.

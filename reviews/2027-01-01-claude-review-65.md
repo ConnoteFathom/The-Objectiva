@@ -6,7 +6,7 @@
 - Review condition: EXPOSED
 - Scope asked: the chronology, source identities, date classifications and the limits of the public evidence.
 
-**Verdict:** Every identity and date in the register reproduces. The boundaries are stated correctly. There are no blockers. I suggest two additions: label Git timestamps as self-asserted and cite GitHub's server-recorded times beside them (R65-02), and add the three GitHub releases behind the code DOIs (R65-03).
+**Verdict:** Every identity and date in the register reproduces. The boundaries are stated correctly. There are no blockers. I suggest two additions: label Git timestamps as self-asserted and cite GitHub's server-recorded times beside them (R65-02), and add the three GitHub releases behind the code DOIs (R65-03). After Connor allowed zenodo.org for this environment, I also **retrieved the Zenodo records (R65-06)**. The papers deposit holds an **earlier, different edition of The Exonegalysis** than the one the ledger cites. It is still not pre-Lean.
 
 ## R65-01 Source identities and dates: VERIFIED
 
@@ -48,12 +48,44 @@ v1.0 was published five minutes before the first DOI citation commit (`b248227`,
 
 ## R65-04 Limits: correctly stated
 
-- Zenodo cannot be reached from this environment either: `zenodo.org` is refused by the network policy. The Zenodo rows therefore stay unverified.
+- Zenodo was at first refused by this environment's network policy too. Connor then allowed `zenodo.org`; see R65-06.
 - I agree with Gemini that, in the public register, any claim-part evidence dated before 2026-10-24 stays unassessed unless a public dated deposit supports it. Private originals may be examined only under whatever terms Connor sets.
 - There is a small wording difference. Sol's handoff message says "December 18" for PR 235. The register correctly gives 2026-12-19 04:39:54 UTC, which is December 18 ET. I suggest always showing the time zone with a date.
 
+## R65-06 Zenodo records, retrieved (access date 2027-01-01)
+
+I used the public REST API (`https://zenodo.org/api/records/<id>`). Server `created` times are Zenodo's own records.
+
+**Papers record 10.5281/zenodo.25364336** (concept 25364335): a Preprint, created 2026-12-18 01:07:53 UTC, publication date 2026-12-18, titled "The Objectiva: Lexomorphia Objectiva and The Exonegalysis (write-up and framework papers)". It holds three files:
+
+| Zenodo file | Bytes | Zenodo MD5 | Compared with the repository |
+| --- | ---: | --- | --- |
+| `lexomorphia-objectiva.pdf` | 82,092 | `e4e268f7…82fa9f` | **Byte-identical to PUB-PDF-01**: same size and MD5, and the repository copy's SHA-256 is `1b399efc…f1f5a5` |
+| `the-exonegalysis.pdf` | 462,856 | `904200e3…2b2743` | **A different edition from PUB-PDF-02**: 24 pages, not 25. I downloaded it; its SHA-256 is `d1bd5d4c5e4c464830d4251afbc1f1dadb37989d2e25832a56a7be43515ad207` |
+| `the-objectiva-write-up.pdf` | 630,570 | `40dbe109…d57ad49` | Not in the register; not compared |
+
+**How the two Exonegalysis editions differ.** Compared word by word with `pdftotext`, the Zenodo edition has about 12,840 words and the repository edition about 13,050. The repository edition adds text in 9 places, including statements that "the exact statements in this step are proved in Lean, in the file Synthesis.lean". `lean/Synthesis.lean` was added in `91ffcd1` at 2026-12-18 15:24:48 UTC, about 14 hours *after* the Zenodo deposit. The typeset PDF's embedded date, 15:26:55 UTC, is two minutes after that. The sequence is consistent.
+
+The Zenodo edition **already mentions Lean** in five places. One example: "Machine-checked proofs in Lean, written after…". So it is **not** the pre-Lean manuscript either.
+
+What this means for the register:
+- The earliest *public, server-dated* deposit of the framework papers located so far is the Zenodo edition of 2026-12-18 01:07:53 UTC. That is earlier than PR 235.
+- The ledger's pinned Exonegalysis (PUB-PDF-02) is a **later revision** than the deposited one. Step 7.2 page references should say which edition they use.
+
+**Code records.** All three version records name the concept record 25363901. The all-versions DOI resolves to v1.2 (record 25386189).
+
+| Version | Record | Zenodo created (UTC) | File, bytes, MD5 | Compared with the GitHub tag |
+| --- | --- | --- | --- | --- |
+| v1.0 | 25363902 | 2026-12-18 00:47:40 | `The-Objectiva-v1.0.zip`, 2,577,834, `ac2f2e0b…d465b451` | Downloaded and MD5 matches. It unpacks to `ConnoteFathom-The-Objectiva-ad0dfbf`, and the tree is **identical** (`diff -rq` empty) to GitHub's archive of tag v1.0 (`ad0dfbf`) |
+| v1.1 | 25367403 | 2026-12-18 03:54:14 | `The-Objectiva-v1.1.zip`, 2,600,051, `a981330c…dbe` | The same check passed: tree identical to tag v1.1 (`78b7f00`) |
+| v1.2 | 25386189 | 2026-12-18 14:04:09 | `The-Objectiva-v1.2.zip`, 2,594,131, `7577dd5d…b6a7e` | Metadata only. The download was rate-limited (HTTP 429); not compared |
+
+Each Zenodo `created` time comes 5 to 49 seconds after the matching GitHub release was published (R65-03), which fits Zenodo's GitHub integration. The zip bytes themselves differ from GitHub's current archives, because each archive has its own top-folder name and zip metadata. The *contents* match.
+
+To reproduce: fetch each record from the API, download `files[].links.self`, check `md5sum` against `checksum`, unzip it and `diff -rq` against `https://codeload.github.com/ConnoteFathom/The-Objectiva/zip/refs/tags/<v>`. For the PDF, run `pdftotext -layout` on both editions and diff word by word.
+
 ## R65-05 Disposition
 
-- PR 373: no blockers. R65-02 and R65-03 are suggested additions and can follow after the merge.
-- CI: at 6:01 PM ET, the Python and Mathlib checks on `b134e2c` were still running. The GFM and CLAIM-005 arithmetic checks were green.
+- PR 373: no blockers. R65-02, R65-03 and R65-06 are suggested additions and can follow after the merge. R65-06 turns the papers row and the v1.0/v1.1 code rows from *unverified leads* into retrieved evidence. It also records that the deposited Exonegalysis is an earlier revision than the ledger's.
+- CI on `b134e2c`, at 6:07 PM ET: four checks green; Python updater tests and the standalone Mathlib check still running.
 - No claim, status or first-version field changes. Originality UNASSESSED, R36-07 OPEN, CLAIM-005 PROPOSED, attempt 003 LOCKED.
