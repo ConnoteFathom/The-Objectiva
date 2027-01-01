@@ -125,6 +125,15 @@ results, and obtain specialist review before any new empirical work.
 The six-step construction sequence defers active cross-domain research to
 Step 6. No human-subject study is authorized by this ledger entry.
 
+Step 6.7 is concluded with `INADEQUATE_DISCRIMINATION_FOR_THIS_SCREEN`
+(see [closure and handoff](../docs/STEP6_CLOSURE_AND_ORIGINALITY_HANDOFF.md)).
+The examined instrument and synthetic design route do not justify a
+third attempt, variance pilot or further outcome-informed tuning.
+These outstanding questions remain research obligations, not an active
+execution plan. A materially different, independently justified design
+would require a separate prospective proposal, review and maintainer
+authorization. R36-07 remains OPEN; attempt 003 remains LOCKED.
+
 ## Step 6.7a — Proposed empirical examination
 
 [Measurement and falsification plan](../docs/STEP6_CLAIM005_PROTOCOL.md):
@@ -384,3 +393,37 @@ are recomputed. R48-02/03 establish reference-tail and joint
 population/backend/resource go/no-go prerequisites for separately
 reviewed construction. See [review 48 correction](../docs/STEP6_CLAIM005_JOINT_FEASIBILITY.md#6-review-48-corrective-reconciliation--astras67n-01).
 R36-07 OPEN, CLAIM-005 PROPOSED, empirical collection locked.
+
+
+2026-12-30 to 2027-01-01 ET — Steps 6.7o–x, consolidated in Step 6.8.
+The accepted construction and review sequence is indexed in the
+[closure record](../docs/STEP6_CLOSURE_AND_ORIGINALITY_HANDOFF.md#2-construction-and-review-trail).
+Attempt 001 ended at the anchor gate (NO_GO); attempt 002 ended at the
+force gate (NO_GO). The later finite-dose actuator candidate was not
+adopted or executed. Conditional readiness of an engineered response
+did not establish independent discrimination against its own mechanics.
+
+2027-01-01 ET — Step 6.7x (PR #366; review records PR #367) concluded
+with the frozen outcome `INADEQUATE_DISCRIMINATION_FOR_THIS_SCREEN`.
+[Plan](../docs/STEP6_CLAIM005_FINAL_SCREEN_PLAN.md) at
+`1cbf3e1331fc949386e44c5949ed3a71664cdaa4`;
+[result](../docs/STEP6_CLAIM005_FINAL_SCREEN_RESULTS.md) at
+`9359ea4d8ed77f212529044d50a492fc1dc66d19`.
+All 96 assignments were retained (43 search refusals, 45 gate refusals,
+8 admissible, all external-world); neither world supplied the complete
+required roster. Dense interval-terminal and simple-relaxation
+forecasts outperform the external-history model on both available
+holdouts. Sparse readout leaves terminal intervals spanning [0,1];
+the available gaps are inadequate and the nested rival ties the
+external-history prediction. No complete-roster score or empirical
+power estimate exists. Claude R62-03 and Astra:S6.7x-03 independently
+show that even with a zero diagnostic envelope the optimistic pair
+counts exceed the frozen 300-pair ceiling at hypothetical spread .003.
+The screen is negative for this finite design space, not a universal
+nonexistence result, a measured-system refutation, or a theorem
+correction. The separate first-report audit is PR #368. The earlier
+NO_GO records and all gates remain intact. The reviews support closure
+without 6.7y, a variance pilot or attempt 003. CLAIM-005 remains
+PROPOSED; empirical status INCONCLUSIVE / unestablished; R36-07 OPEN;
+originality unassessed. Step 6.8 is documentation only, submitted for
+independent examination and maintainer acceptance.
