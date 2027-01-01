@@ -33,6 +33,10 @@ Direct decoded-object comparisons, separately for both generating worlds:
 - Assigned rosters are identical.
 - Complete dense and sparse comparative records are identical.
 - Closure failure lists are identical.
+- Review 63 (#370) additionally identifies the new `rivals` list in the
+  corrected closure rows. Claude reports identical recorded coordinate
+  gaps, diagnostic envelopes, and closure failures. This is a reported
+  independent decoded comparison, not a new synthetic computation.
 
 The post-first-report correction described in the submitted result
 retains all valid strict terminal alternatives on individual rows or
