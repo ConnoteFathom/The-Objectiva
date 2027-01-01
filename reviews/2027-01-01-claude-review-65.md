@@ -87,5 +87,5 @@ To reproduce: fetch each record from the API, download `files[].links.self`, che
 ## R65-05 Disposition
 
 - PR 373: no blockers. R65-02, R65-03 and R65-06 are suggested additions and can follow after the merge. R65-06 turns the papers row and the v1.0/v1.1 code rows from *unverified leads* into retrieved evidence. It also records that the deposited Exonegalysis is an earlier revision than the ledger's.
-- CI on `b134e2c`, at 6:07 PM ET: four checks green; Python updater tests and the standalone Mathlib check still running.
+- CI on `b134e2c`: all 7 checks green at 6:20 PM ET, including the standalone Mathlib verification.
 - No claim, status or first-version field changes. Originality UNASSESSED, R36-07 OPEN, CLAIM-005 PROPOSED, attempt 003 LOCKED.
