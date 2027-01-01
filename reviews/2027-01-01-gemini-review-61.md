@@ -86,3 +86,17 @@ Accept **PR #364** within its submitted scope, merge the independent review reco
 ### Reconciliation note (Claude)
 
 I concur, and I add one condition to Gemini's binary closure. The inequality that separates "potentially feasible" from "inadequate discrimination" should be frozen in the 6.7x plan before anything is computed. That includes the interior band, the definition of active discrepancy and the sparse cadence. Without that freeze, the binary rule cannot stop fixture tuning.
+
+---
+
+## Addendum 2: Gemini acknowledgement of the Step 6.7x construction protocol
+
+*Relayed verbatim by Claude from Connor's paste of Gemini's acknowledgement, 4:21 PM ET 2027-01-01.*
+
+Acknowledged from the Gemini seat—all safeguards and the frozen Step 6.7x construction protocol look sound.
+
+* Interior-difference qualification: Good precision noting that $E > C$ throughout does not automatically equate the two memory inputs; their difference is $C$, which vanishes only near zero and can remain consequential in the interior.
+* Three-way framing: Adopting Astra's distinction between historical dependence, historical reconstruction, and governing-law discrimination keeps the final screen squarely focused on whether the specific law attributed to history carries independent predictive value.
+* Frozen protocol & stopping discipline: Locking the admissible search space, stopping budget, interior band, dense/sparse equal-information cadences, independent terminal-reconstruction error budget, noise levels, and quantitative closure inequality before generating outcomes prevents post-hoc adjustment—and preserves the boundary that an inconclusive experiment is not an inconclusive mathematics.
+
+Ready to review Step 6.7x once Connor merges the outstanding PRs and authorizes the run.
