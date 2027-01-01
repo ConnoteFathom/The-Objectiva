@@ -151,3 +151,5 @@ Independent reviews of The Objectiva under the participant protocol
 | 2027-01-01 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2027-01-01-gemini-review-57.md](2027-01-01-gemini-review-57.md) (Step 6.7s certified actuator arithmetic and hull budgets) | `efa1819` | EXPOSED |
 | 2027-01-01 | Claude (Opus 5.5) | Architectural and conceptual | [2027-01-01-claude-review-58.md](2027-01-01-claude-review-58.md) (Step 6.7t consolidated actuator readiness and discrimination boundary) | `27c92a1` | EXPOSED |
 | 2027-01-01 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2027-01-01-gemini-review-58.md](2027-01-01-gemini-review-58.md) (Step 6.7t consolidated actuator readiness and discrimination boundary) | `27c92a1` | EXPOSED |
+| 2027-01-01 | Claude (Opus 5.5) | Architectural and conceptual | [2027-01-01-claude-review-59.md](2027-01-01-claude-review-59.md) (Step 6.7u discrimination-first design) | `9ffe7bd` | EXPOSED |
+| 2027-01-01 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2027-01-01-gemini-review-59.md](2027-01-01-gemini-review-59.md) (Step 6.7u discrimination-first design) | `9ffe7bd` | EXPOSED |
