@@ -32,6 +32,21 @@ proposes CLAIM-006 as the first formal-promotion candidate, and records
 separate linguistic and empirical research lanes. Step 6.1 itself did
 not change any claim status. The Step 6.2 status-changing proposal passed fresh CI and independent review of the combined declaration at `62b195b2705fdd55ff13266393051c21b53826bf` and was accepted by the maintainer through PR #285. Review records were merged through PR #286. No other claim status changed.
 
+## Step 6.8 — Consolidation and handoff
+
+[Step 6 closure and originality handoff](../docs/STEP6_CLOSURE_AND_ORIGINALITY_HANDOFF.md)
+records the five formally verified mathematical claims within their
+stated assumptions and the negative final synthetic feasibility screen
+for CLAIM-005 (Step 6.7x, PR #366; reviews PR #367).
+The examined route ends with inadequate discrimination, preserving both
+previous NO_GO records, R36-07 OPEN, and attempt 003 LOCKED.
+CLAIM-005 remains PROPOSED; real-system validity remains unestablished.
+No Step 6.7y, variance pilot or new execution is authorized. This
+closure is not evidence for or against the verified theorems, nor a
+universal empirical impossibility result. The proposed Step 7 provenance
+and prior-art examination is separate from formal verification and
+requires its own review; no originality conclusion has been reached.
+
 ## Source provenance and review snapshots
 
 - Paper source snapshot: `0435397d9a070a09b74ababc80eb0126ba65e53d`. [Untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Git blob `327ead407623296f28d448b8ceac5f4084cfc884`. Cross-checked with [typeset copy](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis-typeset.pdf), Git blob `9a1d019a8bbaefc45fdb1227915fb49760a69501`. Page numbers in the records use the untypeset PDF.
