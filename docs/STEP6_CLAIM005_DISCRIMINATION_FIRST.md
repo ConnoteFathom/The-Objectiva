@@ -206,8 +206,7 @@ Illustrations from the **public, existing synthetic** reports only
 Objectiva's point C difference at release +.1 is .001214139 and at
 +1 is .014886447; onset mismatch is below 8e-12. Against an ideal
 exactly matched instantaneous-closure zero contrast, ignoring all
-forecast uncertainty, corresponding necessary-to-this-sufficient-screen
-reading-error budgets are roughly .000152 and .001861 respectively.
+forecast uncertainty, corresponding upper reading-error limits for this sufficient screen are roughly .000152 and .001861 respectively.
 The 6.7k reciprocal A fixture has much smaller C separation at +1
 (approximately 8e-5), giving a budget of order 1e-5 against an
 exact zero-contrast comparator. Its actual finite-window accumulator
@@ -229,8 +228,9 @@ comparative design package to the author:
 2. A synthetic **mechanism-discrimination screen** with the frozen
    public comparison fixtures, including reciprocal positive and negative
    cases; challenge rival parameter matching across the linked predictions.
-   Reject favorable isolated features if all admissible rivals can match the
-   joint conditional pattern. Distinguish exact equivalence, insufficient
+   An admissible rival matching the joint conditional pattern remains
+   unseparated; favorable isolated features cannot exclude that rival.
+   Distinguish exact equivalence, insufficient
    measurement resolution, and a genuine prospectively separable forecast.
 3. Candidate architecture capacity and interference screen, independent
    measurement/matching support, forecast and observation uncertainty,
