@@ -274,9 +274,18 @@ The ledger continues to cite PUB-PDF-02 at the existing pinned Git
 revision for all current paper page references. PUB-ZEN-01-EXO is a
 different, earlier located public edition; references in Step 7.2
 must identify edition, source location and page. No first-version
-field or current paper claim is changed by this discovery. Full
-claim-part comparison of the two editions belongs to Step 7.2, not
-to this follow-up.
+field or current paper claim is changed by this discovery. The subsequent [Claude review 66](../reviews/2027-01-02-claude-review-66.md) R66-04 reports per-physical-page
+`pdftotext -layout` comparison with whitespace collapsed: Z and R
+pp. 1–20 have identical extracted text; Z pp. 21–24 differ from R
+pp. 21–25 where the Synthesis.lean material was added. All R
+claim locations in the [Step 7.2 crosswalk](STEP7_CLAIM_PART_CROSSWALK.md)
+fall on pp. 1–20. Thus the deposit of 2026-12-18 01:07:53 UTC is
+the earliest located server-dated public disclosure of these paper
+statements; it is not evidence of their composition date or of
+pre-Lean origin. The page-10 equality attribution was present in Z.
+Claude independently performed the comparison; Sol and Astra did
+not independently retrieve Z. No byte identity of the two editions
+is claimed.
 
 Reproduction path from R65-06: retrieve the primary Zenodo API
 records; download each relevant file from its `files[].links.self`
@@ -324,7 +333,8 @@ or backdate the current sources.
   constructed provenance remains as recorded in its ledger entry.
 - Archive correspondence is mixed: Claude's retrieved papers record
   identifies the earlier 24-page Exonegalysis (different from the
-  pinned 25-page paper) and matching Lexomorphia; v1.0/v1.1 software
+  pinned 25-page paper, but with matching normalized text on pp. 1–20
+  according to Claude R66-04) and matching Lexomorphia; v1.0/v1.1 software
   file trees matched, v1.2 payload and write-up correspondence remain
   unverified. Sol's own archive retrieval remains blocked. Dated
   public reels, original authorial chronology and historical priority

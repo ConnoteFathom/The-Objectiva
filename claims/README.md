@@ -69,8 +69,14 @@ authorization.
 maps all six records to exact early code and terminology, paper statements
 and proof methods, historical Lean declarations, and later accepted composite
 proofs and supplements. The 25- and 34-page repository PDFs have separate
-page references; the earlier 24-page Zenodo edition remains unassessed at
-claim-part level by Sol pending direct comparison. Repository server events
+page references. [Claude review 66](../reviews/2027-01-02-claude-review-66.md)
+reports matching extracted text on physical pp. 1–20 of the earlier
+24-page Zenodo edition and pinned 25-page edition, covering all cited
+claim parts; the deposit is the earliest located server-dated public
+disclosure of those paper statements. This comparison is attributed to
+Claude, not an independent Sol/Astra archive retrieval. The two earlier
+conditional proof milestones and the later non-strict finite-time
+deadline correction are recorded. Repository server events
 do not establish historical unrestricted public visibility. The crosswalk
 preserves original-first-version uncertainty, separate empirical and
 formal statuses, and originality UNASSESSED. No external prior-art

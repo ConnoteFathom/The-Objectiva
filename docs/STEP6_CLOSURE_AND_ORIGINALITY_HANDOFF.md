@@ -232,13 +232,19 @@ families, not a set of established correspondences or citations:
 
 - Logistic and replicator dynamics, including C(1-C) with decay;
   SIS/SIR compartment models; Lotka–Volterra and kappa-rival systems.
-- Saddle-node bifurcations, bistability, hysteresis and critical slowing;
+- Piecewise-smooth and hybrid dynamical systems; saddle-node
+  bifurcations, bistable switching, hysteresis and critical slowing;
   invariant sets, Kamke/Hirsch monotone systems, Bendixson–Dulac,
   area contraction (NoLoop), Lyapunov and contraction theory.
-- Adaptive control; leaky integrators, fading memory and latent states
+- Adaptive control; bounded-confidence models, discrepancy-driven and
+  prediction-error updates; leaky integrators, fading memory and latent states
   (A); Haken's slaving principle as a comparison target for 4.4c.
 - Dual-memory cognitive architectures, belief revision, computational
-  linguistics, and previously proposed cross-domain correspondences.
+  linguistics, lexical operators, recursive self-modification and
+  formal-to-interpretive mapping analogues.
+- Prior machine-checked Lean 4 / Mathlib formalizations of finite-horizon,
+  piecewise ODE or discrete-update bounds; distinguish formalization
+  novelty from theorem novelty.
 - Existing reviewer references, general results from which the claims
   might follow, and backward/forward citation trails.
 
@@ -289,8 +295,13 @@ parameter substitutions, time rescaling, coordinate permutations and
 complements, alternative representations, restrictions of
 higher-dimensional systems and direct applications of general
 theorems. Require an explicit map or derivation that checks domains,
-hypotheses, parameter ranges and conclusions; label one-way implication,
-restricted equivalence, full equivalence or non-equivalence precisely.
+hypotheses, parameter ranges and conclusions. For substantial proposed
+precedents, check the forward implication and reverse implication
+separately with explicit translations; record additional assumptions
+in either direction, and whether the map preserves the dynamics or
+only selected equilibria/qualitative behavior (Astra Review 66).
+Label one-way implication, restricted equivalence, full equivalence or
+non-equivalence precisely.
 Preserve failed reductions, counterexamples and unresolved cases.
 Superficial resemblance and superficial difference are both inadequate.
 
