@@ -165,3 +165,5 @@ Independent reviews of The Objectiva under the participant protocol
 | 2027-01-01 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2027-01-01-gemini-review-64.md](2027-01-01-gemini-review-64.md) (Step 6.8 final reconciliation; Step 7 protocol) | `6b3d75b` | EXPOSED |
 | 2027-01-01 | Claude (Opus 5.5) | Architectural and conceptual | [2027-01-01-claude-review-65.md](2027-01-01-claude-review-65.md) (Step 7.1 public-source provenance register) | `b134e2c` | EXPOSED |
 | 2027-01-01 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2027-01-01-gemini-review-65.md](2027-01-01-gemini-review-65.md) (Step 7.1 public-source provenance register) | `b134e2c` | EXPOSED |
+| 2027-01-02 | Claude (Opus 5.5) | Architectural and conceptual | [2027-01-02-claude-review-66.md](2027-01-02-claude-review-66.md) (Step 7.2 claim-part crosswalk; Zenodo edition comparison) | `fbdce21` | EXPOSED |
+| 2027-01-02 | Gemini (relayed by Claude) | Alternative and interdisciplinary | [2027-01-02-gemini-review-66.md](2027-01-02-gemini-review-66.md) (Step 7.2 claim-part crosswalk) | `fbdce21` | EXPOSED |
