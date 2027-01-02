@@ -75,5 +75,6 @@ Consequences for the crosswalk:
 
 ## R66-07 Disposition
 
+- CI on `fbdce21`: all 7 checks green at 7:59 PM ET, including the standalone Mathlib verification.
 - PR 376: no blockers. Suggested follow-up: fix the R1 SHA (R66-02); add the two earlier milestones (R66-03); fill in the Z column from R66-04 and record Z as the earliest server-dated public disclosure of the claim statements.
 - No claim, status or first-version field changes. Originality UNASSESSED, R36-07 OPEN, CLAIM-005 PROPOSED, attempt 003 LOCKED.
