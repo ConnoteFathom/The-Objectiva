@@ -72,6 +72,16 @@ Claude R65-01 also reports a full-clone all-ref search locating
 PUB-GIT-04 as the earliest Lean-file addition. That search is Claude's,
 not Sol's exhaustive traversal.
 
+**Historical visibility qualification (Step 7.2):** the retrieved
+[December 6 experiment README](https://github.com/ConnoteFathom/The-Objectiva/blob/a6a6198f8db2cc34dce5530f31f9a222c5d6765b/experiments/README.md#L265-L273)
+describes the repository as private at that point. This is a source
+statement, not a complete visibility audit. The artifacts and server
+records are accessible now; the GitHub dates throughout this register
+date repository integration, not independently authenticated dates
+of unrestricted public access. The Zenodo archive deposit is a
+separate dated-publication milestone. The repository visibility
+transition date remains unassessed. See [Step 7.2](STEP7_CLAIM_PART_CROSSWALK.md).
+
 The initial README is a narrow source, not evidence that the author
 had written nothing before it. The initial core source and reader were
 integrated into the repository on October 24, before the first located
