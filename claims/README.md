@@ -54,8 +54,11 @@ records the earliest located public repository implementation, reader and
 Lean additions; authenticates the exact three December PDF blobs across
 their addition, merger and the pinned ledger source; and distinguishes
 the repository's archive citation history from independently retrieved
-archive contents. The original public pre-Lean manuscript and actual
-Zenodo version/file correspondence remain unassessed. No private
+archive contents. In review 65, Claude retrieved a server-dated, earlier
+24-page Exonegalysis in Zenodo version record 25364336 (different from
+the pinned 25-page repository PDF), and compared v1.0/v1.1 code archive
+file trees. The original public pre-Lean manuscript remains unassessed;
+v1.2 archive payload and write-up correspondence remain unverified. No private
 source metadata is included. This bounded inventory changes no
 first-version field, originality conclusion, claim status or empirical
 authorization.
@@ -64,7 +67,7 @@ authorization.
 
 - Paper source snapshot: `0435397d9a070a09b74ababc80eb0126ba65e53d`. [Untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Git blob `327ead407623296f28d448b8ceac5f4084cfc884`. Cross-checked with [typeset copy](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis-typeset.pdf), Git blob `9a1d019a8bbaefc45fdb1227915fb49760a69501`. Page numbers in the records use the untypeset PDF.
 - "Untypeset" identifies a file, not its publication chronology. The cited revision reports later Lean work (claude:R2-01). The initial pre-Lean edition has not been located and compared; first-version presence is **unassessed** for the paper claims. Do not infer that a result predates Lean from this revision's text.
-- Published archive link: [DOI 10.5281/zenodo.25364336](https://doi.org/10.5281/zenodo.25364336) (as cited by the repository). Exact archive version DOI and byte-for-byte correspondence with the pinned PDF are unverified; the archive could not be retrieved in this revision. The Git commit and blob above identify the actual text used. If the first version or version-specific DOI is provided, record the evidence and any wording changes separately.
+- Published archive link: [DOI 10.5281/zenodo.25364336](https://doi.org/10.5281/zenodo.25364336) (as cited by the repository). Sol could not retrieve the archive during the initial ledger examination. [Claude review 65 R65-06](../reviews/2027-01-01-claude-review-65.md#r65-06-zenodo-records-retrieved-access-date-2027-01-01) subsequently retrieved version record 25364336 (concept 25364335; server-created 2026-12-18 01:07:53 UTC) and reported a 24-page Exonegalysis that differs from the pinned 25-page December revision. It already mentions Lean; it is not an authenticated pre-Lean manuscript. The Git commit and blob above still identify the actual text used, not the earlier deposit. See the public provenance register for the two editions and their evidence conditions. Step 7.2 must identify edition-specific page references; no first-version field or paper source pin changes here.
 - Initial ledger and Round 1 examination: `6e175f051b49924589be4d1ca34323abc86251bb`. Astra reports that the paper, all 54 top-level Lean files and `dynamics.py` matched the source snapshot byte for byte. References to Lean and Python below use the source snapshot; Round 1 evidence uses the reviewed snapshot.
 - Reconciliation source: `1141c291574d16c4ce4bdbea82fa17e3890168cc` (after PRs 241, 242 and 243); see [Claude](../reviews/2026-12-20-claude-review-2.md), [Gemini](../reviews/2026-12-19-gemini-review-1.md), and [Astra](../reviews/2026-12-19-astra-review-1.md). The reconciliations are exposed rather than blind.
 
