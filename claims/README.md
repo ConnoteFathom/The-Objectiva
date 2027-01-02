@@ -63,6 +63,19 @@ source metadata is included. This bounded inventory changes no
 first-version field, originality conclusion, claim status or empirical
 authorization.
 
+## Step 7.2 — Claim-part version crosswalk
+
+[Public-source claim-part crosswalk](../docs/STEP7_CLAIM_PART_CROSSWALK.md)
+maps all six records to exact early code and terminology, paper statements
+and proof methods, historical Lean declarations, and later accepted composite
+proofs and supplements. The 25- and 34-page repository PDFs have separate
+page references; the earlier 24-page Zenodo edition remains unassessed at
+claim-part level by Sol pending direct comparison. Repository server events
+do not establish historical unrestricted public visibility. The crosswalk
+preserves original-first-version uncertainty, separate empirical and
+formal statuses, and originality UNASSESSED. No external prior-art
+classification or new experiment follows from this documentation.
+
 ## Source provenance and review snapshots
 
 - Paper source snapshot: `0435397d9a070a09b74ababc80eb0126ba65e53d`. [Untypeset December 2026 revised paper](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis.pdf), Git blob `327ead407623296f28d448b8ceac5f4084cfc884`. Cross-checked with [typeset copy](https://github.com/ConnoteFathom/The-Objectiva/blob/0435397d9a070a09b74ababc80eb0126ba65e53d/docs/files/the-exonegalysis-typeset.pdf), Git blob `9a1d019a8bbaefc45fdb1227915fb49760a69501`. Page numbers in the records use the untypeset PDF.
